@@ -48,12 +48,18 @@ void main() {
       find.byKey(const ValueKey('account-password-field')),
       'password123',
     );
-    await tester.tap(find.byKey(const ValueKey('submit-account-auth')));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(authRepository.signInCalls, 1);
     expect(find.text('user@test.dev'), findsOneWidget);
     expect(find.byKey(const ValueKey('sign-out-button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sign-out-button')));
+    await tester.pumpAndSettle();
+    final password = tester.widget<TextField>(
+      find.byKey(const ValueKey('account-password-field')),
+    );
+    expect(password.controller!.text, isEmpty);
   });
 
   testWidgets('account screen can create an account from the entry form', (

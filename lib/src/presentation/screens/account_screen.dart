@@ -64,6 +64,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ],
             ),
           )
+        else if (authState.isLoading && !authState.hasValue)
+          const LinearProgressIndicator()
         else if (currentUser != null)
           _SignedInCard(
             strings: strings,
@@ -112,6 +114,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   key: const ValueKey('account-email-field'),
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autocorrect: false,
                   autofillHints: const [AutofillHints.username],
                   decoration: InputDecoration(
                     labelText: strings.email,
@@ -123,7 +127,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   key: const ValueKey('account-password-field'),
                   controller: _passwordController,
                   obscureText: true,
-                  autofillHints: const [AutofillHints.password],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                  autofillHints: [
+                    _isSignUp
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
+                  ],
                   decoration: InputDecoration(
                     labelText: strings.password,
                     border: const OutlineInputBorder(),
@@ -157,20 +169,27 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _submit() async {
+    if (ref.read(authControllerProvider).isSubmitting) return;
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     if (email.isEmpty || password.isEmpty) {
       ref
           .read(authControllerProvider.notifier)
-          .setValidationError('Email and password are required.');
+          .setValidationError(
+            AppStrings.of(context, ref).isChinese
+                ? '请填写邮箱和密码。'
+                : 'Email and password are required.',
+          );
       return;
     }
 
     final notifier = ref.read(authControllerProvider.notifier);
-    if (_isSignUp) {
-      await notifier.signUp(email: email, password: password);
-    } else {
-      await notifier.signIn(email: email, password: password);
+    final success = _isSignUp
+        ? await notifier.signUp(email: email, password: password)
+        : await notifier.signIn(email: email, password: password);
+    if (success && mounted) {
+      _passwordController.clear();
+      FocusScope.of(context).unfocus();
     }
   }
 }
