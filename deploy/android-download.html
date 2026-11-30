@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171510">
+<title>Fittin @TAG@ · 安卓下载</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: dark; background: #171510; color: #f5f0df; font: 100%/1.5 system-ui, sans-serif }
+  body { margin: 0 }
+  main { max-width: 36rem; margin: 0 auto; padding: clamp(2rem, 9vh, 5.5rem) clamp(1.25rem, 6vw, 2.5rem) 2rem }
+  header { display: flex; align-items: center; justify-content: space-between; padding-bottom: .875rem; border-bottom: 1px solid #575043; color: #cac1ac }
+  header span { font-variant-numeric: tabular-nums }
+  svg { width: 3rem; height: 1.25rem; color: #dfbd79 }
+  h1 { margin: 1.75rem 0 0; font: 600 clamp(3.5rem, 14vw, 5rem)/1 Georgia, serif; letter-spacing: -.055em }
+  h2 { margin: .7rem 0 1.7rem; font-size: 1.125rem; font-weight: 500; color: #d8d0bd }
+  .download { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 3.4rem; padding: .8rem 1.15rem; border-radius: .6rem; background: #dfbd79; color: #211c13; font-weight: 700; text-decoration: none }
+  .download:hover { background: #edd49e }
+  a:focus-visible, summary:focus-visible { outline: 3px solid #fff5d8; outline-offset: 4px }
+  p { color: #c9c1af; margin: 1rem 0 1.7rem }
+  details { border-top: 1px solid #575043 }
+  summary { cursor: pointer; padding: .8rem 0; min-height: 3rem; color: #d8d0bd }
+  code { display: block; overflow-wrap: anywhere; margin-bottom: .75rem; color: #f5f0df }
+</style>
+<main>
+  <header><svg viewBox="0 0 48 20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M1 10h46M5 5v10m4-13v16m4-18v20M35 0v20m4-18v16m4-13v10"/></svg><span>Android · 构建 @BUILD@</span></header>
+  <h1>Fittin</h1>
+  <h2>@TAG@ 安卓正式版</h2>
+  <a class="download" href="@APK@" download>下载安卓安装包 <span aria-hidden="true">↓</span></a>
+  <p>从 Fittin v1.0.6 或更高版本升级：下载后打开 APK，按系统提示更新，无需先卸载。</p>
+  <details><summary>查看文件校验值（SHA-256）</summary><code>@SHA@</code></details>
+</main>
+</html>
