@@ -18,16 +18,17 @@ final supabaseRemoteRepositoryProvider = Provider<SupabaseRemoteRepository>((
   ref,
 ) {
   final bootstrap = ref.watch(supabaseBootstrapProvider);
-  if (!bootstrap.isConfigured) {
+  final owner = ref.watch(currentUserIdProvider);
+  if (!bootstrap.isConfigured || owner == null) {
     return SupabaseRemoteRepository.unavailable();
   }
+  final auth = ref.watch(authRepositoryProvider);
   final repository = SupabaseRemoteRepository.http(
     baseUrl: bootstrap.url,
-    accessTokenLoader: () =>
-        ref.read(authRepositoryProvider).currentAccessToken(),
-    accessTokenRefresher: (failedAccessToken) => ref
-        .read(authRepositoryProvider)
-        .refreshAccessToken(failedAccessToken: failedAccessToken),
+    ownerUserId: owner,
+    accessTokenLoader: auth.currentAccessToken,
+    accessTokenRefresher: (failedAccessToken) =>
+        auth.refreshAccessToken(failedAccessToken: failedAccessToken),
   );
   ref.onDispose(repository.dispose);
   return repository;
@@ -40,6 +41,7 @@ typedef AccessTokenRefresher =
 class SupabaseRemoteRepository {
   SupabaseRemoteRepository.unavailable()
     : _baseUrl = null,
+      _ownerUserId = null,
       _httpClient = null,
       _accessTokenLoader = null,
       _accessTokenRefresher = null,
@@ -47,16 +49,19 @@ class SupabaseRemoteRepository {
 
   SupabaseRemoteRepository.http({
     required String baseUrl,
+    String? ownerUserId,
     required AccessTokenLoader accessTokenLoader,
     AccessTokenRefresher? accessTokenRefresher,
     http.Client? httpClient,
   }) : _baseUrl = baseUrl,
+       _ownerUserId = ownerUserId,
        _httpClient = httpClient ?? http.Client(),
        _accessTokenLoader = accessTokenLoader,
        _accessTokenRefresher = accessTokenRefresher,
        _ownsClient = httpClient == null;
 
   final String? _baseUrl;
+  final String? _ownerUserId;
   final http.Client? _httpClient;
   final AccessTokenLoader? _accessTokenLoader;
   final AccessTokenRefresher? _accessTokenRefresher;
@@ -250,7 +255,20 @@ class SupabaseRemoteRepository {
         ),
       ),
     );
-    _requireWriteReceipt(response, table, id, deleted: true);
+    // A record created and deleted offline may never have reached the server.
+    // Only accept the authenticated API's explicit record-level not-found.
+    if (_ownerUserId != null &&
+        response.statusCode == 404 &&
+        _decodeJson(response)['code'] == 'not_found') {
+      return;
+    }
+    _requireWriteReceipt(
+      response,
+      table,
+      id,
+      owner: _ownerUserId,
+      deleted: true,
+    );
   }
 
   Future<void> upsertRow({
@@ -371,6 +389,7 @@ class SupabaseRemoteRepository {
     bool contentType = true,
   }) async {
     final token = await _accessTokenLoader?.call();
+    _checkTokenOwner(token);
     var response = await request(
       _headersForToken(token, contentType: contentType),
     );
@@ -383,10 +402,32 @@ class SupabaseRemoteRepository {
     }
     final refreshed = await refresher(token);
     if (refreshed == null || refreshed.isEmpty) return response;
+    _checkTokenOwner(refreshed);
     response = await request(
       _headersForToken(refreshed, contentType: contentType),
     );
     return response;
+  }
+
+  // This client-side check prevents sending one account's pending changes
+  // with another account's token. The backend still verifies the signature.
+  void _checkTokenOwner(String? token) {
+    if (_ownerUserId == null) return;
+    try {
+      final parts = token?.split('.');
+      if (parts?.length == 3) {
+        final claims = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts![1]))),
+        );
+        if (claims is Map && claims['sub'] == _ownerUserId) return;
+      }
+    } on FormatException {
+      // Fail closed without including any portion of the token in the error.
+    }
+    throw const RemoteRepositoryException(
+      'Account changed. Local changes remain queued.',
+      code: 'sync_account_changed',
+    );
   }
 
   Map<String, dynamic> _decodeJson(http.Response response) {
