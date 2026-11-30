@@ -37,7 +37,7 @@ class ProgressRepository {
     String? ownerUserId,
     String? syncStatus,
     String? deviceId,
-  }) async {
+  }) => _database.writeTxn(() async {
     final collection = BodyMetricCollection()
       ..metricId = metric.metricId
       ..timestamp = metric.timestamp
@@ -57,8 +57,10 @@ class ProgressRepository {
         .findFirst();
 
     if (existing != null) {
+      if (existing.ownerUserId != ownerUserId) {
+        throw StateError('Record does not belong to this account.');
+      }
       collection.id = existing.id;
-      collection.ownerUserId = existing.ownerUserId ?? ownerUserId;
       collection.lastSyncedAt = existing.lastSyncedAt;
       collection.version = existing.version + 1;
       collection.syncStatusKey =
@@ -67,17 +69,15 @@ class ProgressRepository {
           deviceId ?? existing.lastModifiedByDeviceId;
     }
 
-    await _database.writeTxn(() async {
-      await _database.bodyMetricCollections.put(collection);
-    });
-    await _enqueueSync(
+    await _database.bodyMetricCollections.put(collection);
+    await _enqueueInTransaction(
       entityType: SyncEntityTypes.bodyMetric,
       entityId: metric.metricId,
       ownerUserId: collection.ownerUserId,
       operationType: SyncOperationTypes.upsert,
       syncStatus: collection.syncStatusKey,
     );
-  }
+  });
 
   Future<List<BodyMetric>> fetchBodyMetrics({String? ownerUserId}) async {
     final collections = await _database.bodyMetricCollections
@@ -103,12 +103,12 @@ class ProgressRepository {
   Future<void> deleteBodyMetric(
     String metricId, {
     required String? ownerUserId,
-  }) async {
+  }) => _database.writeTxn(() async {
     final existing = await _database.bodyMetricCollections
         .filter()
         .metricIdEqualTo(metricId)
         .findFirst();
-    if (existing == null) {
+    if (existing == null || existing.deletedAt != null) {
       return;
     }
     if (existing.ownerUserId != ownerUserId) {
@@ -117,17 +117,15 @@ class ProgressRepository {
     existing.deletedAt = DateTime.now();
     existing.version = existing.version + 1;
     existing.syncStatusKey = SyncStatusKeys.pendingDelete;
-    await _database.writeTxn(() async {
-      await _database.bodyMetricCollections.put(existing);
-    });
-    await _enqueueSync(
+    await _database.bodyMetricCollections.put(existing);
+    await _enqueueInTransaction(
       entityType: SyncEntityTypes.bodyMetric,
       entityId: metricId,
       ownerUserId: existing.ownerUserId,
       operationType: SyncOperationTypes.delete,
       syncStatus: existing.syncStatusKey,
     );
-  }
+  });
 
   // ---------- Progress Photos ---------- //
 
@@ -136,7 +134,7 @@ class ProgressRepository {
     String? ownerUserId,
     String? syncStatus,
     String? deviceId,
-  }) async {
+  }) => _database.writeTxn(() async {
     final collection = ProgressPhotoCollection()
       ..photoId = photo.photoId
       ..timestamp = photo.timestamp
@@ -155,8 +153,10 @@ class ProgressRepository {
         .findFirst();
 
     if (existing != null) {
+      if (existing.ownerUserId != ownerUserId) {
+        throw StateError('Record does not belong to this account.');
+      }
       collection.id = existing.id;
-      collection.ownerUserId = existing.ownerUserId ?? ownerUserId;
       collection.lastSyncedAt = existing.lastSyncedAt;
       collection.version = existing.version + 1;
       collection.syncStatusKey =
@@ -165,17 +165,15 @@ class ProgressRepository {
           deviceId ?? existing.lastModifiedByDeviceId;
     }
 
-    await _database.writeTxn(() async {
-      await _database.progressPhotoCollections.put(collection);
-    });
-    await _enqueueSync(
+    await _database.progressPhotoCollections.put(collection);
+    await _enqueueInTransaction(
       entityType: SyncEntityTypes.progressPhoto,
       entityId: photo.photoId,
       ownerUserId: collection.ownerUserId,
       operationType: SyncOperationTypes.upsert,
       syncStatus: collection.syncStatusKey,
     );
-  }
+  });
 
   Future<List<ProgressPhoto>> fetchProgressPhotos({String? ownerUserId}) async {
     final collections = await _database.progressPhotoCollections
@@ -197,73 +195,67 @@ class ProgressRepository {
         .toList();
   }
 
-  Future<void> deleteProgressPhoto(String photoId) async {
+  Future<void> deleteProgressPhoto(
+    String photoId, {
+    required String? ownerUserId,
+  }) => _database.writeTxn(() async {
     final existing = await _database.progressPhotoCollections
         .filter()
         .photoIdEqualTo(photoId)
         .findFirst();
-    if (existing == null) {
+    if (existing == null || existing.deletedAt != null) {
       return;
+    }
+    if (existing.ownerUserId != ownerUserId) {
+      throw StateError('Photo does not belong to this account.');
     }
     existing.deletedAt = DateTime.now();
     existing.version = existing.version + 1;
     existing.syncStatusKey = SyncStatusKeys.pendingDelete;
-    await _database.writeTxn(() async {
-      await _database.progressPhotoCollections.put(existing);
-    });
-    await _enqueueSync(
+    await _database.progressPhotoCollections.put(existing);
+    await _enqueueInTransaction(
       entityType: SyncEntityTypes.progressPhoto,
       entityId: photoId,
       ownerUserId: existing.ownerUserId,
       operationType: SyncOperationTypes.delete,
       syncStatus: existing.syncStatusKey,
     );
-  }
+  });
 
   Future<void> claimLocalDataForUser(String ownerUserId) async {
-    final claimedMetrics = <String>[];
-    final claimedPhotos = <String>[];
     await _database.writeTxn(() async {
       final metrics = await _database.bodyMetricCollections.where().findAll();
       for (final metric in metrics) {
-        if (metric.ownerUserId == null) {
+        if (metric.ownerUserId == null && metric.deletedAt == null) {
           metric.ownerUserId = ownerUserId;
           metric.syncStatusKey = SyncStatusKeys.pendingUpload;
           await _database.bodyMetricCollections.put(metric);
-          claimedMetrics.add(metric.metricId);
+          await _enqueueInTransaction(
+            entityType: SyncEntityTypes.bodyMetric,
+            entityId: metric.metricId,
+            ownerUserId: ownerUserId,
+            operationType: SyncOperationTypes.upsert,
+            syncStatus: SyncStatusKeys.pendingUpload,
+          );
         }
       }
 
       final photos = await _database.progressPhotoCollections.where().findAll();
       for (final photo in photos) {
-        if (photo.ownerUserId == null) {
+        if (photo.ownerUserId == null && photo.deletedAt == null) {
           photo.ownerUserId = ownerUserId;
           photo.syncStatusKey = SyncStatusKeys.pendingUpload;
           await _database.progressPhotoCollections.put(photo);
-          claimedPhotos.add(photo.photoId);
+          await _enqueueInTransaction(
+            entityType: SyncEntityTypes.progressPhoto,
+            entityId: photo.photoId,
+            ownerUserId: ownerUserId,
+            operationType: SyncOperationTypes.upsert,
+            syncStatus: SyncStatusKeys.pendingUpload,
+          );
         }
       }
     });
-
-    for (final metricId in claimedMetrics) {
-      await _enqueueSync(
-        entityType: SyncEntityTypes.bodyMetric,
-        entityId: metricId,
-        ownerUserId: ownerUserId,
-        operationType: SyncOperationTypes.upsert,
-        syncStatus: SyncStatusKeys.pendingUpload,
-      );
-    }
-
-    for (final photoId in claimedPhotos) {
-      await _enqueueSync(
-        entityType: SyncEntityTypes.progressPhoto,
-        entityId: photoId,
-        ownerUserId: ownerUserId,
-        operationType: SyncOperationTypes.upsert,
-        syncStatus: SyncStatusKeys.pendingUpload,
-      );
-    }
   }
 
   String _defaultSyncStatus(String? ownerUserId) {
@@ -272,7 +264,7 @@ class ProgressRepository {
         : SyncStatusKeys.pendingUpload;
   }
 
-  Future<void> _enqueueSync({
+  Future<void> _enqueueInTransaction({
     required String entityType,
     required String entityId,
     required String operationType,
@@ -294,9 +286,7 @@ class ProgressRepository {
       ..operationType = operationType
       ..createdAt = existing?.createdAt ?? DateTime.now()
       ..updatedAt = DateTime.now();
-    await _database.writeTxn(() async {
-      await _database.syncQueueCollections.putByQueueKey(queueItem);
-    });
+    await _database.syncQueueCollections.putByQueueKey(queueItem);
   }
 }
 
@@ -315,6 +305,10 @@ class InMemoryProgressRepository extends ProgressRepository {
     String? syncStatus,
     String? deviceId,
   }) async {
+    if (_metricOwners.containsKey(metric.metricId) &&
+        _metricOwners[metric.metricId] != ownerUserId) {
+      throw StateError('Record does not belong to this account.');
+    }
     _bodyMetrics.removeWhere((item) => item.metricId == metric.metricId);
     _bodyMetrics.add(metric);
     _metricOwners[metric.metricId] = ownerUserId;
@@ -352,6 +346,10 @@ class InMemoryProgressRepository extends ProgressRepository {
     String? syncStatus,
     String? deviceId,
   }) async {
+    if (_photoOwners.containsKey(photo.photoId) &&
+        _photoOwners[photo.photoId] != ownerUserId) {
+      throw StateError('Record does not belong to this account.');
+    }
     _progressPhotos.removeWhere((item) => item.photoId == photo.photoId);
     _progressPhotos.add(photo);
     _photoOwners[photo.photoId] = ownerUserId;
@@ -368,7 +366,14 @@ class InMemoryProgressRepository extends ProgressRepository {
   }
 
   @override
-  Future<void> deleteProgressPhoto(String photoId) async {
+  Future<void> deleteProgressPhoto(
+    String photoId, {
+    required String? ownerUserId,
+  }) async {
+    if (!_photoOwners.containsKey(photoId)) return;
+    if (_photoOwners[photoId] != ownerUserId) {
+      throw StateError('Photo does not belong to this account.');
+    }
     _progressPhotos.removeWhere((photo) => photo.photoId == photoId);
     _photoOwners.remove(photoId);
   }

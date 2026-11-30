@@ -183,7 +183,11 @@ class UserContentService {
     CardioRecord record, {
     int? expectedVersion,
   }) async {
+    final owner = _ref.read(currentUserIdProvider);
     final activities = await _ref.read(cardioActivityLibraryProvider.future);
+    if (owner != _ref.read(currentUserIdProvider)) {
+      throw StateError('Account changed. Reopen the cardio record.');
+    }
     final activity = activities.firstWhere(
       (candidate) => candidate.id == record.activityTypeId,
       orElse: () => throw StateError('Cardio activity is unavailable.'),

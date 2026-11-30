@@ -63,7 +63,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Trends & Analytics'), findsOneWidget);
+    expect(find.text('Strength by exercise'), findsOneWidget);
     expect(find.text('Squat'), findsWidgets);
     expect(find.text('Epley'), findsOneWidget);
 
@@ -134,8 +134,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('趋势与分析'), findsOneWidget);
-    expect(find.text('训练一致性'), findsOneWidget);
+    expect(find.text('各动作力量趋势'), findsOneWidget);
+    expect(find.text('训练一致性'), findsNothing);
     expect(find.text('深蹲'), findsWidgets);
     expect(find.text('Trends & Analytics'), findsNothing);
     expect(find.text('Training consistency'), findsNothing);

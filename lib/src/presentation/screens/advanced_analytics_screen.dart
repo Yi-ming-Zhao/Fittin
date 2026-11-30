@@ -10,6 +10,7 @@ import 'package:fittin_v2/src/presentation/theme/fittin_theme.dart'
 import 'package:fittin_v2/src/presentation/screens/workout_record_detail_screen.dart';
 import 'package:fittin_v2/src/presentation/widgets/anatomy_load_map.dart';
 import 'package:fittin_v2/src/presentation/widgets/chart_container.dart';
+import 'package:fittin_v2/src/presentation/screens/progress_analytics_screen.dart';
 import 'package:fittin_v2/src/presentation/widgets/charts/muscle_distribution_painter.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/fittin_primitives.dart';
@@ -51,9 +52,25 @@ class _AdvancedAnalyticsScreenState
             ),
             const SizedBox(height: 12),
             _RangeSummaryCards(
-              summary: data.summaryFor(_selectedRange),
+              summary: data.summaryFor(
+                _selectedRange,
+                focusedMonth: _selectedMonth.focusedMonth,
+              ),
               modality: _selectedModality,
             ),
+            if (_selectedModality != AnalyticsModality.cardio)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.show_chart_rounded),
+                  label: Text(strings.exerciseStrengthTrends),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ProgressAnalyticsScreen(),
+                    ),
+                  ),
+                ),
+              ),
             const SizedBox(height: 18),
             _ConsistencyExplorer(
               range: _selectedRange,
@@ -71,10 +88,12 @@ class _AdvancedAnalyticsScreenState
                 });
               },
             ),
-            const SizedBox(height: 24),
-            _buildVolumeDistribution(context, strings, data, fittinTheme),
-            const SizedBox(height: 32),
-            AnatomyLoadMap(overview: data.muscleLoad),
+            if (_selectedModality != AnalyticsModality.cardio) ...[
+              const SizedBox(height: 24),
+              _buildVolumeDistribution(context, strings, data, fittinTheme),
+              const SizedBox(height: 32),
+              AnatomyLoadMap(overview: data.muscleLoad),
+            ],
           ],
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -163,13 +182,9 @@ class _ConsistencyExplorer extends ConsumerWidget {
       recordedDates: data.recordedDates,
       localeCode: strings.isChinese ? 'zh_CN' : 'en',
     );
-    final contentHeight = range == ConsistencyRange.month
-        ? 142.0 + (calendar.weeks.length * 52.0)
-        : 112.0 + (sections.length * 56.0);
-
     return ChartContainer(
       title: strings.trainingConsistency,
-      height: sections.isEmpty ? 140 : contentHeight,
+      height: sections.isEmpty && range != ConsistencyRange.month ? 140 : null,
       headerAction: _RangeSelector(selected: range, onChanged: onRangeChanged),
       child: range == ConsistencyRange.month
           ? _CalendarMonthView(
@@ -245,35 +260,25 @@ class _ModalitySelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppStrings.of(context, ref);
-    return SegmentedButton<AnalyticsModality>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: AnalyticsModality.all,
-          label: Text(
-            strings.isChinese ? '全部' : 'All',
-            key: const ValueKey('analytics-modality-all'),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final mode in AnalyticsModality.values)
+          ChoiceChip(
+            key: ValueKey('analytics-modality-${mode.name}'),
+            selected: selected == mode,
+            showCheckmark: false,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (_) => onChanged(mode),
+            label: Text(switch (mode) {
+              AnalyticsModality.all => strings.isChinese ? '全部' : 'All',
+              AnalyticsModality.strength =>
+                strings.isChinese ? '力量' : 'Strength',
+              AnalyticsModality.cardio => strings.isChinese ? '有氧' : 'Cardio',
+            }),
           ),
-        ),
-        ButtonSegment(
-          value: AnalyticsModality.strength,
-          label: Text(
-            strings.isChinese ? '力量' : 'Strength',
-            key: const ValueKey('analytics-modality-strength'),
-          ),
-          icon: const Icon(Icons.crop_square_rounded, size: 16),
-        ),
-        ButtonSegment(
-          value: AnalyticsModality.cardio,
-          label: Text(
-            strings.isChinese ? '有氧' : 'Cardio',
-            key: const ValueKey('analytics-modality-cardio'),
-          ),
-          icon: const Icon(Icons.circle_outlined, size: 15),
-        ),
       ],
-      selected: {selected},
-      onSelectionChanged: (value) => onChanged(value.first),
     );
   }
 }
@@ -504,7 +509,7 @@ class _TrainingDayDetailScreen extends ConsumerWidget {
                   child: Text(
                     strings.isChinese
                         ? '${record.logs.length} 次力量训练'
-                        : '${record.logs.length} strength sessions',
+                        : '${record.logs.length} strength session${record.logs.length == 1 ? '' : 's'}',
                     style: theme.uiStyle(14, theme.fg, FontWeight.w700),
                   ),
                 ),

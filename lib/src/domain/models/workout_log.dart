@@ -70,3 +70,19 @@ class SetLog with _$SetLog {
 
   factory SetLog.fromJson(Map<String, dynamic> json) => _$SetLogFromJson(json);
 }
+
+/// Old histories may contain warm-ups or use the legacy "work" role.
+/// Keep stored rows intact; only performed work contributes to analytics.
+extension PerformedSet on SetLog {
+  bool get countsAsWork =>
+      role != SetKinds.warmup && isCompleted && !isSkipped && completedReps > 0;
+  double get volumeKg => countsAsWork && weight.isFinite && weight > 0
+      ? weight * completedReps
+      : 0.0;
+}
+
+extension WorkoutTotals on WorkoutLog {
+  Iterable<SetLog> get performedSets =>
+      exercises.expand((e) => e.sets).where((s) => s.countsAsWork);
+  double get volumeKg => performedSets.fold(0.0, (n, s) => n + s.volumeKg);
+}

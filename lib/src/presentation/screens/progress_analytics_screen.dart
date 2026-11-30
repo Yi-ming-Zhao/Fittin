@@ -5,7 +5,6 @@ import 'package:fittin_v2/src/application/progress_analytics_provider.dart';
 import 'package:fittin_v2/src/domain/one_rep_max.dart';
 import 'package:fittin_v2/src/presentation/localization/app_strings.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
-import 'package:fittin_v2/src/presentation/widgets/fittin_primitives.dart';
 import 'package:fittin_v2/src/presentation/theme/fittin_theme.dart'
     show FittinTheme;
 
@@ -24,7 +23,10 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
         if (overview.exerciseSummaries.isEmpty) {
           return DashboardPageScaffold(
             children: [
-              DashboardScreenHeader(title: strings.advancedAnalytics),
+              DashboardScreenHeader(
+                title: strings.exerciseStrengthTrends,
+                showBackButton: Navigator.canPop(context),
+              ),
               const SizedBox(height: 28),
               _EmptyState(theme: fittinTheme, strings: strings),
             ],
@@ -33,26 +35,11 @@ class ProgressAnalyticsScreen extends ConsumerWidget {
 
         return DashboardPageScaffold(
           children: [
-            DashboardScreenHeader(title: strings.advancedAnalytics),
-            const SizedBox(height: 20),
-            DashboardSurfaceCard(
-              radius: 34,
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittinEyebrow(fittinTheme, strings.trainingConsistency),
-                  const SizedBox(height: 10),
-                  Text(
-                    strings.progressConsistencyDescription,
-                    style: fittinTheme
-                        .uiStyle(14, fittinTheme.fgDim)
-                        .copyWith(height: 1.45),
-                  ),
-                ],
-              ),
+            DashboardScreenHeader(
+              title: strings.exerciseStrengthTrends,
+              showBackButton: Navigator.canPop(context),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             DashboardSurfaceCard(
               child: _FormulaPicker(
                 theme: fittinTheme,
@@ -225,32 +212,46 @@ class _OverviewCards extends StatelessWidget {
         : overview.exerciseSummaries.firstWhere(
             (item) => item.exerciseId == overview.highlightExerciseId,
           );
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        _OverviewStatCard(
-          theme: theme,
-          title: strings.workoutsCompleted,
-          value: '${overview.completedWorkoutCount}',
-          highlight: true,
-        ),
-        _OverviewStatCard(
-          theme: theme,
-          title: strings.trainingDays,
-          value: '${overview.recentTrainingDays}',
-        ),
-        _OverviewStatCard(
-          theme: theme,
-          title: strings.recentVolume,
-          value: strings.kilograms(overview.recentVolume),
-        ),
-        _OverviewStatCard(
-          theme: theme,
-          title: strings.highlightLift,
-          value: highlight?.exerciseName ?? '—',
-        ),
-      ],
+    final cards = <Widget>[
+      _OverviewStatCard(
+        theme: theme,
+        title: strings.workoutsCompleted,
+        value: '${overview.completedWorkoutCount}',
+        highlight: true,
+      ),
+      _OverviewStatCard(
+        theme: theme,
+        title: strings.trainingDays,
+        value: '${overview.recentTrainingDays}',
+      ),
+      _OverviewStatCard(
+        theme: theme,
+        title: strings.recentVolume,
+        value: strings.kilograms(overview.recentVolume),
+      ),
+      _OverviewStatCard(
+        theme: theme,
+        title: strings.highlightLift,
+        value: highlight?.exerciseName ?? '—',
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final columns = constraints.maxWidth >= 640
+            ? 4
+            : constraints.maxWidth >= 250
+            ? 2
+            : 1;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards) SizedBox(width: width, child: card),
+          ],
+        );
+      },
     );
   }
 }
@@ -270,27 +271,24 @@ class _OverviewStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 160,
-      child: DashboardSurfaceCard(
-        radius: 22,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: theme
-                  .uiStyle(10, theme.fgMuted)
-                  .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: theme.numStyle(24, highlight ? theme.accent : theme.fg),
-            ),
-          ],
-        ),
+    return DashboardSurfaceCard(
+      radius: 22,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme
+                .uiStyle(10, theme.fgMuted)
+                .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.5),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: theme.numStyle(24, highlight ? theme.accent : theme.fg),
+          ),
+        ],
       ),
     );
   }

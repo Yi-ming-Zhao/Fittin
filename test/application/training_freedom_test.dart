@@ -204,6 +204,10 @@ void main() {
           log.exercises.first.copyWith(
             sets: [
               log.exercises.first.sets.first.copyWith(
+                role: 'warmup',
+                weight: 22.5,
+              ),
+              log.exercises.first.sets.first.copyWith(
                 targetRpe: 8,
                 completedRpe: 7.5,
                 isSkipped: false,
@@ -217,6 +221,61 @@ void main() {
         sessionForHistory(original),
       );
       expect(roundtrip, original);
+      final editable = sessionForHistory(original);
+      expect(editable.exercises.single.sets.map((s) => s.role), ['working']);
+      final e = editable.exercises.single;
+      final changed = applySessionToHistory(
+        original,
+        editable.copyWith(
+          exercises: [
+            e.copyWith(sets: [e.sets.single.copyWith(weight: 72.5)]),
+          ],
+        ),
+      );
+      expect(
+        changed.exercises.single.sets.first,
+        original.exercises.single.sets.first,
+      );
+      expect(changed.exercises.single.sets.last.weight, 72.5);
+    },
+  );
+
+  test(
+    'editing the last day preserves the wrapped microcycle and does not replay legacy warmups',
+    () async {
+      for (var i = 0; i < 3; i++) {
+        await gateway.skipTodayWorkout();
+      }
+      final log = await conclude();
+      final after = (await database.fetchInstance('training'))!;
+      expect(after.engineState[microcycleGenerationEngineKey], 1);
+      final changed = log.copyWith(
+        completedAt: log.completedAt.subtract(const Duration(minutes: 1)),
+      );
+      final edit = await history.updateWorkoutLog(changed, expectedLog: log);
+      expect(edit.progressionRewritten, isTrue);
+      expect(
+        (await database.fetchInstance('training'))!.engineState,
+        after.engineState,
+      );
+      final legacy = edit.log.copyWith(
+        exercises: [
+          for (final e in edit.log.exercises)
+            e.copyWith(
+              sets: [
+                e.sets.first.copyWith(role: 'warmup'),
+                ...e.sets,
+              ],
+            ),
+        ],
+      );
+      await database.updateWorkoutLog(legacy);
+      final legacyEdit = await history.updateWorkoutLog(
+        legacy.copyWith(completedAt: log.completedAt),
+        expectedLog: legacy,
+      );
+      expect(legacyEdit.progressionRewritten, isFalse);
+      expect((await database.fetchInstance('training'))!.states, after.states);
     },
   );
 

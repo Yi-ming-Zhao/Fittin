@@ -159,6 +159,31 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           )
         : null;
     final step = displayUnit == LoadUnits.lbs ? 5.0 : 2.5;
+    final retest = currentExercise.stageId == 't1-retest';
+    final reset = currentExercise.stageId == 't2-restart';
+    void recordSet() {
+      if ((retest || reset) && currentSet.weight <= 0) {
+        _editWeight(
+          strings,
+          theme: fittinTheme,
+          currentValue: displayWeight,
+          displayUnit: displayUnit,
+          onSubmit: (weight) {
+            if (weight.isFinite && weight > 0) {
+              notifier.updateWeightFromDisplayUnit(
+                resolvedSetIndex,
+                weight,
+                displayUnit: displayUnit,
+              );
+              _handleCompleteSet(notifier, resolvedSetIndex);
+            }
+          },
+        );
+        return;
+      }
+      _handleCompleteSet(notifier, resolvedSetIndex);
+    }
+
     final kgBarWeight = ref.watch(kgBarWeightProvider);
     final lbBarWeight = ref.watch(lbBarWeightProvider);
     final compactWorkoutTitle = _buildWorkoutContextTitle(
@@ -285,6 +310,20 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ),
           ),
         ],
+        if (retest || reset)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              retest
+                  ? (strings.isChinese
+                        ? '复测五次最大重量：充分休息 2–3 天后，填入实际完成 5 次的重量。'
+                        : '5RM retest: after 2–3 days of rest, enter the weight you actually lift for five reps.')
+                  : (strings.isChinese
+                        ? '重新开始 3×10：点按重量，选择略高于上轮 3×10 起始值的负重。'
+                        : 'Restart 3×10: tap the weight and select a little more than your last 3×10 starting load.'),
+              style: fittinTheme.uiStyle(13, fittinTheme.fg),
+            ),
+          ),
         const SizedBox(height: 10),
         Expanded(
           child: recordingMode == WorkoutRecordingMode.card
@@ -344,8 +383,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     onSubmit: (value) =>
                         notifier.updateCompletedRpe(resolvedSetIndex, value),
                   ),
-                  onComplete: () =>
-                      _handleCompleteSet(notifier, resolvedSetIndex),
+                  onComplete: recordSet,
                   onCancel: () => notifier.cancelSet(resolvedSetIndex),
                   onPreviousSet: resolvedSetIndex > 0
                       ? () => notifier.selectSet(resolvedSetIndex - 1)
@@ -406,8 +444,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     onSubmit: (value) =>
                         notifier.updateCompletedRpe(resolvedSetIndex, value),
                   ),
-                  onComplete: () =>
-                      _handleCompleteSet(notifier, resolvedSetIndex),
+                  onComplete: recordSet,
                   onCancel: () => notifier.cancelSet(resolvedSetIndex),
                 ),
         ),

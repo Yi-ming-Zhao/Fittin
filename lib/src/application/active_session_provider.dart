@@ -7,6 +7,7 @@ import 'package:fittin_v2/src/application/progress_analytics_provider.dart';
 import 'package:fittin_v2/src/application/sync_provider.dart';
 import 'package:fittin_v2/src/application/sync_refresh_provider.dart';
 import 'package:fittin_v2/src/application/services/today_workout_gateway.dart';
+import 'package:fittin_v2/src/application/services/free_session_completion.dart';
 import 'package:fittin_v2/src/data/database_repository.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
@@ -130,6 +131,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     this.persistIsolatedDraft = false,
   }) : super(SessionState(activeWorkout: initialWorkout)) {
     _initialOwner = _ref.read(currentUserIdProvider);
+    _persistedIsolatedDraft = initialWorkout;
     if (initialWorkout == null) {
       _restoreInFlight = _restorePersistedSession(background: true);
     }
@@ -148,6 +150,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
   bool _restoreFailed = false;
   Object? _lastDraftWriteError;
   WorkoutSessionState? _lastDraftSnapshot;
+  WorkoutSessionState? _persistedIsolatedDraft;
 
   Future<void> startOrResumeSession() {
     final existing = _startInFlight;
@@ -166,17 +169,20 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
 
   Future<void> _startOrResumeSession() async {
     await _restoreInFlight;
+    if (!_ownsSession) return;
     var previousWorkout = state.activeWorkout;
 
     try {
       if (_restoreFailed && previousWorkout == null) {
         await _restorePersistedSession(background: false);
+        if (!_ownsSession) return;
         previousWorkout = state.activeWorkout;
       }
       state = state.copyWith(isLoading: true, clearError: true);
       final scheduledSession = await _ref
           .read(todayWorkoutGatewayProvider)
           .loadTodayWorkoutSession();
+      if (!_ownsSession) return;
       if (previousWorkout != null &&
           workoutSessionMatchesSchedule(previousWorkout, scheduledSession)) {
         final resumedWorkout = previousWorkout.scheduleToken.isEmpty
@@ -194,10 +200,12 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       if (previousWorkout != null &&
           previousWorkout.instanceId == scheduledSession.instanceId) {
         await _discardDraft(previousWorkout.instanceId);
+        if (!_ownsSession) return;
       }
       _draftWritesOpen = true;
       _setActiveWorkout(scheduledSession, preserveLoading: false);
     } catch (error) {
+      if (!_ownsSession) return;
       state = SessionState(
         activeWorkout: previousWorkout,
         errorMessage: error.toString(),
@@ -217,7 +225,8 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     try {
       final session = await _loadPersistedSession();
       _restoreFailed = false;
-      if (session == null || !mounted) {
+      if (!_ownsSession) return;
+      if (session == null) {
         if (!background) {
           state = state.copyWith(isLoading: false);
         }
@@ -244,18 +253,21 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       return null;
     }
 
-    final persistedDraft = await repository.fetchActiveSessionDraft(
+    final rawDraft = await repository.fetchActiveSessionDraft(
       activeInstance.instanceId,
       ownerUserId: ownerUserId,
     );
-    if (persistedDraft == null) {
+    if (rawDraft == null || !_ownsSession) {
       return null;
     }
     final scheduledSession = await _ref
         .read(todayWorkoutGatewayProvider)
         .loadTodayWorkoutSession();
+    if (!_ownsSession) return null;
+    final persistedDraft = migrateRecordingDraft(rawDraft, scheduledSession);
     if (workoutSessionMatchesSchedule(persistedDraft, scheduledSession)) {
-      if (persistedDraft.scheduleToken.isEmpty) {
+      if (persistedDraft.scheduleToken.isEmpty ||
+          !identical(rawDraft, persistedDraft)) {
         final upgradedDraft = persistedDraft.copyWith(
           scheduleToken: scheduledSession.scheduleToken,
         );
@@ -265,10 +277,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       return persistedDraft;
     }
 
-    await repository.clearActiveSessionDraft(
-      activeInstance.instanceId,
-      ownerUserId: ownerUserId,
-    );
+    await _clearDraftIfUnchanged(repository, rawDraft);
     return null;
   }
 
@@ -519,7 +528,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
   }
 
   Future<bool> _concludeSession() async {
-    if (_ref.read(currentUserIdProvider) != _initialOwner) return false;
+    if (!_ownsSession) return false;
     final workout = state.activeWorkout;
     if (workout == null) {
       return false;
@@ -532,6 +541,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     try {
       if (onSaveIsolatedSession != null) {
         await _draftWriteTail;
+        if (!_ownsSession) return false;
         if (_lastDraftWriteError != null) {
           throw StateError(
             'Training draft is not saved yet. Retry before finishing.',
@@ -542,32 +552,30 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
         return true;
       }
       await _draftWriteTail;
+      if (!_ownsSession) return false;
       if (_lastDraftWriteError != null) {
         throw StateError(
           'Training draft is not saved yet. Retry before finishing.',
         );
       }
+      final repository = _ref.read(databaseRepositoryProvider);
       await _ref
           .read(todayWorkoutGatewayProvider)
           .concludeWorkoutSession(workout);
       progressionCommitted = true;
-      final ownerUserId = _ref.read(currentUserIdProvider);
-      await _ref
-          .read(databaseRepositoryProvider)
-          .clearActiveSessionDraft(
-            workout.instanceId,
-            ownerUserId: ownerUserId,
-          );
+      await _clearDraftIfUnchanged(repository, workout);
+      if (!_ownsSession) return true; // Committed for the original account.
       state = SessionState();
       _ref.invalidate(todayWorkoutSummaryProvider);
       _ref.invalidate(progressAnalyticsOverviewProvider);
-      if (ownerUserId != null) {
+      if (_initialOwner != null) {
         unawaited(
           _ref.read(syncControllerProvider.notifier).synchronizeWithRecovery(),
         );
       }
       return true;
     } catch (error) {
+      if (!_ownsSession) return progressionCommitted;
       if (progressionCommitted) {
         state = SessionState(errorMessage: error.toString());
         _ref.invalidate(todayWorkoutSummaryProvider);
@@ -653,7 +661,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
   }
 
   void _queueDraftSave(WorkoutSessionState workout) {
-    if (_ref.read(currentUserIdProvider) != _initialOwner) return;
+    if (!_ownsSession) return;
     if (!_draftWritesOpen ||
         (onSaveIsolatedSession != null && !persistIsolatedDraft)) {
       return;
@@ -662,12 +670,27 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     final repository = _ref.read(databaseRepositoryProvider);
     _lastDraftSnapshot = workout;
     _draftWriteTail = _draftWriteTail
-        .then(
-          (_) => repository.saveActiveSessionDraft(
-            workout,
-            ownerUserId: ownerUserId,
-          ),
-        )
+        .then((_) async {
+          if (persistIsolatedDraft) {
+            await repository.trainingTransaction(() async {
+              final current = await repository.fetchActiveSessionDraft(
+                workout.instanceId,
+                ownerUserId: ownerUserId,
+              );
+              if (current != _persistedIsolatedDraft) throw FreeDraftConflict();
+              await repository.saveActiveSessionDraft(
+                workout,
+                ownerUserId: ownerUserId,
+              );
+            });
+            _persistedIsolatedDraft = workout;
+          } else {
+            await repository.saveActiveSessionDraft(
+              workout,
+              ownerUserId: ownerUserId,
+            );
+          }
+        })
         .then((_) {
           _lastDraftWriteError = null;
           if (mounted) state = state.copyWith(clearDraftError: true);
@@ -687,19 +710,39 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     _draftWritesOpen = false;
     try {
       await _draftWriteTail;
-      final ownerUserId = _ref.read(currentUserIdProvider);
-      await _ref
-          .read(databaseRepositoryProvider)
-          .clearActiveSessionDraft(instanceId, ownerUserId: ownerUserId);
+      if (!_ownsSession) return;
+      final snapshot = state.activeWorkout;
+      if (snapshot != null && snapshot.instanceId == instanceId) {
+        await _clearDraftIfUnchanged(
+          _ref.read(databaseRepositoryProvider),
+          snapshot,
+        );
+      }
     } finally {
       _draftWritesOpen = true;
     }
   }
 
+  Future<void> _clearDraftIfUnchanged(
+    DatabaseRepository repository,
+    WorkoutSessionState expected,
+  ) => repository.trainingTransaction(() async {
+    final current = await repository.fetchActiveSessionDraft(
+      expected.instanceId,
+      ownerUserId: _initialOwner,
+    );
+    if (current == expected) {
+      await repository.clearActiveSessionDraft(
+        expected.instanceId,
+        ownerUserId: _initialOwner,
+      );
+    }
+  });
+
+  bool get _ownsSession =>
+      mounted && _ref.read(currentUserIdProvider) == _initialOwner;
   bool get _acceptsMutations =>
-      _ref.read(currentUserIdProvider) == _initialOwner &&
-      !state.isLoading &&
-      _conclusionInFlight == null;
+      _ownsSession && !state.isLoading && _conclusionInFlight == null;
 
   ExerciseSessionState _withResolvedCurrentSet(ExerciseSessionState exercise) {
     if (exercise.sets.isEmpty) {

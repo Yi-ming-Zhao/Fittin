@@ -15,6 +15,7 @@ class ExerciseCatalogSheet extends StatefulWidget {
     required this.items,
     required this.onSelected,
     this.selectedId,
+    this.title,
   });
 
   final FittinTheme theme;
@@ -23,6 +24,7 @@ class ExerciseCatalogSheet extends StatefulWidget {
   final List<ExerciseCatalogItem> items;
   final ValueChanged<ExerciseCatalogItem> onSelected;
   final String? selectedId;
+  final String? title;
 
   @override
   State<ExerciseCatalogSheet> createState() => _ExerciseCatalogSheetState();
@@ -62,6 +64,11 @@ class _ExerciseCatalogSheetState extends State<ExerciseCatalogSheet> {
             item.nameZhCn,
             item.movement.name,
             item.equipment.name,
+            ...[
+              ...item.primaryMuscles,
+              ...item.secondaryMuscles,
+            ].map(widget.strings.muscleName),
+            _equipmentLabel(item.equipment, widget.strings),
             ...item.tags,
             ...item.aliases,
             item.execution.summary(widget.strings.isChinese),
@@ -96,7 +103,7 @@ class _ExerciseCatalogSheetState extends State<ExerciseCatalogSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        widget.strings.replaceExerciseTitle,
+                        widget.title ?? widget.strings.replaceExerciseTitle,
                         style: widget.theme.displayStyle(24),
                       ),
                     ),
@@ -218,7 +225,6 @@ class _ExerciseCatalogSheetState extends State<ExerciseCatalogSheet> {
                       child: Semantics(
                         button: true,
                         selected: selected,
-                        label: item.displayName(widget.localeCode),
                         child: Material(
                           color: selected
                               ? widget.theme.surfaceSelected
@@ -356,30 +362,8 @@ String _equipmentLabel(ExerciseEquipment value, AppStrings strings) {
   return strings.isChinese ? zh[value]! : value.name;
 }
 
-String _muscleLabel(ExerciseMuscle value, AppStrings strings) {
-  const zh = {
-    ExerciseMuscle.chest: '胸',
-    ExerciseMuscle.anteriorDeltoids: '三角肌前束',
-    ExerciseMuscle.lateralDeltoids: '三角肌中束',
-    ExerciseMuscle.rearDeltoids: '三角肌后束',
-    ExerciseMuscle.triceps: '肱三头肌',
-    ExerciseMuscle.biceps: '肱二头肌',
-    ExerciseMuscle.forearms: '前臂',
-    ExerciseMuscle.lats: '背阔肌',
-    ExerciseMuscle.upperBack: '上背',
-    ExerciseMuscle.lowerBack: '下背',
-    ExerciseMuscle.core: '核心',
-    ExerciseMuscle.glutes: '臀',
-    ExerciseMuscle.quadriceps: '股四头肌',
-    ExerciseMuscle.hamstrings: '腘绳肌',
-    ExerciseMuscle.calves: '小腿',
-    ExerciseMuscle.adductors: '内收肌',
-    ExerciseMuscle.rotatorCuff: '肩袖肌群',
-    ExerciseMuscle.hipFlexors: '髋屈肌群',
-    ExerciseMuscle.tibialisAnterior: '胫骨前肌',
-  };
-  return strings.isChinese ? zh[value]! : value.name;
-}
+String _muscleLabel(ExerciseMuscle value, AppStrings strings) =>
+    strings.muscleName(value);
 
 IconData _equipmentIcon(ExerciseEquipment value) => switch (value) {
   ExerciseEquipment.barbell => Icons.fitness_center_rounded,

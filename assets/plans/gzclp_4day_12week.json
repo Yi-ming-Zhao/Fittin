@@ -1,7 +1,7 @@
 {
   "id": "gzclp-4day-12week",
   "name": "GZCLP 4-Day 12-Week",
-  "description": "Seeded from the checked-in 2.0_GZCLP 4-Day 12-Week workbook using the populated Day 1 to Day 4 exercise lineup.",
+  "description": "Train four days per cycle for 12 weeks. Start each main lift at 85% of the weight you can lift for five reps (5RM), not your one-rep max. The second-tier version of that same lift starts at 70% of its initial main weight; choose separate starting weights for variations and accessories. Log working sets only. In week 13, retest the four main lifts before starting the next block.",
   "phases": [
     {
       "id": "gzclp-rotation",
@@ -17,7 +17,7 @@
               "id": "day1-squat",
               "exerciseId": "squat",
               "name": "Squat",
-              "initialBaseWeight": 135.0,
+              "initialBaseWeight": 0.0,
               "tier": "T1",
               "restSeconds": 180,
               "stages": [
@@ -27,19 +27,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5925925925925926,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7037037037037037,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8518518518518519,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -94,7 +94,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-4x3",
@@ -102,19 +104,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5925925925925926,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7037037037037037,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8518518518518519,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -175,7 +177,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 1,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-5x2",
@@ -183,19 +187,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5925925925925926,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7037037037037037,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8518518518518519,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -253,22 +257,53 @@
                       "actions": [
                         {
                           "type": "MULTIPLY_WEIGHT",
-                          "amount": null,
-                          "multiplier": 0.9,
-                          "targetStageId": null
+                          "multiplier": 0
                         },
                         {
                           "type": "JUMP_TO_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": "t1-3x5"
+                          "targetStageId": "t1-retest"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 2,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t1-retest",
+                  "name": "5RM",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0.85
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t1-3x5"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
               "trainingMaxLift": "squat",
@@ -283,7 +318,7 @@
               "id": "day1-barbell-row",
               "exerciseId": "barbell_row",
               "name": "Barbell Row",
-              "initialBaseWeight": 70.0,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -293,19 +328,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6071428571428571,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7142857142857143,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8571428571428571,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -324,7 +359,7 @@
                     {
                       "targetReps": 10,
                       "intensity": 1.0,
-                      "isAmrap": true,
+                      "isAmrap": false,
                       "kind": "working"
                     }
                   ],
@@ -334,15 +369,11 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 2.5
                         },
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
                         }
                       ]
                     },
@@ -350,21 +381,237 @@
                       "condition": "on_failure",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -375,7 +622,7 @@
               "id": "day1-lat-pulldowns",
               "exerciseId": "lat_pulldowns",
               "name": "Lat Pulldowns",
-              "initialBaseWeight": 105.0,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -385,19 +632,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5952380952380952,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.6904761904761905,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8571428571428571,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -415,6 +662,316 @@
                     },
                     {
                       "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 0,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
+                }
+              ],
+              "roundingIncrement": 2.5,
+              "engineConfig": {},
+              "localizedName": {
+                "zh": "高位下拉"
+              }
+            },
+            {
+              "id": "day1-bicep-curls",
+              "exerciseId": "bicep_curls",
+              "name": "Bicep Curls",
+              "initialBaseWeight": 0.0,
+              "tier": "T3",
+              "restSeconds": 90,
+              "stages": [
+                {
+                  "id": "t3-4x12",
+                  "name": "4x12+",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
                       "intensity": 1.0,
                       "isAmrap": true,
                       "kind": "working"
@@ -426,129 +983,19 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
-                        },
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 5
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "lastWorkReps",
+                    "lastWorkReps": 18
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
-              "roundingIncrement": 2.5,
-              "engineConfig": {},
-              "localizedName": {
-                "zh": "高位下拉"
-              }
-            },
-            {
-              "id": "day1-bicep-curls",
-              "exerciseId": "bicep_curls",
-              "name": "Bicep Curls",
-              "initialBaseWeight": 30.0,
-              "tier": "T3",
-              "restSeconds": 90,
-              "stages": [
-                {
-                  "id": "t3-4x12",
-                  "name": "4x12+",
-                  "sets": [
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.5833333333333334,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.6666666666666666,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.8333333333333334,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": true,
-                      "kind": "working"
-                    }
-                  ],
-                  "rules": [
-                    {
-                      "condition": "on_success",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    }
-                  ],
-                  "basePercent": 1.0,
-                  "order": 0,
-                  "engineConfig": {}
-                }
-              ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -573,7 +1020,7 @@
               "id": "day2-bench",
               "exerciseId": "bench_press",
               "name": "Bench",
-              "initialBaseWeight": 85.0,
+              "initialBaseWeight": 0.0,
               "tier": "T1",
               "restSeconds": 180,
               "stages": [
@@ -583,19 +1030,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5882352941176471,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7058823529411765,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8529411764705882,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -650,7 +1097,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-4x3",
@@ -658,19 +1107,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5882352941176471,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7058823529411765,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8529411764705882,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -731,7 +1180,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 1,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-5x2",
@@ -739,19 +1190,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5882352941176471,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7058823529411765,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8529411764705882,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -809,22 +1260,53 @@
                       "actions": [
                         {
                           "type": "MULTIPLY_WEIGHT",
-                          "amount": null,
-                          "multiplier": 0.9,
-                          "targetStageId": null
+                          "multiplier": 0
                         },
                         {
                           "type": "JUMP_TO_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": "t1-3x5"
+                          "targetStageId": "t1-retest"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 2,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t1-retest",
+                  "name": "5RM",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0.85
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t1-3x5"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
               "trainingMaxLift": "bench",
@@ -839,7 +1321,7 @@
               "id": "day2-incline-db-bench",
               "exerciseId": "incline_db_bench",
               "name": "Incline DB Bench",
-              "initialBaseWeight": 12.5,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -855,13 +1337,13 @@
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -880,7 +1362,7 @@
                     {
                       "targetReps": 10,
                       "intensity": 1.0,
-                      "isAmrap": true,
+                      "isAmrap": false,
                       "kind": "working"
                     }
                   ],
@@ -890,15 +1372,11 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 2.5
                         },
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
                         }
                       ]
                     },
@@ -906,21 +1384,237 @@
                       "condition": "on_failure",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -931,7 +1625,7 @@
               "id": "day2-close-grip-bench",
               "exerciseId": "close_grip_bench_press",
               "name": "Close Grip Bench Press",
-              "initialBaseWeight": 60.0,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -941,19 +1635,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5833333333333334,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7083333333333334,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -972,7 +1666,7 @@
                     {
                       "targetReps": 10,
                       "intensity": 1.0,
-                      "isAmrap": true,
+                      "isAmrap": false,
                       "kind": "working"
                     }
                   ],
@@ -982,15 +1676,11 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 2.5
                         },
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
                         }
                       ]
                     },
@@ -998,21 +1688,237 @@
                       "condition": "on_failure",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -1023,7 +1929,7 @@
               "id": "day2-db-seated-press",
               "exerciseId": "db_seated_press",
               "name": "DB Seated Press",
-              "initialBaseWeight": 12.5,
+              "initialBaseWeight": 0.0,
               "tier": "T3",
               "restSeconds": 90,
               "stages": [
@@ -1039,13 +1945,13 @@
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1079,32 +1985,20 @@
                       "condition": "on_success",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "ADD_WEIGHT",
+                          "amount": 5
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "lastWorkReps",
+                    "lastWorkReps": 18
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -1129,7 +2023,7 @@
               "id": "day3-deadlift",
               "exerciseId": "deadlift",
               "name": "Deadlift",
-              "initialBaseWeight": 120.0,
+              "initialBaseWeight": 0.0,
               "tier": "T1",
               "restSeconds": 180,
               "stages": [
@@ -1139,19 +2033,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6041666666666666,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7083333333333334,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8541666666666666,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1206,7 +2100,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-4x3",
@@ -1214,19 +2110,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6041666666666666,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7083333333333334,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8541666666666666,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1287,7 +2183,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 1,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-5x2",
@@ -1295,19 +2193,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6041666666666666,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7083333333333334,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8541666666666666,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1365,22 +2263,53 @@
                       "actions": [
                         {
                           "type": "MULTIPLY_WEIGHT",
-                          "amount": null,
-                          "multiplier": 0.9,
-                          "targetStageId": null
+                          "multiplier": 0
                         },
                         {
                           "type": "JUMP_TO_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": "t1-3x5"
+                          "targetStageId": "t1-retest"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 2,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t1-retest",
+                  "name": "5RM",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0.85
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t1-3x5"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
               "trainingMaxLift": "deadlift",
@@ -1395,7 +2324,7 @@
               "id": "day3-chest-supported-row",
               "exerciseId": "chest_supported_row",
               "name": "Chest-Supported Row",
-              "initialBaseWeight": 45.0,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -1405,19 +2334,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6111111111111112,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7222222222222222,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1436,7 +2365,7 @@
                     {
                       "targetReps": 10,
                       "intensity": 1.0,
-                      "isAmrap": true,
+                      "isAmrap": false,
                       "kind": "working"
                     }
                   ],
@@ -1446,15 +2375,11 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 2.5
                         },
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
                         }
                       ]
                     },
@@ -1462,21 +2387,237 @@
                       "condition": "on_failure",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -1487,7 +2628,7 @@
               "id": "day3-lat-pulldowns",
               "exerciseId": "lat_pulldowns",
               "name": "Lat Pulldowns",
-              "initialBaseWeight": 60.0,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -1497,19 +2638,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5833333333333334,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7083333333333334,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1527,6 +2668,316 @@
                     },
                     {
                       "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 0,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
+                }
+              ],
+              "roundingIncrement": 2.5,
+              "engineConfig": {},
+              "localizedName": {
+                "zh": "高位下拉"
+              }
+            },
+            {
+              "id": "day3-close-grip-pulldown",
+              "exerciseId": "close_grip_pulldown",
+              "name": "Close-Grip Pulldown",
+              "initialBaseWeight": 0.0,
+              "tier": "T3",
+              "restSeconds": 90,
+              "stages": [
+                {
+                  "id": "t3-4x12",
+                  "name": "4x12+",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 12,
                       "intensity": 1.0,
                       "isAmrap": true,
                       "kind": "working"
@@ -1538,129 +2989,19 @@
                       "actions": [
                         {
                           "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
-                        },
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "amount": 5
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "lastWorkReps",
+                    "lastWorkReps": 18
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
-              "roundingIncrement": 2.5,
-              "engineConfig": {},
-              "localizedName": {
-                "zh": "高位下拉"
-              }
-            },
-            {
-              "id": "day3-close-grip-pulldown",
-              "exerciseId": "close_grip_pulldown",
-              "name": "Close-Grip Pulldown",
-              "initialBaseWeight": 70.0,
-              "tier": "T3",
-              "restSeconds": 90,
-              "stages": [
-                {
-                  "id": "t3-4x12",
-                  "name": "4x12+",
-                  "sets": [
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.6071428571428571,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.7142857142857143,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.8571428571428571,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 12,
-                      "intensity": 1.0,
-                      "isAmrap": true,
-                      "kind": "working"
-                    }
-                  ],
-                  "rules": [
-                    {
-                      "condition": "on_success",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    }
-                  ],
-                  "basePercent": 1.0,
-                  "order": 0,
-                  "engineConfig": {}
-                }
-              ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -1685,7 +3026,7 @@
               "id": "day4-ohp",
               "exerciseId": "overhead_press",
               "name": "OHP",
-              "initialBaseWeight": 45.0,
+              "initialBaseWeight": 0.0,
               "tier": "T1",
               "restSeconds": 180,
               "stages": [
@@ -1695,19 +3036,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6111111111111112,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7222222222222222,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1762,7 +3103,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-4x3",
@@ -1770,19 +3113,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6111111111111112,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7222222222222222,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1843,7 +3186,9 @@
                   ],
                   "basePercent": 1.0,
                   "order": 1,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
                 },
                 {
                   "id": "t1-5x2",
@@ -1851,19 +3196,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.6111111111111112,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.7222222222222222,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8333333333333334,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -1921,22 +3266,53 @@
                       "actions": [
                         {
                           "type": "MULTIPLY_WEIGHT",
-                          "amount": null,
-                          "multiplier": 0.9,
-                          "targetStageId": null
+                          "multiplier": 0
                         },
                         {
                           "type": "JUMP_TO_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": "t1-3x5"
+                          "targetStageId": "t1-retest"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 2,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t1-retest",
+                  "name": "5RM",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0.85
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t1-3x5"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
               "trainingMaxLift": "overhead_press",
@@ -1951,99 +3327,7 @@
               "id": "day4-bench",
               "exerciseId": "bench_press",
               "name": "Bench",
-              "initialBaseWeight": 60.0,
-              "tier": "T2",
-              "restSeconds": 120,
-              "stages": [
-                {
-                  "id": "t2-3x10",
-                  "name": "3x10",
-                  "sets": [
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.5833333333333334,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.7083333333333334,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 5,
-                      "intensity": 0.8333333333333334,
-                      "isAmrap": false,
-                      "kind": "warmup"
-                    },
-                    {
-                      "targetReps": 10,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 10,
-                      "intensity": 1.0,
-                      "isAmrap": false,
-                      "kind": "working"
-                    },
-                    {
-                      "targetReps": 10,
-                      "intensity": 1.0,
-                      "isAmrap": true,
-                      "kind": "working"
-                    }
-                  ],
-                  "rules": [
-                    {
-                      "condition": "on_success",
-                      "actions": [
-                        {
-                          "type": "ADD_WEIGHT",
-                          "amount": 2.5,
-                          "multiplier": null,
-                          "targetStageId": null
-                        },
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    }
-                  ],
-                  "basePercent": 1.0,
-                  "order": 0,
-                  "engineConfig": {}
-                }
-              ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
-              "roundingIncrement": 2.5,
-              "engineConfig": {},
-              "localizedName": {
-                "zh": "Bench"
-              }
-            },
-            {
-              "id": "day4-db-seated-press",
-              "exerciseId": "db_seated_press",
-              "name": "DB Seated Press",
-              "initialBaseWeight": 12.5,
+              "initialBaseWeight": 0.0,
               "tier": "T2",
               "restSeconds": 120,
               "stages": [
@@ -2059,13 +3343,13 @@
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.8,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -2084,7 +3368,7 @@
                     {
                       "targetReps": 10,
                       "intensity": 1.0,
-                      "isAmrap": true,
+                      "isAmrap": false,
                       "kind": "working"
                     }
                   ],
@@ -2093,10 +3377,12 @@
                       "condition": "on_success",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
                         }
                       ]
                     },
@@ -2104,21 +3390,543 @@
                       "condition": "on_failure",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
                 }
               ],
               "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
+              "trainingMaxMultiplier": 0.7,
+              "roundingIncrement": 2.5,
+              "engineConfig": {},
+              "localizedName": {
+                "zh": "Bench"
+              }
+            },
+            {
+              "id": "day4-db-seated-press",
+              "exerciseId": "db_seated_press",
+              "name": "DB Seated Press",
+              "initialBaseWeight": 0.0,
+              "tier": "T2",
+              "restSeconds": 120,
+              "stages": [
+                {
+                  "id": "t2-3x10",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 0,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x8",
+                  "name": "3x8",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 8,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 1,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-3x6",
+                  "name": "3x6",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 6,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x6"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "MULTIPLY_WEIGHT",
+                          "multiplier": 0
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-restart"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 2,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps"
+                  }
+                },
+                {
+                  "id": "t2-restart",
+                  "name": "3x10",
+                  "sets": [
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.6,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.7,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 5,
+                      "intensity": 0.85,
+                      "isAmrap": false,
+                      "kind": "warmup"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    },
+                    {
+                      "targetReps": 10,
+                      "intensity": 1.0,
+                      "isAmrap": false,
+                      "kind": "working"
+                    }
+                  ],
+                  "rules": [
+                    {
+                      "condition": "on_success",
+                      "actions": [
+                        {
+                          "type": "ADD_WEIGHT",
+                          "amount": 2.5
+                        },
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x10"
+                        }
+                      ]
+                    },
+                    {
+                      "condition": "on_failure",
+                      "actions": [
+                        {
+                          "type": "JUMP_TO_STAGE",
+                          "targetStageId": "t2-3x8"
+                        }
+                      ]
+                    }
+                  ],
+                  "basePercent": 1.0,
+                  "order": 3,
+                  "engineConfig": {
+                    "completionMetric": "totalWorkReps",
+                    "requiresEnteredLoad": true
+                  }
+                }
+              ],
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -2129,7 +3937,7 @@
               "id": "day4-lateral-raises",
               "exerciseId": "lateral_raises",
               "name": "Lateral Raises",
-              "initialBaseWeight": 10.0,
+              "initialBaseWeight": 0.0,
               "tier": "T3",
               "restSeconds": 90,
               "stages": [
@@ -2139,19 +3947,19 @@
                   "sets": [
                     {
                       "targetReps": 5,
-                      "intensity": 0.5,
+                      "intensity": 0.6,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.75,
+                      "intensity": 0.7,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
                     {
                       "targetReps": 5,
-                      "intensity": 0.75,
+                      "intensity": 0.85,
                       "isAmrap": false,
                       "kind": "warmup"
                     },
@@ -2185,32 +3993,20 @@
                       "condition": "on_success",
                       "actions": [
                         {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
-                        }
-                      ]
-                    },
-                    {
-                      "condition": "on_failure",
-                      "actions": [
-                        {
-                          "type": "STAY_STAGE",
-                          "amount": null,
-                          "multiplier": null,
-                          "targetStageId": null
+                          "type": "ADD_WEIGHT",
+                          "amount": 5
                         }
                       ]
                     }
                   ],
                   "basePercent": 1.0,
                   "order": 0,
-                  "engineConfig": {}
+                  "engineConfig": {
+                    "completionMetric": "lastWorkReps",
+                    "lastWorkReps": 18
+                  }
                 }
               ],
-              "trainingMaxLift": "bench",
-              "trainingMaxMultiplier": 0.5,
               "roundingIncrement": 2.5,
               "engineConfig": {},
               "localizedName": {
@@ -2236,12 +4032,14 @@
     "overhead_press"
   ],
   "engineConfig": {
-    "cycleLengthWeeks": 12
+    "strengthBasis": "fiveRepMax",
+    "cycleLengthWeeks": 12,
+    "retestWeekStage": "t1-retest"
   },
   "localizedName": {
     "zh": "GZCLP 四天十二周"
   },
   "localizedDescription": {
-    "zh": "根据仓库内 2.0_GZCLP 4-Day 12-Week 表格生成，采用第 1 天到第 4 天的动作安排。"
+    "zh": "每轮四练，共 12 周。主项从你能完成 5 次的最大重量（5RM）的 85% 起步，不按单次最大重量计算。同一动作的第二层训练从主项起始重量的 70% 开始；变式和辅助动作另选起始重量。只记录正式组。第 13 周复测四个主项，再开始下一轮。"
   }
 }

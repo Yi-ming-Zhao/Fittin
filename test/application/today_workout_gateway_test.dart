@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fittin_v2/src/application/services/today_workout_gateway.dart';
 import 'package:fittin_v2/src/data/database_repository.dart';
 import 'package:fittin_v2/src/data/seeds/gzclp_seed.dart';
+import 'package:fittin_v2/src/data/seeds/seed_utils.dart';
 import 'package:fittin_v2/src/data/sync/sync_models.dart';
 import 'package:fittin_v2/src/domain/models/training_max.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
+import 'package:fittin_v2/src/domain/models/training_state.dart';
+import 'package:fittin_v2/src/domain/program_engine.dart';
 import 'package:fittin_v2/src/domain/models/workout_log.dart';
 import 'package:fittin_v2/src/domain/rule_engine.dart';
 
@@ -67,7 +70,15 @@ void main() {
 
   test('seeded progression encodes squat success and bench failure', () async {
     final template = await GzclpSeed.loadTemplate();
-    final states = GzclpSeed.buildStarterStates(template);
+    final states = buildStarterStatesForTemplate(
+      template,
+      trainingMaxProfile: const TrainingMaxProfile({
+        'squat': 160,
+        'bench': 100,
+        'deadlift': 150,
+        'overhead_press': 50,
+      }),
+    );
 
     final squatState = states.firstWhere(
       (state) => state.exerciseId == 'day1-squat',
@@ -75,7 +86,7 @@ void main() {
     final squatStage = template
         .findExerciseById('day1-squat')
         .stageById(squatState.currentStageId);
-    final nextSquat = RuleEngine.evaluateNextWorkout(
+    final nextSquat = RuleEngine.evaluateStage(
       squatState,
       ExerciseLog(
         exerciseId: squatState.exerciseId,
@@ -96,7 +107,8 @@ void main() {
             ),
         ],
       ),
-      squatStage.rules,
+      squatStage,
+      roundingIncrement: 2.5,
     );
 
     expect(nextSquat.baseWeight, 140.0);
@@ -108,7 +120,7 @@ void main() {
     final benchStage = template
         .findExerciseById('day2-bench')
         .stageById(benchState.currentStageId);
-    final nextBench = RuleEngine.evaluateNextWorkout(
+    final nextBench = RuleEngine.evaluateStage(
       benchState,
       ExerciseLog(
         exerciseId: benchState.exerciseId,
@@ -133,12 +145,83 @@ void main() {
           ),
         ],
       ),
-      benchStage.rules,
+      benchStage,
+      roundingIncrement: 2.5,
     );
 
     expect(nextBench.baseWeight, 85.0);
     expect(nextBench.currentStageId, 't1-4x3');
   });
+
+  test(
+    'v1.5.4 mixed-role draft migrates without losing edits, weakening identity checks or rebasing user weights',
+    () async {
+      final template = await GzclpSeed.loadTemplate();
+      final states = buildStarterStatesForTemplate(
+        template,
+        trainingMaxProfile: const TrainingMaxProfile({
+          'squat': 160,
+          'bench': 100,
+          'overhead_press': 50,
+          'deadlift': 150,
+        }),
+        startingLoadOverridesKg: const {'day1-barbell-row': 37.5},
+      );
+      final planned = const LinearProgramEngine().buildSession(
+        template: template,
+        instance: StoredTrainingInstance(
+          instanceId: 'existing',
+          templateId: template.id,
+          currentWorkoutIndex: 0,
+          states: states,
+        ),
+        workout: template.workouts.first,
+        stateByExerciseId: {for (final s in states) s.exerciseId: s},
+      );
+      final old = planned.copyWith(
+        currentExerciseIndex: 1,
+        exercises: [
+          for (final e in planned.exercises)
+            if (e.tier == 'T2')
+              e.copyWith(
+                currentSetIndex: e.sets.length - 1,
+                sets: [
+                  ...e.sets.take(e.sets.length - 1),
+                  e.sets.last.copyWith(
+                    isAmrap: true,
+                    isCompleted: true,
+                    completedReps: 9,
+                    weight: 40,
+                  ),
+                ],
+              )
+            else
+              e,
+        ],
+      );
+      final scheduled = planned.workingSetsOnly();
+      final migrated = migrateRecordingDraft(old, scheduled);
+      expect(workoutSessionMatchesSchedule(migrated, scheduled), isTrue);
+      final row = migrated.exercises[1];
+      expect(row.currentSetIndex, 2);
+      expect(
+        [
+          row.sets.last.weight,
+          row.sets.last.targetWeight,
+          row.sets.last.completedReps,
+          row.sets.last.isCompleted,
+        ],
+        [40, 37.5, 9, true],
+      );
+      expect(
+        workoutSessionMatchesSchedule(
+          migrated.copyWith(scheduleToken: 'older'),
+          scheduled,
+        ),
+        isFalse,
+      );
+    },
+  );
 
   test(
     'conclusion persists and exposes the next workout before cloud sync',
@@ -223,6 +306,12 @@ void main() {
         ['squat', 'barbell_row', 'lat_pulldown', 'biceps_curl'],
       );
       expect(logs.single.exercises.first.sets.first.completedRpe, 8.0);
+      expect(session.exercises.first.sets, hasLength(3));
+      expect(logs.single.exercises.first.sets, hasLength(3));
+      expect(
+        logs.single.exercises.expand((e) => e.sets).map((s) => s.role),
+        everyElement('working'),
+      );
     },
   );
 
@@ -261,6 +350,68 @@ void main() {
         await repository.fetchWorkoutLogs(originalInstance.instanceId),
         isEmpty,
       );
+    },
+  );
+
+  test(
+    'twelfth rotation leads to a main-lift-only retest; measured 5RM seeds the next block',
+    () async {
+      final repository = InMemoryDatabaseRepository();
+      final template = await GzclpSeed.loadTemplate();
+      await repository.saveTemplate(template, isBuiltIn: true);
+      final states = buildStarterStatesForTemplate(
+        template,
+        trainingMaxProfile: const TrainingMaxProfile({
+          'squat': 160,
+          'bench': 100,
+          'overhead_press': 50,
+          'deadlift': 150,
+        }),
+      );
+      final instance = StoredTrainingInstance(
+        instanceId: 'week13',
+        templateId: template.id,
+        currentWorkoutIndex: 3,
+        engineState: const {'microcycleGeneration': 11},
+        states: states,
+      );
+      await repository.saveInstance(instance);
+      await repository.saveActiveInstanceIdForUser(instance.instanceId, null);
+      final gateway = DatabaseTodayWorkoutGateway(repository);
+      expect((await gateway.loadTodayWorkoutSummary()).currentWeekNumber, 12);
+      await gateway.skipTodayWorkout();
+      final summary = await gateway.loadTodayWorkoutSummary();
+      expect([summary.currentWeekNumber, summary.exerciseCount], [13, 1]);
+      final session = await gateway.loadTodayWorkoutSession();
+      final retest = session.exercises.single;
+      expect(retest.stageId, 't1-retest');
+      expect(retest.sets.single.weight, 0);
+      await gateway.concludeWorkoutSession(
+        session.copyWith(
+          exercises: [
+            retest.copyWith(
+              sets: [
+                retest.sets.single.copyWith(weight: 150, isCompleted: true),
+              ],
+            ),
+          ],
+        ),
+      );
+      final next = (await repository.fetchInstance(instance.instanceId))!;
+      final main = next.states.firstWhere((s) => s.exerciseId == retest.id);
+      expect([main.currentStageId, main.baseWeight], ['t1-3x5', 127.5]);
+      final row = states.firstWhere((s) => s.exerciseId == 'day1-barbell-row');
+      expect(
+        next.states.firstWhere((s) => s.exerciseId == row.exerciseId),
+        row,
+      );
+      for (var i = 0; i < 3; i++) {
+        await gateway.skipTodayWorkout();
+      }
+      expect((await gateway.loadTodayWorkoutSummary()).currentWeekNumber, 1);
+      final nextBlock = await gateway.loadTodayWorkoutSession();
+      expect(nextBlock.exercises.first.sets.first.weight, 127.5);
+      expect(nextBlock.exercises.length, 4);
     },
   );
 

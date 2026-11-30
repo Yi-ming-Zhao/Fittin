@@ -542,6 +542,56 @@ void main() {
     );
   });
 
+  test(
+    'finishing an old session never clears a newer draft in the same slot',
+    () async {
+      final repository = InMemoryDatabaseRepository();
+      final gateway = _DelayedConclusionGateway();
+      final container = ProviderContainer(
+        overrides: [
+          databaseRepositoryProvider.overrideWithValue(repository),
+          todayWorkoutGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(activeSessionProvider.notifier);
+      await notifier.startOrResumeSession();
+      final saving = notifier.concludeSession();
+      await _flushMicrotasks();
+      final next = fakeWorkoutSessionState.copyWith(workoutId: 'day2');
+      await repository.saveActiveSessionDraft(next);
+      gateway.completeConclusion();
+      expect(await saving, isTrue);
+      expect(await repository.fetchActiveSessionDraft(next.instanceId), next);
+    },
+  );
+
+  test(
+    'switching accounts during scheduled session load discards the late result',
+    () async {
+      final user = StateProvider<String?>((_) => 'first');
+      final gateway = _DelayedSessionGateway();
+      final container = ProviderContainer(
+        overrides: [
+          currentUserIdProvider.overrideWith((ref) => ref.watch(user)),
+          databaseRepositoryProvider.overrideWithValue(
+            InMemoryDatabaseRepository(),
+          ),
+          todayWorkoutGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      addTearDown(container.dispose);
+      final old = container.read(activeSessionProvider.notifier);
+      final starting = old.startOrResumeSession();
+      await _flushMicrotasks();
+      container.read(user.notifier).state = 'next';
+      expect(container.read(activeSessionProvider.notifier), isNot(same(old)));
+      gateway.completeSession();
+      await starting;
+      expect(container.read(activeSessionProvider).activeWorkout, isNull);
+    },
+  );
+
   test('serialized draft saves preserve the newest local mutation', () async {
     final repository = _DelayedDraftRepository();
     final gateway = FakeTodayWorkoutGateway();

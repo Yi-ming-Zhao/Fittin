@@ -319,16 +319,22 @@ TodayWorkoutSummary _localizedSummary(
   ExerciseLibrary? library,
 ) {
   final locale = ref.watch(appLocaleProvider);
-  final workout = template.findWorkoutById(summary.workoutId);
-  final exercise = template.findExerciseById(summary.primaryExerciseId);
+  // Summary and template can resolve in separate frames after a plan switch.
+  // Unknown IDs must not unmount the dashboard or label today's lift with
+  // another day's exercise.
+  final workout = template.workouts
+      .where((w) => w.id == summary.workoutId)
+      .firstOrNull;
+  if (workout == null) return summary;
+  final exercise = workout.exercises
+      .where((e) => e.id == summary.primaryExerciseId)
+      .firstOrNull;
   return summary.copyWith(
     workoutName: localizedWorkoutName(workout, locale),
     dayLabel: localizedWorkoutDayLabel(workout, locale),
-    primaryExerciseName: localizedExerciseName(
-      exercise,
-      locale,
-      library: library,
-    ),
+    primaryExerciseName: exercise == null
+        ? summary.primaryExerciseName
+        : localizedExerciseName(exercise, locale, library: library),
   );
 }
 
@@ -365,13 +371,7 @@ class _FittinWorkoutCard extends StatelessWidget {
       summary.currentWeekNumber,
       summary.currentDayNumber,
     );
-    final totalSessions = summary.cycleWeekCount * summary.workoutsPerWeek;
-    final completedPosition =
-        (summary.currentWeekNumber - 1) * summary.workoutsPerWeek +
-        summary.currentDayNumber;
-    final progress = totalSessions <= 0
-        ? 0.0
-        : (completedPosition / totalSessions).clamp(0.0, 1.0).toDouble();
+    final progress = summary.completedCycleFraction;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -489,10 +489,7 @@ class _FittinWorkoutCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        strings.dayMinutes(
-                          weekDayLabel,
-                          summary.estimatedDurationMinutes,
-                        ),
+                        strings.mins(summary.estimatedDurationMinutes),
                         style: theme.uiStyle(compact ? 11 : 13, theme.fgDim),
                       ),
                     ],

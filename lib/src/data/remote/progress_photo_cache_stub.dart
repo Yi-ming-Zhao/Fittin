@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+// The data URI lives only in memory until the metadata is saved.
+Future<void> discardUncommittedPhoto(String photoId) async {}
+
 Future<String> cacheProgressPhotoBytes(String photoId, List<int> bytes) async {
   return 'data:${_imageMimeType(bytes)};base64,${base64Encode(bytes)}';
 }

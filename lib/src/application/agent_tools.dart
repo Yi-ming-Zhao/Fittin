@@ -1117,7 +1117,7 @@ class AgentToolRegistry {
       instanceId: active.instanceId,
       workoutId: workout.id,
       workoutName: workout.name,
-      dayLabel: workout.name,
+      dayLabel: workout.dayLabel,
       completedAt: DateTime.now(),
       exercises: [
         for (final e in workout.exercises)
@@ -1127,7 +1127,9 @@ class AgentToolRegistry {
             exerciseName: e.name,
             stageId: e.stages.first.id,
             sets: [
-              for (final s in e.stages.first.sets)
+              for (final s in e.stages.first.sets.where(
+                (s) => s.kind == 'working',
+              ))
                 SetLog(
                   role: 'working',
                   targetReps: s.targetReps,
@@ -1998,17 +2000,8 @@ class AgentToolRegistry {
     return (args[key] as num?)?.toDouble();
   }
 
-  static int _completedSets(WorkoutLog log) => log.exercises
-      .expand((exercise) => exercise.sets)
-      .where((set) => set.isCompleted)
-      .length;
-
-  static double _volume(WorkoutLog log) => log.exercises
-      .expand((exercise) => exercise.sets)
-      .where(
-        (set) => set.isCompleted && set.weight > 0 && set.completedReps > 0,
-      )
-      .fold(0, (sum, set) => sum + set.weight * set.completedReps);
+  static int _completedSets(WorkoutLog log) => log.performedSets.length;
+  static double _volume(WorkoutLog log) => log.volumeKg;
 
   static String _safeError(Object error) {
     final text = error.toString().replaceFirst(

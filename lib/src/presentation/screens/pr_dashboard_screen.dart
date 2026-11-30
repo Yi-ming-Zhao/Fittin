@@ -45,70 +45,83 @@ class _PRDashboardScreenState extends ConsumerState<PRDashboardScreen> {
       backgroundColor: fittinTheme.bg,
       body: dataAsync.when(
         data: (data) {
+          final hasLift =
+              data.squat != null || data.bench != null || data.deadlift != null;
           return DashboardPageScaffold(
             topPadding: 24,
             children: [
               DashboardScreenHeader(title: strings.prDashboard),
               const SizedBox(height: 14),
-              _buildMetricToggle(fittinTheme, strings),
-              const SizedBox(height: 12),
-              _buildQuickStats(fittinTheme, context, strings, data),
-              const SizedBox(height: 14),
-              _buildMainChart(fittinTheme, context, strings, data),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: DashboardSectionLabel(
-                      label: strings.recentMilestones,
+              if (hasLift) ...[
+                _buildMetricToggle(fittinTheme, strings),
+                const SizedBox(height: 12),
+                _buildQuickStats(fittinTheme, context, strings, data),
+                const SizedBox(height: 14),
+                _buildMainChart(fittinTheme, context, strings, data),
+              ] else
+                Text(
+                  strings.isChinese
+                      ? '记录深蹲、卧推或硬拉后，在这里查看力量趋势。'
+                      : 'Log a squat, bench press or deadlift to see your strength trend.',
+                  key: const ValueKey('pr-empty-trend'),
+                  style: fittinTheme.uiStyle(15, fittinTheme.fgDim),
+                ),
+              if (hasLift || data.allMilestones.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DashboardSectionLabel(
+                        label: strings.recentMilestones,
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    key: const ValueKey('view-all-milestones'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => MilestoneHistoryScreen(
-                            milestones: data.allMilestones,
-                          ),
-                        ),
-                      );
-                    },
-                    child: Text(strings.viewAllMilestones),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (data.recentMilestones.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(strings.noMilestonesYet),
-                )
-              else
-                ...data.recentMilestones.map(
-                  (milestone) => _MilestoneTile(
-                    theme: fittinTheme,
-                    milestone: milestone,
-                    strings: strings,
-                    valueLabel: strings.milestoneValueLabel(
-                      _localizedMilestoneLabel(strings, milestone.type),
-                      milestone.value,
-                    ),
-                    onTap: () {
-                      final summary = milestone.summary;
-                      if (summary != null) {
-                        Navigator.push(
-                          context,
+                    TextButton(
+                      key: const ValueKey('view-all-milestones'),
+                      onPressed: () {
+                        Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                ExerciseDeepDiveScreen(summary: summary),
+                            builder: (_) => MilestoneHistoryScreen(
+                              milestones: data.allMilestones,
+                            ),
                           ),
                         );
-                      }
-                    },
-                  ),
+                      },
+                      child: Text(strings.viewAllMilestones),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 40),
+                const SizedBox(height: 16),
+                if (data.recentMilestones.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(strings.noMilestonesYet),
+                  )
+                else
+                  ...data.recentMilestones.map(
+                    (milestone) => _MilestoneTile(
+                      theme: fittinTheme,
+                      milestone: milestone,
+                      strings: strings,
+                      valueLabel: strings.milestoneValueLabel(
+                        _localizedMilestoneLabel(strings, milestone.type),
+                        milestone.value,
+                      ),
+                      onTap: () {
+                        final summary = milestone.summary;
+                        if (summary != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ExerciseDeepDiveScreen(summary: summary),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 40),
+              ],
             ],
           );
         },

@@ -282,7 +282,7 @@ const routeLayoutCoverage = <String, RouteLayoutCoverage>{
   ),
   'QRScannerScreen': RouteLayoutCoverage(
     'lib/src/presentation/screens/share_screen.dart',
-    _baselineScenarios,
+    _keyboardScenarios,
   ),
   'SetTypeGuideScreen': RouteLayoutCoverage(
     'lib/src/presentation/screens/set_type_guide_screen.dart',
@@ -290,7 +290,7 @@ const routeLayoutCoverage = <String, RouteLayoutCoverage>{
   ),
   'ShareScreen': RouteLayoutCoverage(
     'lib/src/presentation/screens/share_screen.dart',
-    _baselineScenarios,
+    _keyboardScenarios,
   ),
   'StartupSplashScreen': RouteLayoutCoverage(
     'lib/src/presentation/screens/startup_splash_screen.dart',

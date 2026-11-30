@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fittin_v2/src/presentation/widgets/anatomy_load_map.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
 import 'package:fittin_v2/src/application/exercise_library_provider.dart';
@@ -97,8 +98,8 @@ void main() {
     dayCell.onTap!.call();
     await tester.pumpAndSettle();
 
-    expect(find.text('1 strength sessions'), findsOneWidget);
-    await tester.tap(find.text('1 strength sessions'));
+    expect(find.text('1 strength session'), findsOneWidget);
+    await tester.tap(find.text('1 strength session'));
     await tester.pumpAndSettle();
 
     expect(find.text('Workout Record Details'), findsOneWidget);
@@ -282,8 +283,8 @@ void main() {
     await tester.tap(historicalCell);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 strength sessions'), findsOneWidget);
-    await tester.tap(find.text('1 strength sessions'));
+    expect(find.text('1 strength session'), findsOneWidget);
+    await tester.tap(find.text('1 strength session'));
     await tester.pumpAndSettle();
 
     expect(find.text('Historical Session'), findsOneWidget);
@@ -360,6 +361,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Strength sessions'), findsNothing);
+      expect(find.text('Strength by exercise'), findsNothing);
+      expect(find.byType(AnatomyLoadMap), findsNothing);
       expect(find.text('Cardio sessions'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
@@ -427,6 +430,13 @@ void main() {
         await _pumpAnalytics(tester);
 
         expect(find.text('Trends & Analytics'), findsOneWidget);
+        final strength = tester.getRect(find.text('Strength').first);
+        final all = tester.getRect(find.text('All').first);
+        expect(
+          strength.height,
+          all.height,
+          reason: 'The strength filter must not split one word across lines.',
+        );
         final verticalScroll = _verticalScrollable();
         final position = tester.state<ScrollableState>(verticalScroll).position;
         expect(position.maxScrollExtent, greaterThan(0));

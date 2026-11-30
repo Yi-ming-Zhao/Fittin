@@ -232,17 +232,31 @@ class _FittinBootstrapHostState extends State<FittinBootstrapHost> {
   }
 }
 
-class FittinApp extends ConsumerWidget {
+class FittinApp extends ConsumerStatefulWidget {
   const FittinApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FittinApp> createState() => _FittinAppState();
+}
+
+class _FittinAppState extends ConsumerState<FittinApp> {
+  String? _navigationOwner;
+  var _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = ref.watch(currentUserIdProvider);
+    if (owner != _navigationOwner) {
+      _navigationOwner = owner;
+      _navigator = GlobalKey<NavigatorState>();
+    }
     final fittinTheme = ref.watch(resolvedFittinThemeProvider);
     final appLocale = ref.watch(appLocaleProvider);
     final colorScheme = fittinTheme.colorScheme;
 
     return MaterialApp(
       title: 'Fittin V2',
+      navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
       themeAnimationDuration: Duration.zero,
       locale: appLocale.locale,
@@ -259,11 +273,10 @@ class FittinApp extends ConsumerWidget {
           foregroundColor: colorScheme.onSurface,
         ),
       ),
-      home: const AppStartupGate(
-        child: SyncLifecycleGate(
-          performInitialSync: false,
-          child: AppShellScreen(),
-        ),
+      builder: (_, navigator) => AppStartupGate(child: navigator!),
+      home: const SyncLifecycleGate(
+        performInitialSync: false,
+        child: AppShellScreen(),
       ),
     );
   }

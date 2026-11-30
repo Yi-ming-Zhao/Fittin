@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     print(page.get_by_role('button').all_text_contents())
     page.get_by_role('button').filter(has_text='阿诺德推举').click()
-    page.get_by_role('button', name='开始 / 继续自由训练').click()
+    page.get_by_role('button', name='开始自由训练').click()
     page.wait_for_timeout(1200)
     page.screenshot(path=str(out / 'free-dumbbell-recording.png'))
     print(page.locator('flt-semantics-host').inner_text())

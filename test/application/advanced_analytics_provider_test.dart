@@ -44,6 +44,20 @@ void main() {
 
     final mixed = data.recordFor(DateTime(2026, 3, 4))!;
     expect(mixed.hasStrength, isTrue);
+    final past = data.summaryFor(
+      ConsistencyRange.month,
+      focusedMonth: DateTime(2026, 2, 17),
+    );
+    expect(past.start, DateTime(2026, 2));
+    expect(past.end, DateTime(2026, 2, 28));
+    expect(past.strengthSessions, 0);
+    expect(past.cardioSessions, 0);
+    expect(
+      data
+          .summaryFor(ConsistencyRange.month, focusedMonth: DateTime(2026, 3))
+          .cardioSessions,
+      2,
+    );
     expect(mixed.hasCardio, isTrue);
     expect(mixed.logs, hasLength(1));
     expect(mixed.cardioRecords, hasLength(1));

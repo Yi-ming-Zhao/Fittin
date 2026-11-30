@@ -12,6 +12,9 @@ import 'package:fittin_v2/src/domain/models/cardio.dart';
 import 'package:fittin_v2/src/presentation/screens/cardio_recording_screen.dart';
 import 'package:fittin_v2/src/application/agent_provider_settings_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
+import 'package:fittin_v2/src/application/auth_provider.dart';
+import 'package:fittin_v2/src/application/supabase_bootstrap.dart';
+import '../test/support/fake_auth_repository.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/data/agent_local_repository.dart';
 import 'package:fittin_v2/src/data/agent_local_repository_web.dart';
@@ -43,6 +46,21 @@ import 'package:fittin_v2/src/presentation/screens/cardio_route_review_screen.da
 import 'package:fittin_v2/src/application/user_content_provider.dart';
 import 'package:fittin_v2/src/data/cardio_recording_store.dart';
 import 'package:fittin_v2/src/data/cardio_recording_store_web.dart';
+import 'package:fittin_v2/src/application/services/today_workout_gateway.dart';
+import 'package:fittin_v2/src/data/seeds/gzclp_seed.dart';
+import 'package:fittin_v2/src/domain/models/training_max.dart';
+import 'package:fittin_v2/src/domain/models/training_plan.dart';
+import 'package:fittin_v2/src/domain/models/workout_log.dart';
+import 'package:fittin_v2/src/presentation/screens/account_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/profile_hub_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/milestone_exercise_settings_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/pr_dashboard_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/set_type_guide_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/progress_analytics_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/plan_day_detail_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/share_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/workout_record_detail_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/active_session_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,11 +68,57 @@ Future<void> main() async {
     databaseName: 'fittin_agent_synthetic_qa_v3',
   );
   final database = WebDatabaseRepository(store);
+  final route = Uri.base.queryParameters['screen'];
+  final workbook = await GzclpSeed.loadTemplate();
   if (await database.fetchActiveInstance() == null) {
     final plan = await ShenshiFiveDaySeed.loadTemplate();
     await database.saveTemplate(plan, isBuiltIn: true);
     await database.activateTemplate(plan.id);
   }
+  if (route == 'recording' || route == 'day-detail') {
+    await database.saveTemplate(workbook, isBuiltIn: true);
+    await database.activateTemplate(
+      workbook.id,
+      trainingMaxProfile: const TrainingMaxProfile({
+        'squat': 120,
+        'bench': 100,
+        'deadlift': 150,
+        'overhead_press': 50,
+      }),
+    );
+  }
+  final log = WorkoutLog(
+    logId: 'qa-history',
+    instanceId: 'free:qa',
+    workoutId: 'qa-day',
+    workoutName: '全身力量训练 / Full-body strength',
+    dayLabel: 'D1',
+    completedAt: DateTime.now(),
+    exercises: const [
+      ExerciseLog(
+        exerciseId: 'squat',
+        exerciseDefinitionId: 'squat',
+        exerciseName: 'Squat',
+        stageId: 't1-3x5',
+        sets: [
+          SetLog(
+            role: 'working',
+            targetReps: 5,
+            completedReps: 5,
+            targetWeight: 80,
+            weight: 80,
+            isCompleted: true,
+          ),
+        ],
+      ),
+    ],
+  );
+  if (route == 'history' || route == 'strength-trend') {
+    await database.logWorkout(log);
+  }
+  final draft = route == 'recording'
+      ? await DatabaseTodayWorkoutGateway(database).loadTodayWorkoutSession()
+      : null;
   final locale = Uri.base.queryParameters['lang'] == 'en'
       ? AppLocale.en
       : AppLocale.zh;
@@ -118,7 +182,17 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        if (route == 'account') ...[
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          supabaseBootstrapProvider.overrideWithValue(
+            const SupabaseBootstrapState.configured(url: 'https://qa.invalid'),
+          ),
+        ],
         databaseRepositoryProvider.overrideWithValue(database),
+        if (draft != null)
+          activeSessionProvider.overrideWith(
+            (ref) => ActiveSessionNotifier(ref, initialWorkout: draft),
+          ),
         if (Uri.base.queryParameters['screen'] == 'cardio-review')
           cardioRecordsProvider.overrideWith((ref) async => [cardioFixture]),
         cardioLocationSourceProvider.overrideWithValue(_SyntheticLocation()),
@@ -149,7 +223,7 @@ Future<void> main() async {
                 ),
         ),
       ],
-      child: const _ReviewApp(),
+      child: _ReviewApp(workbook: workbook, log: log),
     ),
   );
 }
@@ -191,7 +265,9 @@ class _SyntheticStreamTransport implements AgentModelTransport {
 }
 
 class _ReviewApp extends ConsumerWidget {
-  const _ReviewApp();
+  const _ReviewApp({required this.workbook, required this.log});
+  final PlanTemplate workbook;
+  final WorkoutLog log;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(resolvedFittinThemeProvider);
@@ -208,6 +284,31 @@ class _ReviewApp extends ConsumerWidget {
         textTheme: AppStyles.getTextTheme(theme.colorScheme),
       ),
       home: switch (Uri.base.queryParameters['screen']) {
+        'account' => const AccountScreen(),
+        'account-hub' => const AccountAndProfileScreen(),
+        'training-settings' => const TrainingSettingsScreen(),
+        'appearance' => const AppearanceSettingsScreen(),
+        'privacy' => const DataPrivacyScreen(),
+        'milestone-settings' => const MilestoneExerciseSettingsScreen(),
+        'milestones' => const MilestoneHistoryScreen(milestones: []),
+        'set-types' => const SetTypeGuideScreen(),
+        'strength-trend' => const ProgressAnalyticsScreen(),
+        'day-detail' => PlanDayDetailScreen(
+          template: workbook,
+          workout: workbook.workouts.first,
+        ),
+        'share-plan' => ShareScreen(planTemplate: workbook),
+        'recording' => const ActiveSessionScreen(),
+        'history' => WorkoutRecordDetailScreen(
+          date: log.completedAt,
+          logs: [log],
+        ),
+        'cardio-manual' => CardioRecordEditorScreen(
+          activity: BuiltInCardioActivities.byId('cardio:running'),
+        ),
+        'cardio-import' => const CardioImportScreen(),
+        'local-routes' => const LocalCardioRoutesScreen(),
+        'cloud-routes' => const CloudCardioRoutesScreen(),
         'free' => const FreeTrainingScreen(),
         'library' => const ExerciseLibraryManagementScreen(),
         'advanced' => const AdvancedAnalyticsScreen(),

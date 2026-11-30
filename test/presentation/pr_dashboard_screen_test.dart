@@ -28,14 +28,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      tester.getSize(find.byKey(const ValueKey('pr-chart-viewport'))).height,
-      208,
-    );
-    final chart = tester.widget<InteractiveLineChart>(
-      find.byKey(const ValueKey('pr-interactive-chart-Squat')),
-    );
-    expect(chart.height, 180);
+    expect(find.byKey(const ValueKey('pr-empty-trend')), findsOneWidget);
+    expect(find.byType(InteractiveLineChart), findsNothing);
+    expect(find.byKey(const ValueKey('strength-card-squat')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

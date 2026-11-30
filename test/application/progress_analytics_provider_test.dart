@@ -7,6 +7,44 @@ import 'package:fittin_v2/src/domain/one_rep_max.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'high-rep work is retained, skipped and warm-up rows never inflate PRs or volume',
+    () {
+      final now = DateTime.now();
+      final sample = _singleExerciseLog(
+        completedAt: now,
+        occurrenceId: 'row',
+        name: 'Row',
+        weight: 10,
+      );
+      final set = sample.exercises.single.sets.single;
+      final log = sample.copyWith(
+        exercises: [
+          sample.exercises.single.copyWith(
+            sets: [
+              set.copyWith(role: 'warmup', weight: 99, completedReps: 1),
+              set.copyWith(isSkipped: true, weight: 150, completedReps: 1),
+              set.copyWith(isCompleted: false),
+              set.copyWith(role: 'work', completedReps: 12),
+            ],
+          ),
+        ],
+      );
+      final aggregate = buildProgressAnalytics([
+        log,
+        log.copyWith(completedAt: DateTime(now.year, now.month, now.day - 30)),
+        log.copyWith(completedAt: DateTime(now.year, now.month, now.day + 1)),
+      ], OneRepMaxFormula.epley);
+      expect(log.performedSets.length, 1);
+      expect(log.volumeKg, 120);
+      expect(aggregate.recentTrainingDays, 1);
+      expect(aggregate.recentVolume, 120);
+      expect(aggregate.exerciseSummaries.single.bestActualOneRepMax, isNull);
+      expect(aggregate.exerciseSummaries.single.bestEstimatedOneRepMax, isNull);
+      expect(aggregate.exerciseSummaries.single.totalVolume, 360);
+    },
+  );
+
   test('buildProgressAnalytics separates estimated and actual 1RM', () {
     final logs = [
       WorkoutLog(

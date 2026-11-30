@@ -1,4 +1,5 @@
 import 'package:fittin_v2/src/data/database_repository.dart';
+import 'package:fittin_v2/src/domain/microcycle_schedule.dart';
 import 'package:fittin_v2/src/domain/models/training_max.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
@@ -74,6 +75,27 @@ abstract class ProgramEngine {
 class LinearProgramEngine extends ProgramEngine {
   const LinearProgramEngine();
 
+  static String? scheduledRetestStage(
+    PlanTemplate template,
+    StoredTrainingInstance instance,
+    Workout workout,
+  ) {
+    final id = template.engineConfig['retestWeekStage'];
+    final weeks = template.engineConfig['cycleLengthWeeks'];
+    if (instance.engineState[workbookScheduleVersionKey] != 1 ||
+        id is! String ||
+        weeks is! int ||
+        weeks < 1 ||
+        !workout.exercises.any((e) => e.stages.any((s) => s.id == id))) {
+      return null;
+    }
+    final rotation =
+        (instance.engineState[microcycleGenerationEngineKey] as num?)
+            ?.toInt() ??
+        0;
+    return rotation % (weeks + 1) == weeks ? id : null;
+  }
+
   @override
   WorkoutSessionState buildSession({
     required PlanTemplate template,
@@ -81,6 +103,7 @@ class LinearProgramEngine extends ProgramEngine {
     required Workout workout,
     required Map<String, TrainingState> stateByExerciseId,
   }) {
+    final retest = scheduledRetestStage(template, instance, workout);
     return WorkoutSessionState(
       instanceId: instance.instanceId,
       templateId: template.id,
@@ -91,11 +114,18 @@ class LinearProgramEngine extends ProgramEngine {
       estimatedDurationMinutes: workout.estimatedDurationMinutes,
       exercises: [
         for (final exercise in workout.exercises)
-          _buildExerciseSession(
-            exercise: exercise,
-            state: stateByExerciseId[exercise.id]!,
-            baseWeight: stateByExerciseId[exercise.id]!.baseWeight,
-          ),
+          if (retest == null || exercise.stages.any((s) => s.id == retest))
+            _buildExerciseSession(
+              exercise: exercise,
+              state: retest == null
+                  ? stateByExerciseId[exercise.id]!
+                  : stateByExerciseId[exercise.id]!.copyWith(
+                      currentStageId: retest,
+                    ),
+              baseWeight: retest == null
+                  ? stateByExerciseId[exercise.id]!.baseWeight
+                  : 0,
+            ),
       ],
     );
   }
@@ -109,20 +139,37 @@ class LinearProgramEngine extends ProgramEngine {
   }) {
     final updatedStates = [...instance.states];
     final logs = <ExerciseLog>[];
+    final retest = scheduledRetestStage(
+      template,
+      instance,
+      template.findWorkoutById(session.workoutId),
+    );
 
     for (final exerciseSession in session.exercises) {
       final currentState = stateByExerciseId[exerciseSession.id]!;
       final templateExercise = template.findExerciseById(exerciseSession.id);
-      final stage = templateExercise.stageById(currentState.currentStageId);
+      final scheduledState = retest == null
+          ? currentState
+          : currentState.copyWith(currentStageId: retest, baseWeight: 0);
+      final stage = templateExercise.stageById(scheduledState.currentStageId);
       final log = _exerciseLogFromSession(
-        stageId: currentState.currentStageId,
+        stageId: scheduledState.currentStageId,
         session: exerciseSession,
       );
       logs.add(log);
 
-      final nextState = stage.rules.isEmpty
+      // The weight used on a substitute (for example one dumbbell rather than
+      // a barbell) is not a new max or working weight for the planned lift.
+      final nextState = template.usesFiveRepMax && exerciseSession.isSubstituted
           ? currentState
-          : RuleEngine.evaluateNextWorkout(currentState, log, stage.rules);
+          : stage.rules.isEmpty
+          ? scheduledState
+          : RuleEngine.evaluateStage(
+              scheduledState,
+              log,
+              stage,
+              roundingIncrement: templateExercise.roundingIncrement,
+            );
 
       final stateIndex = updatedStates.indexWhere(
         (state) => state.exerciseId == currentState.exerciseId,

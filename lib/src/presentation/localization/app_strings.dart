@@ -193,9 +193,24 @@ class AppStrings {
       ? '这个计划内容较多，无法放进单个二维码。'
       : 'This plan is too detailed for a single QR code.';
   String get planTooLargeForQrDetail => isChinese
-      ? '你可以复制计划数据，通过消息发送给另一台设备。'
-      : 'Copy the plan data and send it to the other device instead.';
+      ? '复制后发给对方。在另一台设备上打开「计划 → 粘贴计划」即可导入。'
+      : 'Send the copied code, then open Plans → Paste plan on the other device.';
   String get copyPlanData => isChinese ? '复制计划数据' : 'Copy plan data';
+  String get pastePlan => isChinese ? '粘贴计划' : 'Paste plan';
+  String get exerciseStrengthTrends =>
+      isChinese ? '各动作力量趋势' : 'Strength by exercise';
+  String get pastePlanHint =>
+      isChinese ? '在这里粘贴分享码' : 'Paste the shared plan code here';
+  String get previewPlan => isChinese ? '预览计划' : 'Preview plan';
+  String get importPlanCopy => isChinese ? '导入为新计划' : 'Import as a new plan';
+  String get invalidPlanCode => isChinese
+      ? '无法读取分享码，请检查是否复制完整。'
+      : 'Could not read this code. Check that you copied the whole plan.';
+  String get planImportFailed =>
+      isChinese ? '计划未能保存，请重试。' : 'Could not save the plan. Try again.';
+  String get shareUnavailable => isChinese
+      ? '无法生成此计划的分享码。'
+      : 'Could not create a share code for this plan.';
   String get planDataCopied => isChinese ? '计划数据已复制' : 'Plan data copied';
   String get resume => isChinese ? '继续训练' : 'Resume';
   String get start => isChinese ? '开始训练' : 'Start';
@@ -355,7 +370,7 @@ class AppStrings {
       : 'View consistency, workload, and lift momentum in one long-range surface.';
   String get consistencyByWeek => isChinese ? '按周' : 'Week';
   String get consistencyByMonth => isChinese ? '按月' : 'Month';
-  String get consistencyByPlan => isChinese ? '从计划开始' : 'From Plan Start';
+  String get consistencyByPlan => isChinese ? '从计划开始' : 'Plan';
   String get trainingConsistency =>
       isChinese ? '训练一致性' : 'Training Consistency';
   String get consistencyHint => isChinese

@@ -237,6 +237,8 @@ extension LocalizedPlanTemplateLookup on PlanTemplate {
 }
 
 extension PlanTemplateEditorLookup on PlanTemplate {
+  bool get usesFiveRepMax => engineConfig['strengthBasis'] == 'fiveRepMax';
+
   String get resolvedScheduleMode {
     if (scheduleMode != PlanScheduleModes.legacy) {
       return scheduleMode;

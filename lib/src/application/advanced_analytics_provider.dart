@@ -141,14 +141,35 @@ class AdvancedAnalyticsData {
   ConsistencyDayRecord? recordFor(DateTime date) =>
       dayRecords[DateTime(date.year, date.month, date.day)];
 
-  ActivityRangeSummary summaryFor(ConsistencyRange range) {
-    final days = (sectionsByRange[range] ?? const <ConsistencySection>[])
-        .expand((section) => section.days)
-        .where((day) => day.isInRange)
-        .toList(growable: false);
+  ActivityRangeSummary summaryFor(
+    ConsistencyRange range, {
+    DateTime? focusedMonth,
+  }) {
+    final inSelectedMonth =
+        range == ConsistencyRange.month && focusedMonth != null;
+    final days = inSelectedMonth
+        ? dayRecords.values
+              .where(
+                (day) =>
+                    day.date.year == focusedMonth.year &&
+                    day.date.month == focusedMonth.month,
+              )
+              .toList()
+        : (sectionsByRange[range] ?? const <ConsistencySection>[])
+              .expand((section) => section.days)
+              .where((day) => day.isInRange)
+              .toList(growable: false);
     final now = DateTime.now();
-    final start = days.isEmpty ? now : days.first.date;
-    final end = days.isEmpty ? now : days.last.date;
+    final start = inSelectedMonth
+        ? DateTime(focusedMonth.year, focusedMonth.month)
+        : days.isEmpty
+        ? now
+        : days.first.date;
+    final end = inSelectedMonth
+        ? DateTime(focusedMonth.year, focusedMonth.month + 1, 0)
+        : days.isEmpty
+        ? now
+        : days.last.date;
     return ActivityRangeSummary(
       start: start,
       end: end,
@@ -495,7 +516,7 @@ MuscleLoadOverview aggregateMuscleLoad({
       }
 
       final completedSetCount = exercise.sets
-          .where((set) => set.isCompleted && set.completedReps > 0)
+          .where((set) => set.countsAsWork)
           .length;
       if (completedSetCount == 0) {
         continue;
@@ -548,17 +569,7 @@ MuscleLoadOverview aggregateMuscleLoad({
   );
 }
 
-double _workoutVolume(WorkoutLog log) {
-  var total = 0.0;
-  for (final exercise in log.exercises) {
-    for (final set in exercise.sets) {
-      if (set.isCompleted && set.weight > 0 && set.completedReps > 0) {
-        total += set.weight * set.completedReps;
-      }
-    }
-  }
-  return total;
-}
+double _workoutVolume(WorkoutLog log) => log.volumeKg;
 
 DateTime _normalizeDate(DateTime date) =>
     DateTime(date.year, date.month, date.day);

@@ -66,13 +66,22 @@ abstract final class AgentWorkoutInput {
     if (sets is! List || sets.isEmpty || sets.length > 50) {
       throw const FormatException('Use between 1 and 50 sets.');
     }
+    final working = base.sets.where((s) => s.role != 'warmup').toList();
+    if (working.isEmpty) {
+      throw const FormatException(
+        'This exercise contains no editable working sets.',
+      );
+    }
+    final edited = [
+      for (var i = 0; i < sets.length; i++)
+        _set(sets[i], i < working.length ? working[i] : working.last),
+    ];
+    var i = 0;
     return base.copyWith(
       sets: [
-        for (var i = 0; i < sets.length; i++)
-          _set(
-            sets[i],
-            base.sets[i < base.sets.length ? i : base.sets.length - 1],
-          ),
+        for (final old in base.sets)
+          if (old.role == 'warmup') old else if (i < edited.length) edited[i++],
+        ...edited.skip(i),
       ],
     );
   }
@@ -114,11 +123,13 @@ abstract final class AgentWorkoutInput {
   static Map<String, dynamic> editable(WorkoutLog log) => {
     'completedAt': log.completedAt.toIso8601String(),
     'exercises': [
-      for (final e in log.exercises)
+      for (final e in log.exercises.where(
+        (e) => e.sets.any((s) => s.role != 'warmup'),
+      ))
         {
           'exerciseId': e.exerciseId,
           'sets': [
-            for (final s in e.sets)
+            for (final s in e.sets.where((s) => s.role != 'warmup'))
               {
                 'completedReps': s.completedReps,
                 'weight': s.weight,

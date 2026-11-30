@@ -41,7 +41,12 @@ void main() {
                 name: 'Week 2',
                 basePercent: .8,
                 sets: [
-                  SetDefinition(targetReps: 5, intensity: 1, kind: 'working'),
+                  SetDefinition(
+                    targetReps: 5,
+                    intensity: 1,
+                    kind: 'working',
+                    isAmrap: true,
+                  ),
                 ],
                 rules: [],
               ),
@@ -93,6 +98,7 @@ void main() {
         );
         await tester.tap(find.text('Week 2'));
         await tester.pumpAndSettle();
+        expect(find.textContaining('5+ AMRAP'), findsOneWidget);
         expect(
           find.textContaining(known ? '80.0 kg' : '80% TM'),
           findsOneWidget,

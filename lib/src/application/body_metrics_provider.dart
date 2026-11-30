@@ -34,12 +34,18 @@ class ProgressPhotosNotifier
 
   final LocalProgressRepository _repository;
   final ImagePicker _picker;
+  int _loadRevision = 0;
 
   Future<void> reload() async {
+    if (!mounted) return;
+    final revision = ++_loadRevision;
     try {
-      state = AsyncValue.data(await _repository.fetchProgressPhotos());
+      final photos = await _repository.fetchProgressPhotos();
+      if (mounted && revision == _loadRevision) state = AsyncValue.data(photos);
     } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
+      if (mounted && revision == _loadRevision) {
+        state = AsyncValue.error(error, stackTrace);
+      }
     }
   }
 
@@ -49,21 +55,31 @@ class ProgressPhotosNotifier
       imageQuality: 88,
       maxWidth: 1600,
     );
-    if (picked == null) return false;
+    if (!mounted || picked == null) return false;
     final bytes = await picked.readAsBytes();
+    if (!mounted) return false;
     if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
       throw StateError('Photo must be smaller than 10 MB.');
     }
     final photoId = const Uuid().v4();
     final localPath = await cacheProgressPhotoBytes(photoId, bytes);
-    await _repository.saveProgressPhoto(
-      ProgressPhoto(
-        photoId: photoId,
-        timestamp: DateTime.now(),
-        filePath: localPath,
-        label: label?.trim().isEmpty == true ? null : label?.trim(),
-      ),
-    );
+    if (!mounted) {
+      await discardUncommittedPhoto(photoId);
+      return false;
+    }
+    try {
+      await _repository.saveProgressPhoto(
+        ProgressPhoto(
+          photoId: photoId,
+          timestamp: DateTime.now(),
+          filePath: localPath,
+          label: label?.trim().isEmpty == true ? null : label?.trim(),
+        ),
+      );
+    } catch (_) {
+      await discardUncommittedPhoto(photoId);
+      rethrow;
+    }
     await reload();
     return true;
   }

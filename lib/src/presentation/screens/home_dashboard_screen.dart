@@ -52,9 +52,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     constraints.maxWidth < 360 ||
                     scaledBodySize > 15.4;
                 final useCondensedCards =
-                    constraints.maxHeight < 720 &&
-                    constraints.maxWidth >= 360 &&
-                    scaledBodySize <= 15.4;
+                    constraints.maxHeight < 720 && scaledBodySize <= 15.4;
                 final roomyProgress = ((constraints.maxHeight - 880) / 46)
                     .clamp(0.0, 1.0);
                 final sectionGap = useCondensedCards
@@ -71,7 +69,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             _openMilestonesPanel(context, data),
                       ),
                       loading: () => _FittinTopMetaRowSkeleton(theme: theme),
-                      error: (_, __) => _FittinTopMetaRowSkeleton(theme: theme),
+                      error: (_, __) => const SizedBox.shrink(),
                     ),
                     SizedBox(height: sectionGap),
                     TodayWorkoutHeroCard(compact: useCondensedCards),
@@ -257,22 +255,12 @@ class _FittinTopMetaRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: FittinEyebrow(
-                theme,
-                strings.compactWeekDayLabel(
-                  data.todayWorkout.currentWeekNumber,
-                  data.todayWorkout.currentDayNumber,
-                ),
-              ),
-            ),
+        if (data.hasUnreadMilestones)
+          IconButton(
+            tooltip: strings.trainingMilestones,
+            onPressed: onNotificationTap,
+            icon: Icon(Icons.emoji_events_outlined, color: theme.accent),
           ),
-        ),
       ],
     );
   }
@@ -324,22 +312,13 @@ class _AtAGlanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasStrengthHistory = data.sparklineLifts.any(
+    final hasPrimaryLift = data.sparklineLifts.any(
       (lift) => lift.lastCompletedAt != null,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!hasStrengthHistory)
-          DashboardSurfaceCard(
-            key: const ValueKey('today-training-empty-state'),
-            padding: const EdgeInsets.all(22),
-            child: Text(
-              strings.isChinese ? '暂无训练记录' : 'No workouts recorded yet',
-              style: theme.uiStyle(16, theme.fgDim),
-            ),
-          )
-        else ...[
+        if (data.hasTrainingHistory) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -351,15 +330,16 @@ class _AtAGlanceSection extends StatelessWidget {
                   compact: compact,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _HighlightLiftCard(
-                  data: data,
-                  strings: strings,
-                  theme: theme,
-                  compact: compact,
+              if (hasPrimaryLift) const SizedBox(width: 10),
+              if (hasPrimaryLift)
+                Expanded(
+                  child: _HighlightLiftCard(
+                    data: data,
+                    strings: strings,
+                    theme: theme,
+                    compact: compact,
+                  ),
                 ),
-              ),
             ],
           ),
           SizedBox(height: compact ? 12 : 16),
@@ -370,7 +350,7 @@ class _AtAGlanceSection extends StatelessWidget {
             compact: compact,
           ),
         ],
-        SizedBox(height: compact ? 12 : 16),
+        if (data.hasTrainingHistory) SizedBox(height: compact ? 12 : 16),
         _QuickActionsCard(
           theme: theme,
           strings: strings,

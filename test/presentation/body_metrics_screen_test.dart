@@ -44,6 +44,7 @@ void main() {
     expect(tester.getSize(hero).height, lessThan(190));
     expect(find.text('Add first measurement'), findsOneWidget);
     expect(find.text('Add measurement'), findsNothing);
+    expect(find.text('Measurement log'), findsNothing);
     expect(find.text('No photos yet'), findsOneWidget);
     expect(find.textContaining('Start with weight'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -72,8 +73,61 @@ void main() {
     expect(find.text('1 photo'), findsOneWidget);
     expect(find.text('No photos yet'), findsNothing);
     expect(find.textContaining('Add your first photo'), findsNothing);
+    final trash = find.byIcon(Icons.delete_outline_rounded);
+    await tester.ensureVisible(trash);
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await repository.fetchProgressPhotos(), hasLength(1));
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-progress-removal')));
+    await tester.pumpAndSettle();
+    expect(await repository.fetchProgressPhotos(), isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'invalid measurement is not silently dropped and an open form cannot save to a new account',
+    (tester) async {
+      final owner = StateProvider<String?>((ref) => 'first');
+      final repo = InMemoryProgressRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentUserIdProvider.overrideWith((ref) => ref.watch(owner)),
+            databaseRepositoryProvider.overrideWithValue(
+              InMemoryDatabaseRepository(),
+            ),
+            progressRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const MaterialApp(home: BodyMetricsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(BodyMetricsScreen)),
+      );
+      await tester.tap(find.text('Add first measurement'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'typo');
+      await tester.enterText(find.byType(TextField).last, 'QA');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check the numeric values.'), findsOneWidget);
+      expect(await repo.fetchBodyMetrics(ownerUserId: 'first'), isEmpty);
+      await tester.enterText(find.byType(TextField).first, '72');
+      container.read(owner.notifier).state = 'second';
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(await repo.fetchBodyMetrics(ownerUserId: 'second'), isEmpty);
+      expect(await repo.fetchBodyMetrics(ownerUserId: 'first'), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('body loading and error states stay top anchored', (
     tester,

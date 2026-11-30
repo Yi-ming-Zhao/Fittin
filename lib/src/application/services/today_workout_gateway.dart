@@ -51,13 +51,29 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
   Future<TodayWorkoutSummary> loadTodayWorkoutSummary() async {
     final context = await _loadContext();
     final workout = context.workout;
+    final configuredWeeks = context.template.engineConfig['cycleLengthWeeks'];
+    final hasRetestWeek =
+        context.template.engineConfig['retestWeekStage'] is String;
     final cycleWeekCount =
         (context.instance.engineState['cycleLengthWeeks'] as num?)?.toInt() ??
+        (configuredWeeks is int && configuredWeeks > 0
+            ? configuredWeeks + (hasRetestWeek ? 1 : 0)
+            : null) ??
         workout.exercises.first.stages.length;
     final currentWeekIndex =
         (context.instance.engineState['currentWeekIndex'] as num?)?.toInt() ??
-        0;
+        (hasRetestWeek ? context.schedule.cycleGeneration : 0);
     final workoutsPerWeek = context.template.workoutsPerCycleWeek();
+    final retest = LinearProgramEngine.scheduledRetestStage(
+      context.template,
+      context.instance,
+      workout,
+    );
+    final exercises = retest == null
+        ? workout.exercises
+        : workout.exercises
+              .where((e) => e.stages.any((s) => s.id == retest))
+              .toList();
     return TodayWorkoutSummary(
       instanceId: context.instance.instanceId,
       workoutId: workout.id,
@@ -68,10 +84,10 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
           (context.instance.currentWorkoutIndex % workoutsPerWeek) + 1,
       cycleWeekCount: cycleWeekCount,
       workoutsPerWeek: workoutsPerWeek,
-      primaryExerciseId: workout.exercises.first.id,
-      primaryExerciseName: workout.exercises.first.name,
+      primaryExerciseId: exercises.first.id,
+      primaryExerciseName: exercises.first.name,
       estimatedDurationMinutes: workout.estimatedDurationMinutes,
-      exerciseCount: workout.exercises.length,
+      exerciseCount: exercises.length,
     );
   }
 
@@ -351,9 +367,10 @@ WorkoutSessionState _withCanonicalExerciseIds({
   required PlanTemplate template,
   required ExerciseLibrary library,
 }) {
-  return session.copyWith(
+  final recordable = session.workingSetsOnly();
+  return recordable.copyWith(
     exercises: [
-      for (final sessionExercise in session.exercises)
+      for (final sessionExercise in recordable.exercises)
         _withCanonicalExerciseId(
           sessionExercise: sessionExercise,
           templateExercise: template.findExerciseById(sessionExercise.id),
@@ -378,6 +395,34 @@ ExerciseSessionState _withCanonicalExerciseId({
         : sessionExercise.exerciseName,
   );
   return sessionExercise.copyWith(exerciseId: resolved.id);
+}
+
+/// The old bundled GZCLP erroneously marked the last 3x10 T2 set AMRAP.
+/// Normalize that single flag only on a pre-upgrade draft; all subsequent
+/// identity, token, weight and reps checks still apply.
+WorkoutSessionState migrateRecordingDraft(
+  WorkoutSessionState raw,
+  WorkoutSessionState scheduled,
+) {
+  final draft = raw.workingSetsOnly();
+  if (identical(draft, raw) || draft.templateId != 'gzclp-4day-12week') {
+    return draft;
+  }
+  final byId = {for (final e in scheduled.exercises) e.id: e};
+  return draft.copyWith(
+    exercises: [
+      for (final e in draft.exercises)
+        if (e.stageId == 't2-3x10' &&
+            e.sets.length == 3 &&
+            e.sets.last.isAmrap &&
+            byId[e.id]?.sets.lastOrNull?.isAmrap == false)
+          e.copyWith(
+            sets: [...e.sets.take(2), e.sets.last.copyWith(isAmrap: false)],
+          )
+        else
+          e,
+    ],
+  );
 }
 
 bool workoutSessionMatchesSchedule(

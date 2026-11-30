@@ -119,6 +119,29 @@ class _PlanLibraryScreenState extends ConsumerState<PlanLibraryScreen> {
                 ),
                 FittinChip(
                   fittinTheme,
+                  strings.pastePlan,
+                  key: const ValueKey('import-plan-paste'),
+                  onTap: () async {
+                    final imported = await showDialog<PlanTemplate>(
+                      context: context,
+                      builder: (_) => const PastePlanDialog(),
+                    );
+                    if (!context.mounted || imported == null) return;
+                    ref.invalidate(planLibraryItemsProvider);
+                    setState(() => _filter = _PlanFilter.custom);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          strings.importedTemplate(
+                            localizedTemplateName(imported, locale),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                FittinChip(
+                  fittinTheme,
                   strings.scanPlanQr,
                   key: const ValueKey('import-plan-qr'),
                   onTap: () async {
@@ -905,6 +928,8 @@ class _TrainingMaxSetupDialog extends StatefulWidget {
 
 class _TrainingMaxSetupDialogState extends State<_TrainingMaxSetupDialog> {
   final _formKey = GlobalKey<FormState>();
+  bool _estimateFromSingle = false;
+  final _otherBasisInputs = <String, String>{};
   late final Map<String, TextEditingController> _controllers;
 
   @override
@@ -938,7 +963,9 @@ class _TrainingMaxSetupDialogState extends State<_TrainingMaxSetupDialog> {
         side: BorderSide(color: fittinTheme.border),
       ),
       title: Text(
-        strings.setTrainingMaxes,
+        widget.template.usesFiveRepMax
+            ? (strings.isChinese ? '设置五次最大重量' : 'Set five-rep maxes')
+            : strings.setTrainingMaxes,
         style: fittinTheme.displayStyle(22, fittinTheme.fg),
       ),
       content: SizedBox(
@@ -957,12 +984,38 @@ class _TrainingMaxSetupDialogState extends State<_TrainingMaxSetupDialog> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  strings.trainingMaxSetupDescription,
+                  widget.template.usesFiveRepMax
+                      ? _estimateFromSingle
+                            ? (strings.isChinese
+                                  ? '输入只能完成一次的重量。应用会先估算五次最大重量，再取其 85% 作为主项起始重量。'
+                                  : 'Enter your single-rep max. We estimate a five-rep max first, then use 85% of it for the main lift.')
+                            : (strings.isChinese
+                                  ? '输入能连续完成 5 次的重量。主项从该重量的 85% 开始。'
+                                  : 'Enter the weight you can lift for five reps. Main lifts start at 85% of that load.')
+                      : strings.trainingMaxSetupDescription,
                   style: fittinTheme
                       .uiStyle(12, fittinTheme.fgDim)
                       .copyWith(height: 1.45),
                 ),
                 const SizedBox(height: 16),
+                if (widget.template.usesFiveRepMax)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      strings.isChinese
+                          ? '用 1RM 估算 5RM'
+                          : 'Estimate 5RM from 1RM',
+                    ),
+                    value: _estimateFromSingle,
+                    onChanged: (value) => setState(() {
+                      for (final entry in _controllers.entries) {
+                        final previous = entry.value.text;
+                        entry.value.text = _otherBasisInputs[entry.key] ?? '';
+                        _otherBasisInputs[entry.key] = previous;
+                      }
+                      _estimateFromSingle = value;
+                    }),
+                  ),
                 for (final liftKey
                     in widget.template.requiredTrainingMaxKeys) ...[
                   TextFormField(
@@ -971,12 +1024,14 @@ class _TrainingMaxSetupDialogState extends State<_TrainingMaxSetupDialog> {
                       decimal: true,
                     ),
                     decoration: InputDecoration(
-                      labelText: liftLabelFor(liftKey),
+                      labelText: widget.template.usesFiveRepMax
+                          ? '${liftLabelFor(liftKey)} · ${_estimateFromSingle ? '1RM' : '5RM'} (kg)'
+                          : liftLabelFor(liftKey),
                       hintText: 'kg',
                     ),
                     validator: (value) {
                       final parsed = double.tryParse((value ?? '').trim());
-                      if (parsed == null || parsed <= 0) {
+                      if (parsed == null || !parsed.isFinite || parsed <= 0) {
                         return strings.enterValidMax;
                       }
                       return null;
@@ -1008,7 +1063,9 @@ class _TrainingMaxSetupDialogState extends State<_TrainingMaxSetupDialog> {
             Navigator.of(context).pop(
               TrainingMaxProfile({
                 for (final entry in _controllers.entries)
-                  entry.key: double.parse(entry.value.text.trim()),
+                  entry.key:
+                      double.parse(entry.value.text.trim()) /
+                      (_estimateFromSingle ? (1 + 5 / 30) : 1),
               }),
             );
           },

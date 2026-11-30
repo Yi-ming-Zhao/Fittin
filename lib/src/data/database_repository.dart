@@ -262,7 +262,6 @@ class DatabaseRepository {
     final importedTemplate = template.copyWith(
       id: '${_slugifyTemplateId(template.id)}-imported-$timestamp',
       name: '${template.name} (Imported)',
-      description: '${template.description}\nImported via QR sharing.',
     );
     await saveTemplate(
       importedTemplate,

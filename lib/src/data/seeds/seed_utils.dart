@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:fittin_v2/src/domain/models/training_max.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
+import 'package:fittin_v2/src/domain/microcycle_schedule.dart';
 
 Future<PlanTemplate> loadTemplateAsset({
   required String assetPath,
@@ -36,7 +37,9 @@ PlanTemplate _normalizeSeedTemplate(PlanTemplate template) {
                           : exercise.equipmentType,
                       trainingMaxLift:
                           exercise.trainingMaxLift ??
-                          _inferTrainingMaxLift(exercise),
+                          (template.usesFiveRepMax
+                              ? null
+                              : _inferTrainingMaxLift(exercise)),
                     ),
                 ],
               ),
@@ -111,7 +114,10 @@ Map<String, dynamic> buildInitialEngineState(PlanTemplate template) {
       'cycleLengthWeeks': cycleLengthWeeks,
     };
   }
-  return const {};
+  return {
+    if (template.engineConfig['retestWeekStage'] is String)
+      workbookScheduleVersionKey: 1,
+  };
 }
 
 double _resolveStarterBaseWeight({
@@ -124,10 +130,12 @@ double _resolveStarterBaseWeight({
     final starterPercent = template.engineFamily == 'periodized_tm'
         ? exercise.stages.first.basePercent
         : 1.0;
-    final baseWeight =
-        trainingMaxProfile.require(exercise.trainingMaxLift!) *
-        exercise.trainingMaxMultiplier *
-        starterPercent;
+    final max = trainingMaxProfile.require(exercise.trainingMaxLift!);
+    // Start!N14:N17 applies to the T1 starting weight, not to the max.
+    final basis = template.usesFiveRepMax && exercise.tier == 'T2'
+        ? roundToIncrement(max * 0.85, exercise.roundingIncrement)
+        : max;
+    final baseWeight = basis * exercise.trainingMaxMultiplier * starterPercent;
     return roundToIncrement(baseWeight, exercise.roundingIncrement);
   }
   if (exercise.initialBaseWeight > 0) {

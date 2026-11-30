@@ -133,7 +133,7 @@ const fakeWorkoutSessionState = WorkoutSessionState(
       sets: [
         SessionSetState(
           id: 'day1-squat-0',
-          role: 'warmup',
+          role: 'working',
           targetReps: 5,
           completedReps: 5,
           targetWeight: 80,

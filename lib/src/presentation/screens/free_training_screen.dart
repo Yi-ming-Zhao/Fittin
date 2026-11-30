@@ -10,12 +10,21 @@ import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/domain/exercise_library.dart';
 import 'package:fittin_v2/src/domain/models/custom_exercise.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
-import 'package:fittin_v2/src/domain/models/workout_log.dart';
-import 'package:fittin_v2/src/domain/workout_session_editing.dart';
+import 'package:fittin_v2/src/application/services/free_session_completion.dart';
 import 'package:fittin_v2/src/presentation/localization/app_strings.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/exercise_catalog_sheet.dart';
 import 'active_session_screen.dart';
+
+final _freeDraft = FutureProvider.autoDispose
+    .family<WorkoutSessionState?, String?>(
+      (ref, owner) => ref
+          .watch(databaseRepositoryProvider)
+          .fetchActiveSessionDraft(
+            'free:${owner ?? 'local'}',
+            ownerUserId: owner,
+          ),
+    );
 
 class FreeTrainingScreen extends ConsumerStatefulWidget {
   const FreeTrainingScreen({super.key});
@@ -32,119 +41,127 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
     final strings = AppStrings.of(context, ref);
     final theme = ref.watch(resolvedFittinThemeProvider);
     final catalog = ref.watch(exerciseCatalogProvider);
+    final owner = ref.watch(currentUserIdProvider);
+    ref.listen(currentUserIdProvider, (before, after) {
+      if (before != after) setState(_selected.clear);
+    });
+    final draftStatus = ref.watch(_freeDraft(owner));
+    final draft = draftStatus.valueOrNull;
+    final ready = !draftStatus.isLoading && !draftStatus.hasError && !_busy;
     return DashboardPageScaffold(
       layout: DashboardPageLayout.detail,
       children: [
         DashboardScreenHeader(
           title: strings.isChinese ? '自由训练' : 'Free training',
           subtitle: strings.isChinese
-              ? '自由组合动作，不改变当前计划。未完成的记录会保存在本机。'
-              : 'Build your own session without changing your plan. Unfinished records stay on this device.',
+              ? '不改变当前计划的进度。'
+              : 'Leaves your plan progress unchanged.',
           showBackButton: true,
         ),
         const SizedBox(height: 24),
-        if (_selected.isEmpty)
-          DashboardSurfaceCard(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.fitness_center_rounded,
-                  size: 32,
-                  color: theme.accent,
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  strings.isChinese ? '组装今天的训练' : 'Build today’s session',
-                  style: theme.uiStyle(20, theme.fg, FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  strings.isChinese
-                      ? '从动作库选择动作，再用熟悉的卡片记录每一组。力量数据照常进入历史与趋势。'
-                      : 'Choose exercises, then record each set with the familiar cards. Your work still counts toward history and trends.',
-                  style: theme.uiStyle(14, theme.fgDim).copyWith(height: 1.6),
-                ),
-              ],
+        if (draftStatus.isLoading) const LinearProgressIndicator(),
+        if (draftStatus.hasError)
+          TextButton.icon(
+            onPressed: () => ref.invalidate(_freeDraft(owner)),
+            icon: const Icon(Icons.refresh),
+            label: Text(
+              strings.isChinese ? '未能读取草稿，点按重试' : 'Could not load draft. Retry',
             ),
           ),
-        for (var i = 0; i < _selected.length; i++)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Text(
-              '${i + 1}'.padLeft(2, '0'),
-              style: theme.displayStyle(22, theme.fgMuted),
-            ),
-            title: Text(
-              _selected[i].displayName(strings.isChinese ? 'zh' : 'en'),
-            ),
-            subtitle: Text(
-              strings.isChinese
-                  ? '3 组 · 12 次 · 可在记录中调整'
-                  : '3 sets · 12 reps · adjustable while recording',
-            ),
-            trailing: IconButton(
-              tooltip: strings.delete,
-              icon: const Icon(Icons.close),
-              onPressed: _busy
-                  ? null
-                  : () => setState(() => _selected.removeAt(i)),
-            ),
+        if (draft != null)
+          Text(
+            draft.exercises.map((e) => e.exerciseName).join(' · '),
+            style: theme.uiStyle(16, theme.fg),
           ),
+        if (draft == null)
+          for (var i = 0; i < _selected.length; i++)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Text(
+                '${i + 1}'.padLeft(2, '0'),
+                style: theme.displayStyle(22, theme.fgMuted),
+              ),
+              title: Text(
+                _selected[i].displayName(strings.isChinese ? 'zh' : 'en'),
+              ),
+              subtitle: Text(
+                strings.isChinese
+                    ? '3 组 · 12 次 · 可在记录中调整'
+                    : '3 sets · 12 reps · adjustable while recording',
+              ),
+              trailing: IconButton(
+                tooltip: strings.delete,
+                icon: const Icon(Icons.close),
+                onPressed: _busy
+                    ? null
+                    : () => setState(() => _selected.removeAt(i)),
+              ),
+            ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
+        if (draft == null && ready)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            key: const ValueKey('free-training-add-exercise'),
+            onPressed: _busy || !catalog.hasValue
+                ? null
+                : () async {
+                    final item =
+                        await showModalBottomSheet<ExerciseCatalogItem>(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          builder: (sheetContext) => ExerciseCatalogSheet(
+                            title: strings.addExercise,
+                            theme: theme,
+                            strings: strings,
+                            localeCode: strings.isChinese ? 'zh' : 'en',
+                            items: catalog.value!,
+                            onSelected: (item) =>
+                                Navigator.pop(sheetContext, item),
+                          ),
+                        );
+                    if (item != null &&
+                        mounted &&
+                        ref.read(currentUserIdProvider) == owner) {
+                      setState(() => _selected.add(item));
+                    }
+                  },
+            icon: const Icon(Icons.add),
+            label: Text(strings.isChinese ? '从动作库添加' : 'Add from library'),
           ),
-          key: const ValueKey('free-training-add-exercise'),
-          onPressed: _busy || !catalog.hasValue
-              ? null
-              : () async {
-                  final item = await showModalBottomSheet<ExerciseCatalogItem>(
-                    context: context,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    builder: (sheetContext) => ExerciseCatalogSheet(
-                      theme: theme,
-                      strings: strings,
-                      localeCode: strings.isChinese ? 'zh' : 'en',
-                      items: catalog.value!,
-                      onSelected: (item) => Navigator.pop(sheetContext, item),
-                    ),
-                  );
-                  if (item != null && mounted) {
-                    setState(() => _selected.add(item));
-                  }
-                },
-          icon: const Icon(Icons.add),
-          label: Text(strings.isChinese ? '从动作库添加' : 'Add from library'),
-        ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          key: const ValueKey('free-training-start'),
-          onPressed: _busy ? null : _start,
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: Text(
-            strings.isChinese ? '开始 / 继续自由训练' : 'Start / resume free training',
+        if (draft != null || _selected.isNotEmpty)
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            key: const ValueKey('free-training-start'),
+            onPressed: ready ? _start : null,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(
+              draft == null
+                  ? (strings.isChinese ? '开始自由训练' : 'Start free training')
+                  : (strings.isChinese ? '继续自由训练' : 'Resume free training'),
+            ),
           ),
-        ),
         const SizedBox(height: 8),
-        TextButton(
-          onPressed: _busy ? null : _discard,
-          child: Text(
-            strings.isChinese
-                ? '丢弃未完成的自由训练'
-                : 'Discard unfinished free training',
+        if (draft != null)
+          TextButton(
+            onPressed: ready ? () => _discard(draft) : null,
+            child: Text(
+              strings.isChinese
+                  ? '丢弃未完成的自由训练'
+                  : 'Discard unfinished free training',
+            ),
           ),
-        ),
         if (catalog.hasError) Text(strings.loadError(catalog.error!)),
       ],
     );
   }
 
-  Future<void> _discard() async {
+  Future<void> _discard(WorkoutSessionState expected) async {
     final strings = AppStrings.of(context, ref);
     final owner = ref.read(currentUserIdProvider);
     final confirmed = await showDialog<bool>(
@@ -177,12 +194,24 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
     }
     setState(() => _busy = true);
     try {
-      await ref
-          .read(databaseRepositoryProvider)
-          .clearActiveSessionDraft(
-            'free:${owner ?? 'local'}',
-            ownerUserId: owner,
+      final repo = ref.read(databaseRepositoryProvider);
+      await repo.trainingTransaction(() async {
+        final current = await repo.fetchActiveSessionDraft(
+          expected.instanceId,
+          ownerUserId: owner,
+        );
+        if (current != expected) {
+          throw StateError(
+            strings.isChinese
+                ? '草稿已变化，请重新查看。'
+                : 'Draft changed. Please review it again.',
           );
+        }
+        await repo.clearActiveSessionDraft(
+          expected.instanceId,
+          ownerUserId: owner,
+        );
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -199,7 +228,10 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
         ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        ref.invalidate(_freeDraft(owner));
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -258,7 +290,22 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
             ],
           );
       if (!mounted || ref.read(currentUserIdProvider) != owner) return;
-      await repository.saveActiveSessionDraft(session, ownerUserId: owner);
+      if (draft == null) {
+        await repository.trainingTransaction(() async {
+          if (await repository.fetchActiveSessionDraft(
+                scope,
+                ownerUserId: owner,
+              ) !=
+              null) {
+            throw StateError(
+              strings.isChinese
+                  ? '已有新的训练草稿，请点继续。'
+                  : 'A newer draft is available. Tap resume.',
+            );
+          }
+          await repository.saveActiveSessionDraft(session, ownerUserId: owner);
+        });
+      }
       if (!mounted || ref.read(currentUserIdProvider) != owner) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -270,32 +317,14 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
                   initialWorkout: session,
                   persistIsolatedDraft: true,
                   onSaveIsolatedSession: (recorded) async {
-                    if (ref.read(currentUserIdProvider) != owner) {
+                    if (!mounted || ref.read(currentUserIdProvider) != owner) {
                       throw StateError('Account changed.');
                     }
-                    final existing = await repository.fetchWorkoutLogById(
-                      'free:${session.workoutId}',
-                      ownerUserId: owner,
+                    await completeFreeSession(
+                      repository,
+                      recorded,
+                      owner: owner,
                     );
-                    final log = WorkoutLog(
-                      logId: 'free:${session.workoutId}',
-                      instanceId: scope,
-                      workoutId: session.workoutId,
-                      workoutName: session.workoutName,
-                      dayLabel: '',
-                      completedAt: existing?.completedAt ?? DateTime.now(),
-                      exercises: const [],
-                    );
-                    await repository.trainingTransaction(() async {
-                      await repository.logWorkout(
-                        applySessionToHistory(log, recorded),
-                        ownerUserId: owner,
-                      );
-                      await repository.clearActiveSessionDraft(
-                        scope,
-                        ownerUserId: owner,
-                      );
-                    });
                   },
                 ),
               ),
@@ -304,6 +333,8 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
           ),
         ),
       );
+      if (!mounted) return;
+      _selected.clear();
       ref.invalidate(advancedAnalyticsDataProvider);
       ref.invalidate(progressAnalyticsOverviewProvider);
     } catch (error) {
@@ -313,7 +344,10 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
         ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        ref.invalidate(_freeDraft(owner));
+        setState(() => _busy = false);
+      }
     }
   }
 }
