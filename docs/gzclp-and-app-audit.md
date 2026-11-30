@@ -1,5 +1,11 @@
 # GZCLP 与应用巡检（候选版，尚未发布）
 
+current_stage_id: none
+current_watch: none
+current_wakeup_receipt: none
+
+目标 Android 1.6.0（33）。候选分支 `codex/gzclp-workbook-recording-audit`。提交发布前通过第一方更新清单与 GitHub Release 双方确认现有正式版为 1.5.4（32）。
+
 ## 表格对照
 
 依据仓库内《2.0_GZCLP 4-Day 12-Week.xlsx》的 **已保存选项**，不是网上另一套同名模板，也不是把原作者上周练过的重量当成新用户处方。

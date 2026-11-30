@@ -1,7 +1,7 @@
 {
   "id": "gzclp-4day-12week",
   "name": "GZCLP 4-Day 12-Week",
-  "description": "Seeded from the checked-in 2.0_GZCLP 4-Day 12-Week workbook using the populated Day 1 to Day 4 exercise lineup.",
+  "description": "Train four days per cycle for 12 weeks. Start each main lift at 85% of the weight you can lift for five reps (5RM), not your one-rep max. The second-tier version of that same lift starts at 70% of its initial main weight; choose separate starting weights for variations and accessories. Log working sets only. In week 13, retest the four main lifts before starting the next block.",
   "phases": [
     {
       "id": "gzclp-rotation",
@@ -4040,6 +4040,6 @@
     "zh": "GZCLP 四天十二周"
   },
   "localizedDescription": {
-    "zh": "根据仓库内 2.0_GZCLP 4-Day 12-Week 表格生成，采用第 1 天到第 4 天的动作安排。"
+    "zh": "每轮四练，共 12 周。主项从你能完成 5 次的最大重量（5RM）的 85% 起步，不按单次最大重量计算。同一动作的第二层训练从主项起始重量的 70% 开始；变式和辅助动作另选起始重量。只记录正式组。第 13 周复测四个主项，再开始下一轮。"
   }
 }
