@@ -403,6 +403,7 @@ class _CardioRecordEditorScreenState
                       : const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: _metricLabel(metrics[index], strings),
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                     suffixText: _metricUnit(metrics[index], strings),
                     helperText:
                         widget.activity.requiredMetrics.contains(metrics[index])

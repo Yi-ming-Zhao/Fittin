@@ -119,6 +119,29 @@ class _PlanLibraryScreenState extends ConsumerState<PlanLibraryScreen> {
                 ),
                 FittinChip(
                   fittinTheme,
+                  strings.pastePlan,
+                  key: const ValueKey('import-plan-paste'),
+                  onTap: () async {
+                    final imported = await showDialog<PlanTemplate>(
+                      context: context,
+                      builder: (_) => const PastePlanDialog(),
+                    );
+                    if (!context.mounted || imported == null) return;
+                    ref.invalidate(planLibraryItemsProvider);
+                    setState(() => _filter = _PlanFilter.custom);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          strings.importedTemplate(
+                            localizedTemplateName(imported, locale),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                FittinChip(
+                  fittinTheme,
                   strings.scanPlanQr,
                   key: const ValueKey('import-plan-qr'),
                   onTap: () async {

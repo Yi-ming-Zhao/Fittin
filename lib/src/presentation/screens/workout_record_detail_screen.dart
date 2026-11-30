@@ -76,54 +76,51 @@ class _WorkoutRecordDetailScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            log.workoutName,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            TextButton.icon(
-                              key: ValueKey('edit-workout-${log.logId}'),
-                              onPressed:
-                                  log.exercises.any(
-                                    (e) =>
-                                        e.sets.any((s) => s.role != 'warmup'),
-                                  )
-                                  ? () => _editLog(context, log)
-                                  : null,
-                              icon: const Icon(Icons.edit_rounded, size: 17),
-                              label: Text(strings.edit),
-                              style: _recordActionStyle(context),
-                            ),
-                            TextButton.icon(
-                              key: ValueKey('delete-workout-${log.logId}'),
-                              onPressed: () => _confirmDeleteLog(context, log),
-                              icon: const Icon(
-                                Icons.delete_outline_rounded,
-                                size: 17,
-                              ),
-                              label: Text(strings.delete),
-                              style: _recordActionStyle(
-                                context,
-                                foregroundColor: fittinTheme.danger,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
                     Text(
-                      '${log.dayLabel} · ${_timeLabel(log.completedAt)}',
+                      log.workoutName,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (log.dayLabel.trim().isNotEmpty) log.dayLabel,
+                        _timeLabel(log.completedAt),
+                      ].join(' · '),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: fittinTheme.fgDim,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        TextButton.icon(
+                          key: ValueKey('edit-workout-${log.logId}'),
+                          onPressed:
+                              log.exercises.any(
+                                (e) => e.sets.any((s) => s.role != 'warmup'),
+                              )
+                              ? () => _editLog(context, log)
+                              : null,
+                          icon: const Icon(Icons.edit_rounded, size: 17),
+                          label: Text(strings.edit),
+                          style: _recordActionStyle(context),
+                        ),
+                        TextButton.icon(
+                          key: ValueKey('delete-workout-${log.logId}'),
+                          onPressed: () => _confirmDeleteLog(context, log),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 17,
+                          ),
+                          label: Text(strings.delete),
+                          style: _recordActionStyle(
+                            context,
+                            foregroundColor: fittinTheme.danger,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 18),
                     for (final exercise in log.exercises) ...[
@@ -144,11 +141,11 @@ class _WorkoutRecordDetailScreenState
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${set.isSkipped
+                                  '${set.role == 'warmup' ? '${strings.warmup} · ' : ''}${set.isSkipped
                                       ? strings.setStatusSkipped
                                       : set.isCompleted
                                       ? strings.setStatusCompleted
-                                      : strings.setStatusPending} · ${set.completedReps}/${set.targetReps}${set.targetRpe == null ? '' : ' · target RPE ${_formatOptionalRpe(set.targetRpe)}'}${set.completedRpe == null ? '' : ' · RPE ${_formatOptionalRpe(set.completedRpe)}'}',
+                                      : strings.setStatusPending} · ${set.completedReps}/${set.targetReps}${set.targetRpe == null ? '' : ' · ${strings.targetRpe} ${_formatOptionalRpe(set.targetRpe)}'}${set.completedRpe == null ? '' : ' · RPE ${_formatOptionalRpe(set.completedRpe)}'}',
                                 ),
                               ),
                               Text(
@@ -358,27 +355,8 @@ String _timeLabel(DateTime dateTime) {
   return '$hour:$minute';
 }
 
-int _completedSetCount(WorkoutLog log) {
-  return log.exercises.fold<int>(
-    0,
-    (sum, exercise) =>
-        sum + exercise.sets.where((set) => set.isCompleted).length,
-  );
-}
-
-double _workoutVolume(WorkoutLog log) {
-  return log.exercises.fold<double>(
-    0,
-    (sum, exercise) =>
-        sum +
-        exercise.sets.fold<double>(
-          0,
-          (setSum, set) => !set.isCompleted
-              ? setSum
-              : setSum + (set.weight * set.completedReps),
-        ),
-  );
-}
+int _completedSetCount(WorkoutLog log) => log.performedSets.length;
+double _workoutVolume(WorkoutLog log) => log.volumeKg;
 
 String _formatLoggedWeight(double canonicalWeight, String displayUnit) {
   final value = convertWeight(canonicalWeight, LoadUnits.kg, displayUnit);

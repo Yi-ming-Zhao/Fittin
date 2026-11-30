@@ -2000,17 +2000,8 @@ class AgentToolRegistry {
     return (args[key] as num?)?.toDouble();
   }
 
-  static int _completedSets(WorkoutLog log) => log.exercises
-      .expand((exercise) => exercise.sets)
-      .where((set) => set.isCompleted)
-      .length;
-
-  static double _volume(WorkoutLog log) => log.exercises
-      .expand((exercise) => exercise.sets)
-      .where(
-        (set) => set.isCompleted && set.weight > 0 && set.completedReps > 0,
-      )
-      .fold(0, (sum, set) => sum + set.weight * set.completedReps);
+  static int _completedSets(WorkoutLog log) => log.performedSets.length;
+  static double _volume(WorkoutLog log) => log.volumeKg;
 
   static String _safeError(Object error) {
     final text = error.toString().replaceFirst(

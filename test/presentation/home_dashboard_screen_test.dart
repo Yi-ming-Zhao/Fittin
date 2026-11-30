@@ -80,7 +80,9 @@ void main() {
     tester,
   ) async {
     final repository = InMemoryDatabaseRepository();
-    final fakeGateway = FakeTodayWorkoutGateway();
+    final fakeGateway = FakeTodayWorkoutGateway(
+      summary: _fakeHomeData().todayWorkout,
+    );
     await repository.saveAppLocale(AppLocale.zh);
     final container = ProviderContainer(
       overrides: [
@@ -101,7 +103,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text('第2周 · 第3天'), findsWidgets);
+    expect(find.textContaining('第2周 · 第3天'), findsOneWidget);
     expect(find.text('周期'), findsOneWidget);
     expect(find.text('三大项力量记录'), findsOneWidget);
     expect(find.text('记录有氧'), findsOneWidget);
@@ -358,6 +360,7 @@ HomeDashboardData _fakeHomeData() {
   final summary = summaries.first;
 
   return HomeDashboardData(
+    hasTrainingHistory: true,
     greetingPeriod: HomeGreetingPeriod.morning,
     displayName: 'Alex',
     todayWorkout: TodayWorkoutSummary(

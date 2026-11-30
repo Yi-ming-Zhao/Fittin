@@ -14,8 +14,12 @@ void main() {
     () async {
       final template = await GzclpSeed.loadTemplate();
 
-      final payload = ExportService.exportTemplateToSharePayload(template);
-      final imported = ExportService.importTemplateFromSharePayload(payload);
+      final payload = await ExportService.exportTemplateToSharePayload(
+        template,
+      );
+      final imported = await ExportService.importTemplateFromSharePayload(
+        payload,
+      );
 
       expect(payload, startsWith(ExportService.sharePrefix));
       expect(payload.length, lessThan(4700));
@@ -29,7 +33,7 @@ void main() {
       utf8.encode(jsonEncode(template.toJson())),
     );
 
-    final imported = ExportService.importTemplateFromSharePayload(
+    final imported = await ExportService.importTemplateFromSharePayload(
       legacyPayload,
     );
 
@@ -41,8 +45,12 @@ void main() {
     () async {
       final template = await JackedAndTanSeed.loadTemplate();
 
-      final payload = ExportService.exportTemplateToSharePayload(template);
-      final imported = ExportService.importTemplateFromSharePayload(payload);
+      final payload = await ExportService.exportTemplateToSharePayload(
+        template,
+      );
+      final imported = await ExportService.importTemplateFromSharePayload(
+        payload,
+      );
 
       expect(payload, startsWith(ExportService.sharePrefix));
       expect(payload.length, lessThan(4700));
@@ -50,15 +58,15 @@ void main() {
     },
   );
 
-  test('rejects gzip payloads that expand beyond the import limit', () {
+  test('rejects gzip payloads that expand beyond the import limit', () async {
     final compressed = gzip.encode(
       utf8.encode('A' * (ExportService.maxDecodedBytes + 1)),
     );
     final payload =
         '${ExportService.sharePrefix}${base64UrlEncode(compressed)}';
 
-    expect(
-      () => ExportService.importTemplateFromSharePayload(payload),
+    await expectLater(
+      ExportService.importTemplateFromSharePayload(payload),
       throwsA(isA<FormatException>()),
     );
   });

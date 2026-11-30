@@ -276,10 +276,7 @@ ResolvedExercise _resolveExercise(
 }
 
 bool _isValidObservedSet(SetLog set) {
-  return set.isCompleted &&
-      set.completedReps > 0 &&
-      set.weight > 0 &&
-      set.weight.isFinite;
+  return set.countsAsWork && set.weight > 0 && set.weight.isFinite;
 }
 
 bool _isEligibleForOneRepMax(ResolvedExercise resolved, ExerciseLog exercise) {

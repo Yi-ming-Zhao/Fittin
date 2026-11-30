@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fittin_v2/src/presentation/widgets/anatomy_load_map.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
 import 'package:fittin_v2/src/application/exercise_library_provider.dart';
@@ -360,6 +361,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Strength sessions'), findsNothing);
+      expect(find.text('Strength by exercise'), findsNothing);
+      expect(find.byType(AnatomyLoadMap), findsNothing);
       expect(find.text('Cardio sessions'), findsOneWidget);
       expect(
         find.byWidgetPredicate(

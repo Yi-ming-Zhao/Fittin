@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
+import 'package:fittin_v2/src/application/auth_provider.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/application/services/export_service.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
@@ -15,6 +16,11 @@ import 'package:fittin_v2/src/presentation/localization/plan_text.dart';
 import 'package:fittin_v2/src/presentation/theme/domain_color_palettes.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/fittin_primitives.dart';
+
+final _sharePayloadProvider = FutureProvider.autoDispose
+    .family<String, PlanTemplate>(
+      (ref, template) => ExportService.exportTemplateToSharePayload(template),
+    );
 
 class ShareScreen extends ConsumerWidget {
   const ShareScreen({super.key, required this.planTemplate});
@@ -25,12 +31,40 @@ class ShareScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final provider = _sharePayloadProvider(planTemplate);
+    final payload = ref.watch(provider);
+    final strings = AppStrings.of(context, ref);
+    return payload.when(
+      data: (value) => _content(context, ref, value),
+      loading: () => DashboardPageScaffold(
+        children: [
+          DashboardScreenHeader(
+            title: strings.shareTrainingPlan,
+            showBackButton: Navigator.canPop(context),
+          ),
+          const Center(child: CircularProgressIndicator()),
+        ],
+      ),
+      error: (_, _) => DashboardPageScaffold(
+        children: [
+          DashboardScreenHeader(
+            title: strings.shareTrainingPlan,
+            showBackButton: Navigator.canPop(context),
+          ),
+          Text(strings.shareUnavailable),
+          TextButton(
+            onPressed: () => ref.invalidate(provider),
+            child: Text(strings.retry),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref, String sharePayload) {
     final locale = ref.watch(appLocaleProvider);
     final strings = AppStrings.of(context, ref);
     final fittinTheme = ref.watch(resolvedFittinThemeProvider);
-    final sharePayload = ExportService.exportTemplateToSharePayload(
-      planTemplate,
-    );
     final qrValidation = sharePayload.length <= _maxQrBytePayload
         ? QrValidator.validate(
             data: sharePayload,
@@ -55,14 +89,16 @@ class ShareScreen extends ConsumerWidget {
           highlight: true,
           child: Column(
             children: [
-              Text(
-                strings.qrContainsPlan,
-                textAlign: TextAlign.center,
-                style: fittinTheme
-                    .uiStyle(14, fittinTheme.fgDim)
-                    .copyWith(height: 1.45),
-              ),
-              const SizedBox(height: 20),
+              if (qrValidation?.isValid ?? false) ...[
+                Text(
+                  strings.qrContainsPlan,
+                  textAlign: TextAlign.center,
+                  style: fittinTheme
+                      .uiStyle(14, fittinTheme.fgDim)
+                      .copyWith(height: 1.45),
+                ),
+                const SizedBox(height: 20),
+              ],
               if (qrValidation?.isValid ?? false)
                 LayoutBuilder(
                   builder: (context, constraints) {
@@ -136,72 +172,154 @@ class ShareScreen extends ConsumerWidget {
                             .uiStyle(13, fittinTheme.fgDim)
                             .copyWith(height: 1.45),
                       ),
-                      const SizedBox(height: 16),
-                      FittinBtn(
-                        fittinTheme,
-                        strings.copyPlanData,
-                        key: const ValueKey('copy-plan-share-payload'),
-                        icon: Icons.copy_rounded,
-                        onPressed: () async {
-                          await Clipboard.setData(
-                            ClipboardData(text: sharePayload),
-                          );
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(strings.planDataCopied),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
-              const SizedBox(height: 18),
-              Text(
-                strings.payloadSize(sharePayload.length),
-                style: fittinTheme.uiStyle(11, fittinTheme.fgMuted),
-              ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
               FittinBtn(
                 fittinTheme,
-                strings.scanPlanQr,
-                icon: Icons.qr_code_scanner_rounded,
+                strings.copyPlanData,
+                key: const ValueKey('copy-plan-share-payload'),
+                icon: Icons.copy_rounded,
                 onPressed: () async {
-                  final importedTemplate = await Navigator.of(context)
-                      .push<PlanTemplate>(
-                        PageRouteBuilder(
-                          pageBuilder:
-                              (context, animation, secondaryAnimation) =>
-                                  const QRScannerScreen(),
-                          transitionsBuilder:
-                              (context, animation, secondaryAnimation, child) {
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: child,
-                                );
-                              },
+                  try {
+                    await Clipboard.setData(ClipboardData(text: sharePayload));
+                  } catch (_) {
+                    if (!context.mounted) return;
+                    await showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(strings.copyPlanData),
+                        content: SingleChildScrollView(
+                          child: SelectableText(sharePayload),
                         ),
-                      );
-
-                  if (!context.mounted || importedTemplate == null) {
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(
+                              MaterialLocalizations.of(
+                                context,
+                              ).closeButtonLabel,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
                     return;
                   }
-
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                        strings.importedTemplate(
-                          localizedTemplateName(importedTemplate, locale),
-                        ),
-                      ),
+                      content: Text(strings.planDataCopied),
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
                 },
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PastePlanDialog extends ConsumerStatefulWidget {
+  const PastePlanDialog({super.key});
+
+  @override
+  ConsumerState<PastePlanDialog> createState() => _PastePlanDialogState();
+}
+
+class _PastePlanDialogState extends ConsumerState<PastePlanDialog> {
+  final _code = TextEditingController();
+  PlanTemplate? _preview;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    final owner = ref.read(currentUserIdProvider);
+    final gateway = ref.read(todayWorkoutGatewayProvider);
+    final preview = _preview;
+    final strings = AppStrings.of(context, ref);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (preview == null) {
+        final parsed = await ExportService.importTemplateFromSharePayload(
+          _code.text,
+        );
+        if (!mounted || ref.read(currentUserIdProvider) != owner) return;
+        setState(() => _preview = parsed);
+      } else {
+        final imported = await gateway.importSharedTemplate(preview);
+        if (!mounted || ref.read(currentUserIdProvider) != owner) return;
+        Navigator.pop(context, imported);
+      }
+    } catch (_) {
+      if (mounted && ref.read(currentUserIdProvider) == owner) {
+        setState(
+          () => _error = preview == null
+              ? strings.invalidPlanCode
+              : strings.planImportFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(currentUserIdProvider, (old, next) {
+      if (old != next && mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context);
+      }
+    });
+    final strings = AppStrings.of(context, ref);
+    final preview = _preview;
+    return AlertDialog(
+      title: Text(strings.pastePlan),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (preview == null)
+            TextField(
+              controller: _code,
+              enabled: !_busy,
+              maxLines: 3,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(labelText: strings.pastePlanHint),
+            )
+          else
+            Text(localizedTemplateName(preview, ref.watch(appLocaleProvider))),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: Text(
+            preview == null ? strings.previewPlan : strings.importPlanCopy,
           ),
         ),
       ],
@@ -258,13 +376,20 @@ class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
                 setState(() => _isProcessing = true);
 
                 try {
-                  final importedTemplate = await ref
-                      .read(todayWorkoutGatewayProvider)
-                      .importSharedTemplate(
-                        ExportService.importTemplateFromSharePayload(code),
-                      );
+                  final gateway = ref.read(todayWorkoutGatewayProvider);
+                  final owner = ref.read(currentUserIdProvider);
+                  final parsed =
+                      await ExportService.importTemplateFromSharePayload(code);
+                  if (!context.mounted ||
+                      owner != ref.read(currentUserIdProvider)) {
+                    return;
+                  }
+                  final importedTemplate = await gateway.importSharedTemplate(
+                    parsed,
+                  );
 
-                  if (!context.mounted) {
+                  if (!context.mounted ||
+                      owner != ref.read(currentUserIdProvider)) {
                     return;
                   }
 

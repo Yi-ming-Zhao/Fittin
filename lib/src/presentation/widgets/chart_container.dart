@@ -14,7 +14,9 @@ class ChartContainer extends StatelessWidget {
 
   final Widget child;
   final String? title;
-  final double height;
+
+  /// Null lets calendars and other variable-row content size itself.
+  final double? height;
   final Widget? headerAction;
 
   @override

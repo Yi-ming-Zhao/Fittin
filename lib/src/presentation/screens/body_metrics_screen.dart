@@ -88,10 +88,12 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
                     SizedBox(height: sectionGap),
                     _buildCheckInCta(context, fittinTheme, strings),
                   ],
-                  SizedBox(height: majorGap),
-                  DashboardSectionLabel(label: strings.measurementLog),
-                  SizedBox(height: sectionGap),
-                  _buildHistoryList(context, fittinTheme, metrics, strings),
+                  if (metrics.isNotEmpty) ...[
+                    SizedBox(height: majorGap),
+                    DashboardSectionLabel(label: strings.measurementLog),
+                    SizedBox(height: sectionGap),
+                    _buildHistoryList(context, fittinTheme, metrics, strings),
+                  ],
                 ],
               );
             },

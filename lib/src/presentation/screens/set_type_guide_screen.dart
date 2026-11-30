@@ -58,7 +58,11 @@ class _MarkdownLikeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = content.split('\n');
+    // The top-level guide title already appears in the screen header.
+    final lines = content
+        .trimLeft()
+        .replaceFirst(RegExp(r'^# [^\n]+\n\s*'), '')
+        .split('\n');
     int entryCount = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

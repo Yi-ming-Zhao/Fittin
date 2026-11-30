@@ -133,3 +133,13 @@ class TodayWorkoutSummary with _$TodayWorkoutSummary {
   factory TodayWorkoutSummary.fromJson(Map<String, dynamic> json) =>
       _$TodayWorkoutSummaryFromJson(json);
 }
+
+extension CompletedScheduleProgress on TodayWorkoutSummary {
+  double get completedCycleFraction {
+    final planned = cycleWeekCount * workoutsPerWeek;
+    if (planned <= 0) return 0;
+    return (((currentWeekNumber - 1) * workoutsPerWeek + currentDayNumber - 1) /
+            planned)
+        .clamp(0.0, 1.0);
+  }
+}

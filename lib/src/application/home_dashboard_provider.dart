@@ -16,6 +16,7 @@ class HomeDashboardData {
     required this.todayWorkout,
     required this.weekProgress,
     required this.cycleProgress,
+    required this.hasTrainingHistory,
     required this.sparklineLifts,
     required this.milestones,
     required this.hasUnreadMilestones,
@@ -26,6 +27,7 @@ class HomeDashboardData {
   final TodayWorkoutSummary todayWorkout;
   final double weekProgress;
   final double cycleProgress;
+  final bool hasTrainingHistory;
   final List<ExerciseProgressSummary> sparklineLifts;
   final List<PRMilestone> milestones;
   final bool hasUnreadMilestones;
@@ -54,19 +56,19 @@ class HomeDisplayNamePreferenceNotifier
   Future<void> _load() async {
     final repository = _ref.read(databaseRepositoryProvider);
     final ownerUserId = _ref.read(currentUserIdProvider);
-    state = AsyncValue.data(
-      await repository.fetchHomeDisplayName(ownerUserId: ownerUserId),
+    final result = await AsyncValue.guard(
+      () => repository.fetchHomeDisplayName(ownerUserId: ownerUserId),
     );
-    _ref.invalidate(homeDashboardDataProvider);
+    if (mounted) state = result;
   }
 
   Future<void> save(String value) async {
     final repository = _ref.read(databaseRepositoryProvider);
     final ownerUserId = _ref.read(currentUserIdProvider);
     await repository.saveHomeDisplayName(value, ownerUserId: ownerUserId);
-    state = AsyncValue.data(
-      await repository.fetchHomeDisplayName(ownerUserId: ownerUserId),
-    );
+    if (!mounted) return;
+    await _load();
+    if (!mounted) return;
     _ref.invalidate(homeDashboardDataProvider);
   }
 
@@ -74,6 +76,7 @@ class HomeDisplayNamePreferenceNotifier
     final repository = _ref.read(databaseRepositoryProvider);
     final ownerUserId = _ref.read(currentUserIdProvider);
     await repository.clearHomeDisplayName(ownerUserId: ownerUserId);
+    if (!mounted) return;
     state = const AsyncValue.data(null);
     _ref.invalidate(homeDashboardDataProvider);
   }
@@ -92,8 +95,16 @@ final homeDashboardDataProvider = FutureProvider<HomeDashboardData>((
       (preferences) => preferences.exerciseIds,
     ),
   );
-  final todayWorkout = await ref.watch(todayWorkoutSummaryProvider.future);
-  final analytics = await ref.watch(progressAnalyticsOverviewProvider.future);
+  // Register both dependencies before yielding. Preserve the original
+  // no-active-plan error: startup treats it as a valid first-use state.
+  late TodayWorkoutSummary todayWorkout;
+  late ProgressAnalyticsOverview analytics;
+  await Future.wait<void>([
+    ref.watch(todayWorkoutSummaryProvider.future).then((v) => todayWorkout = v),
+    ref
+        .watch(progressAnalyticsOverviewProvider.future)
+        .then((v) => analytics = v),
+  ]);
   final customDisplayName = await repository.fetchHomeDisplayName(
     ownerUserId: ownerUserId,
   );
@@ -107,12 +118,6 @@ final homeDashboardDataProvider = FutureProvider<HomeDashboardData>((
   final milestones = prData.allMilestones.take(5).toList();
   final latestMilestoneAt = milestones.isEmpty ? null : milestones.first.date;
 
-  final cycleProgressDenominator =
-      todayWorkout.cycleWeekCount * todayWorkout.workoutsPerWeek;
-  final cycleProgressNumerator =
-      ((todayWorkout.currentWeekNumber - 1) * todayWorkout.workoutsPerWeek) +
-      (todayWorkout.currentDayNumber - 1);
-
   return HomeDashboardData(
     greetingPeriod: resolveGreetingPeriod(now),
     displayName: resolveHomeDisplayName(
@@ -124,9 +129,8 @@ final homeDashboardDataProvider = FutureProvider<HomeDashboardData>((
     weekProgress:
         ((todayWorkout.currentDayNumber - 1) / todayWorkout.workoutsPerWeek)
             .clamp(0.0, 1.0),
-    cycleProgress: cycleProgressDenominator == 0
-        ? 0
-        : (cycleProgressNumerator / cycleProgressDenominator).clamp(0.0, 1.0),
+    cycleProgress: todayWorkout.completedCycleFraction,
+    hasTrainingHistory: analytics.completedWorkoutCount > 0,
     sparklineLifts: prData.primaryLiftSummaries,
     milestones: milestones,
     hasUnreadMilestones:

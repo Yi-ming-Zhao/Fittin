@@ -341,6 +341,7 @@ Finder _verticalScrollIn(Finder screen) {
 
 HomeDashboardData _shellHomeData() {
   return const HomeDashboardData(
+    hasTrainingHistory: true,
     greetingPeriod: HomeGreetingPeriod.morning,
     displayName: 'Alex',
     todayWorkout: fakeTodayWorkoutSummary,

@@ -128,18 +128,23 @@ ProgressAnalyticsOverview buildProgressAnalytics(
 }) {
   final byExercise = <String, List<_ExerciseLogEntry>>{};
   final now = DateTime.now();
+  final startOfWindow = DateTime(now.year, now.month, now.day - 29);
   double recentVolume = 0;
   final recentTrainingDays = <String>{};
 
   for (final log in logs) {
-    final isRecent = now.difference(log.completedAt).inDays <= 30;
+    final isRecent =
+        !log.completedAt.isBefore(startOfWindow) &&
+        !log.completedAt.isAfter(now);
     if (isRecent) {
-      recentTrainingDays.add(
-        '${log.completedAt.year}-${log.completedAt.month}-${log.completedAt.day}',
-      );
+      recentVolume += log.volumeKg;
+      final day = log.completedAt.toLocal();
+      recentTrainingDays.add('${day.year}-${day.month}-${day.day}');
     }
 
     for (final exercise in log.exercises) {
+      final work = exercise.sets.where((s) => s.countsAsWork).toList();
+      if (work.isEmpty) continue;
       final resolved = exerciseLibrary?.resolve(
         exerciseId: exercise.exerciseDefinitionId.trim().isNotEmpty
             ? exercise.exerciseDefinitionId
@@ -156,17 +161,9 @@ ProgressAnalyticsOverview buildProgressAnalytics(
               exerciseId: exerciseId,
               exerciseName: exerciseName,
               completedAt: log.completedAt,
-              sets: exercise.sets,
+              sets: work,
             ),
           );
-
-      if (isRecent) {
-        for (final set in exercise.sets) {
-          if (set.isCompleted && set.weight > 0 && set.completedReps > 0) {
-            recentVolume += set.weight * set.completedReps;
-          }
-        }
-      }
     }
   }
 
@@ -211,9 +208,7 @@ ExerciseProgressSummary? _buildExerciseSummary(
       if (!set.isCompleted) {
         continue;
       }
-      if (set.weight > 0 && set.completedReps > 0) {
-        totalVolume += set.weight * set.completedReps;
-      }
+      totalVolume += set.volumeKg;
       if (_isActualOneRepMaxSet(set)) {
         final point = ExercisePerformancePoint(
           completedAt: entry.completedAt,
@@ -251,10 +246,8 @@ ExerciseProgressSummary? _buildExerciseSummary(
     }
   }
 
-  if (estimatedPoints.isEmpty && actualPoints.isEmpty) {
-    return null;
-  }
-
+  // High-rep and bodyweight sessions are valid history even when no
+  // defensible 1RM estimate is available.
   final currentEstimated = estimatedPoints.isEmpty
       ? null
       : estimatedPoints.last.value;

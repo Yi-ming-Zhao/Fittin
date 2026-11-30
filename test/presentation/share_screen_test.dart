@@ -1,4 +1,5 @@
 import 'package:fittin_v2/src/application/active_session_provider.dart';
+import 'package:fittin_v2/src/application/services/export_service.dart';
 import 'package:fittin_v2/src/data/seeds/powerbuilding_4day_12week_seed.dart';
 import 'package:fittin_v2/src/presentation/screens/share_screen.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,53 @@ import '../support/in_memory_database_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'pasted codes can be corrected and are not imported until confirmed',
+    (tester) async {
+      final gateway = FakeTodayWorkoutGateway();
+      final code = await ExportService.exportTemplateToSharePayload(
+        fakePlanTemplate,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            todayWorkoutGatewayProvider.overrideWithValue(gateway),
+            databaseRepositoryProvider.overrideWithValue(
+              InMemoryDatabaseRepository(),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const PastePlanDialog(),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'invalid!');
+      await tester.tap(find.text('Preview plan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Check that you copied'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), code);
+      await tester.tap(find.text('Preview plan'));
+      await tester.pumpAndSettle();
+      expect(find.text(fakePlanTemplate.name), findsOneWidget);
+      expect(gateway.importedTemplate, isNull);
+      await tester.tap(find.text('Import as a new plan'));
+      await tester.pumpAndSettle();
+      expect(gateway.importedTemplate, fakePlanTemplate);
+    },
+  );
 
   testWidgets('plan QR scales inside a 320px phone', (tester) async {
     tester.view.physicalSize = const Size(320, 568);

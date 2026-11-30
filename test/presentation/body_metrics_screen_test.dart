@@ -44,6 +44,7 @@ void main() {
     expect(tester.getSize(hero).height, lessThan(190));
     expect(find.text('Add first measurement'), findsOneWidget);
     expect(find.text('Add measurement'), findsNothing);
+    expect(find.text('Measurement log'), findsNothing);
     expect(find.text('No photos yet'), findsOneWidget);
     expect(find.textContaining('Start with weight'), findsNothing);
     expect(tester.takeException(), isNull);
