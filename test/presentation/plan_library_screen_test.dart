@@ -205,71 +205,88 @@ void main() {
     expect(find.byType(StepChart), findsNothing);
   });
 
-  testWidgets(
-    'switching a new TM-driven built-in plan prompts for training maxes',
-    (WidgetTester tester) async {
-      final repository = InMemoryDatabaseRepository();
-      final tmRecord = StoredTemplateRecord(
-        template: fakePlanTemplate.copyWith(
-          id: 'template-tm',
-          name: 'TM Plan',
-          engineFamily: 'linear_tm',
-          requiredTrainingMaxKeys: const [
-            'squat',
-            'bench',
-            'deadlift',
-            'overhead_press',
-          ],
-        ),
-        isBuiltIn: true,
-        sourceTemplateId: null,
-        createdAt: DateTime(2026, 3, 12),
-        lastModifiedAt: DateTime(2026, 3, 12),
-        instanceCount: 0,
-      );
+  for (final fiveRep in [false, true]) {
+    testWidgets(
+      'switching a new plan prompts for its own training max basis (5RM: $fiveRep)',
+      (WidgetTester tester) async {
+        final repository = InMemoryDatabaseRepository();
+        final tmRecord = StoredTemplateRecord(
+          template: fakePlanTemplate.copyWith(
+            id: 'template-tm',
+            name: 'TM Plan',
+            engineFamily: 'linear_tm',
+            engineConfig: fiveRep
+                ? const {'strengthBasis': 'fiveRepMax'}
+                : const {},
+            requiredTrainingMaxKeys: const [
+              'squat',
+              'bench',
+              'deadlift',
+              'overhead_press',
+            ],
+          ),
+          isBuiltIn: true,
+          sourceTemplateId: null,
+          createdAt: DateTime(2026, 3, 12),
+          lastModifiedAt: DateTime(2026, 3, 12),
+          instanceCount: 0,
+        );
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseRepositoryProvider.overrideWithValue(repository),
-            planLibraryItemsProvider.overrideWith(
-              (ref) async => [
-                PlanLibraryItem(record: tmRecord, isActive: false),
-              ],
-            ),
-            planLibraryActionProvider.overrideWith(
-              (ref) => PlanLibraryActionNotifier(ref),
-            ),
-          ],
-          child: const MaterialApp(home: PlanLibraryScreen()),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseRepositoryProvider.overrideWithValue(repository),
+              planLibraryItemsProvider.overrideWith(
+                (ref) async => [
+                  PlanLibraryItem(record: tmRecord, isActive: false),
+                ],
+              ),
+              planLibraryActionProvider.overrideWith(
+                (ref) => PlanLibraryActionNotifier(ref),
+              ),
+            ],
+            child: const MaterialApp(home: PlanLibraryScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
-      final planTitle = find.text('TM Plan');
-      await tester.scrollUntilVisible(
-        planTitle,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(planTitle, warnIfMissed: false);
-      await tester.pumpAndSettle();
+        final planTitle = find.text('TM Plan');
+        await tester.scrollUntilVisible(
+          planTitle,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(planTitle, warnIfMissed: false);
+        await tester.pumpAndSettle();
 
-      final switchButtonLabel = find.text('Switch');
-      expect(switchButtonLabel, findsOneWidget);
-      await tester.tap(switchButtonLabel, warnIfMissed: false);
-      await tester.pumpAndSettle();
+        final switchButtonLabel = find.text('Switch');
+        expect(switchButtonLabel, findsOneWidget);
+        await tester.tap(switchButtonLabel, warnIfMissed: false);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Set Training Maxes'), findsOneWidget);
-      expect(find.text('Squat'), findsWidgets);
-      expect(find.text('Bench Press'), findsOneWidget);
-      expect(find.text('Deadlift'), findsOneWidget);
-      expect(find.text('Overhead Press'), findsOneWidget);
-      expect(find.text('Quick Start'), findsNothing);
-    },
-  );
-
+        if (fiveRep) {
+          expect(find.text('Set five-rep maxes'), findsOneWidget);
+          final first = find.byType(TextFormField).first;
+          await tester.enterText(first, '100');
+          await tester.tap(find.text('Estimate 5RM from 1RM'));
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextFormField>(first).controller!.text, isEmpty);
+          await tester.enterText(first, '125');
+          await tester.tap(find.text('Estimate 5RM from 1RM'));
+          await tester.pumpAndSettle();
+          expect(tester.widget<TextFormField>(first).controller!.text, '100');
+          return;
+        }
+        expect(find.text('Set Training Maxes'), findsOneWidget);
+        expect(find.text('Squat'), findsWidgets);
+        expect(find.text('Bench Press'), findsOneWidget);
+        expect(find.text('Deadlift'), findsOneWidget);
+        expect(find.text('Overhead Press'), findsOneWidget);
+        expect(find.text('Quick Start'), findsNothing);
+      },
+    );
+  }
   testWidgets('new plan opens editable missing-load review before activation', (
     WidgetTester tester,
   ) async {

@@ -1,9 +1,58 @@
 import 'dart:convert';
+import 'package:fittin_v2/src/domain/models/training_max.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
 import 'package:fittin_v2/src/domain/models/workout_log.dart';
 
 class RuleEngine {
+  /// Evaluate the prescription, not just the targets copied into a log.
+  /// A skipped or untouched set can still contain prefilled target reps.
+  static TrainingState evaluateStage(
+    TrainingState state,
+    ExerciseLog log,
+    SetScheme stage, {
+    required double roundingIncrement,
+  }) {
+    final metric = stage.engineConfig['completionMetric'];
+    if (metric != 'totalWorkReps' && metric != 'lastWorkReps') {
+      return evaluateNextWorkout(state, log, stage.rules);
+    }
+    final sets = log.sets.where((s) => s.role == 'working').toList();
+    final done = sets.where((s) => s.isCompleted && !s.isSkipped).toList();
+    if (done.isEmpty) return state;
+    final prescribed = stage.sets.where((s) => s.kind == 'working').toList();
+    final lastThreshold = stage.engineConfig['lastWorkReps'];
+    if (prescribed.isEmpty ||
+        (metric == 'lastWorkReps' &&
+            (lastThreshold is! int || lastThreshold <= 0))) {
+      return state;
+    }
+    final enteredLoad = stage.engineConfig['requiresEnteredLoad'] == true;
+    final load = done.last.weight;
+    if (!load.isFinite || load < 0 || (enteredLoad && load == 0)) return state;
+    final achieved = metric == 'totalWorkReps'
+        ? done.fold<int>(0, (n, s) => n + s.completedReps) >=
+              prescribed.fold<int>(0, (n, s) => n + s.targetReps)
+        : sets.length == prescribed.length &&
+              sets.last.isCompleted &&
+              !sets.last.isSkipped &&
+              sets.last.completedReps >= (lastThreshold as int);
+    if (!achieved &&
+        enteredLoad &&
+        stage.rules.every((r) => r.condition != 'on_failure')) {
+      return state;
+    }
+    final base = state.copyWith(baseWeight: load);
+    for (final rule in stage.rules) {
+      if (!_conditionMatches(rule.condition, !achieved)) continue;
+      final next = _applyActions(base, rule.actions);
+      return next.copyWith(
+        baseWeight: roundToIncrement(next.baseWeight, roundingIncrement),
+      );
+    }
+    return base;
+  }
+
   /// Parses JSON string to PlanTemplate object.
   static PlanTemplate parseTemplate(String jsonString) {
     final Map<String, dynamic> jsonMap = jsonDecode(jsonString);

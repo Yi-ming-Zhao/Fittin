@@ -1117,7 +1117,7 @@ class AgentToolRegistry {
       instanceId: active.instanceId,
       workoutId: workout.id,
       workoutName: workout.name,
-      dayLabel: workout.name,
+      dayLabel: workout.dayLabel,
       completedAt: DateTime.now(),
       exercises: [
         for (final e in workout.exercises)
@@ -1127,7 +1127,9 @@ class AgentToolRegistry {
             exerciseName: e.name,
             stageId: e.stages.first.id,
             sets: [
-              for (final s in e.stages.first.sets)
+              for (final s in e.stages.first.sets.where(
+                (s) => s.kind == 'working',
+              ))
                 SetLog(
                   role: 'working',
                   targetReps: s.targetReps,

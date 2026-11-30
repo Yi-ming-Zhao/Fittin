@@ -7,7 +7,7 @@ import 'package:fittin_v2/src/domain/models/training_plan.dart';
 
 const builtInTemplateSeedVersionStateKey = 'built-in-template-seed-version';
 // Bump whenever a bundled plan asset or its seed normalization changes.
-const currentBuiltInTemplateSeedVersion = 2;
+const currentBuiltInTemplateSeedVersion = 3;
 
 class BuiltInTemplateSeed {
   const BuiltInTemplateSeed({

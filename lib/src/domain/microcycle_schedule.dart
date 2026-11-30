@@ -3,6 +3,7 @@ import 'package:fittin_v2/src/domain/models/training_plan.dart';
 
 const microcycleOrderEngineKey = 'microcycleOrder';
 const microcycleGenerationEngineKey = 'microcycleGeneration';
+const workbookScheduleVersionKey = 'workbookScheduleVersion';
 const releasedWorkoutQueueEngineKey = 'releasedWorkoutQueue';
 
 List<String> releasedWorkoutQueue(StoredTrainingInstance instance) =>
@@ -168,5 +169,9 @@ Map<String, dynamic> normalizeMicrocycleAfterAdvance({
       (engineState[microcycleGenerationEngineKey] as num?)?.toInt() ?? 0;
   return Map<String, dynamic>.from(engineState)
     ..remove(microcycleOrderEngineKey)
+    ..addAll({
+      if (template.engineConfig['retestWeekStage'] is String)
+        workbookScheduleVersionKey: 1,
+    })
     ..[microcycleGenerationEngineKey] = generation + 1;
 }

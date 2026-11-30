@@ -127,11 +127,10 @@ class _PlanDayDetailState extends ConsumerState<PlanDayDetailScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        for (var i = 0; i < workout.exercises.length; i++) ...[
+        for (final resolved in session.exercises) ...[
           Builder(
             builder: (_) {
-              final exercise = workout.exercises[i];
-              final resolved = session.exercises[i];
+              final exercise = template.findExerciseById(resolved.id);
               final stage = exercise.stageById(resolved.stageId);
               final hasLoad =
                   exercise.loadUnit == LoadUnits.bodyweight ||
@@ -140,7 +139,8 @@ class _PlanDayDetailState extends ConsumerState<PlanDayDetailScreen> {
                               exercise.trainingMaxLift,
                             ) ==
                             true
-                      : states[exercise.id]!.baseWeight > 0);
+                      : stage.engineConfig['requiresEnteredLoad'] != true &&
+                            states[exercise.id]!.baseWeight > 0);
               final localizedNotes = exercise.engineConfig['localizedNotes'];
               final note = localizedNotes is Map
                   ? localizedNotes[locale.code] ??

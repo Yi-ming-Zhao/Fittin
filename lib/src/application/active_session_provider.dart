@@ -244,18 +244,20 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       return null;
     }
 
-    final persistedDraft = await repository.fetchActiveSessionDraft(
+    final rawDraft = await repository.fetchActiveSessionDraft(
       activeInstance.instanceId,
       ownerUserId: ownerUserId,
     );
-    if (persistedDraft == null) {
+    if (rawDraft == null) {
       return null;
     }
     final scheduledSession = await _ref
         .read(todayWorkoutGatewayProvider)
         .loadTodayWorkoutSession();
+    final persistedDraft = migrateRecordingDraft(rawDraft, scheduledSession);
     if (workoutSessionMatchesSchedule(persistedDraft, scheduledSession)) {
-      if (persistedDraft.scheduleToken.isEmpty) {
+      if (persistedDraft.scheduleToken.isEmpty ||
+          !identical(rawDraft, persistedDraft)) {
         final upgradedDraft = persistedDraft.copyWith(
           scheduleToken: scheduledSession.scheduleToken,
         );

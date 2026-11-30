@@ -291,6 +291,14 @@ void main() {
             stageId: 'stage',
             sets: [
               SetLog(
+                role: 'warmup',
+                targetReps: 5,
+                completedReps: 5,
+                targetWeight: 20,
+                weight: 20,
+                isCompleted: true,
+              ),
+              SetLog(
                 role: 'work',
                 targetReps: 5,
                 completedReps: 5,
@@ -340,7 +348,16 @@ void main() {
         ],
       }, base);
       expect(result.instanceId, base.instanceId);
-      expect(result.exercises.single.sets.single.weight, 60);
+      expect(
+        result.exercises.single.sets.first,
+        base.exercises.single.sets.first,
+      );
+      expect(result.exercises.single.sets.last.weight, 60);
+      expect(
+        (AgentWorkoutInput.editable(result)['exercises'] as List)
+            .single['sets'],
+        hasLength(1),
+      );
       final diff = AgentMutationDiff.between(base.toJson(), result.toJson());
       expect(diff.single.path, contains('weight'));
     },

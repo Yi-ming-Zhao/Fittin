@@ -90,7 +90,13 @@ class _WorkoutRecordDetailScreenState
                           children: [
                             TextButton.icon(
                               key: ValueKey('edit-workout-${log.logId}'),
-                              onPressed: () => _editLog(context, log),
+                              onPressed:
+                                  log.exercises.any(
+                                    (e) =>
+                                        e.sets.any((s) => s.role != 'warmup'),
+                                  )
+                                  ? () => _editLog(context, log)
+                                  : null,
                               icon: const Icon(Icons.edit_rounded, size: 17),
                               label: Text(strings.edit),
                               style: _recordActionStyle(context),

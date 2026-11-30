@@ -32,7 +32,7 @@ WorkoutSessionState sessionForHistory(WorkoutLog log) => WorkoutSessionState(
         ],
       ),
   ],
-);
+).workingSetsOnly();
 
 WorkoutLog applySessionToHistory(
   WorkoutLog original,
@@ -41,14 +41,45 @@ WorkoutLog applySessionToHistory(
 }) => original.copyWith(
   completedAt: completedAt ?? original.completedAt,
   exercises: [
-    for (final exercise in session.exercises)
-      ExerciseLog(
-        exerciseId: exercise.id,
-        exerciseDefinitionId: exercise.exerciseId,
-        exerciseName: exercise.exerciseName,
-        stageId: exercise.stageId,
-        displayLoadUnit: exercise.displayLoadUnit,
-        sets: [for (final set in exercise.sets) SetLog.fromJson(set.toJson())],
-      ),
+    if (original.exercises.isNotEmpty)
+      for (var i = 0; i < original.exercises.length; i++)
+        _mergeRecordedWork(original.exercises[i], i, session)
+    else
+      for (final exercise in session.workingSetsOnly().exercises)
+        ExerciseLog(
+          exerciseId: exercise.id,
+          exerciseDefinitionId: exercise.exerciseId,
+          exerciseName: exercise.exerciseName,
+          stageId: exercise.stageId,
+          displayLoadUnit: exercise.displayLoadUnit,
+          sets: [
+            for (final set in exercise.sets) SetLog.fromJson(set.toJson()),
+          ],
+        ),
   ],
 );
+
+ExerciseLog _mergeRecordedWork(
+  ExerciseLog original,
+  int index,
+  WorkoutSessionState session,
+) {
+  final exercise = session.exercises
+      .where((e) => e.sets.any((s) => s.id.startsWith('history-$index-')))
+      .firstOrNull;
+  if (exercise == null) return original;
+  final byId = {for (final s in exercise.sets) s.id: s};
+  return original.copyWith(
+    exerciseDefinitionId: exercise.exerciseId,
+    exerciseName: exercise.exerciseName,
+    displayLoadUnit: exercise.displayLoadUnit,
+    sets: [
+      for (var i = 0; i < original.sets.length; i++)
+        if (original.sets[i].role != 'warmup' &&
+            byId.containsKey('history-$index-$i'))
+          SetLog.fromJson(byId['history-$index-$i']!.toJson())
+        else
+          original.sets[i],
+    ],
+  );
+}

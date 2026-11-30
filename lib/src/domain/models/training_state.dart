@@ -78,6 +78,41 @@ class WorkoutSessionState with _$WorkoutSessionState {
       _$WorkoutSessionStateFromJson(json);
 }
 
+extension RecordingSession on WorkoutSessionState {
+  /// Preserve the IDs, edits and cursor of a pre-upgrade draft.
+  WorkoutSessionState workingSetsOnly() {
+    if (!exercises.any((e) => e.sets.any((s) => s.role == SetKinds.warmup))) {
+      return this;
+    }
+    final filtered = <ExerciseSessionState>[];
+    var exerciseIndex = 0;
+    for (var i = 0; i < exercises.length; i++) {
+      final exercise = exercises[i];
+      final sets = exercise.sets
+          .where((s) => s.role != SetKinds.warmup)
+          .toList();
+      if (i == currentExerciseIndex) exerciseIndex = filtered.length;
+      if (sets.isEmpty) continue;
+      final index = exercise.sets
+          .take(exercise.currentSetIndex.clamp(0, exercise.sets.length))
+          .where((s) => s.role != SetKinds.warmup)
+          .length;
+      filtered.add(
+        exercise.copyWith(
+          sets: sets,
+          currentSetIndex: index.clamp(0, sets.length - 1),
+        ),
+      );
+    }
+    return copyWith(
+      exercises: filtered,
+      currentExerciseIndex: filtered.isEmpty
+          ? 0
+          : exerciseIndex.clamp(0, filtered.length - 1),
+    );
+  }
+}
+
 @freezed
 class TodayWorkoutSummary with _$TodayWorkoutSummary {
   const factory TodayWorkoutSummary({

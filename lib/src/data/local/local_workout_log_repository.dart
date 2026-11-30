@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/auth_provider.dart';
+import 'package:fittin_v2/src/application/exercise_library_provider.dart';
 import 'package:fittin_v2/src/data/database_repository.dart';
 import 'package:fittin_v2/src/domain/models/agent_models.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
@@ -8,6 +9,7 @@ import 'package:fittin_v2/src/domain/models/training_state.dart';
 import 'package:fittin_v2/src/domain/models/workout_log.dart';
 import 'package:fittin_v2/src/domain/program_engine.dart';
 import 'package:fittin_v2/src/domain/microcycle_schedule.dart';
+import 'package:fittin_v2/src/domain/exercise_library.dart';
 
 final localWorkoutLogRepositoryProvider = Provider<LocalWorkoutLogRepository>((
   ref,
@@ -87,7 +89,7 @@ class LocalWorkoutLogRepository {
         );
     final progressionRewritten =
         identitiesUnchanged &&
-        await _rewriteProgressionIfAllowed(normalizedLog);
+        await _rewriteProgressionIfAllowed(normalizedLog, original: existing);
     return WorkoutLogUpdateResult(
       log: (await fetchWorkoutLogById(log.logId))!,
       progressionRewritten: progressionRewritten,
@@ -233,7 +235,10 @@ class LocalWorkoutLogRepository {
     'states': snapshot.states.map((state) => state.toJson()).toList(),
   };
 
-  Future<bool> _rewriteProgressionIfAllowed(WorkoutLog updatedLog) async {
+  Future<bool> _rewriteProgressionIfAllowed(
+    WorkoutLog updatedLog, {
+    required WorkoutLog original,
+  }) async {
     if (await _repository.fetchActiveSessionDraft(
           updatedLog.instanceId,
           ownerUserId: _ownerUserId,
@@ -270,12 +275,23 @@ class LocalWorkoutLogRepository {
     if (template == null) {
       return false;
     }
+    // A pre-upgrade GZCLP log was concluded under different progression
+    // rules. Edits to it remain historical; do not reinterpret old lifts.
+    if (template.usesFiveRepMax &&
+        original.exercises.any(
+          (e) => e.sets.any((s) => s.role == SetKinds.warmup),
+        )) {
+      return false;
+    }
 
     final baseInstance = _instanceFromSnapshot(
       currentInstance: currentInstance,
       snapshot: preSnapshot,
     );
-    final replaySession = _sessionFromLog(updatedLog, template);
+    final library = template.usesFiveRepMax
+        ? await ExerciseLibraryLoader().load()
+        : null;
+    final replaySession = _sessionFromLog(updatedLog, template, library);
     final stateByExerciseId = {
       for (final state in baseInstance.states) state.exerciseId: state,
     };
@@ -287,10 +303,15 @@ class LocalWorkoutLogRepository {
           stateByExerciseId: stateByExerciseId,
         );
 
+    final engineState = normalizeMicrocycleAfterAdvance(
+      template: template,
+      nextWorkoutIndex: result.nextWorkoutIndex,
+      engineState: result.updatedEngineState,
+    );
     await _repository.saveInstance(
       currentInstance.copyWith(
         currentWorkoutIndex: result.nextWorkoutIndex,
-        engineState: result.updatedEngineState,
+        engineState: engineState,
         states: result.updatedStates,
       ),
     );
@@ -298,7 +319,7 @@ class LocalWorkoutLogRepository {
       updatedLog.copyWith(
         postConclusionSnapshot: postSnapshot.copyWith(
           currentWorkoutIndex: result.nextWorkoutIndex,
-          engineState: result.updatedEngineState,
+          engineState: engineState,
           states: result.updatedStates,
         ),
       ),
@@ -329,12 +350,17 @@ class LocalWorkoutLogRepository {
     );
   }
 
-  WorkoutSessionState _sessionFromLog(WorkoutLog log, PlanTemplate template) {
+  WorkoutSessionState _sessionFromLog(
+    WorkoutLog log,
+    PlanTemplate template,
+    ExerciseLibrary? library,
+  ) {
     final exercises = [
       for (final exerciseLog in log.exercises)
         _exerciseSessionFromLog(
           exerciseLog,
           template.findExerciseById(exerciseLog.exerciseId),
+          library,
         ),
     ];
     return WorkoutSessionState(
@@ -353,10 +379,19 @@ class LocalWorkoutLogRepository {
   ExerciseSessionState _exerciseSessionFromLog(
     ExerciseLog log,
     Exercise exercise,
+    ExerciseLibrary? library,
   ) {
     return ExerciseSessionState(
       id: log.exerciseId,
-      exerciseId: exercise.exerciseId,
+      exerciseId: log.exerciseDefinitionId,
+      isSubstituted:
+          library != null &&
+          log.exerciseDefinitionId.isNotEmpty &&
+          log.exerciseDefinitionId != exercise.exerciseId &&
+          log.exerciseDefinitionId !=
+              library
+                  .resolve(exerciseId: exercise.exerciseId, name: exercise.name)
+                  .id,
       exerciseName: log.exerciseName,
       tier: exercise.tier,
       restSeconds: exercise.restSeconds,
