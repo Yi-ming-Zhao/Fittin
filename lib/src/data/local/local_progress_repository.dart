@@ -44,6 +44,6 @@ class LocalProgressRepository {
   }
 
   Future<void> deleteProgressPhoto(String photoId) {
-    return _repository.deleteProgressPhoto(photoId);
+    return _repository.deleteProgressPhoto(photoId, ownerUserId: _ownerUserId);
   }
 }

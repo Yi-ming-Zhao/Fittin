@@ -517,7 +517,7 @@ class _CardioRecordEditorScreenState
       context: context,
       initialTime: TimeOfDay.fromDateTime(_startedAt),
     );
-    if (time == null) return;
+    if (time == null || !mounted) return;
     setState(() {
       _startedAt = DateTime(
         date.year,
@@ -857,8 +857,12 @@ class _CardioImportPanelState extends ConsumerState<CardioImportPanel> {
         webWildCards: ['.gpx', '.tcx', '.fit', '.csv'],
       );
       final file = await openFile(acceptedTypeGroups: const [group]);
-      if (file == null) return;
+      if (file == null || !mounted) return;
+      if (await file.length() > 20 * 1024 * 1024) {
+        throw const FormatException('Maximum import size: 20 MB.');
+      }
       final bytes = await file.readAsBytes();
+      if (!mounted) return;
       if (file.name.toLowerCase().endsWith('.csv')) {
         final inspection = const CardioImportService().inspectCsv(bytes);
         if (!mounted) return;

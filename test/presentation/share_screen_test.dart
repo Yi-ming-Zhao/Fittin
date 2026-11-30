@@ -15,6 +15,9 @@ void main() {
   testWidgets(
     'pasted codes can be corrected and are not imported until confirmed',
     (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final gateway = FakeTodayWorkoutGateway();
       final code = await ExportService.exportTemplateToSharePayload(
         fakePlanTemplate,
@@ -45,6 +48,14 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'invalid!');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getRect(find.widgetWithText(FilledButton, 'Preview plan'))
+            .bottom,
+        lessThanOrEqualTo(328),
+      );
       await tester.tap(find.text('Preview plan'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Check that you copied'), findsOneWidget);

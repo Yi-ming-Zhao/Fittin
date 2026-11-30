@@ -210,8 +210,9 @@ class SupabaseRemoteRepository {
       ),
       contentType: false,
     );
-    final payload = _decodeJson(response);
-    _ensureSuccess(response, payload);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _ensureSuccess(response, _decodeJson(response));
+    }
     return response.bodyBytes;
   }
 
@@ -249,7 +250,7 @@ class SupabaseRemoteRepository {
         ),
       ),
     );
-    _ensureSuccess(response, _decodeJson(response));
+    _requireWriteReceipt(response, table, id, deleted: true);
   }
 
   Future<void> upsertRow({
@@ -265,7 +266,30 @@ class SupabaseRemoteRepository {
         ),
       ),
     );
-    _ensureSuccess(response, _decodeJson(response));
+    _requireWriteReceipt(response, table, row['id'], owner: row['user_id']);
+  }
+
+  void _requireWriteReceipt(
+    http.Response response,
+    String table,
+    Object? id, {
+    Object? owner,
+    bool deleted = false,
+  }) {
+    final payload = _decodeJson(response);
+    _ensureSuccess(response, payload);
+    final saved = payload['row'];
+    if (payload['table'] != table ||
+        id == null ||
+        saved is! Map ||
+        saved['id'] != id ||
+        (owner != null && saved['user_id'] != owner) ||
+        (deleted && saved['deleted_at'] == null)) {
+      throw const RemoteRepositoryException(
+        'Missing or mismatched sync receipt. Your change is still queued.',
+        code: 'invalid_sync_response',
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchRows({
@@ -277,6 +301,7 @@ class SupabaseRemoteRepository {
     final results = <Map<String, dynamic>>[];
     String? cursorUpdatedAt;
     String? cursorId;
+    final seenCursors = <(String, String)>{};
     do {
       final uri = Uri.parse('$_requireBaseUrl/v1/sync/$table').replace(
         queryParameters: {
@@ -295,20 +320,34 @@ class SupabaseRemoteRepository {
       final payload = _decodeJson(response);
       _ensureSuccess(response, payload);
       final rows = payload['rows'];
-      if (rows is List) {
-        results.addAll(
-          rows.cast<Map>().map((row) => row.cast<String, dynamic>()),
+      if (payload['table'] != table ||
+          payload['hasMore'] is! bool ||
+          rows is! List ||
+          rows.any((row) => row is! Map || row['user_id'] != userId)) {
+        throw const RemoteRepositoryException(
+          'Invalid sync page.',
+          code: 'invalid_sync_response',
         );
       }
+      results.addAll(
+        rows.cast<Map>().map((row) => row.cast<String, dynamic>()),
+      );
       final nextCursor = payload['nextCursor'];
-      if (payload['hasMore'] == true && nextCursor is Map) {
-        cursorUpdatedAt = nextCursor['updatedAt'] as String?;
-        cursorId = nextCursor['id'] as String?;
-        if (cursorUpdatedAt == null || cursorId == null) {
+      if (payload['hasMore'] == true) {
+        final nextAt = nextCursor is Map ? nextCursor['updatedAt'] : null;
+        final nextId = nextCursor is Map ? nextCursor['id'] : null;
+        if (nextAt is! String ||
+            nextId is! String ||
+            rows.isEmpty ||
+            nextId.isEmpty ||
+            DateTime.tryParse(nextAt) == null ||
+            !seenCursors.add((nextAt, nextId))) {
           throw const RemoteRepositoryException(
             'Backend returned an invalid sync cursor.',
           );
         }
+        cursorUpdatedAt = nextAt;
+        cursorId = nextId;
       } else {
         cursorUpdatedAt = null;
         cursorId = null;

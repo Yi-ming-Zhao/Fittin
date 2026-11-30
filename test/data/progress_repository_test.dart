@@ -106,6 +106,13 @@ void main() {
           .metricIdEqualTo('metric-delete')
           .findFirst();
       expect(untouched?.deletedAt, isNull);
+      final metric = (await repository.fetchBodyMetrics(
+        ownerUserId: 'user-123',
+      )).single;
+      await expectLater(
+        repository.saveBodyMetric(metric, ownerUserId: 'other-user'),
+        throwsStateError,
+      );
 
       await repository.deleteBodyMetric(
         'metric-delete',
@@ -127,6 +134,53 @@ void main() {
       expect(collection?.deletedAt, isNotNull);
       expect(collection?.syncStatusKey, SyncStatusKeys.pendingDelete);
       expect(queue?.operationType, SyncOperationTypes.delete);
+    },
+  );
+
+  test(
+    'photo deletion checks ownership, queues the delete once, and does not transfer deleted local photos on login',
+    () async {
+      final photo = ProgressPhoto(
+        photoId: 'test-photo',
+        timestamp: DateTime(2026),
+        filePath: 'qa-local',
+      );
+      await repository.saveProgressPhoto(photo, ownerUserId: 'first');
+      await expectLater(
+        repository.saveProgressPhoto(
+          photo.copyWith(label: 'other'),
+          ownerUserId: 'other',
+        ),
+        throwsStateError,
+      );
+      await expectLater(
+        repository.deleteProgressPhoto(photo.photoId, ownerUserId: 'other'),
+        throwsStateError,
+      );
+      expect(await repository.fetchProgressPhotos(ownerUserId: 'first'), [
+        photo,
+      ]);
+      await repository.deleteProgressPhoto(photo.photoId, ownerUserId: 'first');
+      await repository.deleteProgressPhoto(photo.photoId, ownerUserId: 'first');
+      final row = await isar.progressPhotoCollections.getByPhotoId(
+        photo.photoId,
+      );
+      expect(row!.version, 2);
+      final queue = await isar.syncQueueCollections.getByQueueKey(
+        '${SyncEntityTypes.progressPhoto}:${photo.photoId}',
+      );
+      expect(queue?.operationType, SyncOperationTypes.delete);
+      await repository.saveProgressPhoto(
+        photo.copyWith(photoId: 'local-photo'),
+      );
+      await repository.deleteProgressPhoto('local-photo', ownerUserId: null);
+      await repository.claimLocalDataForUser('other');
+      expect(
+        (await isar.progressPhotoCollections.getByPhotoId(
+          'local-photo',
+        ))?.ownerUserId,
+        isNull,
+      );
     },
   );
 }

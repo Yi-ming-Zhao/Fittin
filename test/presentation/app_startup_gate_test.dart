@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fittin_v2/main.dart' show FittinApp;
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/app_startup_provider.dart';
 import 'package:fittin_v2/src/application/auth_provider.dart';
@@ -25,6 +26,72 @@ class _PendingSyncService implements SyncService {
 }
 
 void main() {
+  testWidgets(
+    'changing accounts drops pushed forms and dialogs but same-account refresh preserves them',
+    (tester) async {
+      final identity = StateProvider<String?>((ref) => 'first');
+      final nextReady = Completer<AppStartupReadiness>();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseRepositoryProvider.overrideWithValue(
+              InMemoryDatabaseRepository(),
+            ),
+            currentUserIdProvider.overrideWith((ref) => ref.watch(identity)),
+            appStartupReadinessProvider.overrideWith(
+              (ref) => ref.watch(identity) == 'first'
+                  ? Future.value(const AppStartupReadiness(userId: 'first'))
+                  : nextReady.future,
+            ),
+          ],
+          child: const FittinApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('private draft')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final screen = tester.element(find.text('private draft'));
+      final container = ProviderScope.containerOf(screen);
+      unawaited(
+        showDialog<void>(
+          context: screen,
+          builder: (_) => const AlertDialog(content: Text('private dialog')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      container.invalidate(appStartupReadinessProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('private dialog'), findsOneWidget);
+      container.read(identity.notifier).state = 'second';
+      await tester.pump();
+      expect(find.text('private dialog', skipOffstage: false), findsNothing);
+      expect(find.text('private draft', skipOffstage: false), findsNothing);
+      expect(find.byKey(const ValueKey('startup-splash')), findsNothing);
+      nextReady.complete(const AppStartupReadiness(userId: 'second'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.byKey(const ValueKey('startup-ready-shell:second')),
+        findsOneWidget,
+      );
+      expect(
+        tester.state<NavigatorState>(find.byType(Navigator).first).canPop(),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('same-scope refresh and error never unmount the ready shell', (
     tester,
   ) async {

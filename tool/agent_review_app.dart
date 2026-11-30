@@ -12,6 +12,9 @@ import 'package:fittin_v2/src/domain/models/cardio.dart';
 import 'package:fittin_v2/src/presentation/screens/cardio_recording_screen.dart';
 import 'package:fittin_v2/src/application/agent_provider_settings_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
+import 'package:fittin_v2/src/application/auth_provider.dart';
+import 'package:fittin_v2/src/application/supabase_bootstrap.dart';
+import '../test/support/fake_auth_repository.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/data/agent_local_repository.dart';
 import 'package:fittin_v2/src/data/agent_local_repository_web.dart';
@@ -179,6 +182,12 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        if (route == 'account') ...[
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          supabaseBootstrapProvider.overrideWithValue(
+            const SupabaseBootstrapState.configured(url: 'https://qa.invalid'),
+          ),
+        ],
         databaseRepositoryProvider.overrideWithValue(database),
         if (draft != null)
           activeSessionProvider.overrideWith(

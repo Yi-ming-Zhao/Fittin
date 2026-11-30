@@ -176,9 +176,27 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
                         child: _ProgressPhotoTile(
                           photo: photo,
                           theme: theme,
-                          onDelete: () => ref
-                              .read(progressPhotosProvider.notifier)
-                              .deletePhoto(photo.photoId),
+                          onDelete: () async {
+                            final notifier = ref.read(
+                              progressPhotosProvider.notifier,
+                            );
+                            await _confirmProgressRemoval(
+                              context,
+                              strings,
+                              title: strings.isChinese
+                                  ? '删除这张进度照片？'
+                                  : 'Delete this progress photo?',
+                              date: photo.timestamp,
+                              remove: () async {
+                                if (identical(
+                                  ref.read(progressPhotosProvider.notifier),
+                                  notifier,
+                                )) {
+                                  await notifier.deletePhoto(photo.photoId);
+                                }
+                              },
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -197,6 +215,7 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
     FittinTheme theme,
     AppStrings strings,
   ) async {
+    final photos = ref.read(progressPhotosProvider.notifier);
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: theme.surface,
@@ -221,9 +240,13 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
         ),
       ),
     );
-    if (source == null) return;
+    if (source == null ||
+        !mounted ||
+        !identical(photos, ref.read(progressPhotosProvider.notifier))) {
+      return;
+    }
     try {
-      await ref.read(progressPhotosProvider.notifier).addPhoto(source: source);
+      await photos.addPhoto(source: source);
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -596,6 +619,7 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
     FittinTheme theme,
   ) async {
     final container = ProviderScope.containerOf(context);
+    final metrics = container.read(bodyMetricsProvider.notifier);
     final weightController = TextEditingController();
     final bodyFatController = TextEditingController();
     final waistController = TextEditingController();
@@ -603,7 +627,7 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
     String? validationError;
     var isSaving = false;
 
-    await showDialog<void>(
+    final route = DialogRoute<void>(
       context: context,
       builder: (dialogContext) {
         final strings = AppStrings.fromLocale(
@@ -677,6 +701,30 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
                 onPressed: isSaving
                     ? null
                     : () async {
+                        if (!mounted ||
+                            !identical(
+                              metrics,
+                              container.read(bodyMetricsProvider.notifier),
+                            )) {
+                          Navigator.pop(dialogContext);
+                          return;
+                        }
+                        for (final field in [
+                          weightController,
+                          bodyFatController,
+                          waistController,
+                        ]) {
+                          final input = field.text.trim();
+                          if (input.isNotEmpty &&
+                              double.tryParse(input)?.isFinite != true) {
+                            setDialogState(
+                              () => validationError = strings.isChinese
+                                  ? '请检查输入的数字。'
+                                  : 'Check the numeric values.',
+                            );
+                            return;
+                          }
+                        }
                         final weight = double.tryParse(weightController.text);
                         final bodyFat = double.tryParse(bodyFatController.text);
                         final waist = double.tryParse(waistController.text);
@@ -687,14 +735,12 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
                           validationError = null;
                         });
                         try {
-                          await container
-                              .read(bodyMetricsProvider.notifier)
-                              .addMetric(
-                                weight: weight,
-                                bodyFat: bodyFat,
-                                waist: waist,
-                                note: note.isEmpty ? null : note,
-                              );
+                          await metrics.addMetric(
+                            weight: weight,
+                            bodyFat: bodyFat,
+                            waist: waist,
+                            note: note.isEmpty ? null : note,
+                          );
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
                           }
@@ -717,6 +763,8 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
         );
       },
     );
+    await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
     weightController.dispose();
     bodyFatController.dispose();
     waistController.dispose();
@@ -1117,13 +1165,74 @@ class _HistoryEntry extends StatelessWidget {
           IconButton(
             tooltip: strings.deleteMeasurement,
             icon: const Icon(Icons.delete_outline, size: 20),
-            onPressed: () => ProviderScope.containerOf(
-              context,
-            ).read(bodyMetricsProvider.notifier).deleteMetric(metric.metricId),
+            onPressed: () async {
+              final container = ProviderScope.containerOf(
+                context,
+                listen: false,
+              );
+              final notifier = container.read(bodyMetricsProvider.notifier);
+              await _confirmProgressRemoval(
+                context,
+                strings,
+                title: strings.deleteMeasurement,
+                date: metric.timestamp,
+                remove: () async {
+                  if (identical(
+                    container.read(bodyMetricsProvider.notifier),
+                    notifier,
+                  )) {
+                    await notifier.deleteMetric(metric.metricId);
+                  }
+                },
+              );
+            },
           ),
         ],
       ),
     );
+  }
+}
+
+Future<void> _confirmProgressRemoval(
+  BuildContext context,
+  AppStrings strings, {
+  required String title,
+  required DateTime date,
+  required Future<void> Function() remove,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(
+        '${strings.shortMonthDay(date)} · ${strings.isChinese ? '删除也会同步到此账号的其他设备。' : 'Deletion also syncs to your other devices on this account.'}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(strings.cancel),
+        ),
+        TextButton(
+          key: const ValueKey('confirm-progress-removal'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(strings.delete),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted || confirmed != true) return;
+  try {
+    await remove();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isChinese ? '未能删除，请重试。' : 'Could not delete. Try again.',
+          ),
+        ),
+      );
+    }
   }
 }
 
