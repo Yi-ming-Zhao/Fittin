@@ -370,7 +370,7 @@ class AppStrings {
       : 'View consistency, workload, and lift momentum in one long-range surface.';
   String get consistencyByWeek => isChinese ? '按周' : 'Week';
   String get consistencyByMonth => isChinese ? '按月' : 'Month';
-  String get consistencyByPlan => isChinese ? '从计划开始' : 'From Plan Start';
+  String get consistencyByPlan => isChinese ? '从计划开始' : 'Plan';
   String get trainingConsistency =>
       isChinese ? '训练一致性' : 'Training Consistency';
   String get consistencyHint => isChinese

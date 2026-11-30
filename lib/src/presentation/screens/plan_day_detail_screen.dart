@@ -132,6 +132,10 @@ class _PlanDayDetailState extends ConsumerState<PlanDayDetailScreen> {
             builder: (_) {
               final exercise = template.findExerciseById(resolved.id);
               final stage = exercise.stageById(resolved.stageId);
+              final retesting =
+                  template.usesFiveRepMax && stage.id == 't1-retest';
+              final restarting =
+                  template.usesFiveRepMax && stage.id == 't2-restart';
               final hasLoad =
                   exercise.loadUnit == LoadUnits.bodyweight ||
                   (template.isPeriodized && exercise.trainingMaxLift != null
@@ -164,6 +168,12 @@ class _PlanDayDetailState extends ConsumerState<PlanDayDetailScreen> {
                       style: theme.uiStyle(13, theme.fgDim),
                     ),
                     const SizedBox(height: 12),
+                    if (restarting)
+                      Text(
+                        strings.isChinese
+                            ? '重新选择本轮 3×10 的起始重量。'
+                            : 'Choose the starting weight for this new 3×10 block.',
+                      ),
                     for (var s = 0; s < resolved.sets.length; s++)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -179,9 +189,11 @@ class _PlanDayDetailState extends ConsumerState<PlanDayDetailScreen> {
                             ),
                             Expanded(
                               child: Text(
-                                '${resolved.sets[s].isAmrap ? (strings.isChinese ? '力竭' : 'AMRAP') : '${resolved.sets[s].targetReps} ${strings.isChinese ? '次' : 'reps'}'} · '
+                                '${resolved.sets[s].isAmrap ? '${resolved.sets[s].targetReps > 0 ? '${resolved.sets[s].targetReps}+ ' : ''}${strings.isChinese ? '力竭' : 'AMRAP'}' : '${resolved.sets[s].targetReps} ${strings.isChinese ? '次' : 'reps'}'} · '
                                 '${exercise.loadUnit == LoadUnits.bodyweight
                                     ? (strings.isChinese ? '自重' : 'Bodyweight')
+                                    : retesting
+                                    ? (strings.isChinese ? '实测 5RM' : 'Measured 5RM')
                                     : hasLoad
                                     ? '${resolved.sets[s].targetWeight} ${resolved.displayLoadUnit}'
                                     : '${(resolveSetIntensity(stage.sets[s]) * (usesTm ? stage.basePercent * exercise.trainingMaxMultiplier : 1) * 100).toStringAsFixed(0)}% ${usesTm ? 'TM' : (strings.isChinese ? '基础重量' : 'base load')}'}'

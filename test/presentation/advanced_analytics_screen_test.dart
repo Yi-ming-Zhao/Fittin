@@ -98,8 +98,8 @@ void main() {
     dayCell.onTap!.call();
     await tester.pumpAndSettle();
 
-    expect(find.text('1 strength sessions'), findsOneWidget);
-    await tester.tap(find.text('1 strength sessions'));
+    expect(find.text('1 strength session'), findsOneWidget);
+    await tester.tap(find.text('1 strength session'));
     await tester.pumpAndSettle();
 
     expect(find.text('Workout Record Details'), findsOneWidget);
@@ -283,8 +283,8 @@ void main() {
     await tester.tap(historicalCell);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 strength sessions'), findsOneWidget);
-    await tester.tap(find.text('1 strength sessions'));
+    expect(find.text('1 strength session'), findsOneWidget);
+    await tester.tap(find.text('1 strength session'));
     await tester.pumpAndSettle();
 
     expect(find.text('Historical Session'), findsOneWidget);
@@ -430,6 +430,13 @@ void main() {
         await _pumpAnalytics(tester);
 
         expect(find.text('Trends & Analytics'), findsOneWidget);
+        final strength = tester.getRect(find.text('Strength').first);
+        final all = tester.getRect(find.text('All').first);
+        expect(
+          strength.height,
+          all.height,
+          reason: 'The strength filter must not split one word across lines.',
+        );
         final verticalScroll = _verticalScrollable();
         final position = tester.state<ScrollableState>(verticalScroll).position;
         expect(position.maxScrollExtent, greaterThan(0));

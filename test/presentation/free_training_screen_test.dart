@@ -97,6 +97,10 @@ void main() {
         await tester.tap(add);
         await tester.pumpAndSettle();
         expect(
+          find.text(locale == AppLocale.zh ? '新增动作' : 'Add Exercise'),
+          findsOneWidget,
+        );
+        expect(
           find.byKey(const ValueKey('exercise-catalog-sheet-frame')),
           findsOneWidget,
         );

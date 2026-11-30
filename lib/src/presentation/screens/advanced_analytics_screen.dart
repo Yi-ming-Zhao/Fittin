@@ -260,35 +260,25 @@ class _ModalitySelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppStrings.of(context, ref);
-    return SegmentedButton<AnalyticsModality>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: AnalyticsModality.all,
-          label: Text(
-            strings.isChinese ? '全部' : 'All',
-            key: const ValueKey('analytics-modality-all'),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final mode in AnalyticsModality.values)
+          ChoiceChip(
+            key: ValueKey('analytics-modality-${mode.name}'),
+            selected: selected == mode,
+            showCheckmark: false,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (_) => onChanged(mode),
+            label: Text(switch (mode) {
+              AnalyticsModality.all => strings.isChinese ? '全部' : 'All',
+              AnalyticsModality.strength =>
+                strings.isChinese ? '力量' : 'Strength',
+              AnalyticsModality.cardio => strings.isChinese ? '有氧' : 'Cardio',
+            }),
           ),
-        ),
-        ButtonSegment(
-          value: AnalyticsModality.strength,
-          label: Text(
-            strings.isChinese ? '力量' : 'Strength',
-            key: const ValueKey('analytics-modality-strength'),
-          ),
-          icon: const Icon(Icons.crop_square_rounded, size: 16),
-        ),
-        ButtonSegment(
-          value: AnalyticsModality.cardio,
-          label: Text(
-            strings.isChinese ? '有氧' : 'Cardio',
-            key: const ValueKey('analytics-modality-cardio'),
-          ),
-          icon: const Icon(Icons.circle_outlined, size: 15),
-        ),
       ],
-      selected: {selected},
-      onSelectionChanged: (value) => onChanged(value.first),
     );
   }
 }
@@ -519,7 +509,7 @@ class _TrainingDayDetailScreen extends ConsumerWidget {
                   child: Text(
                     strings.isChinese
                         ? '${record.logs.length} 次力量训练'
-                        : '${record.logs.length} strength sessions',
+                        : '${record.logs.length} strength session${record.logs.length == 1 ? '' : 's'}',
                     style: theme.uiStyle(14, theme.fg, FontWeight.w700),
                   ),
                 ),

@@ -113,6 +113,7 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
                           isScrollControlled: true,
                           useSafeArea: true,
                           builder: (sheetContext) => ExerciseCatalogSheet(
+                            title: strings.addExercise,
                             theme: theme,
                             strings: strings,
                             localeCode: strings.isChinese ? 'zh' : 'en',
