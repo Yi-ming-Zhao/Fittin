@@ -15,6 +15,8 @@ class WorkoutLog with _$WorkoutLog {
     required String workoutName,
     required String dayLabel,
     required DateTime completedAt,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
     required List<ExerciseLog> exercises,
     WorkoutProgressionSnapshot? preConclusionSnapshot,
     WorkoutProgressionSnapshot? postConclusionSnapshot,
@@ -56,6 +58,7 @@ class ExerciseLog with _$ExerciseLog {
 @freezed
 class SetLog with _$SetLog {
   const factory SetLog({
+    String? id,
     required String role,
     required int targetReps,
     required int completedReps,
@@ -63,6 +66,23 @@ class SetLog with _$SetLog {
     required double weight,
     double? targetRpe,
     double? completedRpe,
+    // Freezed forwards this conversion to the generated JSON field.
+    // ignore: invalid_annotation_target
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    @Default([])
+    List<DropSegment> dropTargets,
+    // Freezed forwards this conversion to the generated JSON field.
+    // ignore: invalid_annotation_target
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    @Default([])
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    @Default('') String equipmentContext,
     @Default(false) bool isAmrap,
     @Default(false) bool isCompleted,
     @Default(false) bool isSkipped,
@@ -74,10 +94,19 @@ class SetLog with _$SetLog {
 /// Old histories may contain warm-ups or use the legacy "work" role.
 /// Keep stored rows intact; only performed work contributes to analytics.
 extension PerformedSet on SetLog {
+  bool get comparableRecord =>
+      countsAsWork &&
+      completedReps > 0 &&
+      !{'failed', 'partial', 'assisted'}.contains(outcome) &&
+      technicalStandard != 'not-met';
   bool get countsAsWork =>
-      role != SetKinds.warmup && isCompleted && !isSkipped && completedReps > 0;
-  double get volumeKg => countsAsWork && weight.isFinite && weight > 0
-      ? weight * completedReps
+      role != SetKinds.warmup &&
+      isCompleted &&
+      !isSkipped &&
+      (completedReps > 0 || dropActuals.isNotEmpty);
+  double get volumeKg => countsAsWork
+      ? (weight.isFinite && weight > 0 ? weight * completedReps : 0.0) +
+            dropActuals.fold<double>(0, (total, s) => total + s.kg * s.reps)
       : 0.0;
 }
 

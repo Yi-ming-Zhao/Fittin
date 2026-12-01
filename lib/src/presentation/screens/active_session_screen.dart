@@ -1,6 +1,18 @@
+import '../widgets/drop_segment_editor.dart';
+import '../widgets/strength_hardware.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../data/local/local_workout_log_repository.dart';
+import '../../domain/models/workout_log.dart';
+import '../../application/services/today_workout_gateway.dart';
+import '../widgets/set_clip_review.dart';
+import '../widgets/gym_rack_settings.dart';
+import '../widgets/set_observations.dart';
+import '../../application/sync_refresh_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
@@ -17,11 +29,15 @@ import 'package:fittin_v2/src/domain/weight_tools.dart';
 import 'package:fittin_v2/src/presentation/localization/app_strings.dart';
 import 'package:fittin_v2/src/presentation/localization/plan_text.dart';
 import 'package:fittin_v2/src/presentation/theme/fittin_theme.dart';
-import 'package:fittin_v2/src/presentation/theme/domain_color_palettes.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/fittin_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/weight_tools_sheet.dart';
 import 'package:fittin_v2/src/presentation/widgets/exercise_catalog_sheet.dart';
+
+final _sessionHistory = FutureProvider.autoDispose<List<WorkoutLog>>((ref) {
+  ref.watch(syncRefreshProvider);
+  return ref.watch(localWorkoutLogRepositoryProvider).fetchAllWorkoutLogs();
+});
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   const ActiveSessionScreen({
@@ -46,6 +62,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _completionController;
   DateTime? _completedAt;
+  bool _awake = false, _blind = true;
+  static const _display = MethodChannel('fittin/gym-display');
+  Future<void> _platform(String method, dynamic data) async {
+    try {
+      await _display.invokeMethod<void>(method, data);
+    } on MissingPluginException {
+      /* optional platform capability */
+    } on PlatformException {
+      /* local timer remains authoritative */
+    }
+  }
 
   @override
   void initState() {
@@ -59,6 +86,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   @override
   void dispose() {
+    _receiptTimer?.cancel();
+    if (_awake) unawaited(_platform('awake', false));
     _completionController.dispose();
     super.dispose();
   }
@@ -77,6 +106,19 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final fittinTheme = ref.watch(resolvedFittinThemeProvider);
     final recordingMode = ref.watch(workoutRecordingModeProvider);
     final workout = sessionState.activeWorkout;
+    ref.listen(
+      activeSessionProvider.select((s) => s.activeWorkout?.restEndsAt),
+      (old, next) {
+        if (!widget.editingHistory) {
+          unawaited(
+            _platform('rest', {
+              'until': next?.millisecondsSinceEpoch ?? 0,
+              'title': strings.isChinese ? 'Fittin · 组间休息' : 'Fittin · Rest',
+            }),
+          );
+        }
+      },
+    );
 
     if (sessionState.isLoading && workout == null) {
       return Scaffold(
@@ -123,7 +165,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       }
     }
 
-    final currentExercise = workout.exercises[workout.currentExerciseIndex];
+    final slot = workout.exercises[workout.currentExerciseIndex];
+    final currentExercise = slot.identityAt(_resolveCurrentSetIndex(slot));
     final currentExerciseName = localizedExercise(currentExercise);
     final catalogItem = exerciseCatalog
         .where((item) => item.id == currentExercise.exerciseId)
@@ -158,11 +201,83 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             isChinese: strings.isChinese,
           )
         : null;
-    final step = displayUnit == LoadUnits.lbs ? 5.0 : 2.5;
+    final rack = ref.watch(gymRacksProvider).valueOrNull?.firstOrNull;
+    double nextLoad(int direction) =>
+        rack?.nextLoad(
+          displayWeight,
+          displayUnit,
+          direction,
+          dumbbell: equipment == ExerciseEquipment.dumbbell,
+        ) ??
+        (displayWeight + direction * (displayUnit == LoadUnits.lbs ? 5 : 2.5))
+            .clamp(0, double.infinity)
+            .toDouble();
     final retest = currentExercise.stageId == 't1-retest';
     final reset = currentExercise.stageId == 't2-restart';
+    SessionSetState? lastComparable() {
+      for (var i = resolvedSetIndex - 1; i >= 0; i--) {
+        final s = slot.sets[i], identity = slot.identityAt(i);
+        if (s.isCompleted &&
+            !s.isSkipped &&
+            identity.exerciseId == currentExercise.exerciseId &&
+            identity.displayLoadUnit == currentExercise.displayLoadUnit &&
+            s.equipmentContext == currentSet.equipmentContext) {
+          return s;
+        }
+      }
+      return null;
+    }
+
+    Future<void> editReps() async {
+      final zh = strings.isChinese;
+      var input = currentSet.completedReps.toString();
+      final result = await showDialog<int>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, update) {
+            final n = int.tryParse(input);
+            return AlertDialog(
+              title: Text(zh ? '实做次数' : 'Actual reps'),
+              content: TextFormField(
+                initialValue: input,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(2),
+                ],
+                onChanged: (s) => update(() => input = s),
+                onFieldSubmitted: (_) {
+                  if (n != null) Navigator.pop(ctx, n);
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(strings.cancel),
+                ),
+                FilledButton(
+                  onPressed: n == null ? null : () => Navigator.pop(ctx, n),
+                  child: Text(strings.saveChanges),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+      if (result != null &&
+          mounted &&
+          identical(ref.read(activeSessionProvider).activeWorkout, workout)) {
+        notifier.updateReps(resolvedSetIndex, result);
+      }
+    }
+
     void recordSet() {
-      if ((retest || reset) && currentSet.weight <= 0) {
+      if ((retest ||
+              reset ||
+              (currentExercise.isSubstituted &&
+                  loadSemantics != ExerciseLoadSemantics.bodyweight)) &&
+          currentSet.weight <= 0) {
         _editWeight(
           strings,
           theme: fittinTheme,
@@ -184,6 +299,35 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       _handleCompleteSet(notifier, resolvedSetIndex);
     }
 
+    final history = ref.watch(_sessionHistory);
+    SetLog? previous;
+    if (!widget.editingHistory) {
+      for (final log in history.valueOrNull ?? const <WorkoutLog>[]) {
+        final matching = log.exercises.where(
+          (e) => e.exerciseDefinitionId == currentExercise.exerciseId,
+        );
+        final done = matching
+            .expand((e) => e.sets)
+            .where(
+              (s) =>
+                  s.countsAsWork &&
+                  s.equipmentContext == currentSet.equipmentContext,
+            )
+            .toList();
+        if (done.isNotEmpty) {
+          previous = done[resolvedSetIndex.clamp(0, done.length - 1)];
+          break;
+        }
+      }
+    }
+    final lastLabel = previous == null
+        ? (history.hasError
+              ? (strings.isChinese ? '历史暂不可用' : 'History unavailable')
+              : (strings.isChinese ? '暂无同动作记录' : 'No previous set'))
+        : '${_formatDisplayWeight(convertWeight(previous.weight, LoadUnits.kg, displayUnit), displayUnit)} × ${previous.completedReps}${previous.completedRpe != null && previous.effortSource == 'self' ? ' · @${previous.completedRpe}' : ''}';
+    final allDone = workout.exercises.every(
+      (e) => e.sets.every((s) => s.isCompleted || s.isSkipped),
+    );
     final kgBarWeight = ref.watch(kgBarWeightProvider);
     final lbBarWeight = ref.watch(lbBarWeightProvider);
     final compactWorkoutTitle = _buildWorkoutContextTitle(
@@ -192,14 +336,76 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       displayName: _localizedWorkoutName(template, workout, locale),
       currentStageId: currentExercise.stageId,
     );
+    final collarKg = ref.watch(defaultCollarProvider).valueOrNull ?? 0;
+    PlateBreakdownResult assemble(double load) =>
+        rack?.load(load, displayUnit).layout ??
+        computePlateBreakdown(
+          totalWeight: load,
+          collarEach: convertWeight(collarKg, LoadUnits.kg, displayUnit),
+          unit: displayUnit,
+          barWeight: displayUnit == LoadUnits.lbs ? lbBarWeight : kgBarWeight,
+        );
     final plateBreakdown =
         currentExercise.showsPlateBreakdown && _supportsUnitToggle(displayUnit)
-        ? computePlateBreakdown(
-            totalWeight: displayWeight,
-            unit: displayUnit,
-            barWeight: displayUnit == LoadUnits.lbs ? lbBarWeight : kgBarWeight,
-          )
+        ? assemble(displayWeight)
         : null;
+    String? plateCue;
+    if (plateBreakdown != null) {
+      final zh = strings.isChinese;
+      final prev = lastComparable();
+      if (prev != null) {
+        final change = perSidePlateChanges(
+          assemble(convertWeight(prev.weight, LoadUnits.kg, displayUnit)),
+          plateBreakdown,
+        );
+        if (change != null) {
+          final ops = change
+              .map(
+                (p) =>
+                    '${p.count < 0 ? (zh ? "取下" : "remove") : (zh ? "装上" : "add")} ${_formatWeightValue(p.weight)} ${plateBreakdown.unit == LoadUnits.kg ? "kg" : "lb"} × ${p.count.abs()}',
+              )
+              .join(zh ? '，' : ', ');
+          plateCue = change.isEmpty
+              ? (zh
+                    ? '按本馆配置：每侧不用换片。'
+                    : 'At this gym: no plate change per side.')
+              : (zh
+                    ? '按本馆配置，对照上组每侧：$ops'
+                    : 'At this gym, per side vs last set: $ops');
+        }
+      }
+      if (!plateBreakdown.exact) {
+        final actual = _formatDisplayWeight(
+          convertWeight(
+            plateBreakdown.mountedWeight,
+            plateBreakdown.unit,
+            displayUnit,
+          ),
+          displayUnit,
+        );
+        plateCue = [
+          zh
+              ? '现有配置可装 $actual，不等于输入重量。'
+              : 'Available load: $actual, not the entered weight.',
+          if (plateCue != null) plateCue,
+        ].join(' ');
+      }
+    }
+    Future<void> editDrops() async {
+      final values = await editDropSegments(
+        context,
+        zh: strings.isChinese,
+        prescription: false,
+        segments: currentSet.dropActuals,
+        targets: currentSet.dropTargets,
+        unit: displayUnit,
+      );
+      if (values != null &&
+          mounted &&
+          identical(workout, ref.read(activeSessionProvider).activeWorkout)) {
+        notifier.updateDropActuals(resolvedSetIndex, values);
+      }
+    }
 
     final page = DashboardPageScaffold(
       scrollable: false,
@@ -256,6 +462,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             displayUnit == LoadUnits.kg ? LoadUnits.lbs : LoadUnits.kg,
           ),
           onOpenTools: () => _openWeightTools(
+            dumbbell: equipment == ExerciseEquipment.dumbbell,
+            perHand: loadSemantics == ExerciseLoadSemantics.perDumbbell,
             exerciseName: currentExerciseName,
             weight: displayWeight,
             unit: displayUnit,
@@ -328,11 +536,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         Expanded(
           child: recordingMode == WorkoutRecordingMode.card
               ? _CardSetStack(
+                  onEditReps: editReps,
                   theme: fittinTheme,
                   strings: strings,
                   setIndex: resolvedSetIndex,
                   totalSets: currentExercise.sets.length,
                   currentSet: currentSet,
+                  lastLabel: lastLabel,
                   upcomingSets: currentExercise.sets
                       .skip(resolvedSetIndex + 1)
                       .take(2)
@@ -340,8 +550,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   displayWeight: displayWeight,
                   displayTargetWeight: displayTargetWeight,
                   displayUnit: displayUnit,
-                  step: step,
+                  step: (nextLoad(1) - displayWeight).abs(),
                   plateBreakdown: plateBreakdown,
+                  plateCue: plateCue,
                   equipmentPreview: equipmentPreview,
                   completionController: _completionController,
                   onDecreaseReps: currentSet.completedReps > 0
@@ -356,12 +567,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                   onDecreaseWeight: () => notifier.updateWeightFromDisplayUnit(
                     resolvedSetIndex,
-                    displayWeight - step < 0 ? 0 : displayWeight - step,
+                    nextLoad(-1),
                     displayUnit: displayUnit,
                   ),
                   onIncreaseWeight: () => notifier.updateWeightFromDisplayUnit(
                     resolvedSetIndex,
-                    displayWeight + step,
+                    nextLoad(1),
                     displayUnit: displayUnit,
                   ),
                   onEditWeight: () => _editWeight(
@@ -378,8 +589,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   onEditRpe: () => _editRpe(
                     strings,
                     theme: fittinTheme,
-                    currentValue:
-                        currentSet.completedRpe ?? currentSet.targetRpe,
+                    currentValue: currentSet.completedRpe,
                     onSubmit: (value) =>
                         notifier.updateCompletedRpe(resolvedSetIndex, value),
                   ),
@@ -401,8 +611,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   displayWeight: displayWeight,
                   displayTargetWeight: displayTargetWeight,
                   displayUnit: displayUnit,
-                  step: step,
+                  step: (nextLoad(1) - displayWeight).abs(),
                   plateBreakdown: plateBreakdown,
+                  plateCue: plateCue,
                   equipmentPreview: equipmentPreview,
                   completionController: _completionController,
                   onDecreaseReps: currentSet.completedReps > 0
@@ -417,12 +628,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                   onDecreaseWeight: () => notifier.updateWeightFromDisplayUnit(
                     resolvedSetIndex,
-                    displayWeight - step < 0 ? 0 : displayWeight - step,
+                    nextLoad(-1),
                     displayUnit: displayUnit,
                   ),
                   onIncreaseWeight: () => notifier.updateWeightFromDisplayUnit(
                     resolvedSetIndex,
-                    displayWeight + step,
+                    nextLoad(1),
                     displayUnit: displayUnit,
                   ),
                   onEditWeight: () => _editWeight(
@@ -439,8 +650,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   onEditRpe: () => _editRpe(
                     strings,
                     theme: fittinTheme,
-                    currentValue:
-                        currentSet.completedRpe ?? currentSet.targetRpe,
+                    currentValue: currentSet.completedRpe,
                     onSubmit: (value) =>
                         notifier.updateCompletedRpe(resolvedSetIndex, value),
                   ),
@@ -449,33 +659,367 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ),
         ),
         const SizedBox(height: 10),
-        _SetProgressRail(
-          theme: fittinTheme,
-          strings: strings,
-          sets: currentExercise.sets,
-          activeIndex: resolvedSetIndex,
-          onSelect: notifier.selectSet,
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(
+              opacity: _receipt != null && notifier.canUndoSet ? 0 : 1,
+              child: _SetProgressRail(
+                theme: fittinTheme,
+                strings: strings,
+                sets: currentExercise.sets,
+                activeIndex: resolvedSetIndex,
+                onSelect: notifier.selectSet,
+              ),
+            ),
+            if (_receipt != null && notifier.canUndoSet)
+              IgnorePointer(
+                child: Semantics(liveRegion: true, child: Text(_receipt!)),
+              ),
+          ],
         ),
-        const SizedBox(height: 10),
+        if (workout.restEndsAt != null || workout.pausedRestSeconds != null)
+          _StudioRest(
+            workout: workout,
+            zh: strings.isChinese,
+            onAction: notifier.restControl,
+          ),
+        if (currentSet.targetRpe != null &&
+            (!_blind || currentSet.completedRpe != null))
+          Text('${strings.targetRpe} · ${currentSet.targetRpe}'),
         SizedBox(
           height: 48,
-          child: PremiumPrimaryButton(
-            label: sessionState.isLoading
-                ? strings.saving
-                : widget.editingHistory
-                ? strings.save
-                : strings.concludeWorkout,
-            icon: Icons.check_circle_outline_rounded,
-            loading: sessionState.isLoading,
-            onPressed: () => _confirmAndConclude(
-              strings: strings,
-              theme: fittinTheme,
-              notifier: notifier,
-            ),
+          child: Row(
+            children: [
+              if (!widget.editingHistory)
+                SetClipButton(
+                  logId: widget.freeTraining
+                      ? 'free:${workout.workoutId}'
+                      : workoutConclusionLogId(workout),
+                  slot: currentExercise.id,
+                  setId: currentSet.id,
+                  zh: strings.isChinese,
+                ),
+              if (currentSet.dropTargets.isNotEmpty ||
+                  currentSet.dropActuals.isNotEmpty)
+                IconButton(
+                  tooltip: strings.isChinese
+                      ? '递减段：计划 ${currentSet.dropTargets.length}，实记 ${currentSet.dropActuals.length}'
+                      : 'Drop segments: ${currentSet.dropTargets.length} planned, ${currentSet.dropActuals.length} recorded',
+                  onPressed: editDrops,
+                  icon: const Icon(Icons.format_list_numbered),
+                ),
+              if (notifier.canUndoSet)
+                IconButton(
+                  tooltip: strings.isChinese ? '撤销上一组' : 'Undo last set',
+                  icon: const Icon(Icons.undo),
+                  onPressed: notifier.undoSet,
+                ),
+              PopupMenuButton<String>(
+                tooltip: strings.isChinese ? '本组工具' : 'Set options',
+                onSelected: (item) async {
+                  if (item == 'rpe') {
+                    await _editRpe(
+                      strings,
+                      theme: fittinTheme,
+                      currentValue: currentSet.completedRpe,
+                      onSubmit: (v) =>
+                          notifier.updateCompletedRpe(resolvedSetIndex, v),
+                    );
+                  }
+                  if (item == 'details' && context.mounted) {
+                    final result = await editSetObservation(
+                      context,
+                      strings.isChinese,
+                      currentSet,
+                    );
+                    if (result != null &&
+                        mounted &&
+                        identical(
+                          workout,
+                          ref.read(activeSessionProvider).activeWorkout,
+                        )) {
+                      notifier.setObservation(
+                        resolvedSetIndex,
+                        outcome: result.outcome,
+                        rir: result.rir,
+                        note: result.note,
+                        standard: result.standard,
+                        equipment: result.equipment,
+                      );
+                    }
+                  }
+                  if (item == 'extra') {
+                    notifier.appendExtraSet(resolvedSetIndex);
+                  }
+                  if (item == 'drops') await editDrops();
+                  if (item == 'rest') notifier.restControl('toggle');
+                  if (item == 'awake') {
+                    setState(() => _awake = !_awake);
+                    unawaited(_platform('awake', _awake));
+                  }
+                  if (item == 'blind') setState(() => _blind = !_blind);
+                  if (item == 'copy') {
+                    final prev = lastComparable();
+                    if (prev != null) {
+                      notifier.updateWeight(resolvedSetIndex, prev.weight);
+                      notifier.updateReps(resolvedSetIndex, prev.completedReps);
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'rpe',
+                    child: Text(strings.performedRpe),
+                  ),
+                  PopupMenuItem(
+                    value: 'details',
+                    child: Text(
+                      strings.isChinese
+                          ? '本组详情 · 器械、余力、备注'
+                          : 'Set details · equipment, RIR, notes',
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'drops',
+                    child: Text(
+                      strings.isChinese
+                          ? '实做递减段（${currentSet.dropActuals.length}）'
+                          : 'Performed drop segments (${currentSet.dropActuals.length})',
+                    ),
+                  ),
+                  if (!widget.editingHistory)
+                    PopupMenuItem(
+                      value: 'extra',
+                      child: Text(
+                        strings.isChinese
+                            ? '本堂临时加一组'
+                            : 'Add an extra set today',
+                      ),
+                    ),
+                  PopupMenuItem(
+                    value: 'copy',
+                    enabled: lastComparable() != null,
+                    child: Text(
+                      strings.isChinese
+                          ? '同上一个已做组'
+                          : 'Same as last completed set',
+                    ),
+                  ),
+                  if (!widget.editingHistory)
+                    CheckedPopupMenuItem(
+                      value: 'rest',
+                      checked: workout.autoRest,
+                      child: Text(
+                        strings.isChinese ? '自动休息' : 'Automatic rest',
+                      ),
+                    ),
+                  if (!kIsWeb &&
+                      {
+                        TargetPlatform.android,
+                        TargetPlatform.iOS,
+                      }.contains(defaultTargetPlatform))
+                    CheckedPopupMenuItem(
+                      value: 'awake',
+                      checked: _awake,
+                      child: Text(
+                        strings.isChinese ? '训练时常亮' : 'Keep screen awake',
+                      ),
+                    ),
+                  CheckedPopupMenuItem(
+                    value: 'blind',
+                    checked: _blind,
+                    child: Text(
+                      strings.isChinese ? '先评分，再看目标' : 'Blind effort rating',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 4),
+              if (!allDone && !widget.editingHistory)
+                Flexible(
+                  child: TextButton(
+                    onPressed: () => _confirmAndConclude(
+                      strings: strings,
+                      theme: fittinTheme,
+                      notifier: notifier,
+                    ),
+                    child: Text(
+                      strings.concludeWorkout,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              if (allDone || widget.editingHistory)
+                Expanded(
+                  flex: 3,
+                  child: PremiumPrimaryButton(
+                    label: sessionState.isLoading
+                        ? strings.saving
+                        : widget.editingHistory
+                        ? strings.save
+                        : strings.concludeWorkout,
+                    icon: Icons.check_circle_outline_rounded,
+                    loading: sessionState.isLoading,
+                    onPressed: () => _confirmAndConclude(
+                      strings: strings,
+                      theme: fittinTheme,
+                      notifier: notifier,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],
     );
+    if (MediaQuery.orientationOf(context) == Orientation.landscape &&
+        MediaQuery.sizeOf(context).height < 560 &&
+        !widget.editingHistory) {
+      final zh = strings.isChinese;
+      return Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const BackButton(),
+                          Expanded(
+                            child: Text(
+                              currentExerciseName,
+                              style: fittinTheme.displayStyle(
+                                28,
+                                fittinTheme.fg,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        strings.setPosition(
+                          resolvedSetIndex + 1,
+                          currentExercise.sets.length,
+                        ),
+                      ),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => _editWeight(
+                            strings,
+                            theme: fittinTheme,
+                            currentValue: displayWeight,
+                            displayUnit: displayUnit,
+                            onSubmit: (v) =>
+                                notifier.updateWeightFromDisplayUnit(
+                                  resolvedSetIndex,
+                                  v,
+                                  displayUnit: displayUnit,
+                                ),
+                          ),
+                          child: Center(
+                            child: FittedBox(
+                              child: Text(
+                                '${_formatDisplayWeight(displayWeight, displayUnit)} × ${currentSet.completedReps}',
+                                style: fittinTheme.numStyle(68, fittinTheme.fg),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text('${zh ? '上次' : 'Last'}   $lastLabel'),
+                      _SetProgressRail(
+                        theme: fittinTheme,
+                        strings: strings,
+                        sets: currentExercise.sets,
+                        activeIndex: resolvedSetIndex,
+                        onSelect: notifier.selectSet,
+                      ),
+                    ],
+                  ),
+                ),
+                const VerticalDivider(width: 32),
+                Expanded(
+                  flex: 2,
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      if (workout.restEndsAt != null ||
+                          workout.pausedRestSeconds != null)
+                        _StudioRest(
+                          workout: workout,
+                          zh: zh,
+                          onAction: notifier.restControl,
+                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          IconButton(
+                            tooltip: strings.decreaseReps,
+                            onPressed: () => notifier.updateReps(
+                              resolvedSetIndex,
+                              currentSet.completedReps - 1,
+                            ),
+                            icon: const Icon(Icons.remove),
+                          ),
+                          Text(zh ? '次数' : 'Reps'),
+                          IconButton(
+                            tooltip: strings.increaseReps,
+                            onPressed: () => notifier.updateReps(
+                              resolvedSetIndex,
+                              currentSet.completedReps + 1,
+                            ),
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      ),
+                      TextButton(
+                        onPressed: () => _editRpe(
+                          strings,
+                          theme: fittinTheme,
+                          currentValue: currentSet.completedRpe,
+                          onSubmit: (v) =>
+                              notifier.updateCompletedRpe(resolvedSetIndex, v),
+                        ),
+                        child: Text('RPE  ${currentSet.completedRpe ?? '—'}'),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 56),
+                        ),
+                        onPressed: recordSet,
+                        child: Text(strings.logCurrentSet),
+                      ),
+                      TextButton(
+                        onPressed: () => notifier.cancelSet(resolvedSetIndex),
+                        child: Text(strings.skipCurrentSet),
+                      ),
+                      TextButton(
+                        onPressed: () => _confirmAndConclude(
+                          strings: strings,
+                          theme: fittinTheme,
+                          notifier: notifier,
+                        ),
+                        child: Text(strings.concludeWorkout),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return AbsorbPointer(absorbing: sessionState.isLoading, child: page);
   }
 
@@ -569,12 +1113,47 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  void _handleCompleteSet(ActiveSessionNotifier notifier, int setIndex) {
+  String? _receipt;
+  Timer? _receiptTimer;
+  int _feedbackSequence = 0;
+  Future<void> _handleCompleteSet(
+    ActiveSessionNotifier notifier,
+    int setIndex,
+  ) async {
+    final ticket = ++_feedbackSequence;
+    final w = ref.read(activeSessionProvider).activeWorkout;
+    if (w == null) return;
+    final ex = w.exercises[w.currentExerciseIndex].identityAt(setIndex);
+    final set = ex.sets[setIndex];
+    if (set.isCompleted) return;
+    HapticFeedback.selectionClick();
     notifier.completeSet(setIndex);
     unawaited(_completionController.forward(from: 0));
+    if (!await notifier.latestDraftSaved ||
+        !mounted ||
+        ticket != _feedbackSequence ||
+        !identical(ref.read(activeSessionProvider.notifier), notifier) ||
+        !notifier.canUndoSet) {
+      return;
+    }
+    final zh = AppStrings.of(context, ref).isChinese;
+    final unit = ex.displayLoadUnit == LoadUnits.lbs
+        ? LoadUnits.lbs
+        : LoadUnits.kg;
+    final load = convertWeight(set.weight, LoadUnits.kg, unit);
+    setState(
+      () => _receipt =
+          '${zh ? "已记" : "Saved"} ${load.toStringAsFixed(load % 1 == 0 ? 0 : 1)} $unit × ${set.completedReps}',
+    );
+    _receiptTimer?.cancel();
+    _receiptTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _receipt = null);
+    });
   }
 
   Future<void> _openWeightTools({
+    required bool dumbbell,
+    required bool perHand,
     required String exerciseName,
     required double weight,
     required String unit,
@@ -585,6 +1164,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       isScrollControlled: true,
       backgroundColor: ref.read(resolvedFittinThemeProvider).bg,
       builder: (_) => WeightToolsSheet(
+        dumbbell: dumbbell,
+        perHand: perHand,
         initialWeight: weight,
         initialUnit: unit,
         showApplyButton: true,
@@ -642,51 +1223,78 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     required String displayUnit,
     required ValueChanged<double> onSubmit,
   }) async {
-    final controller = TextEditingController(
-      text: _formatWeightValue(currentValue),
-    );
+    final original = ref.read(activeSessionProvider).activeWorkout;
+    final owner = ref.read(activeSessionProvider.notifier);
+    final initial = _formatWeightValue(currentValue);
+    var text = initial;
+    bool stillEditing() =>
+        mounted &&
+        identical(ref.read(activeSessionProvider.notifier), owner) &&
+        identical(ref.read(activeSessionProvider).activeWorkout, original);
     final result = await showDialog<double>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: theme.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(theme.radius),
-          side: BorderSide(color: theme.border),
-        ),
-        title: Text(
-          strings.enterWeight,
-          style: theme.displayStyle(22, theme.fg),
-        ),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: strings.weightLabel,
-            suffixText: displayUnit == LoadUnits.kg ? 'kg' : 'lb',
-          ),
-        ),
-        actions: [
-          FittinBtn(
-            theme,
-            strings.cancel,
-            size: 'sm',
-            variant: 'secondary',
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-          FittinBtn(
-            theme,
-            strings.saveChanges,
-            size: 'sm',
-            onPressed: () => Navigator.of(
-              dialogContext,
-            ).pop(double.tryParse(controller.text.trim())),
-          ),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (_, update) {
+          final n = double.tryParse(text.trim().replaceAll(',', '.'));
+          final valid = n != null && n.isFinite && n >= 0;
+          final unusuallyHeavy =
+              valid && convertWeight(n, displayUnit, LoadUnits.kg) >= 1000;
+          return AlertDialog(
+            backgroundColor: theme.surface,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(theme.radius),
+              side: BorderSide(color: theme.border),
+            ),
+            title: Text(
+              strings.enterWeight,
+              style: theme.displayStyle(22, theme.fg),
+            ),
+            content: TextFormField(
+              initialValue: initial,
+              autofocus: true,
+              onChanged: (s) => update(() => text = s),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: strings.weightLabel,
+                suffixText: displayUnit == LoadUnits.kg ? 'kg' : 'lb',
+                errorText: valid || text.isEmpty
+                    ? null
+                    : strings.enterValidLoad,
+                helperMaxLines: 3,
+                helperText: unusuallyHeavy
+                    ? (strings.isChinese
+                          ? '这个重量很大，请检查小数点和单位。'
+                          : 'Unusually heavy. Check the decimal point and unit.')
+                    : null,
+              ),
+            ),
+            actions: [
+              FittinBtn(
+                theme,
+                strings.cancel,
+                size: 'sm',
+                variant: 'secondary',
+                onPressed: () => Navigator.of(dialogContext).pop(),
+              ),
+              FittinBtn(
+                theme,
+                unusuallyHeavy
+                    ? (strings.isChinese ? '确认使用这个重量' : 'Use this weight')
+                    : strings.saveChanges,
+                size: 'sm',
+                onPressed: !valid
+                    ? null
+                    : () => Navigator.pop(dialogContext, n),
+              ),
+            ],
+          );
+        },
       ),
     );
-    controller.dispose();
-    if (result != null) {
+    if (result != null && stillEditing()) {
       onSubmit(result);
     }
   }
@@ -697,55 +1305,43 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     required double? currentValue,
     required ValueChanged<double?> onSubmit,
   }) async {
-    final controller = TextEditingController(
-      text: currentValue == null ? '' : _formatWeightValue(currentValue),
-    );
-    final result = await showDialog<double?>(
+    final picked = await showModalBottomSheet<double>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: theme.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(theme.radius),
-          side: BorderSide(color: theme.border),
-        ),
-        title: Text(strings.enterRpe, style: theme.displayStyle(22, theme.fg)),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: strings.rpeLabel,
-            hintText: strings.rpeExample,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.performedRpe,
+                style: theme.displayStyle(24, theme.fg),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var half = 12; half <= 20; half++)
+                    ChoiceChip(
+                      label: Text(_formatWeightValue(half / 2)),
+                      selected: currentValue == half / 2,
+                      onSelected: (_) => Navigator.pop(ctx, half / 2),
+                    ),
+                ],
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, -1.0),
+                child: Text(strings.clearValue),
+              ),
+            ],
           ),
         ),
-        actions: [
-          FittinBtn(
-            theme,
-            strings.cancel,
-            size: 'sm',
-            variant: 'secondary',
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-          FittinBtn(
-            theme,
-            strings.clearValue,
-            size: 'sm',
-            variant: 'secondary',
-            onPressed: () => Navigator.of(dialogContext).pop(null),
-          ),
-          FittinBtn(
-            theme,
-            strings.saveChanges,
-            size: 'sm',
-            onPressed: () => Navigator.of(
-              dialogContext,
-            ).pop(double.tryParse(controller.text.trim())),
-          ),
-        ],
       ),
     );
-    controller.dispose();
-    onSubmit(result);
+    if (mounted && picked != null) onSubmit(picked < 0 ? null : picked);
   }
 }
 
@@ -1111,6 +1707,7 @@ class _TraditionalSetLogger extends StatelessWidget {
     required this.displayUnit,
     required this.step,
     required this.plateBreakdown,
+    this.plateCue,
     this.equipmentPreview,
     required this.completionController,
     required this.onDecreaseReps,
@@ -1133,6 +1730,7 @@ class _TraditionalSetLogger extends StatelessWidget {
   final String displayUnit;
   final double step;
   final PlateBreakdownResult? plateBreakdown;
+  final String? plateCue;
   final Widget? equipmentPreview;
   final AnimationController completionController;
   final VoidCallback? onDecreaseReps;
@@ -1235,7 +1833,7 @@ class _TraditionalSetLogger extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    '${currentSet.completedRpe ?? currentSet.targetRpe ?? '—'}',
+                    '${currentSet.completedRpe ?? '—'}',
                     style: materialTheme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900,
                     ),
@@ -1251,6 +1849,7 @@ class _TraditionalSetLogger extends StatelessWidget {
             const Spacer(),
             _BarbellGraphic(
               breakdown: plateBreakdown!,
+              cue: plateCue,
               strings: strings,
               height: 58,
             ),
@@ -1301,15 +1900,18 @@ class _CardSetStack extends StatefulWidget {
     required this.setIndex,
     required this.totalSets,
     required this.currentSet,
+    required this.lastLabel,
     required this.upcomingSets,
     required this.displayWeight,
     required this.displayTargetWeight,
     required this.displayUnit,
     required this.step,
     required this.plateBreakdown,
+    this.plateCue,
     this.equipmentPreview,
     required this.completionController,
     required this.onDecreaseReps,
+    required this.onEditReps,
     required this.onIncreaseReps,
     required this.onDecreaseWeight,
     required this.onIncreaseWeight,
@@ -1326,15 +1928,18 @@ class _CardSetStack extends StatefulWidget {
   final int setIndex;
   final int totalSets;
   final SessionSetState currentSet;
+  final String lastLabel;
   final List<SessionSetState> upcomingSets;
   final double displayWeight;
   final double displayTargetWeight;
   final String displayUnit;
   final double step;
   final PlateBreakdownResult? plateBreakdown;
+  final String? plateCue;
   final Widget? equipmentPreview;
   final AnimationController completionController;
   final VoidCallback? onDecreaseReps;
+  final VoidCallback onEditReps;
   final VoidCallback onIncreaseReps;
   final VoidCallback onDecreaseWeight;
   final VoidCallback onIncreaseWeight;
@@ -1366,409 +1971,217 @@ class _CardSetStackState extends State<_CardSetStack> {
 
   @override
   Widget build(BuildContext context) {
-    final dragProgress = (_dragOffset.distance / _commitDistance).clamp(
-      0.0,
-      1.0,
+    final w = widget;
+    final zh = w.strings.isChinese;
+    final t = w.theme;
+    Widget number(String value, VoidCallback? tap, {Key? key}) => Expanded(
+      child: InkWell(
+        key: key,
+        onTap: tap,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: t.numStyle(54, t.fg)),
+          ),
+        ),
+      ),
     );
-    final leftProgress = (-_dragOffset.dx / _commitDistance).clamp(0.0, 1.0);
-    final rightProgress = (_dragOffset.dx / _commitDistance).clamp(0.0, 1.0);
-    final upProgress = (-_dragOffset.dy / _commitDistance).clamp(0.0, 1.0);
-    final downProgress = (_dragOffset.dy / _commitDistance).clamp(0.0, 1.0);
-    final isVertical = _dragOffset.dy.abs() > _dragOffset.dx.abs();
-    final activeColor = isVertical
-        ? (_dragOffset.dy < 0
-              ? widget.theme.gestureLog
-              : widget.theme.gestureSkip)
-        : widget.theme.gestureNavigate;
-    final transform = Matrix4.translationValues(
-      _dragOffset.dx,
-      _dragOffset.dy + (_dragOffset.dx.abs() / 42).clamp(0, 5),
-      0,
-    )..rotateZ(_dragOffset.dx / 1650);
-
-    final stack = LayoutBuilder(
-      builder: (context, constraints) {
-        const bottomReveal = 20.0;
-        final activeCardHeight = constraints.maxHeight - bottomReveal;
-        final compact = activeCardHeight < 430;
-        final veryCompact = activeCardHeight < 330;
-        final contentGap = veryCompact ? 4.0 : (compact ? 6.0 : 10.0);
-        final metricHeight = veryCompact ? 54.0 : (compact ? 62.0 : 78.0);
-        final weightEditorHeight = veryCompact ? 44.0 : (compact ? 50.0 : 58.0);
-        final actionHeight = veryCompact ? 46.0 : (compact ? 50.0 : 56.0);
-        return Stack(
-          clipBehavior: Clip.none,
+    Widget step(String tip, IconData icon, VoidCallback? action) => IconButton(
+      tooltip: tip,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Icon(icon),
+      onPressed: action,
+    );
+    final input = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
           children: [
-            Positioned.fill(
-              bottom: bottomReveal,
-              child: IgnorePointer(
-                child: Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Opacity(
-                        opacity: widget.onPreviousSet == null
-                            ? 0
-                            : rightProgress,
-                        child: _GestureStamp(
-                          label: widget.strings.previousSetAction,
-                          icon: Icons.arrow_forward_rounded,
-                          color: widget.theme.gestureNavigate,
-                          backgroundColor: widget.theme.bgDeep,
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Opacity(
-                        opacity: widget.onNextSet == null ? 0 : leftProgress,
-                        child: _GestureStamp(
-                          label: widget.strings.nextSetAction,
-                          icon: Icons.arrow_back_rounded,
-                          color: widget.theme.gestureNavigate,
-                          backgroundColor: widget.theme.bgDeep,
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: Opacity(
-                        opacity: downProgress,
-                        child: _GestureStamp(
-                          label: widget.strings.skipSetAction,
-                          icon: Icons.keyboard_arrow_down_rounded,
-                          color: widget.theme.gestureSkip,
-                          backgroundColor: widget.theme.bgDeep,
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Opacity(
-                        opacity: upProgress,
-                        child: _GestureStamp(
-                          label: widget.strings.logSetAction,
-                          icon: Icons.check_rounded,
-                          color: widget.theme.gestureLog,
-                          backgroundColor: widget.theme.bgDeep,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            Expanded(
+              child: Text(
+                w.strings.setPosition(w.setIndex + 1, w.totalSets),
+                style: t.uiStyle(13, t.accent, FontWeight.bold),
               ),
             ),
-            for (var depth = widget.upcomingSets.length; depth >= 1; depth--)
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 170),
-                curve: Curves.easeOutCubic,
-                left:
-                    (depth.isEven ? 7.0 : 13.0) * depth -
-                    dragProgress * depth * 3,
-                right:
-                    (depth.isEven ? 13.0 : 7.0) * depth -
-                    dragProgress * depth * 3,
-                top: 9.0 * depth - dragProgress * depth * 3,
-                bottom: bottomReveal - depth * 2,
-                child: Transform.rotate(
-                  angle: depth.isEven ? -0.014 * depth : 0.012 * depth,
-                  child: _StackBackCard(
-                    theme: widget.theme,
-                    strings: widget.strings,
-                    set: widget.upcomingSets[depth - 1],
-                    setNumber: widget.setIndex + depth + 1,
-                    displayUnit: widget.displayUnit,
-                    emphasis: 1 - depth * 0.2 + dragProgress * 0.16,
-                  ),
-                ),
-              ),
-            Positioned.fill(
-              bottom: bottomReveal,
-              child: Semantics(
-                label: widget.strings.currentSetGestureSemantics(
-                  widget.setIndex + 1,
-                ),
-                child: GestureDetector(
-                  key: const ValueKey('active-set-card'),
-                  behavior: HitTestBehavior.opaque,
-                  onPanStart: _committing ? null : _startDrag,
-                  onPanUpdate: _committing ? null : _updateDrag,
-                  onPanEnd: _committing ? null : _resolveDrag,
-                  onPanCancel: _committing ? null : _resetDrag,
-                  child: AnimatedContainer(
-                    duration: _animate
-                        ? const Duration(milliseconds: 180)
-                        : Duration.zero,
-                    curve: Curves.easeOutCubic,
-                    transform: transform,
-                    transformAlignment: Alignment.center,
-                    padding: EdgeInsets.fromLTRB(
-                      compact ? 12 : 16,
-                      compact ? 10 : 14,
-                      compact ? 12 : 16,
-                      compact ? 9 : 12,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          widget.theme.surfaceHi.withValues(alpha: 0.72),
-                          widget.theme.surfaceSolid,
-                          widget.theme.bgDeep,
+            Text(
+              w.currentSet.isCompleted
+                  ? (zh ? '已记' : 'Logged')
+                  : w.currentSet.isSkipped
+                  ? (zh ? '已跳过' : 'Skipped')
+                  : (zh ? '待记录' : 'Pending'),
+              style: t.uiStyle(13, t.fgDim),
+            ),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '${zh ? '上次' : 'Last'}    ${w.lastLabel}',
+            style: t.uiStyle(14, t.fgDim),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '${zh ? '计划' : 'Target'}    ${_formatDisplayWeight(w.displayTargetWeight, w.displayUnit)} × ${w.currentSet.targetReps}${w.currentSet.isAmrap ? '+' : ''}',
+            style: t.uiStyle(15, t.fg),
+          ),
+        ),
+        const Divider(),
+        Row(
+          children: [
+            step(w.strings.decreaseWeight, Icons.remove, w.onDecreaseWeight),
+            number(
+              _formatDisplayWeight(w.displayWeight, w.displayUnit),
+              w.onEditWeight,
+              key: const ValueKey('current-weight-editor'),
+            ),
+            step(w.strings.increaseWeight, Icons.add, w.onIncreaseWeight),
+          ],
+        ),
+        Row(
+          children: [
+            step(w.strings.decreaseReps, Icons.remove, w.onDecreaseReps),
+            number(
+              '${w.currentSet.completedReps}  ${zh ? '次' : 'reps'}',
+              w.onEditReps,
+              key: const ValueKey('current-reps-editor'),
+            ),
+            step(w.strings.increaseReps, Icons.add, w.onIncreaseReps),
+          ],
+        ),
+        const Divider(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('current-rpe-editor'),
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: w.onEditRpe,
+            child: Text('RPE   ${w.currentSet.completedRpe ?? '—'}'),
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compact =
+            box.maxHeight < 360 ||
+            MediaQuery.textScalerOf(context).scale(16) > 21;
+        final stage = Column(
+          children: [
+            Expanded(
+              key: const ValueKey('active-card-flex-stage'),
+              child: compact
+                  ? SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          input,
+                          if (w.equipmentPreview != null)
+                            SizedBox(height: 92, child: w.equipmentPreview)
+                          else if (w.plateBreakdown != null)
+                            _BarbellGraphic(
+                              breakdown: w.plateBreakdown!,
+                              cue: w.plateCue,
+                              strings: w.strings,
+                              height: 92,
+                            ),
                         ],
-                        stops: const [0, 0.5, 1],
                       ),
-                      border: Border.all(
-                        color: Color.lerp(
-                          widget.theme.borderHi,
-                          activeColor,
-                          (leftProgress > rightProgress
-                                  ? leftProgress
-                                  : rightProgress) *
-                              0.7,
-                        )!,
-                        width: 0.8,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: widget.theme.shadowStrong,
-                          blurRadius: 30,
-                          offset: const Offset(0, 16),
-                        ),
-                        BoxShadow(
-                          color: widget.theme.fg.withValues(alpha: 0.035),
-                          blurRadius: 0,
-                          spreadRadius: 1,
+                    )
+                  : Column(
+                      children: [
+                        input,
+                        Expanded(
+                          child:
+                              w.equipmentPreview ??
+                              (w.plateBreakdown == null
+                                  ? const SizedBox.shrink()
+                                  : Center(
+                                      child: _BarbellGraphic(
+                                        breakdown: w.plateBreakdown!,
+                                        cue: w.plateCue,
+                                        strings: w.strings,
+                                        height: 155,
+                                      ),
+                                    )),
                         ),
                       ],
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: compact ? 8 : 10,
-                                vertical: compact ? 4 : 5,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: widget.theme.borderHi,
-                                ),
-                              ),
-                              child: Text(
-                                widget.strings.setPosition(
-                                  widget.setIndex + 1,
-                                  widget.totalSets,
-                                ),
-                                style: widget.theme
-                                    .uiStyle(
-                                      10,
-                                      widget.theme.fgDim,
-                                      FontWeight.w700,
-                                    )
-                                    .copyWith(letterSpacing: 0.7),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                widget.strings.cardGestureHint,
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
-                                textAlign: TextAlign.end,
-                                style: widget.theme.uiStyle(
-                                  compact ? 8 : 9,
-                                  widget.theme.fgMuted,
-                                  FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: contentGap),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _CardMetric(
-                                theme: widget.theme,
-                                label: widget.strings.completedRepsLabel,
-                                value: '${widget.currentSet.completedReps}',
-                                onDecrease: widget.onDecreaseReps,
-                                onIncrease: widget.onIncreaseReps,
-                                height: metricHeight,
-                                decreaseTooltip: widget.strings.decreaseReps,
-                                increaseTooltip: widget.strings.increaseReps,
-                              ),
-                            ),
-                            SizedBox(width: compact ? 7 : 10),
-                            Expanded(
-                              child: _CardTarget(
-                                theme: widget.theme,
-                                strings: widget.strings,
-                                set: widget.currentSet,
-                                targetWeight: widget.displayTargetWeight,
-                                unit: widget.displayUnit,
-                                height: metricHeight,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: contentGap),
-                        Container(
-                          height: weightEditorHeight,
-                          decoration: BoxDecoration(
-                            color: widget.theme.fg.withValues(alpha: 0.045),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: widget.theme.border),
-                          ),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                constraints: const BoxConstraints(
-                                  minWidth: 44,
-                                  minHeight: 44,
-                                ),
-                                onPressed: widget.onDecreaseWeight,
-                                tooltip: widget.strings.decreaseWeight,
-                                icon: const Icon(Icons.remove_rounded),
-                              ),
-                              Expanded(
-                                child: InkWell(
-                                  key: const ValueKey('current-weight-editor'),
-                                  onTap: widget.onEditWeight,
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Center(
-                                    child: Text(
-                                      _formatDisplayWeight(
-                                        widget.displayWeight,
-                                        widget.displayUnit,
-                                      ),
-                                      style: widget.theme.numStyle(
-                                        24,
-                                        widget.theme.fg,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                constraints: const BoxConstraints(
-                                  minWidth: 44,
-                                  minHeight: 44,
-                                ),
-                                onPressed: widget.onIncreaseWeight,
-                                tooltip: widget.strings.increaseWeight,
-                                icon: const Icon(Icons.add_rounded),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: contentGap),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                widget.strings.targetReps(
-                                  widget.currentSet.targetReps,
-                                  isAmrap: widget.currentSet.isAmrap,
-                                ),
-                                style: widget.theme.uiStyle(
-                                  12,
-                                  widget.theme.fgDim,
-                                  FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            InkWell(
-                              key: const ValueKey('current-rpe-editor'),
-                              onTap: widget.onEditRpe,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: 44,
-                                ),
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: widget.theme.border,
-                                  ),
-                                ),
-                                child: Text(
-                                  'RPE ${widget.currentSet.completedRpe ?? widget.currentSet.targetRpe ?? '—'}',
-                                  style: widget.theme.uiStyle(
-                                    12,
-                                    widget.theme.fg,
-                                    FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Expanded(
-                          child: _CardFlexibleStage(
-                            theme: widget.theme,
-                            strings: widget.strings,
-                            breakdown: widget.plateBreakdown,
-                            equipmentPreview: widget.equipmentPreview,
-                            compact: compact,
-                          ),
-                        ),
-                        SizedBox(
-                          height: actionHeight,
-                          child: Stack(
-                            children: [
-                              Align(
-                                alignment: Alignment.center,
-                                child: _AnimatedCheckButton(
-                                  theme: widget.theme,
-                                  key: const ValueKey('complete-current-set'),
-                                  controller: widget.completionController,
-                                  onTap: widget.onComplete,
-                                  size: actionHeight,
-                                  semanticLabel: widget.strings.logCurrentSet,
-                                ),
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: IconButton.filledTonal(
-                                  key: const ValueKey('cancel-current-set'),
-                                  tooltip: widget.strings.skipCurrentSet,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: widget.theme.dangerSubtle,
-                                    foregroundColor: widget.theme.danger,
-                                  ),
-                                  onPressed: widget.onCancel,
-                                  icon: const Icon(Icons.redo_rounded),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+            ),
+            Text(w.strings.cardGestureHint, style: t.uiStyle(11, t.fgDim)),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: IconButton(
+                    tooltip: w.strings.previousSetAction,
+                    onPressed: w.onPreviousSet,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                ),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('complete-current-set'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: t.accent,
+                      foregroundColor: t.accentInk,
+                      minimumSize: const Size(0, 56),
+                    ),
+                    onPressed: w.onComplete,
+                    child: Text(
+                      w.strings.logCurrentSet,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ),
+                SizedBox(
+                  width: 48,
+                  child: IconButton(
+                    tooltip: w.strings.nextSetAction,
+                    onPressed: w.onNextSet,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('cancel-current-set'),
+                onPressed: w.onCancel,
+                child: Text(w.strings.skipCurrentSet),
               ),
             ),
           ],
         );
+        return Listener(
+          onPointerDown: _trackPointerDown,
+          onPointerUp: _trackPointerUp,
+          child: Semantics(
+            label: w.strings.currentSetGestureSemantics(w.setIndex + 1),
+            child: GestureDetector(
+              key: const ValueKey('active-set-card'),
+              behavior: HitTestBehavior.opaque,
+              onPanStart: _startDrag,
+              onPanUpdate: _updateDrag,
+              onPanEnd: _resolveDrag,
+              onPanCancel: _resetDrag,
+              child: AnimatedContainer(
+                duration: _animate
+                    ? const Duration(milliseconds: 90)
+                    : Duration.zero,
+                transform: Matrix4.translationValues(
+                  _dragOffset.dx.clamp(-8, 8).toDouble(),
+                  _dragOffset.dy.clamp(-8, 8).toDouble(),
+                  0,
+                ),
+                child: stage,
+              ),
+            ),
+          ),
+        );
       },
-    );
-    return Listener(
-      onPointerDown: _trackPointerDown,
-      onPointerUp: _trackPointerUp,
-      child: stack,
     );
   }
 
@@ -1924,169 +2337,6 @@ class _CardSetStackState extends State<_CardSetStack> {
 
 enum _CardDragAxis { horizontal, vertical }
 
-class _CardFlexibleStage extends StatelessWidget {
-  const _CardFlexibleStage({
-    required this.theme,
-    required this.strings,
-    required this.breakdown,
-    required this.compact,
-    this.equipmentPreview,
-  });
-
-  final FittinTheme theme;
-  final AppStrings strings;
-  final PlateBreakdownResult? breakdown;
-  final bool compact;
-  final Widget? equipmentPreview;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final verticalPadding = constraints.maxHeight < 70
-            ? 2.0
-            : (compact ? 5.0 : 9.0);
-        final availableHeight = (constraints.maxHeight - verticalPadding * 2)
-            .clamp(0, 116)
-            .toDouble();
-
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: verticalPadding),
-          child: Container(
-            key: const ValueKey('active-card-flex-stage'),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(compact ? 16 : 20),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  theme.fg.withValues(alpha: 0.035),
-                  theme.fg.withValues(alpha: 0.012),
-                ],
-              ),
-              border: Border.all(color: theme.border.withValues(alpha: 0.7)),
-            ),
-            alignment: Alignment.center,
-            child:
-                equipmentPreview ??
-                (breakdown == null
-                    ? _CardGestureCompass(
-                        theme: theme,
-                        strings: strings,
-                        compact: constraints.maxHeight < 84,
-                      )
-                    : Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: compact ? 8 : 12,
-                        ),
-                        child: _BarbellGraphic(
-                          breakdown: breakdown!,
-                          strings: strings,
-                          height: availableHeight,
-                        ),
-                      )),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _CardGestureCompass extends StatelessWidget {
-  const _CardGestureCompass({
-    required this.theme,
-    required this.strings,
-    required this.compact,
-  });
-
-  final FittinTheme theme;
-  final AppStrings strings;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.open_with_rounded,
-              size: compact ? 18 : 22,
-              color: theme.fgMuted,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              strings.swipeAnyDirection,
-              style: theme
-                  .uiStyle(compact ? 9 : 10, theme.fgMuted, FontWeight.w700)
-                  .copyWith(letterSpacing: 0.7),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StackBackCard extends StatelessWidget {
-  const _StackBackCard({
-    required this.theme,
-    required this.strings,
-    required this.set,
-    required this.setNumber,
-    required this.displayUnit,
-    required this.emphasis,
-  });
-
-  final AppStrings strings;
-  final FittinTheme theme;
-  final SessionSetState set;
-  final int setNumber;
-  final String displayUnit;
-  final double emphasis;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        color: theme.surfaceSolid,
-        border: Border.all(
-          color: theme.border.withValues(alpha: emphasis.clamp(0.2, 1.0)),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            strings.setNumber(setNumber),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: theme.fgMuted.withValues(alpha: emphasis.clamp(0.2, 1.0)),
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            _formatDisplayWeight(
-              convertWeight(set.weight, LoadUnits.kg, displayUnit),
-              displayUnit,
-            ),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: theme.fgDim.withValues(alpha: emphasis.clamp(0.2, 1.0)),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CardMetric extends StatelessWidget {
   const _CardMetric({
     required this.theme,
@@ -2096,7 +2346,6 @@ class _CardMetric extends StatelessWidget {
     required this.onIncrease,
     required this.decreaseTooltip,
     required this.increaseTooltip,
-    this.height = 78,
   });
 
   final String label;
@@ -2106,12 +2355,10 @@ class _CardMetric extends StatelessWidget {
   final VoidCallback onIncrease;
   final String decreaseTooltip;
   final String increaseTooltip;
-  final double height;
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: height,
+      height: 78,
       decoration: BoxDecoration(
         color: theme.surface,
         borderRadius: BorderRadius.circular(20),
@@ -2159,581 +2406,56 @@ class _CardMetric extends StatelessWidget {
   }
 }
 
-class _CardTarget extends StatelessWidget {
-  const _CardTarget({
-    required this.theme,
-    required this.strings,
-    required this.set,
-    required this.targetWeight,
-    required this.unit,
-    this.height = 78,
-  });
-
-  final FittinTheme theme;
-  final AppStrings strings;
-  final SessionSetState set;
-  final double targetWeight;
-  final String unit;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: theme.accent.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            strings.prescribed,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: theme.accentInk.withValues(alpha: 0.58),
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            child: Text(
-              '${_formatDisplayWeight(targetWeight, unit)} × ${set.targetReps}${set.isAmrap ? '+' : ''}',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: theme.accentInk,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GestureStamp extends StatelessWidget {
-  const _GestureStamp({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.backgroundColor,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color color;
-  final Color backgroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(24),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        color: backgroundColor.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 17),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _BarbellGraphic extends StatelessWidget {
   const _BarbellGraphic({
     required this.breakdown,
     required this.strings,
-    this.height = 70,
+    this.height = 110,
+    this.cue,
   });
-
   final PlateBreakdownResult breakdown;
+  final String? cue;
   final AppStrings strings;
   final double height;
-
   @override
   Widget build(BuildContext context) {
-    final plates = <double>[
-      for (final plate in breakdown.platesPerSide)
-        for (var count = 0; count < plate.count; count++) plate.weight,
-    ]..sort((a, b) => b.compareTo(a));
     final detail = breakdown.platesPerSide
-        .map((plate) => '${_formatWeightValue(plate.weight)} × ${plate.count}')
+        .map((p) => '${_formatWeightValue(p.weight)} × ${p.count}')
         .join(' + ');
-    final unitLabel = breakdown.unit == LoadUnits.kg ? 'kg' : 'lb';
-    final perSideText = strings.perSidePlateLoading(
+    final caption = strings.perSidePlateLoading(
       detail,
-      unitLabel,
+      breakdown.unit == LoadUnits.kg ? 'kg' : 'lb',
       isBarOnly: detail.isEmpty,
     );
-    final semanticLabel = strings.barbellPlateSemantics(perSideText);
-    final showText = height >= 38;
-    final textHeight = showText ? 15.0 : 0.0;
-    final visualHeight = (height - textHeight).clamp(0, 96).toDouble();
-
-    return Semantics(
-      label: semanticLabel,
-      image: true,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          key: const ValueKey('barbell-plate-graphic'),
-          height: height,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+    return SizedBox(
+      key: const ValueKey('barbell-plate-graphic'),
+      height: height,
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final cap = box.maxHeight >= 40;
+          return Column(
             children: [
-              SizedBox(
-                height: visualHeight,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final availableWidth = constraints.maxWidth.isFinite
-                        ? constraints.maxWidth
-                        : 320.0;
-                    final hardwareScale = (visualHeight / 58)
-                        .clamp(0.62, 1.35)
-                        .toDouble();
-                    final plateSpecs = [
-                      for (final weight in plates)
-                        _plateVisualSpec(
-                          weight: weight,
-                          unit: breakdown.unit,
-                          maxHeight: visualHeight * 0.88,
-                        ),
-                    ];
-                    final plateGroupWidth = plateSpecs.fold<double>(
-                      0,
-                      (width, spec) => width + spec.width + 1.6 * hardwareScale,
-                    );
-                    final sleeveWidth = 18 * hardwareScale;
-                    final collarWidth = 12 * hardwareScale;
-                    final shoulderWidth = 10 * hardwareScale;
-                    final hardwareWidth =
-                        sleeveWidth +
-                        collarWidth +
-                        plateGroupWidth +
-                        shoulderWidth;
-                    final minimumCenterWidth = visualHeight * 2.4;
-                    final remainingCenterWidth =
-                        availableWidth - hardwareWidth * 2;
-                    final centerWidth =
-                        remainingCenterWidth > minimumCenterWidth
-                        ? remainingCenterWidth
-                        : minimumCenterWidth;
-                    final barWidth = centerWidth + hardwareWidth * 2;
-
-                    Widget plate(
-                      double weight, {
-                      required String side,
-                      required int index,
-                    }) {
-                      final spec = _plateVisualSpec(
-                        weight: weight,
-                        unit: breakdown.unit,
-                        maxHeight: visualHeight * 0.88,
-                      );
-                      return Container(
-                        key: ValueKey(
-                          'barbell-plate-${breakdown.unit}-$side-$index-$weight',
-                        ),
-                        width: spec.width,
-                        height: spec.height,
-                        margin: EdgeInsets.symmetric(
-                          horizontal: 0.8 * hardwareScale,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Color.lerp(
-                                spec.color,
-                                OlympicEquipmentPalette.labelLight,
-                                0.14,
-                              )!,
-                              spec.color,
-                              Color.lerp(
-                                spec.color,
-                                OlympicEquipmentPalette.labelDark,
-                                0.2,
-                              )!,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            (spec.width * 0.22).clamp(1.5, 3),
-                          ),
-                          border: Border.all(
-                            color: OlympicEquipmentPalette.labelLight
-                                .withValues(alpha: 0.18),
-                            width: 0.7,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: OlympicEquipmentPalette.labelDark
-                                  .withValues(alpha: 0.35),
-                              blurRadius: 3 * hardwareScale,
-                              offset: Offset(0, 1.5 * hardwareScale),
-                            ),
-                          ],
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Positioned(
-                              left: spec.width * 0.16,
-                              top: 2 * hardwareScale,
-                              bottom: 2 * hardwareScale,
-                              child: Container(
-                                width: 0.8 * hardwareScale,
-                                color: OlympicEquipmentPalette.labelLight
-                                    .withValues(alpha: 0.2),
-                              ),
-                            ),
-                            Center(
-                              child: RotatedBox(
-                                quarterTurns: 3,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    _formatWeightValue(weight),
-                                    style: TextStyle(
-                                      color: spec.labelColor,
-                                      fontSize: 6.5 * hardwareScale,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    Widget sleeveEnd(String side) => SizedBox(
-                      key: ValueKey('barbell-$side-sleeve'),
-                      width: sleeveWidth,
-                      child: Container(
-                        height: 7 * hardwareScale,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              OlympicEquipmentPalette.shaftMid,
-                              OlympicEquipmentPalette.sleeveLight,
-                              OlympicEquipmentPalette.sleeveDark,
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: OlympicEquipmentPalette.labelLight
-                                .withValues(alpha: 0.16),
-                            width: 0.6,
-                          ),
-                        ),
-                      ),
-                    );
-
-                    return FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SizedBox(
-                        width: barWidth,
-                        height: visualHeight,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              key: const ValueKey('barbell-full-shaft'),
-                              left: 3 * hardwareScale,
-                              right: 3 * hardwareScale,
-                              child: Container(
-                                height: 3.5 * hardwareScale,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      OlympicEquipmentPalette.shaftDark,
-                                      OlympicEquipmentPalette.shaftLight,
-                                      OlympicEquipmentPalette.shaftDark,
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                              ),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                sleeveEnd('left'),
-                                _BarbellCollar(
-                                  key: const ValueKey('barbell-left-collar'),
-                                  height: visualHeight * 0.52,
-                                  scale: hardwareScale,
-                                ),
-                                for (
-                                  var index = plates.length - 1;
-                                  index >= 0;
-                                  index--
-                                )
-                                  plate(
-                                    plates[index],
-                                    side: 'left',
-                                    index: index,
-                                  ),
-                                _BarbellShoulder(
-                                  height: visualHeight * 0.56,
-                                  scale: hardwareScale,
-                                ),
-                                _BarbellCenterSpan(
-                                  width: centerWidth,
-                                  height: visualHeight,
-                                  scale: hardwareScale,
-                                ),
-                                _BarbellShoulder(
-                                  height: visualHeight * 0.56,
-                                  scale: hardwareScale,
-                                ),
-                                for (
-                                  var index = 0;
-                                  index < plates.length;
-                                  index++
-                                )
-                                  plate(
-                                    plates[index],
-                                    side: 'right',
-                                    index: index,
-                                  ),
-                                _BarbellCollar(
-                                  key: const ValueKey('barbell-right-collar'),
-                                  height: visualHeight * 0.52,
-                                  scale: hardwareScale,
-                                ),
-                                sleeveEnd('right'),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+              Expanded(
+                child: StrengthHardware(
+                  load: breakdown,
+                  zh: strings.isChinese,
+                  height: height,
+                  description: [
+                    strings.barbellPlateSemantics(caption),
+                    if (cue != null) cue!,
+                  ].join(' '),
                 ),
               ),
-              if (showText)
-                SizedBox(
-                  height: textHeight,
-                  child: Text(
-                    perSideText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 8,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.35,
-                    ),
-                  ),
+              if (cap)
+                Text(
+                  cue ?? caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall,
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BarbellCenterSpan extends StatelessWidget {
-  const _BarbellCenterSpan({
-    required this.width,
-    required this.height,
-    required this.scale,
-  });
-
-  final double width;
-  final double height;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget marker(double opacity, {double width = 1}) {
-      return Container(
-        width: width * scale,
-        height: 10 * scale,
-        color: OlympicEquipmentPalette.labelLight.withValues(alpha: opacity),
-      );
-    }
-
-    return SizedBox(
-      key: const ValueKey('barbell-center-span'),
-      width: width,
-      height: height,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(alignment: const Alignment(-0.58, 0), child: marker(0.28)),
-          Align(alignment: const Alignment(0.58, 0), child: marker(0.28)),
-          Align(alignment: Alignment.center, child: marker(0.42, width: 1.3)),
-          Align(
-            alignment: const Alignment(-0.28, 0),
-            child: marker(0.12, width: 0.7),
-          ),
-          Align(
-            alignment: const Alignment(0.28, 0),
-            child: marker(0.12, width: 0.7),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-_BarbellPlateVisualSpec _plateVisualSpec({
-  required double weight,
-  required String unit,
-  required double maxHeight,
-}) {
-  final widthScale = (maxHeight / 56).clamp(0.62, 1.4).toDouble();
-  final minimumHeight = (maxHeight * 0.34).clamp(0, maxHeight).toDouble();
-  if (unit == LoadUnits.lbs) {
-    final diameter = switch (weight) {
-      >= 45 => 450.0,
-      >= 35 => 400.0,
-      >= 25 => 325.0,
-      >= 10 => 228.0,
-      >= 5 => 190.0,
-      _ => 160.0,
-    };
-    return _BarbellPlateVisualSpec(
-      height: (maxHeight * diameter / 450)
-          .clamp(minimumHeight, maxHeight)
-          .toDouble(),
-      width:
-          switch (weight) {
-            >= 45 => 12,
-            >= 35 => 10,
-            >= 25 => 9,
-            >= 10 => 7,
-            >= 5 => 6,
-            _ => 5,
-          } *
-          widthScale,
-      color: OlympicEquipmentPalette.changePlate,
-      labelColor: OlympicEquipmentPalette.labelDark,
-    );
-  }
-
-  final diameter = switch (weight) {
-    >= 20 => 450.0,
-    >= 15 => 400.0,
-    >= 10 => 325.0,
-    >= 5 => 228.0,
-    >= 2.5 => 190.0,
-    _ => 160.0,
-  };
-  final color = switch (weight) {
-    25 => OlympicEquipmentPalette.plate25,
-    20 => OlympicEquipmentPalette.plate20,
-    15 => OlympicEquipmentPalette.plate15,
-    10 => OlympicEquipmentPalette.plate10,
-    5 => OlympicEquipmentPalette.plate5,
-    2.5 => OlympicEquipmentPalette.plate2_5,
-    _ => OlympicEquipmentPalette.plateNeutral,
-  };
-  final darkLabel = weight == 15 || weight == 5 || weight <= 1.25;
-  return _BarbellPlateVisualSpec(
-    height: (maxHeight * diameter / 450)
-        .clamp(minimumHeight, maxHeight)
-        .toDouble(),
-    width:
-        switch (weight) {
-          >= 25 => 12,
-          >= 20 => 10,
-          >= 15 => 9,
-          >= 10 => 8,
-          >= 5 => 7,
-          >= 2.5 => 6,
-          _ => 5,
-        } *
-        widthScale,
-    color: color,
-    labelColor: darkLabel
-        ? OlympicEquipmentPalette.labelDark
-        : OlympicEquipmentPalette.labelLight,
-  );
-}
-
-class _BarbellPlateVisualSpec {
-  const _BarbellPlateVisualSpec({
-    required this.height,
-    required this.width,
-    required this.color,
-    required this.labelColor,
-  });
-
-  final double height;
-  final double width;
-  final Color color;
-  final Color labelColor;
-}
-
-class _BarbellCollar extends StatelessWidget {
-  const _BarbellCollar({super.key, required this.height, required this.scale});
-
-  final double height;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 8 * scale,
-      height: height,
-      margin: EdgeInsets.symmetric(horizontal: 2 * scale),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            OlympicEquipmentPalette.shaftMid,
-            OlympicEquipmentPalette.sleeveLight,
-            OlympicEquipmentPalette.sleeveDark,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(2),
-        border: Border.all(
-          color: OlympicEquipmentPalette.labelLight.withValues(alpha: 0.2),
-        ),
-      ),
-    );
-  }
-}
-
-class _BarbellShoulder extends StatelessWidget {
-  const _BarbellShoulder({required this.height, required this.scale});
-
-  final double height;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 6 * scale,
-      height: height,
-      margin: EdgeInsets.symmetric(horizontal: 2 * scale),
-      decoration: BoxDecoration(
-        color: OlympicEquipmentPalette.collar,
-        borderRadius: BorderRadius.circular(2),
+          );
+        },
       ),
     );
   }
@@ -2959,6 +2681,77 @@ class _ExerciseMenuItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StudioRest extends StatefulWidget {
+  const _StudioRest({
+    required this.workout,
+    required this.zh,
+    required this.onAction,
+  });
+  final WorkoutSessionState workout;
+  final bool zh;
+  final ValueChanged<String> onAction;
+  @override
+  State<_StudioRest> createState() => _StudioRestState();
+}
+
+class _StudioRestState extends State<_StudioRest> {
+  Timer? timer;
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.workout;
+    final seconds =
+        w.pausedRestSeconds ??
+        ((w.restEndsAt?.difference(DateTime.now()).inMilliseconds ?? 0) / 1000)
+            .ceil()
+            .clamp(0, 86400);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${widget.zh ? '休息' : 'Rest'}  ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+          ),
+        ),
+        IconButton(
+          tooltip: widget.zh ? '暂停或继续' : 'Pause or resume',
+          onPressed: () =>
+              widget.onAction(w.pausedRestSeconds == null ? 'pause' : 'resume'),
+          icon: Icon(
+            w.pausedRestSeconds == null ? Icons.pause : Icons.play_arrow,
+          ),
+        ),
+        IconButton(
+          tooltip: widget.zh ? '减少15秒' : 'Subtract 15 seconds',
+          onPressed: () => widget.onAction('subtract'),
+          icon: const Icon(Icons.remove),
+        ),
+        TextButton(
+          onPressed: () => widget.onAction('add'),
+          child: const Text('+15 s'),
+        ),
+        IconButton(
+          tooltip: widget.zh ? '结束休息' : 'End rest',
+          onPressed: () => widget.onAction('end'),
+          icon: const Icon(Icons.close),
+        ),
+      ],
     );
   }
 }

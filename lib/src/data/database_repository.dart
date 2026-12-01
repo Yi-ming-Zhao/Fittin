@@ -107,6 +107,9 @@ class DatabaseRepository {
     );
 
     final collection = TemplateCollection()
+      ..editingBaseVersion = existing?.syncStatusKey == SyncStatusKeys.synced
+          ? existing!.version
+          : existing?.editingBaseVersion ?? 0
       ..templateId = template.id
       ..name = template.name
       ..description = template.description
@@ -275,13 +278,21 @@ class DatabaseRepository {
     required PlanTemplate draft,
     String? originalTemplateId,
     String? ownerUserId,
-  }) async {
+    StoredTemplateRecord? editingBase,
+  }) => trainingTransaction(() async {
     final existing = originalTemplateId == null
         ? null
         : await fetchStoredTemplate(
             originalTemplateId,
             ownerUserId: ownerUserId,
           );
+    if (editingBase != null &&
+        (existing == null ||
+            existing.version != editingBase.version ||
+            existing.template != editingBase.template ||
+            existing.syncStatus == SyncStatusKeys.conflict)) {
+      throw PlanEditConflict(existing);
+    }
     final shouldFork =
         existing == null || existing.isBuiltIn || existing.instanceCount > 0;
 
@@ -308,10 +319,44 @@ class DatabaseRepository {
       templateToSave.id,
       ownerUserId: ownerUserId,
     ))!;
-  }
+  });
 
   Future<String?> fetchActiveInstanceId() async {
     return fetchActiveInstanceIdForUser(null);
+  }
+
+  /// Called inside the resolution transaction after preserving the local draft.
+  Future<void> installReviewedPlan(
+    StoredTemplateRecord local,
+    Map<String, dynamic> row,
+  ) async {
+    final id = local.template.id;
+    final c = await _database.templateCollections.getByTemplateId(id);
+    if (c == null ||
+        c.isBuiltIn ||
+        c.ownerUserId == null ||
+        row['id'] != id ||
+        c.ownerUserId != row['user_id'] ||
+        local.ownerUserId != c.ownerUserId ||
+        c.version != local.version ||
+        c.syncStatusKey != SyncStatusKeys.conflict) {
+      throw StateError('Plan changed');
+    }
+    c
+      ..rawJsonPayload = row['raw_json'] as String
+      ..name = row['name'] as String
+      ..description = row['description'] as String? ?? ''
+      ..lastModifiedAt = DateTime.parse(row['updated_at'] as String)
+      ..version = row['version'] as int
+      ..deletedAt = DateTime.tryParse(row['deleted_at'] as String? ?? '')
+      ..sourceTemplateId = row['source_plan_id'] as String?
+      ..syncStatusKey = SyncStatusKeys.synced
+      ..lastSyncedAt = DateTime.now()
+      ..lastModifiedByDeviceId = row['last_modified_by_device_id'] as String?;
+    await _database.templateCollections.putByTemplateId(c);
+    await _database.syncQueueCollections.deleteByQueueKey(
+      '${SyncEntityTypes.template}:$id',
+    );
   }
 
   Future<String?> fetchActiveInstanceIdForUser(String? ownerUserId) async {
@@ -1307,6 +1352,9 @@ class DatabaseRepository {
     );
   }
 
+  Future<bool> workoutLogIdReserved(String id) async =>
+      await _database.workoutLogCollections.getByLogId(id) != null;
+
   Future<WorkoutLog?> fetchWorkoutLogById(
     String logId, {
     String? ownerUserId,
@@ -1727,7 +1775,7 @@ class DatabaseRepository {
     final base = seed == 'shared-template'
         ? _slugifyTemplateId(fallbackSourceId ?? name)
         : seed;
-    return '$base-${DateTime.now().millisecondsSinceEpoch}';
+    return '$base-${const Uuid().v4()}';
   }
 
   Future<void> _syncBuiltInTemplate({
@@ -1825,6 +1873,13 @@ class DatabaseRepository {
     }
     return 'instance-$templateId';
   }
+}
+
+class PlanEditConflict implements Exception {
+  const PlanEditConflict(this.latest, {this.cloudRow, this.localAtReview});
+  final StoredTemplateRecord? latest;
+  final Map<String, dynamic>? cloudRow;
+  final StoredTemplateRecord? localAtReview;
 }
 
 class StoredTemplateRecord {

@@ -30,13 +30,16 @@ class RuleEngine {
     final enteredLoad = stage.engineConfig['requiresEnteredLoad'] == true;
     final load = done.last.weight;
     if (!load.isFinite || load < 0 || (enteredLoad && load == 0)) return state;
-    final achieved = metric == 'totalWorkReps'
-        ? done.fold<int>(0, (n, s) => n + s.completedReps) >=
-              prescribed.fold<int>(0, (n, s) => n + s.targetReps)
-        : sets.length == prescribed.length &&
-              sets.last.isCompleted &&
-              !sets.last.isSkipped &&
-              sets.last.completedReps >= (lastThreshold as int);
+    final proper = sets.every((set) => _qualityOk(set));
+    final achieved =
+        proper &&
+        (metric == 'totalWorkReps'
+            ? done.fold<int>(0, (n, s) => n + s.completedReps) >=
+                  prescribed.fold<int>(0, (n, s) => n + s.targetReps)
+            : sets.length == prescribed.length &&
+                  sets.last.isCompleted &&
+                  !sets.last.isSkipped &&
+                  sets.last.completedReps >= (lastThreshold as int));
     if (!achieved &&
         enteredLoad &&
         stage.rules.every((r) => r.condition != 'on_failure')) {
@@ -69,6 +72,8 @@ class RuleEngine {
     final hasFailed = workingSets.any(
       (set) =>
           !set.isCompleted ||
+          set.isSkipped ||
+          !_qualityOk(set) ||
           set.completedReps < set.targetReps ||
           (set.completedRpe != null &&
               set.targetRpe != null &&
@@ -85,6 +90,10 @@ class RuleEngine {
     // Return unmodified state if no matching rule is found
     return currentState;
   }
+
+  static bool _qualityOk(SetLog s) =>
+      !{'failed', 'missed', 'partial', 'assisted'}.contains(s.outcome) &&
+      s.technicalStandard != 'not-met';
 
   static bool _conditionMatches(String condition, bool hasFailed) {
     // A simplified condition evaluator.

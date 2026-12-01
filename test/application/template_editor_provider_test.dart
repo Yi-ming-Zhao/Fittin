@@ -59,6 +59,28 @@ void main() {
     );
   });
 
+  test(
+    'stale editor preserves both versions and can explicitly fork the local draft',
+    () async {
+      final editor = container!.read(templateEditorProvider.notifier);
+      final original = (await repository!.fetchTemplate(
+        GzclpSeed.templateId,
+      ))!.copyWith(id: 'shared', name: 'Base');
+      await repository!.saveTemplate(original);
+      await editor.loadTemplate(original.id);
+      editor.updateTemplateName('Offline draft');
+      await repository!.saveTemplate(original.copyWith(name: 'Other device'));
+      expect(await editor.saveTemplate(), isNull);
+      final conflict = container!.read(templateEditorProvider);
+      expect(conflict.conflict?.latest?.template.name, 'Other device');
+      expect(conflict.draft?.name, 'Offline draft');
+      final copy = await editor.saveTemplate(independentCopy: true);
+      expect(copy!.template.id, isNot('shared'));
+      expect(copy.template.name, 'Offline draft');
+      expect((await repository!.fetchTemplate('shared'))!.name, 'Other device');
+    },
+  );
+
   test('editing the seeded template saves a customized copy', () async {
     final notifier = container!.read(templateEditorProvider.notifier);
     await notifier.loadTemplate(GzclpSeed.templateId);

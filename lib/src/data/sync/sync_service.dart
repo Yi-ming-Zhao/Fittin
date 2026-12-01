@@ -382,36 +382,45 @@ class SyncService {
     String ownerUserId,
   ) async {
     for (final row in rows) {
-      final existing = await _isar.templateCollections.getByTemplateId(
-        row['id'] as String,
-      );
-      if (_shouldMarkTemplateConflict(existing, row)) {
-        await _markTemplateConflict(existing!);
-        continue;
-      }
-      if (_shouldKeepTemplateLocal(existing, row)) {
-        continue;
-      }
-
-      final collection = TemplateCollection()
-        ..templateId = row['id'] as String
-        ..name = row['name'] as String? ?? ''
-        ..description = row['description'] as String? ?? ''
-        ..isBuiltIn = row['is_built_in'] as bool? ?? false
-        ..sourceTemplateId = row['source_plan_id'] as String?
-        ..ownerUserId = ownerUserId
-        ..createdAt = DateTime.parse(row['created_at'] as String).toLocal()
-        ..lastModifiedAt = DateTime.parse(row['updated_at'] as String).toLocal()
-        ..deletedAt = _parseDateTime(row['deleted_at'])
-        ..lastSyncedAt = DateTime.now()
-        ..version = row['version'] as int? ?? 1
-        ..syncStatusKey = SyncStatusKeys.synced
-        ..lastModifiedByDeviceId = row['last_modified_by_device_id'] as String?
-        ..rawJsonPayload = row['raw_json'] as String? ?? '{}';
-      if (existing != null) {
-        collection.id = existing.id;
-      }
       await _isar.writeTxn(() async {
+        final existing = await _isar.templateCollections.getByTemplateId(
+          row['id'] as String,
+        );
+        if (existing?.syncStatusKey == SyncStatusKeys.conflict) return;
+        if (existing?.syncStatusKey == SyncStatusKeys.synced &&
+            existing!.version > (row['version'] as int? ?? 1)) {
+          return;
+        }
+        if (_shouldMarkTemplateConflict(existing, row)) {
+          existing!.syncStatusKey = SyncStatusKeys.conflict;
+          await _isar.templateCollections.putByTemplateId(existing);
+          return;
+        }
+        if (_shouldKeepTemplateLocal(existing, row)) {
+          return;
+        }
+
+        final collection = TemplateCollection()
+          ..templateId = row['id'] as String
+          ..name = row['name'] as String? ?? ''
+          ..description = row['description'] as String? ?? ''
+          ..isBuiltIn = row['is_built_in'] as bool? ?? false
+          ..sourceTemplateId = row['source_plan_id'] as String?
+          ..ownerUserId = ownerUserId
+          ..createdAt = DateTime.parse(row['created_at'] as String).toLocal()
+          ..lastModifiedAt = DateTime.parse(
+            row['updated_at'] as String,
+          ).toLocal()
+          ..deletedAt = _parseDateTime(row['deleted_at'])
+          ..lastSyncedAt = DateTime.now()
+          ..version = row['version'] as int? ?? 1
+          ..syncStatusKey = SyncStatusKeys.synced
+          ..lastModifiedByDeviceId =
+              row['last_modified_by_device_id'] as String?
+          ..rawJsonPayload = row['raw_json'] as String? ?? '{}';
+        if (existing != null) {
+          collection.id = existing.id;
+        }
         await _isar.templateCollections.putByTemplateId(collection);
       });
     }
@@ -700,9 +709,15 @@ class SyncService {
   );
 
   Future<void> _markTemplateConflict(TemplateCollection collection) async {
-    collection.syncStatusKey = SyncStatusKeys.conflict;
     await _isar.writeTxn(() async {
-      await _isar.templateCollections.putByTemplateId(collection);
+      final current = await _isar.templateCollections.getByTemplateId(
+        collection.templateId,
+      );
+      if (current == null || current.syncStatusKey == SyncStatusKeys.synced) {
+        return;
+      }
+      current.syncStatusKey = SyncStatusKeys.conflict;
+      await _isar.templateCollections.putByTemplateId(current);
     });
   }
 

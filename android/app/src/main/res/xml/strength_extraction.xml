@@ -1,0 +1,4 @@
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="set-clips/" /></cloud-backup>
+    <device-transfer><exclude domain="file" path="set-clips/" /></device-transfer>
+</data-extraction-rules>

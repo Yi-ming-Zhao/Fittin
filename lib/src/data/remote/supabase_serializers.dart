@@ -10,6 +10,7 @@ import 'package:fittin_v2/src/data/sync/sync_models.dart';
 Map<String, dynamic> planRowFromCollection(TemplateCollection collection) {
   return {
     'id': collection.templateId,
+    'base_version': collection.editingBaseVersion ?? 0,
     'user_id': collection.ownerUserId,
     'name': collection.name,
     'description': collection.description,

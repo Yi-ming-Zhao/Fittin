@@ -30,6 +30,26 @@ class SessionSetState with _$SessionSetState {
     required double weight,
     double? targetRpe,
     double? completedRpe,
+    // Freezed forwards this conversion to the generated JSON field.
+    // ignore: invalid_annotation_target
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    @Default([])
+    List<DropSegment> dropTargets,
+    // Freezed forwards this conversion to the generated JSON field.
+    // ignore: invalid_annotation_target
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    @Default([])
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    @Default('') String equipmentContext,
+    String? performedExerciseId,
+    String? performedExerciseName,
+    String? performedUnit,
     @Default(false) bool isAmrap,
     @Default(false) bool isCompleted,
     @Default(false) bool isSkipped,
@@ -71,6 +91,12 @@ class WorkoutSessionState with _$WorkoutSessionState {
     required String dayLabel,
     required int estimatedDurationMinutes,
     required List<ExerciseSessionState> exercises,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
+    DateTime? restEndsAt,
+    int? pausedRestSeconds,
+    @Default(true) bool autoRest,
+    Map<String, dynamic>? lastResolution,
     @Default(0) int currentExerciseIndex,
   }) = _WorkoutSessionState;
 
@@ -110,6 +136,34 @@ extension RecordingSession on WorkoutSessionState {
           ? 0
           : exerciseIndex.clamp(0, filtered.length - 1),
     );
+  }
+}
+
+extension ActualExerciseGroups on ExerciseSessionState {
+  ExerciseSessionState identityAt(int index) {
+    final s = sets[index];
+    return s.performedExerciseId == null
+        ? this
+        : copyWith(
+            exerciseId: s.performedExerciseId!,
+            exerciseName: s.performedExerciseName ?? exerciseName,
+            displayLoadUnit: s.performedUnit ?? displayLoadUnit,
+          );
+  }
+
+  Iterable<ExerciseSessionState> get recordedGroups sync* {
+    var start = 0;
+    while (start < sets.length) {
+      final group = identityAt(start);
+      var end = start + 1;
+      while (end < sets.length &&
+          identityAt(end).exerciseId == group.exerciseId &&
+          identityAt(end).displayLoadUnit == group.displayLoadUnit) {
+        end++;
+      }
+      yield group.copyWith(sets: sets.sublist(start, end), currentSetIndex: 0);
+      start = end;
+    }
   }
 }
 

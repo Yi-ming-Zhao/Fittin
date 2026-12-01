@@ -61,6 +61,8 @@ import 'package:fittin_v2/src/presentation/screens/plan_day_detail_screen.dart';
 import 'package:fittin_v2/src/presentation/screens/share_screen.dart';
 import 'package:fittin_v2/src/presentation/screens/workout_record_detail_screen.dart';
 import 'package:fittin_v2/src/presentation/screens/active_session_screen.dart';
+import 'package:fittin_v2/src/presentation/screens/personal_review_screen.dart';
+import 'package:fittin_v2/src/presentation/widgets/plan_table_import.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -293,6 +295,10 @@ class _ReviewApp extends ConsumerWidget {
         'milestones' => const MilestoneHistoryScreen(milestones: []),
         'set-types' => const SetTypeGuideScreen(),
         'strength-trend' => const ProgressAnalyticsScreen(),
+        'personal-review' => const PersonalReviewScreen(),
+        'plan-table' => PlanTableImport(
+          zh: ref.watch(appLocaleProvider) == AppLocale.zh,
+        ),
         'day-detail' => PlanDayDetailScreen(
           template: workbook,
           workout: workbook.workouts.first,

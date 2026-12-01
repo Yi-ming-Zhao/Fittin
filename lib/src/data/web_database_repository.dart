@@ -100,6 +100,9 @@ class WebDatabaseRepository extends DatabaseRepository {
         existing?['ownerUserId'] as String? ?? ownerUserId;
     final doc = <String, dynamic>{
       'templateId': template.id,
+      'editingBaseVersion': existing?['syncStatusKey'] == SyncStatusKeys.synced
+          ? existing!['version']
+          : existing?['editingBaseVersion'] ?? 0,
       'name': template.name,
       'description': template.description,
       'isBuiltIn': existing?['isBuiltIn'] as bool? ?? isBuiltIn,
@@ -134,6 +137,42 @@ class WebDatabaseRepository extends DatabaseRepository {
     }
     return PlanTemplate.fromJson(
       jsonDecode(doc['rawJsonPayload'] as String) as Map<String, dynamic>,
+    );
+  }
+
+  @override
+  Future<void> installReviewedPlan(
+    StoredTemplateRecord local,
+    Map<String, dynamic> row,
+  ) async {
+    final id = local.template.id;
+    final c = await store.getRecord(WebStoreNames.templates, id);
+    if (c == null ||
+        c['isBuiltIn'] == true ||
+        c['ownerUserId'] == null ||
+        row['id'] != id ||
+        c['ownerUserId'] != row['user_id'] ||
+        local.ownerUserId != c['ownerUserId'] ||
+        local.version != c['version'] ||
+        c['syncStatusKey'] != SyncStatusKeys.conflict) {
+      throw StateError('Plan changed');
+    }
+    c.addAll({
+      'rawJsonPayload': row['raw_json'],
+      'name': row['name'],
+      'description': row['description'] ?? '',
+      'sourceTemplateId': row['source_plan_id'],
+      'lastModifiedAt': row['updated_at'],
+      'version': row['version'],
+      'deletedAt': row['deleted_at'],
+      'syncStatusKey': SyncStatusKeys.synced,
+      'lastSyncedAt': serializeStoredDateTime(DateTime.now()),
+      'lastModifiedByDeviceId': row['last_modified_by_device_id'],
+    });
+    await store.putRecord(WebStoreNames.templates, id, c);
+    await store.deleteRecord(
+      WebStoreNames.syncQueue,
+      '${SyncEntityTypes.template}:$id',
     );
   }
 
@@ -959,6 +998,7 @@ class WebDatabaseRepository extends DatabaseRepository {
         WebStoreNames.appState,
         WebStoreNames.syncQueue,
         WebStoreNames.templates,
+        WebStoreNames.userContent,
       ],
       () async {
         result = await operation();
@@ -1130,6 +1170,10 @@ class WebDatabaseRepository extends DatabaseRepository {
       syncStatus: resolvedSyncStatus,
     );
   }
+
+  @override
+  Future<bool> workoutLogIdReserved(String id) async =>
+      await store.getRecord(WebStoreNames.workoutLogs, id) != null;
 
   @override
   Future<WorkoutLog?> fetchWorkoutLogById(

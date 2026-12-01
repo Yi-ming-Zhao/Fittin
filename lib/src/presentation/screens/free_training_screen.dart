@@ -256,6 +256,7 @@ class _FreeTrainingScreenState extends ConsumerState<FreeTrainingScreen> {
       final session =
           draft ??
           WorkoutSessionState(
+            startedAt: DateTime.now().toUtc(),
             instanceId: scope,
             templateId: '',
             workoutId: const Uuid().v4(),

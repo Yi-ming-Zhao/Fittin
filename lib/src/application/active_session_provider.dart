@@ -1,3 +1,5 @@
+import '../domain/top_set_backoff.dart';
+import 'package:uuid/uuid.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -305,6 +307,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
         ],
       ),
       preserveLoading: false,
+      retainUndo: true,
     );
   }
 
@@ -316,6 +319,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       (exercise) => exercise.copyWith(
         currentSetIndex: _clampSetIndex(setIndex, exercise.sets.length),
       ),
+      retainUndo: true,
     );
   }
 
@@ -340,12 +344,21 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       return;
     }
 
+    if (!newWeight.isFinite) return;
+    final source = currentExercise.sets[setIndex];
     final resolvedWeight = newWeight < 0 ? 0.0 : newWeight;
     final updatedSets = [
       for (var index = 0; index < currentExercise.sets.length; index++)
         if (index == setIndex ||
             (propagateWeight &&
                 index > setIndex &&
+                currentExercise.sets[index].role == source.role &&
+                currentExercise.sets[index].targetWeight ==
+                    source.targetWeight &&
+                currentExercise.sets[index].performedExerciseId ==
+                    source.performedExerciseId &&
+                currentExercise.sets[index].equipmentContext ==
+                    source.equipmentContext &&
                 !_isResolved(currentExercise.sets[index])))
           currentExercise.sets[index].copyWith(weight: resolvedWeight)
         else
@@ -377,7 +390,10 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
   void updateCompletedRpe(int setIndex, double? newRpe) {
     _updateCurrentExerciseSet(
       setIndex,
-      (set) => set.copyWith(completedRpe: _normalizeRpe(newRpe)),
+      (set) => set.copyWith(
+        completedRpe: _normalizeRpe(newRpe),
+        effortSource: newRpe == null ? null : 'self',
+      ),
     );
   }
 
@@ -398,7 +414,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
         index >= workout.exercises.length) {
       return false;
     }
-    return workout.exercises[index].sets.every(
+    return workout.exercises[index].sets.any(
       (set) => !set.isCompleted && !set.isSkipped,
     );
   }
@@ -411,11 +427,29 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       );
     }
     final current = workout.exercises[index];
-    final usesBodyweight =
-        replacement.loadSemantics == ExerciseLoadSemantics.bodyweight;
+    if (current.exerciseId == replacement.id) {
+      throw StateError('Select a different exercise.');
+    }
     final updatedSets = [
       for (final set in current.sets)
-        usesBodyweight ? set.copyWith(targetWeight: 0, weight: 0) : set,
+        if (_isResolved(set))
+          set.copyWith(
+            performedExerciseId: set.performedExerciseId ?? current.exerciseId,
+            performedExerciseName:
+                set.performedExerciseName ?? current.exerciseName,
+            performedUnit: set.performedUnit ?? current.displayLoadUnit,
+          )
+        else
+          set.copyWith(
+            weight: 0,
+            completedRpe: null,
+            effortSource: null,
+            equipmentContext: '',
+            repsInReserve: null,
+            outcome: null,
+            technicalStandard: null,
+            note: null,
+          ),
     ];
     final displayLoadUnit = switch (replacement.loadSemantics) {
       ExerciseLoadSemantics.bodyweight => LoadUnits.bodyweight,
@@ -432,6 +466,7 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
           replacement.loadSemantics == ExerciseLoadSemantics.totalExternal,
       isSubstituted: true,
       originalExerciseId: current.originalExerciseId ?? current.exerciseId,
+      currentSetIndex: updatedSets.indexWhere((s) => !_isResolved(s)),
       sets: updatedSets,
     );
     final exercises = [...workout.exercises]..[index] = updated;
@@ -439,6 +474,149 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
       workout.copyWith(exercises: exercises, currentExerciseIndex: index),
       preserveLoading: false,
     );
+  }
+
+  void setObservation(
+    int index, {
+    required String? outcome,
+    required int? rir,
+    required String? note,
+    required String? standard,
+    required String equipment,
+  }) {
+    _updateCurrentExerciseSet(
+      index,
+      (s) => s.copyWith(
+        outcome: outcome,
+        repsInReserve: rir,
+        note: note,
+        technicalStandard: standard,
+        equipmentContext: equipment,
+      ),
+    );
+  }
+
+  bool get canUndoSet => state.activeWorkout?.lastResolution != null;
+  void updateDropActuals(int index, List<DropSegment> values) =>
+      _updateCurrentExerciseSet(
+        index,
+        (s) => s.copyWith(dropActuals: List.unmodifiable(values)),
+      );
+
+  void undoSet() {
+    final w = state.activeWorkout;
+    final undo = w?.lastResolution;
+    if (!_acceptsMutations || w == null || undo == null) return;
+    final e = undo['exercise'] as int, i = undo['index'] as int;
+    final exercises = [...w.exercises];
+    final exercise = exercises[e];
+    final sets = [...exercise.sets];
+    sets[i] = SessionSetState.fromJson(
+      Map<String, dynamic>.from(undo['set'] as Map),
+    );
+    final changed = undo['adjusted'];
+    if (changed is Map) {
+      for (var j = 0; j < sets.length; j++) {
+        final old = changed[sets[j].id];
+        if (old is num) sets[j] = sets[j].copyWith(weight: old.toDouble());
+      }
+    }
+    final positions = undo['positions'] as List;
+    for (var j = 0; j < exercises.length; j++) {
+      exercises[j] = exercises[j].copyWith(
+        currentSetIndex: positions[j] as int,
+        sets: j == e ? sets : exercises[j].sets,
+      );
+    }
+    _setActiveWorkout(
+      w.copyWith(
+        exercises: exercises,
+        currentExerciseIndex: e,
+        lastResolution: null,
+        restEndsAt: w.autoRest
+            ? DateTime.tryParse(undo['rest'] as String? ?? '')
+            : null,
+        pausedRestSeconds: w.autoRest ? undo['paused'] as int? : null,
+      ),
+      preserveLoading: false,
+    );
+  }
+
+  void appendExtraSet(int sourceIndex) {
+    if (!_acceptsMutations ||
+        (onSaveIsolatedSession != null && !persistIsolatedDraft)) {
+      return;
+    }
+    _updateCurrentExercise((e) {
+      if (sourceIndex < 0 || sourceIndex >= e.sets.length) return e;
+      final source = e.sets[sourceIndex];
+      return e.copyWith(
+        currentSetIndex: e.sets.length,
+        sets: [
+          ...e.sets,
+          SessionSetState(
+            id: 'extra:${const Uuid().v4()}',
+            role: 'extra',
+            targetWeight: source.weight,
+            weight: source.weight,
+            targetReps: source.completedReps,
+            completedReps: source.completedReps,
+            equipmentContext: source.equipmentContext,
+            performedExerciseId: source.performedExerciseId,
+            performedExerciseName: source.performedExerciseName,
+            performedUnit: source.performedUnit,
+          ),
+        ],
+      );
+    });
+  }
+
+  void restControl(String action) {
+    final w = state.activeWorkout;
+    if (!_acceptsMutations || w == null) return;
+    final now = DateTime.now().toUtc();
+    final remaining =
+        w.pausedRestSeconds ??
+        (w.restEndsAt == null
+            ? 0
+            : (w.restEndsAt!.difference(now).inMilliseconds / 1000)
+                  .ceil()
+                  .clamp(0, 86400));
+    final next = switch (action) {
+      'pause' => w.copyWith(restEndsAt: null, pausedRestSeconds: remaining),
+      'resume' => w.copyWith(
+        restEndsAt: now.add(Duration(seconds: remaining)),
+        pausedRestSeconds: null,
+      ),
+      'subtract' when w.pausedRestSeconds != null => w.copyWith(
+        pausedRestSeconds: (remaining - 15).clamp(0, 86400),
+      ),
+      'subtract' => w.copyWith(
+        restEndsAt: now.add(
+          Duration(seconds: (remaining - 15).clamp(0, 86400)),
+        ),
+      ),
+      'add' when w.pausedRestSeconds != null => w.copyWith(
+        pausedRestSeconds: remaining + 15,
+      ),
+      'add' => w.copyWith(
+        restEndsAt: now.add(Duration(seconds: remaining + 15)),
+      ),
+      'toggle' => w.copyWith(
+        autoRest: !w.autoRest,
+        restEndsAt: null,
+        pausedRestSeconds: null,
+      ),
+      'end' => w.copyWith(restEndsAt: null, pausedRestSeconds: null),
+      _ => w,
+    };
+    _setActiveWorkout(next, preserveLoading: false, retainUndo: true);
+  }
+
+  Future<bool> get latestDraftSaved async {
+    if (onSaveIsolatedSession != null && !persistIsolatedDraft) return false;
+    await _draftWriteTail;
+    return _ownsSession && _lastDraftWriteError == null;
   }
 
   void completeSet(int setIndex) {
@@ -462,9 +640,40 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     }
 
     final updatedSets = [...currentExercise.sets];
+    if (completed && updatedSets[setIndex].isCompleted ||
+        !completed && updatedSets[setIndex].isSkipped) {
+      return;
+    }
+    final backoff = completed
+        ? backoffFor(workout, currentExercise, setIndex)
+        : null;
+    final changedWeights = <String, double>{};
+    if (backoff != null) {
+      for (var i = setIndex + 1; i < updatedSets.length; i++) {
+        final s = updatedSets[i];
+        if (s.role != 'working' ||
+            _isResolved(s) ||
+            s.weight != s.targetWeight ||
+            s.equipmentContext != updatedSets[setIndex].equipmentContext) {
+          continue;
+        }
+        changedWeights[s.id] = s.weight;
+        updatedSets[i] = s.copyWith(weight: backoff);
+      }
+    }
+    final undo = <String, dynamic>{
+      'adjusted': changedWeights,
+      'exercise': exerciseIndex,
+      'index': setIndex,
+      'set': updatedSets[setIndex].toJson(),
+      'positions': workout.exercises.map((e) => e.currentSetIndex).toList(),
+      'rest': workout.restEndsAt?.toIso8601String(),
+      'paused': workout.pausedRestSeconds,
+    };
     updatedSets[setIndex] = updatedSets[setIndex].copyWith(
       isCompleted: completed,
       isSkipped: !completed,
+      recordedAt: DateTime.now().toUtc(),
     );
 
     var nextExerciseIndex = exerciseIndex;
@@ -475,7 +684,9 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
         final candidate = workout.exercises[i];
         if (candidate.sets.any((set) => !_isResolved(set))) {
           nextExerciseIndex = i;
-          nextCurrentSetIndex = candidate.currentSetIndex;
+          nextCurrentSetIndex = candidate.sets.indexWhere(
+            (s) => !_isResolved(s),
+          );
           break;
         }
       }
@@ -499,9 +710,21 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     _setActiveWorkout(
       workout.copyWith(
         exercises: updatedExercises,
+        lastResolution: undo,
+        restEndsAt:
+            completed &&
+                workout.autoRest &&
+                currentExercise.restSeconds > 0 &&
+                (onSaveIsolatedSession == null || persistIsolatedDraft)
+            ? DateTime.now().toUtc().add(
+                Duration(seconds: currentExercise.restSeconds),
+              )
+            : workout.restEndsAt,
+        pausedRestSeconds: completed ? null : workout.pausedRestSeconds,
         currentExerciseIndex: nextExerciseIndex,
       ),
       preserveLoading: false,
+      retainUndo: true,
     );
   }
 
@@ -633,8 +856,9 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
   }
 
   void _updateCurrentExercise(
-    ExerciseSessionState Function(ExerciseSessionState exercise) update,
-  ) {
+    ExerciseSessionState Function(ExerciseSessionState exercise) update, {
+    bool retainUndo = false,
+  }) {
     final workout = state.activeWorkout;
     if (!_acceptsMutations || workout == null) {
       return;
@@ -645,13 +869,18 @@ class ActiveSessionNotifier extends StateNotifier<SessionState> {
     _setActiveWorkout(
       workout.copyWith(exercises: updatedExercises),
       preserveLoading: false,
+      retainUndo: retainUndo,
     );
   }
 
   void _setActiveWorkout(
     WorkoutSessionState workout, {
     required bool preserveLoading,
+    bool retainUndo = false,
   }) {
+    if (!retainUndo && workout.lastResolution != null) {
+      workout = workout.copyWith(lastResolution: null);
+    }
     state = state.copyWith(
       isLoading: preserveLoading ? state.isLoading : false,
       activeWorkout: workout,

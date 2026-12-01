@@ -1,3 +1,5 @@
+import '../widgets/personal_training_files.dart';
+import '../widgets/gym_rack_settings.dart';
 import 'package:fittin_v2/src/application/agent_provider_settings_provider.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
 import 'package:fittin_v2/src/application/auth_provider.dart';
@@ -276,6 +278,7 @@ class TrainingSettingsScreen extends ConsumerWidget {
         DashboardSectionLabel(label: strings.weightToolsSection),
         const SizedBox(height: 10),
         const WeightToolsSettingsCard(),
+        GymRackSettings(zh: strings.isChinese),
         const SizedBox(height: 20),
         DashboardSectionLabel(label: strings.referenceSection),
         const SizedBox(height: 10),
@@ -416,6 +419,7 @@ class DataPrivacyScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 18),
+        PersonalTrainingFiles(zh: strings.isChinese),
         for (final item in [
           (
             Icons.phone_android_rounded,

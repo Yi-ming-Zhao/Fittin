@@ -1,0 +1,3 @@
+<full-backup-content>
+    <exclude domain="file" path="set-clips/" />
+</full-backup-content>

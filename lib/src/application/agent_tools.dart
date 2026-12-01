@@ -597,6 +597,7 @@ class AgentToolRegistry {
       exerciseLibrary: library,
     );
     final advanced = buildAdvancedAnalytics(
+      catalog: await _ref.read(exerciseCatalogProvider.future),
       logs: filtered,
       exerciseLibrary: library,
       now: now,

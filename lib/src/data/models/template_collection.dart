@@ -27,6 +27,7 @@ class TemplateCollection {
   DateTime? deletedAt;
   DateTime? lastSyncedAt;
   late int version;
+  int? editingBaseVersion;
   late String syncStatusKey;
   String? lastModifiedByDeviceId;
 

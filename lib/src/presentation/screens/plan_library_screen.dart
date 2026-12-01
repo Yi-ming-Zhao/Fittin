@@ -17,6 +17,7 @@ import 'package:fittin_v2/src/presentation/localization/app_strings.dart';
 import 'package:fittin_v2/src/presentation/localization/plan_text.dart';
 import 'package:fittin_v2/src/presentation/screens/plan_editor_screen.dart';
 import 'plan_day_detail_screen.dart';
+import 'annual_schedule_screen.dart';
 import 'package:fittin_v2/src/presentation/screens/share_screen.dart';
 import 'package:fittin_v2/src/presentation/widgets/dashboard_primitives.dart';
 import 'package:fittin_v2/src/presentation/widgets/fittin_primitives.dart';
@@ -593,6 +594,22 @@ class _PlanDetailScreen extends ConsumerWidget {
           ),
         ],
         if (currentInstance != null) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.calendar_month_outlined),
+            title: Text(strings.isChinese ? '年度阶段' : 'Annual phases'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AnnualScheduleScreen(
+                  currentInstance,
+                  template,
+                  strings.isChinese,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           Wrap(
             spacing: 8,

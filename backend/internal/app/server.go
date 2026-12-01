@@ -1117,6 +1117,14 @@ func normalizeSyncRow(spec tableSpec, row map[string]any, userID string) (map[st
 	if !ok || version < 1 {
 		return nil, errors.New("sync row version must be a positive integer")
 	}
+	if base, exists := row["base_version"]; exists && spec.Name == "plans" {
+		value, err := normalizeColumnValue("version", base)
+		n, valid := value.(int)
+		if err != nil || !valid || n < 0 || n >= version {
+			return nil, errors.New("invalid plan editing base")
+		}
+		normalized["base_version"] = n
+	}
 	if spec.Name == "progress_photos" {
 		if _, err := uuid.Parse(id); err != nil {
 			return nil, errors.New("progress photo id must be a UUID")
@@ -1243,6 +1251,15 @@ func (s *Server) upsertSyncRow(ctx context.Context, spec tableSpec, row map[stri
 		updateClauses = append(updateClauses, fmt.Sprintf("%s = excluded.%s", column, column))
 	}
 
+	// A higher local revision is not proof this editor has seen the remote
+	// version: one offline device can save several times. Exact payload replay
+	// remains safe when the server committed but the response was lost.
+	baseGuard := ""
+	if base, ok := row["base_version"]; ok && spec.Name == "plans" {
+		args = append(args, base)
+		baseGuard = fmt.Sprintf(" and (target.version = $%d or (target.version = excluded.version and target.raw_json = excluded.raw_json and target.deleted_at is not distinct from excluded.deleted_at and target.name = excluded.name))", len(args))
+	}
+
 	query := fmt.Sprintf(
 		`insert into %s as target (%s)
 		 values (%s)
@@ -1256,11 +1273,12 @@ func (s *Server) upsertSyncRow(ctx context.Context, spec tableSpec, row map[stri
 		             and coalesce(excluded.last_modified_by_device_id, '') = coalesce(target.last_modified_by_device_id, '')
 		           )
 		       )
-		 returning row_to_json(target)`,
+		 %s returning row_to_json(target)`,
 		spec.Name,
 		strings.Join(spec.Columns, ", "),
 		strings.Join(placeholders, ", "),
 		strings.Join(updateClauses, ", "),
+		baseGuard,
 	)
 
 	var encoded []byte

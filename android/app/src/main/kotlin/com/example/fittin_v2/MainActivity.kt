@@ -26,6 +26,38 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fittin/gym-display")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "awake" -> {
+                        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                        result.success(null)
+                    }
+                    "rest" -> {
+                        val manager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                        val until = call.argument<Number>("until")?.toLong() ?: 0L
+                        val duration = until - System.currentTimeMillis()
+                        if (duration <= 0) manager.cancel(7413)
+                        else if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                            val channel = "fittin_strength_rest"
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                manager.createNotificationChannel(android.app.NotificationChannel(channel,
+                                    "Fittin · Rest", android.app.NotificationManager.IMPORTANCE_LOW))
+                            }
+                            val notification = androidx.core.app.NotificationCompat.Builder(this, channel)
+                                .setSmallIcon(applicationInfo.icon).setContentTitle(call.argument<String>("title"))
+                                .setWhen(until).setUsesChronometer(true).setChronometerCountDown(true)
+                                .setOnlyAlertOnce(true).setSilent(true).setOngoing(true)
+                                .setTimeoutAfter(duration).setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PUBLIC)
+                                .build()
+                            try { manager.notify(7413, notification) } catch (_: SecurityException) { }
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fittin/cardio-background")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

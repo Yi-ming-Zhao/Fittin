@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'personal_review_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fittin_v2/src/application/app_locale_provider.dart';
@@ -60,6 +61,21 @@ class _BodyMetricsScreenStateful extends ConsumerState<BodyMetricsScreen> {
                 bottomPadding: bottomPadding,
                 children: [
                   DashboardScreenHeader(title: strings.bodyMetrics),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PrivateCheckIn(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.book_outlined),
+                      label: Text(
+                        strings.isChinese ? '个人身体日记' : 'Private check-in',
+                      ),
+                    ),
+                  ),
                   SizedBox(height: majorGap),
                   _buildHeroCard(
                     context,

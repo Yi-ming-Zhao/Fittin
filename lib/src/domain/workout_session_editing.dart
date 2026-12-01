@@ -45,7 +45,9 @@ WorkoutLog applySessionToHistory(
       for (var i = 0; i < original.exercises.length; i++)
         _mergeRecordedWork(original.exercises[i], i, session)
     else
-      for (final exercise in session.workingSetsOnly().exercises)
+      for (final exercise in session.workingSetsOnly().exercises.expand(
+        (e) => e.recordedGroups,
+      ))
         ExerciseLog(
           exerciseId: exercise.id,
           exerciseDefinitionId: exercise.exerciseId,
@@ -77,7 +79,9 @@ ExerciseLog _mergeRecordedWork(
       for (var i = 0; i < original.sets.length; i++)
         if (original.sets[i].role != 'warmup' &&
             byId.containsKey('history-$index-$i'))
-          SetLog.fromJson(byId['history-$index-$i']!.toJson())
+          SetLog.fromJson(
+            byId['history-$index-$i']!.toJson(),
+          ).copyWith(id: original.sets[i].id)
         else
           original.sets[i],
     ],

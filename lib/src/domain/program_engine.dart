@@ -28,6 +28,7 @@ String buildWorkoutScheduleToken(StoredTrainingInstance instance) {
               planStartLoadReviewEngineStateKey,
               'lifecycle',
               'restartedAs',
+              'personalAnnualCalendar',
             }.contains(entry.key),
           )
           .toList()
@@ -156,11 +157,15 @@ class LinearProgramEngine extends ProgramEngine {
         stageId: scheduledState.currentStageId,
         session: exerciseSession,
       );
-      logs.add(log);
+      logs.addAll(
+        exerciseSession.recordedGroups.map(
+          (g) => _exerciseLogFromSession(stageId: log.stageId, session: g),
+        ),
+      );
 
       // The weight used on a substitute (for example one dumbbell rather than
       // a barbell) is not a new max or working weight for the planned lift.
-      final nextState = template.usesFiveRepMax && exerciseSession.isSubstituted
+      final nextState = exerciseSession.isSubstituted
           ? currentState
           : stage.rules.isEmpty
           ? scheduledState
@@ -246,9 +251,14 @@ class PeriodizedProgramEngine extends ProgramEngine {
         stageId: currentState.currentStageId,
         session: exerciseSession,
       );
-      logs.add(log);
+      logs.addAll(
+        exerciseSession.recordedGroups.map(
+          (g) => _exerciseLogFromSession(stageId: log.stageId, session: g),
+        ),
+      );
 
-      final progressedState = currentStage.rules.isEmpty
+      final progressedState =
+          currentStage.rules.isEmpty || exerciseSession.isSubstituted
           ? currentState
           : RuleEngine.evaluateNextWorkout(
               currentState,
@@ -335,6 +345,7 @@ ExerciseSessionState _buildExerciseSession({
         _buildSessionSet(
           id: '${exercise.id}-$index',
           definition: stage.sets[index],
+          fixedBase: stage.engineConfig['loadSource'] == 'fixedBase',
           baseWeight: baseWeight,
           roundingIncrement: exercise.roundingIncrement,
         ),
@@ -345,11 +356,13 @@ ExerciseSessionState _buildExerciseSession({
 SessionSetState _buildSessionSet({
   required String id,
   required SetDefinition definition,
+  required bool fixedBase,
   required double baseWeight,
   required double roundingIncrement,
 }) {
   final targetWeight = roundToIncrement(
-    baseWeight * resolveSetIntensity(definition),
+    baseWeight *
+        (fixedBase ? definition.intensity : resolveSetIntensity(definition)),
     roundingIncrement,
   );
   return SessionSetState(
@@ -360,6 +373,7 @@ SessionSetState _buildSessionSet({
     targetWeight: targetWeight,
     weight: targetWeight,
     targetRpe: definition.targetRpe,
+    dropTargets: definition.dropTargets,
     isAmrap: definition.isAmrap,
   );
 }
@@ -409,15 +423,23 @@ ExerciseLog _exerciseLogFromSession({
     sets: [
       for (final set in session.sets)
         SetLog(
+          id: set.id,
           role: set.role,
           targetReps: set.targetReps,
           completedReps: set.completedReps,
           targetWeight: set.targetWeight,
           weight: set.weight,
           targetRpe: set.targetRpe,
-          completedRpe: set.isCompleted
-              ? set.completedRpe ?? set.targetRpe
-              : set.completedRpe,
+          completedRpe: set.completedRpe,
+          dropTargets: set.dropTargets,
+          dropActuals: set.dropActuals,
+          effortSource: set.effortSource,
+          repsInReserve: set.repsInReserve,
+          technicalStandard: set.technicalStandard,
+          outcome: set.outcome,
+          note: set.note,
+          recordedAt: set.recordedAt,
+          equipmentContext: set.equipmentContext,
           isAmrap: set.isAmrap,
           isCompleted: set.isCompleted,
           isSkipped: set.isSkipped,
