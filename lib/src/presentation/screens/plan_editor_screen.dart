@@ -382,6 +382,23 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
               notifier: notifier,
               strings: strings,
             ),
+            if (draft.engineFamily == 'legacy' && !isPeriodized)
+              for (final phase in draft.phases)
+                ListTile(
+                  title: Text(phase.name),
+                  subtitle: Text(
+                    '${phase.workouts.length} ${strings.isChinese ? "个训练日" : "training days"}',
+                  ),
+                  trailing: IconButton(
+                    tooltip: strings.isChinese
+                        ? '复制整个阶段'
+                        : 'Duplicate entire phase',
+                    icon: const Icon(Icons.copy_outlined),
+                    onPressed: state.isSaving
+                        ? null
+                        : () => notifier.duplicatePhase(phase.id),
+                  ),
+                ),
           ],
         ),
         const SizedBox(height: 16),

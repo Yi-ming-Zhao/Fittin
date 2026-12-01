@@ -215,8 +215,9 @@ bool isAppUpdateAvailable({
 }) {
   final cmp = compareAppVersions(latestVersion, currentVersion);
   if (cmp < 0) return false;
-  if (currentBuild != null && latestBuild != null)
+  if (currentBuild != null && latestBuild != null) {
     return latestBuild > currentBuild;
+  }
   return cmp > 0;
 }
 

@@ -228,8 +228,9 @@ class HistoryTable {
         // Keep older stable slot IDs for the ordinary, single-variant case.
         // Never let the final row silently relabel earlier sets as a different
         // machine or unit merely because their human-readable names match.
-        if (name.contains('\u0000'))
+        if (name.contains('\u0000')) {
           throw const FormatException('exercise name / 动作名');
+        }
         final groupKey = first == variant
             ? name
             : '$name\u0000${jsonEncode([variant.$1, variant.$2])}';

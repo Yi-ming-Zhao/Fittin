@@ -180,6 +180,59 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     });
   }
 
+  void duplicatePhase(String id) {
+    _updateDraft((draft) {
+      final i = draft.phases.indexWhere((p) => p.id == id);
+      if (i < 0 || draft.engineFamily != 'legacy' || draft.isPeriodized) {
+        return draft;
+      }
+      final p = draft.phases[i];
+      final copy = p.copyWith(
+        id: _newId('phase'),
+        name: '${p.name} ${_isChinese ? "副本" : "Copy"}',
+        workouts: [
+          for (final w in p.workouts)
+            w.copyWith(
+              id: _newId('workout'),
+              exercises: [for (final e in w.exercises) _forkPhaseExercise(e)],
+            ),
+        ],
+      );
+      return draft.copyWith(
+        phases: [
+          ...draft.phases.take(i + 1),
+          copy,
+          ...draft.phases.skip(i + 1),
+        ],
+      );
+    });
+  }
+
+  Exercise _forkPhaseExercise(Exercise exercise) {
+    final ids = {for (final s in exercise.stages) s.id: _newId('stage')};
+    return exercise.copyWith(
+      id: _newId('exercise'),
+      stages: [
+        for (final s in exercise.stages)
+          s.copyWith(
+            id: ids[s.id]!,
+            rules: [
+              for (final rule in s.rules)
+                rule.copyWith(
+                  actions: [
+                    for (final action in rule.actions)
+                      action.copyWith(
+                        targetStageId:
+                            ids[action.targetStageId] ?? action.targetStageId,
+                      ),
+                  ],
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   void removeWorkout(int workoutIndex) {
     _updateDraft((draft) {
       final workouts = [..._workoutsOf(draft)]..removeAt(workoutIndex);
@@ -995,26 +1048,45 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     if (template.phases.isEmpty) {
       return const [];
     }
-    return template.phases.first.workouts;
+    return template.workouts;
   }
 
   PlanTemplate _copyWithWorkouts(
     PlanTemplate template,
     List<Workout> workouts,
   ) {
-    final phases = template.phases.isEmpty
-        ? [
-            Phase(
-              id: _newId('phase'),
-              name: _isChinese ? '主要阶段' : 'Main Phase',
-              workouts: workouts,
-            ),
-          ]
-        : [
-            template.phases.first.copyWith(workouts: workouts),
-            ...template.phases.skip(1),
-          ];
-    return template.copyWith(phases: phases);
+    if (template.phases.isEmpty) {
+      return template.copyWith(
+        phases: [
+          Phase(
+            id: _newId('phase'),
+            name: _isChinese ? '主要阶段' : 'Main Phase',
+            workouts: workouts,
+          ),
+        ],
+      );
+    }
+    // Screen indices refer to the flattened list. Preserve phase boundaries
+    // when editing a late day; a moved day across a boundary exchanges slots.
+    final owner = {
+      for (final (i, p) in template.phases.indexed)
+        for (final w in p.workouts) w.id: i,
+    };
+    final sizes = List<int>.filled(template.phases.length, 0);
+    var preceding = 0;
+    for (final w in workouts) {
+      preceding = owner[w.id] ?? preceding;
+      sizes[preceding]++;
+    }
+    var offset = 0;
+    final next = <Phase>[];
+    for (final (i, p) in template.phases.indexed) {
+      next.add(
+        p.copyWith(workouts: workouts.sublist(offset, offset + sizes[i])),
+      );
+      offset += sizes[i];
+    }
+    return template.copyWith(phases: next);
   }
 
   PlanTemplate _blankTemplate() {
@@ -1118,11 +1190,9 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
   }
 
   Exercise _duplicateExercise(Exercise exercise) {
-    return exercise.copyWith(
-      id: _newId('exercise'),
-      name: '${exercise.name} ${_isChinese ? '副本' : 'Copy'}',
-      stages: [for (final stage in exercise.stages) _duplicateStage(stage)],
-    );
+    return _forkPhaseExercise(
+      exercise,
+    ).copyWith(name: '${exercise.name} ${_isChinese ? '副本' : 'Copy'}');
   }
 
   SetScheme _newStage() {

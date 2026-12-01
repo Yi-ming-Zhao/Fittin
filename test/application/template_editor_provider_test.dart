@@ -27,6 +27,31 @@ void main() {
     container?.dispose();
   });
 
+  test(
+    'full phase copies have independent identities; later-day edits never land in the first phase',
+    () {
+      final editor = container!.read(templateEditorProvider.notifier);
+      editor.createBlankTemplate();
+      PlanTemplate draft() => container!.read(templateEditorProvider).draft!;
+      final original = draft().phases.first;
+      editor.duplicatePhase(original.id);
+      final duplicate = draft().phases.last;
+      expect(duplicate.workouts.first.id, isNot(original.workouts.first.id));
+      expect(
+        duplicate.workouts.first.exercises.first.exerciseId,
+        original.workouts.first.exercises.first.exerciseId,
+      );
+      editor.updateWorkoutName(1, 'Later phase');
+      expect(draft().phases.first, original);
+      expect(draft().phases.last.workouts.single.name, 'Later phase');
+      editor.duplicateWorkout(1);
+      expect(draft().phases.map((p) => p.workouts.length), [1, 2]);
+      editor.removeWorkout(2);
+      editor.travel(true);
+      expect(draft().phases.map((p) => p.workouts.length), [1, 2]);
+    },
+  );
+
   test('new Chinese plans have localized names and sequential day labels', () {
     final localized = ProviderContainer(
       overrides: [
