@@ -4,7 +4,10 @@ import 'models/training_state.dart';
 /// named, versioned rule is supported. No user expression is evaluated.
 double? backoffFor(WorkoutSessionState w, ExerciseSessionState e, int index) {
   final day = w.prescription?['workout'];
-  if (index != 0 || e.isSubstituted || day is! Map || day['exercises'] is! List) {
+  if (index != 0 ||
+      e.isSubstituted ||
+      day is! Map ||
+      day['exercises'] is! List) {
     return null;
   }
   final set = e.sets[index];
