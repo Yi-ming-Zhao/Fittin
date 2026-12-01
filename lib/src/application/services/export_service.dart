@@ -16,7 +16,23 @@ class ExportService {
   ) async {
     // Keep nested engine metadata verbatim. Removing a "default" inside a
     // user-defined map can change the meaning of the shared plan.
-    final raw = utf8.encode(jsonEncode(template.toJson()));
+    final raw = utf8.encode(
+      jsonEncode(
+        template,
+        toEncodable: (value) {
+          if (value is SetDefinition) {
+            final encoded = value.toJson();
+            if (value.dropTargets.isEmpty) encoded.remove('dropTargets');
+            if (value.targetRpe == null) encoded.remove('targetRpe');
+            if (!value.isAmrap) encoded.remove('isAmrap');
+            if (value.setType.isEmpty) encoded.remove('setType');
+            if (value.kind == SetKinds.working) encoded.remove('kind');
+            return encoded;
+          }
+          return (value as dynamic).toJson();
+        },
+      ),
+    );
     if (raw.length > maxDecodedBytes) {
       throw const FormatException('Plan exceeds the sharing size limit.');
     }

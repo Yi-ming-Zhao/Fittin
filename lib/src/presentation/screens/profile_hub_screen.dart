@@ -275,11 +275,6 @@ class TrainingSettingsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 20),
-        DashboardSectionLabel(label: strings.weightToolsSection),
-        const SizedBox(height: 10),
-        const WeightToolsSettingsCard(),
-        GymRackSettings(zh: strings.isChinese),
-        const SizedBox(height: 20),
         DashboardSectionLabel(label: strings.referenceSection),
         const SizedBox(height: 10),
         FittinCard(
@@ -295,6 +290,11 @@ class TrainingSettingsScreen extends ConsumerWidget {
             ),
           ),
         ),
+        const SizedBox(height: 20),
+        DashboardSectionLabel(label: strings.weightToolsSection),
+        const SizedBox(height: 10),
+        const WeightToolsSettingsCard(),
+        GymRackSettings(zh: strings.isChinese),
       ],
     );
   }

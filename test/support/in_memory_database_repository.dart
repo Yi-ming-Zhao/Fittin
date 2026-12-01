@@ -584,6 +584,10 @@ class InMemoryDatabaseRepository extends DatabaseRepository {
   }
 
   @override
+  Future<bool> workoutLogIdReserved(String id) async =>
+      _workoutLogs.any((l) => l.logId == id);
+
+  @override
   Future<WorkoutLog?> fetchWorkoutLogById(
     String logId, {
     String? ownerUserId,

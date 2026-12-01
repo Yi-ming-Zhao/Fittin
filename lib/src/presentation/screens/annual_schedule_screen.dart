@@ -42,16 +42,18 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
     }
   }
 
-  Future<void> change(AnnualPhase? selected) async {
+  Future<void> change(AnnualPhase? selected,{bool end=false,bool recovery=false}) async {
     if (busy || !valid) return;
     setState(() => busy = true);
     try {
-      final day = await pick(selected?.start ?? DateTime.now());
+      final day = await pick((end?selected?.lastDay:selected?.start) ?? DateTime.now());
       if (day == null || !mounted || !valid) return;
       late AnnualSchedule next;
-      if (selected != null) {
-        if (civil(day) == selected.start) return;
-        next = schedule.reschedule(selected.id, day, DateTime.now());
+      if(recovery){
+        next=schedule.insertRecovery(day,DateTime.now(),id:const Uuid().v4(),name:t('恢复周','Recovery week'));
+      }else if (selected != null) {
+        if (civil(day) == (end?selected.lastDay:selected.start)) return;
+        next = end?schedule.moveEnd(selected.id,day,DateTime.now()):schedule.reschedule(selected.id, day, DateTime.now());
       } else {
         var name = '', gap = '2', cycles = '1', include = true;
         final ok = await showDialog<bool>(
@@ -134,12 +136,14 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
       }
       final oldDates = {
         for (final p in schedule.phases) p.id: p.start,
+        for(final p in schedule.phases) 'end:${p.id}':p.lastDay,
         for (final p in schedule.phases)
           for (final s in p.slots) s.id: s.day,
       };
       final lines = [
         for (final p in next.phases) ...[
           if (oldDates[p.id] != p.start) _line(p.name, oldDates[p.id], p.start),
+          if(oldDates['end:${p.id}']!=p.lastDay) _line('${p.name} · ${t("结束","End")}',oldDates['end:${p.id}'],p.lastDay),
           for (final s in p.slots)
             if (oldDates[s.id] != s.day) _line(s.name, oldDates[s.id], s.day),
         ],
@@ -241,7 +245,7 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
             for (final p in schedule.phases)
               ExpansionTile(
                 title: Text(p.name),
-                subtitle: Text(ymd(p.start)),
+                subtitle: Text('${ymd(p.start)} — ${ymd(p.lastDay)}'),
                 children: [
                   for (final s in p.slots)
                     ListTile(title: Text(s.name), trailing: Text(ymd(s.day))),
@@ -250,6 +254,7 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
                       onPressed: busy ? null : () => change(p),
                       child: Text(t('更改开始日期', 'Move start date')),
                     ),
+                  if(!p.lastDay.isBefore(civil(DateTime.now())))TextButton(onPressed:busy?null:()=>change(p,end:true),child:Text(t('按结束日或测试日改期','Move end or test day'))),
                 ],
               ),
             const SizedBox(height: 16),
@@ -258,6 +263,7 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
               icon: const Icon(Icons.add),
               label: Text(t('添加阶段', 'Add phase')),
             ),
+            TextButton(onPressed:busy?null:()=>change(null,recovery:true),child:Text(t('插入一周恢复','Insert a recovery week'))),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import ActivityKit
+import AVFoundation
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -16,6 +17,16 @@ import ActivityKit
           if call.method == "awake" {
             UIApplication.shared.isIdleTimerDisabled = call.arguments as? Bool ?? false
             result(nil)
+          } else if call.method == "clipFrameRate" {
+            guard let args = call.arguments as? [String: Any], let id = args["id"] as? String,
+                  id.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil,
+                  let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            else { result(nil); return }
+            let url = base.appendingPathComponent("set-clips").appendingPathComponent(id + ".mp4")
+            DispatchQueue.global(qos: .utility).async {
+              let rate = AVURLAsset(url: url).tracks(withMediaType: .video).first?.nominalFrameRate
+              DispatchQueue.main.async { result(rate.map(Double.init)) }
+            }
           } else if call.method == "rest" {
             if #available(iOS 16.2, *), let args = call.arguments as? [String: Any] {
               let deadline = (args["until"] as? NSNumber)?.doubleValue ?? 0

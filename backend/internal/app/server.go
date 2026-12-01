@@ -195,6 +195,7 @@ func NewServer() (*Server, error) {
 	mux.HandleFunc("/v1/auth/session", server.withNoStore(server.withAuth(server.handleSession)))
 	mux.HandleFunc("/v1/auth/sign-out", server.withNoStore(server.withAuth(server.handleSignOut)))
 	mux.HandleFunc("/v1/sync/upsert/", server.withAuth(server.handleSyncUpsert))
+	mux.HandleFunc("/v1/sync/conditional/plans", server.withAuth(server.handleSyncUpsert))
 	mux.HandleFunc("/v1/sync/", server.withAuth(server.handleSync))
 	mux.HandleFunc("/v1/files/progress-photos", server.withAuth(server.handleProgressPhotoUpload))
 	mux.HandleFunc("/v1/files/progress-photos/", server.withAuth(server.handleProgressPhotoDownload))
@@ -616,6 +617,10 @@ func (s *Server) handleSyncUpsert(w http.ResponseWriter, r *http.Request) {
 	}
 
 	table := strings.TrimPrefix(r.URL.Path, "/v1/sync/upsert/")
+	conditional := r.URL.Path == "/v1/sync/conditional/plans"
+	if conditional {
+		table = "plans"
+	}
 	spec, ok := syncTableSpecs[table]
 	if !ok {
 		writeError(w, http.StatusBadRequest, "missing table name")
@@ -632,6 +637,10 @@ func (s *Server) handleSyncUpsert(w http.ResponseWriter, r *http.Request) {
 	normalized, err := normalizeSyncRow(spec, row, userID)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if conditional && normalized["base_version"] == nil {
+		writeError(w, http.StatusBadRequest, "missing editing base")
 		return
 	}
 

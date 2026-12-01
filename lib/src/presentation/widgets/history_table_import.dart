@@ -135,9 +135,13 @@ class _ImportState extends ConsumerState<HistoryTableImport> {
             '未写入。请修正源表、调整列或排除工作表。',
             'Nothing written. Fix the source, map columns or exclude a sheet.',
           ),
-          ...result.issues
-              .take(20)
-              .map((e) => '${e.sheet} · ${e.row}: ${e.reason}'),
+          ...result.issues.take(20).map((e) {
+            final table = sheets.firstWhere((s) => s.name == e.sheet).rows;
+            final cells = e.row > 0 && e.row <= table.length
+                ? table[e.row - 1].join(' · ')
+                : '';
+            return '${e.sheet} · ${e.row}: ${e.reason}\n${cells.length > 180 ? cells.substring(0, 180) : cells}';
+          }),
           'Σ ${result.issues.length}',
         ].join('\n'),
       );
@@ -239,6 +243,48 @@ class _ImportState extends ConsumerState<HistoryTableImport> {
     Navigator.pop(context);
   }
 
+  Future<void> pasted() async {
+    var raw = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('粘贴含表头的单元格', 'Paste cells with column names')),
+        content: TextField(
+          minLines: 3,
+          maxLines: 8,
+          onChanged: (s) => raw = s,
+          decoration: const InputDecoration(
+            hintText: 'date   exercise   reps   kg',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(t('取消', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('加入对账', 'Add table')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !valid || raw.trim().isEmpty) return;
+    final rows = PlanTable.text(raw, maxCharacters: 1000000);
+    if (sheets.length >= 128 ||
+        rows.length + sheets.fold<int>(0, (n, s) => n + s.rows.length) >
+            100000) {
+      throw const FormatException('100,000 rows / 128 sheets');
+    }
+    setState(
+      () => sheets.add((
+        name: '${t('粘贴表', 'Pasted sheet')} ${sheets.length + 1}',
+        rows: rows,
+        uses1904: false,
+      )),
+    );
+  }
+
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
     setState(() {
@@ -276,6 +322,13 @@ class _ImportState extends ConsumerState<HistoryTableImport> {
               onPressed: busy ? null : () => run(files),
               icon: const Icon(Icons.folder_open),
               label: Text(t('选择 CSV、TSV 或 Excel', 'Choose CSV, TSV or Excel')),
+            ),
+            TextButton.icon(
+              onPressed: busy ? null : () => run(pasted),
+              icon: const Icon(Icons.content_paste),
+              label: Text(
+                t('从 Excel 或 Sheets 粘贴', 'Paste from Excel or Sheets'),
+              ),
             ),
             for (final (i, s) in sheets.indexed)
               ExpansionTile(

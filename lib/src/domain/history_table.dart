@@ -89,6 +89,7 @@ class HistoryTable {
   final logs = <String, WorkoutLog>{}, issues = <HistoryIssue>[];
   final originalIds = <String, String>{};
   final unknownNames = <String>{};
+  int _expandedSets = 0;
   void parse(
     HistorySheet sheet, {
     String order = 'auto',
@@ -107,6 +108,17 @@ class HistoryTable {
         e.key: mapping[e.key] ?? h.indexWhere(e.value.contains),
     };
     final required = ['date', 'exercise', 'weight', 'reps'];
+    for (final field in required) {
+      if (!mapping.containsKey(field) &&
+          h.where(aliases[field]!.contains).length > 1) {
+        issues.add((
+          sheet: sheet.name,
+          row: 1,
+          reason: 'Select one $field column / 请指定一列',
+        ));
+        return;
+      }
+    }
     if (required.any((k) => cols[k]! < 0 || cols[k]! >= h.length) ||
         required.map((k) => cols[k]).toSet().length != required.length) {
       issues.add((
@@ -185,6 +197,10 @@ class HistoryTable {
             kg = convertWeight(number(cell('weight'), 0, 5000), source, 'kg');
         if (kg > 2000) throw const FormatException('weight / 重量');
         final count = cell('sets').isEmpty ? 1 : integer(cell('sets'), 1, 100);
+        _expandedSets += count;
+        if (_expandedSets > 150000) {
+          throw const FormatException('Split file / 超过十五万组，请拆分文件');
+        }
         final def = resolve?.call(name, cell('exercise_id')) ?? '';
         if (def.isEmpty) unknownNames.add(name);
         final groupKey = name;

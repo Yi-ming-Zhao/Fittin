@@ -172,3 +172,6 @@ Future<XFile?> _pick(bool backup, {bool history = false}) {
   picker.click();
   return result.future;
 }
+
+/// Browsers do not expose an encoded track's nominal frame rate.
+Future<double?> clipFrameRate(String id) async => null;

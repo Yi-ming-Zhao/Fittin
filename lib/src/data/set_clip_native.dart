@@ -38,6 +38,20 @@ Future<void> _locked(String id, Future<void> Function(File) action) async {
 }
 
 Future<bool> hasSetClip(String id) async => (await _file(id)).exists();
+Future<double?> clipFrameRate(String id) async {
+  if (!Platform.isAndroid && !Platform.isIOS) return null;
+  try {
+    final n = await const MethodChannel(
+      'fittin/gym-display',
+    ).invokeMethod<num>('clipFrameRate', {'id': id});
+    return n != null && n.isFinite && n > 0 && n <= 1000 ? n.toDouble() : null;
+  } on PlatformException {
+    return null;
+  } on MissingPluginException {
+    return null;
+  }
+}
+
 Future<Set<String>> storedClipIds(Set<String> candidates) async {
   if (candidates.isEmpty) return {};
   final directory = (await _file(candidates.first)).parent;

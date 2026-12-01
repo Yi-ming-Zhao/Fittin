@@ -29,6 +29,22 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fittin/gym-display")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "clipFrameRate" -> {
+                        val id = call.argument<String>("id")
+                        if (id == null || !id.matches(Regex("[0-9a-f]{64}"))) {
+                            result.success(null)
+                        } else Thread {
+                            val extractor = android.media.MediaExtractor()
+                            val fps = try {
+                                extractor.setDataSource(java.io.File(filesDir, "set-clips/$id.mp4").absolutePath)
+                                (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+                                    .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                                    ?.let { if (it.containsKey(android.media.MediaFormat.KEY_FRAME_RATE))
+                                        it.getInteger(android.media.MediaFormat.KEY_FRAME_RATE).toDouble() else null }
+                            } catch (_: Exception) { null } finally { extractor.release() }
+                            runOnUiThread { result.success(fps) }
+                        }.start()
+                    }
                     "awake" -> {
                         val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                         if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)

@@ -216,6 +216,7 @@ class _ClipState extends ConsumerState<_ClipSheet> {
   }
 
   String? error;
+  double? fps;
   List<String> notes = [];
   bool get live => mounted && ref.read(currentUserIdProvider) == widget.owner;
   @override
@@ -259,6 +260,7 @@ class _ClipState extends ConsumerState<_ClipSheet> {
         }
         player = clip.player;
         release = clip.release;
+        fps = await clipFrameRate(widget.id);
       }
       marks = await clipNotes(widget.id, 'marks');
       notes = await clipNotes(widget.id, 'notes');
@@ -391,6 +393,33 @@ class _ClipState extends ConsumerState<_ClipSheet> {
                   ),
                 ),
               VideoProgressIndicator(p, allowScrubbing: true),
+              if (fps case final rate?)
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${rate.toStringAsFixed(rate % 1 == 0 ? 0 : 2)} fps · ${zh ? "文件标称" : "nominal"}',
+                    ),
+                    for (final direction in [-1, 1])
+                      IconButton(
+                        tooltip: direction < 0
+                            ? (zh ? '向前一个标称帧间隔' : 'Back one nominal frame')
+                            : (zh ? '向后一个标称帧间隔' : 'Advance one nominal frame'),
+                        icon: Icon(
+                          direction < 0 ? Icons.skip_previous : Icons.skip_next,
+                        ),
+                        onPressed: () async {
+                          await p.pause();
+                          final at =
+                              (p.value.position.inMicroseconds +
+                                      direction * (1000000 / rate).round())
+                                  .clamp(0, p.value.duration.inMicroseconds);
+                          await p.seekTo(Duration(microseconds: at));
+                          if (live) setState(() {});
+                        },
+                      ),
+                  ],
+                ),
               if (reference != null)
                 Row(
                   children: [
