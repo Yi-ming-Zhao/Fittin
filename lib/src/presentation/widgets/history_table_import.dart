@@ -382,7 +382,7 @@ class _ImportState extends ConsumerState<HistoryTableImport> {
                             maps[i]?[k] ??
                             s.rows.first.indexWhere(
                               (v) => HistoryTable.aliases[k]!.contains(
-                                HistoryTable.key(v),
+                                HistoryTable.header(v),
                               ),
                             ),
                         items: [

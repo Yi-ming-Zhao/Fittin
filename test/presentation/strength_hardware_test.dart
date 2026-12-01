@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +143,13 @@ void main() {
     );
     await expectLater(
       find.byKey(const ValueKey('sheet')),
-      matchesGoldenFile('goldens/personal-strength-hardware.png'),
+      // Skia on Linux rasterizes the type differently from CoreText. Both
+      // reviewed references require exact pixel equality, including the plates.
+      matchesGoldenFile(
+        Platform.isLinux
+            ? 'goldens/personal-strength-hardware-linux.png'
+            : 'goldens/personal-strength-hardware.png',
+      ),
     );
   });
 }

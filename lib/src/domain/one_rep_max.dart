@@ -44,7 +44,7 @@ double? estimateOneRepMax({
   required double weight,
   required int reps,
 }) {
-  if (weight <= 0 || reps <= 0) {
+  if (!weight.isFinite || weight <= 0 || reps <= 0) {
     return null;
   }
 
@@ -59,5 +59,5 @@ double? estimateOneRepMax({
     OneRepMaxFormula.wathan =>
       weight / (0.488 + 0.538 * math.pow(math.e, -0.075 * reps)),
   };
-  return value?.toDouble();
+  return value != null && value.isFinite && value > 0 ? value.toDouble() : null;
 }

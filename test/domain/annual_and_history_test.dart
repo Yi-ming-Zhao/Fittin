@@ -12,6 +12,17 @@ import 'package:fittin_v2/src/data/database_repository.dart';
 
 void main() {
   test(
+    'Chinese and English header units are recognised but target loads are not substituted',
+    () {
+      for (final v in ['重量kg', '实际重量（公斤）', 'weight [KG]', '千克']) {
+        expect(HistoryTable.header(v), 'kg');
+      }
+      expect(HistoryTable.header('Load (lbs)'), 'lb');
+      expect(HistoryTable.header('目标重量 (kg)'), isNot('kg'));
+      expect(HistoryTable.header('重量 kg/lb'), isNot('kg'));
+    },
+  );
+  test(
     'inserting recovery into an ongoing phase keeps past sessions and stable identities; a test-day anchor moves remaining work',
     () {
       final a = AnnualSchedule([

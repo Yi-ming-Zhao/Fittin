@@ -2,6 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fittin_v2/src/domain/one_rep_max.dart';
 
 void main() {
+  test('an undefined or negative prediction is omitted from the review', () {
+    expect(
+      estimateOneRepMax(
+        formula: OneRepMaxFormula.landers,
+        weight: 60,
+        reps: 40,
+      ),
+      isNull,
+    );
+    expect(
+      estimateOneRepMax(
+        formula: OneRepMaxFormula.epley,
+        weight: double.infinity,
+        reps: 5,
+      ),
+      isNull,
+    );
+  });
   test('epley estimate matches expected value', () {
     final value = estimateOneRepMax(
       formula: OneRepMaxFormula.epley,

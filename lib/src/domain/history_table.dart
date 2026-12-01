@@ -25,6 +25,18 @@ class HistoryTable {
   };
   static String key(String s) =>
       s.replaceAll('\uFEFF', '').trim().toLowerCase();
+
+  /// Normalise only full, explicit mass headers. A target or a machine
+  /// setting containing "kg" is never guessed to be an actual set load.
+  static String header(String raw) {
+    final s = key(raw);
+    final match = RegExp(
+      r'^(?:实际重量|实做重量|重量|actual weight|weight|load)\s*[_:(（\[]?\s*(kg|kgs|公斤|千克|lb|lbs|磅)\s*[)）\]]?$',
+    ).firstMatch(s);
+    if (match == null) return s == '千克' ? 'kg' : s;
+    return {'lb', 'lbs', '磅'}.contains(match[1]) ? 'lb' : 'kg';
+  }
+
   static String hash(Object o) =>
       sha256.convert(utf8.encode(jsonEncode(o))).toString();
   static DateTime date(
@@ -102,7 +114,7 @@ class HistoryTable {
     if (rows.length > 50001) {
       throw const FormatException('Sheet exceeds 50,000 rows');
     }
-    final h = rows.first.map(key).toList();
+    final h = rows.first.map(header).toList();
     final cols = {
       for (final e in aliases.entries)
         e.key: mapping[e.key] ?? h.indexWhere(e.value.contains),
