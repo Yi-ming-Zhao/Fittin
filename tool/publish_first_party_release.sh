@@ -37,11 +37,10 @@ trap 'rm -rf "$working_dir"' EXIT
 cp "$apk_path" "$working_dir/$apk_name"
 sha256="$({ shasum -a 256 "$working_dir/$apk_name" 2>/dev/null || sha256sum "$working_dir/$apk_name"; } | awk '{print $1}')"
 printf '%s  %s\n' "$sha256" "$apk_name" > "$working_dir/SHA256SUMS"
-printf '%s\n' \
-  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' \
-  "<title>Fittin $tag</title><h1>Fittin $tag</h1>" \
-  "<p>Android build $build_number</p><p><a href=\"$apk_name\">Download signed Android APK</a></p>" \
-  "<p>SHA-256: <code>$sha256</code></p>" > "$working_dir/index.html"
+[[ "$build_number" =~ ^[1-9][0-9]*$ && "$sha256" =~ ^[0-9a-f]{64}$ ]]
+sed -e "s/@TAG@/$tag/g" -e "s/@BUILD@/$build_number/g" \
+    -e "s/@APK@/$apk_name/g" -e "s/@SHA@/$sha256/g" \
+    deploy/android-download.html > "$working_dir/index.html"
 printf '%s\n' \
   "{\"version\":\"$version\",\"buildNumber\":$build_number,\"releasePageUrl\":\"$public_origin/releases/$tag/\",\"androidApkUrl\":\"$public_origin/releases/$tag/$apk_name\",\"sha256\":\"$sha256\"}" \
   > "$working_dir/latest.json"
