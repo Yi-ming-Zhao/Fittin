@@ -210,6 +210,38 @@ void main() {
         ],
       );
       final m = StrengthReviewMeasures([workout]);
+      final base = m.sources.first;
+      final probe = RelativeIntensityReview(
+        [
+          base,
+          (
+            workout: workout,
+            exercise: base.exercise,
+            set: set.copyWith(weight: 100),
+            number: 4,
+          ),
+          (
+            workout: workout,
+            exercise: base.exercise,
+            set: set.copyWith(equipmentContext: 'other machine'),
+            number: 5,
+          ),
+          (
+            workout: workout,
+            exercise: base.exercise,
+            set: set.copyWith(outcome: 'assisted'),
+            number: 6,
+          ),
+        ],
+        conditionOf(base),
+        100,
+        60,
+      );
+      expect(probe.inol, closeTo(set.completedReps / 40, .00001));
+      expect(probe.above.length, 2);
+      expect(probe.highReps, set.completedReps * 2);
+      expect(probe.excluded.length, 2);
+      expect(probe.included.single.set.id, 'x');
       expect(m.sources.length, 3);
       expect(m.rated.length, 2);
       expect(m.hardSets.single.number, 2);

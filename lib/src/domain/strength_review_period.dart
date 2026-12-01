@@ -28,6 +28,59 @@ typedef ReviewSet = ({
   int number,
 });
 
+typedef ReviewCondition = ({String exercise, String equipment});
+ReviewCondition conditionOf(ReviewSet row) => (
+  exercise: row.exercise.exerciseDefinitionId.isNotEmpty
+      ? row.exercise.exerciseDefinitionId
+      : row.exercise.exerciseId,
+  equipment: row.set.equipmentContext,
+);
+
+/// A temporary, explicitly supplied measured maximum, never a training max
+/// or a retrospectively inferred estimate. Exclusions keep their source row.
+class RelativeIntensityReview {
+  RelativeIntensityReview(
+    Iterable<ReviewSet> rows,
+    ReviewCondition condition,
+    double maxKg,
+    double cutoff,
+  ) {
+    if (!maxKg.isFinite ||
+        maxKg <= 0 ||
+        !cutoff.isFinite ||
+        cutoff < 0 ||
+        cutoff > 100) {
+      throw ArgumentError('Invalid reference load or threshold');
+    }
+    for (final row in rows.where((r) => conditionOf(r) == condition)) {
+      final s = row.set;
+      final pct = 100 * s.weight / maxKg;
+      if (!s.comparableRecord ||
+          s.dropActuals.isNotEmpty ||
+          !pct.isFinite ||
+          pct <= 0) {
+        excluded.add(row);
+        continue;
+      }
+      if (pct >= cutoff) {
+        highReps += s.completedReps;
+        above.add(row);
+      }
+      if (pct >= 100) {
+        excluded.add(row);
+        continue;
+      }
+      inol += s.completedReps / (100 - pct);
+      included.add(row);
+    }
+  }
+  final included = <ReviewSet>[],
+      excluded = <ReviewSet>[],
+      above = <ReviewSet>[];
+  int highReps = 0;
+  double inol = 0;
+}
+
 class StrengthReviewMeasures {
   StrengthReviewMeasures(List<WorkoutLog> workouts)
     : sources = [

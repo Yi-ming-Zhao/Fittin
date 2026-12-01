@@ -21,4 +21,7 @@
 - [ ] 3.1 Private set video capture/import, replay, annotation and safe recovery.
 - [ ] 3.2 Detailed period comparison, readiness, sensitive data controls and platform validation.
 - [x] Compare non-overlapping user-selected periods with actual effort coverage and drill down to sets.
+- [x] Review a chosen exercise/equipment condition against an explicit measured reference and inspect the source and excluded sets.
+- [x] Offer separately consented, locally erasable private entries and optional measurements with self/transcribed provenance; never pass them to sync or the Agent.
+- [x] Verify a signed 1.6.0 → 1.7.0 Android emulator upgrade using an unfinished workout, including offline process termination, undo and re-record.
 - [x] Export and restore original local clips with notes and geometry, including a bounded whole-history backup with safe, retryable media reattachment.

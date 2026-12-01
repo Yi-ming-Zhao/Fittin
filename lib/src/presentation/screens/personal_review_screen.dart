@@ -1,4 +1,5 @@
 import '../widgets/personal_review_queue.dart';
+import '../widgets/relative_intensity_review.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -242,6 +243,16 @@ class _ReviewState extends ConsumerState<PersonalReviewScreen> {
                     : 'Hard sets: reported RPE ≥ 8 or RIR ≤ 2. Unrated sets are not estimated.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              RelativeIntensityCard(
+                key: ValueKey((
+                  ref.watch(currentUserIdProvider),
+                  period.start,
+                  period.end,
+                )),
+                rows: current.sources,
+                zh: zh,
+                details: details,
+              ),
               PersonalReviewQueue(
                 key: ValueKey(ref.watch(currentUserIdProvider)),
                 logs: now,
@@ -381,6 +392,136 @@ class _CheckState extends ConsumerState<PrivateCheckIn> {
     }
   }
 
+  Future<void> editDiaryField(
+    String id,
+    String label,
+    bool zh, {
+    bool sensitive = false,
+    double? ceiling,
+  }) async {
+    if (busy || !live) return;
+    final ticket = epoch, original = values[id];
+    // Consent is scoped to this category and this date, and is never inferred
+    // from an entry for another day / category. No age or identity is stored.
+    if (sensitive && original == null) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(label),
+          content: Text(
+            zh
+                ? '仅限成年人自愿在本机记录这项内容。不参加云同步、AI 分析或训练建议；可单独删除。'
+                : 'Adults only, optional and on this device. No sync, AI or training advice. Delete this entry at any time.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(zh ? '不记录' : 'Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(zh ? '我已成年，同意记录此项' : 'I am an adult and opt in'),
+            ),
+          ],
+        ),
+      );
+      if (yes != true || !live || ticket != epoch) return;
+    }
+    if (!mounted) return;
+    var draft = original is Map
+        ? '${original['value'] ?? ''}'
+        : original?.toString() ?? '';
+    var source = original is Map && original['source'] == 'device-reading'
+        ? 'device-reading'
+        : 'self';
+    final result = await showDialog<({String text, String source})>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) {
+          final v = double.tryParse(draft.trim().replaceAll(',', '.'));
+          final valid =
+              ceiling == null ||
+              draft.trim().isEmpty ||
+              (v != null && v.isFinite && v > 0 && v <= ceiling);
+          return AlertDialog(
+            title: Text(label),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    initialValue: draft,
+                    maxLength: ceiling == null ? 240 : 8,
+                    maxLines: ceiling == null ? 3 : 1,
+                    keyboardType: ceiling == null
+                        ? TextInputType.multiline
+                        : const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      errorText: valid
+                          ? null
+                          : (zh ? '请输入有效数值' : 'Enter a valid value'),
+                    ),
+                    onChanged: (s) => update(() => draft = s),
+                  ),
+                  if (ceiling != null)
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final choice in [
+                          ('self', zh ? '本人填写' : 'Self report'),
+                          (
+                            'device-reading',
+                            zh ? '手抄设备读数' : 'Transcribed device reading',
+                          ),
+                        ])
+                          ChoiceChip(
+                            label: Text(choice.$2),
+                            selected: source == choice.$1,
+                            onSelected: (_) => update(() => source = choice.$1),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(zh ? '取消' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: valid
+                    ? () => Navigator.pop(ctx, (
+                        text: draft.trim(),
+                        source: source,
+                      ))
+                    : null,
+                child: Text(
+                  draft.trim().isEmpty && original != null
+                      ? (zh ? '删除此项' : 'Delete entry')
+                      : (zh ? '保存' : 'Save'),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (result == null || !live || ticket != epoch) return;
+    final next = {...values};
+    if (result.text.isEmpty) {
+      next.remove(id);
+    } else if (ceiling != null) {
+      next[id] = {
+        'value': double.parse(result.text.replaceAll(',', '.')),
+        'source': result.source,
+      };
+    } else {
+      next[id] = result.text;
+    }
+    await persist(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final zh = AppStrings.of(context, ref).isChinese;
@@ -470,6 +611,8 @@ class _CheckState extends ConsumerState<PrivateCheckIn> {
                               next['pain'] = n;
                             } else {
                               next.remove('pain');
+                              next.remove('region');
+                              next.remove('painTrigger');
                             }
                             persist(next);
                           },
@@ -500,6 +643,77 @@ class _CheckState extends ConsumerState<PrivateCheckIn> {
                     ),
                 ],
               ),
+            if (values.containsKey('pain'))
+              ListTile(
+                title: Text(zh ? '触发动作或姿势' : 'Triggering movement or position'),
+                subtitle: Text(values['painTrigger']?.toString() ?? '—'),
+                onTap: busy
+                    ? null
+                    : () => editDiaryField(
+                        'painTrigger',
+                        zh ? '触发动作或姿势' : 'Triggering movement or position',
+                        zh,
+                      ),
+              ),
+            ExpansionTile(
+              title: Text(zh ? '可选测量' : 'Optional measurements'),
+              children: [
+                for (final metric in [
+                  ('sleepHours', zh ? '睡眠时长（小时）' : 'Sleep (hours)', 24.0),
+                  (
+                    'restingBpm',
+                    zh ? '静息心率（次/分）' : 'Resting heart rate (bpm)',
+                    300.0,
+                  ),
+                  (
+                    'hrv',
+                    zh ? '心率变异性（毫秒）' : 'Heart rate variability (ms)',
+                    3000.0,
+                  ),
+                ])
+                  ListTile(
+                    title: Text(metric.$2),
+                    subtitle: Text(
+                      values[metric.$1] is Map
+                          ? "${values[metric.$1]['value']} · ${values[metric.$1]['source'] == 'device-reading' ? (zh ? '手抄设备读数' : 'Transcribed device reading') : (zh ? '本人填写' : 'Self report')}"
+                          : '—',
+                    ),
+                    onTap: busy
+                        ? null
+                        : () => editDiaryField(
+                            metric.$1,
+                            metric.$2,
+                            zh,
+                            ceiling: metric.$3,
+                          ),
+                  ),
+              ],
+            ),
+            ExpansionTile(
+              title: Text(zh ? '私密条目' : 'Private entries'),
+              children: [
+                for (final f in [
+                  ('cycle', zh ? '经期记录' : 'Menstrual cycle'),
+                  ('postpartum', zh ? '产后恢复记录' : 'Postpartum notes'),
+                  ('medication', zh ? '用药记录' : 'Medication notes'),
+                  (
+                    'supplement',
+                    zh ? '补剂、批次与认证' : 'Supplements, lot and certification',
+                  ),
+                ])
+                  ListTile(
+                    title: Text(f.$2),
+                    subtitle: Text(
+                      values.containsKey(f.$1)
+                          ? (zh ? '当天有记录，点开查看' : 'Entry saved for this day')
+                          : (zh ? '未记录' : 'Not recorded'),
+                    ),
+                    onTap: busy
+                        ? null
+                        : () => editDiaryField(f.$1, f.$2, zh, sensitive: true),
+                  ),
+              ],
+            ),
             if (values.isNotEmpty)
               TextButton(
                 onPressed: busy

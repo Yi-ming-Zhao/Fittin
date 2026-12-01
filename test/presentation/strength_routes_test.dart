@@ -13,6 +13,42 @@ import 'package:fittin_v2/src/presentation/widgets/history_table_import.dart';
 import '../support/in_memory_database_repository.dart';
 
 void main() {
+  testWidgets(
+    'unknown annual calendar remains read-only and is never overwritten',
+    (tester) async {
+      final repo = InMemoryDatabaseRepository();
+      final instance = StoredTrainingInstance(
+        instanceId: 'f',
+        templateId: 'p',
+        currentWorkoutIndex: 0,
+        states: [],
+        engineState: {
+          'personalAnnualCalendar': {'v': 99},
+        },
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            home: AnnualScheduleScreen(
+              instance,
+              const PlanTemplate(
+                id: 'p',
+                name: 'Plan',
+                description: '',
+                phases: [],
+              ),
+              false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('stored data was preserved'), findsOneWidget);
+      expect(instance.engineState['personalAnnualCalendar'], {'v': 99});
+      expect(find.byType(FloatingActionButton), findsNothing);
+    },
+  );
   for (final size in [
     const Size(320, 568),
     const Size(390, 568),

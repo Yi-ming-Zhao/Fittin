@@ -36,6 +36,8 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
       final hasUpdate = isAppUpdateAvailable(
         currentVersion: packageInfo.version,
         latestVersion: release.version,
+        currentBuild: int.tryParse(packageInfo.buildNumber),
+        latestBuild: release.buildNumber,
       );
       if (!mounted) return;
       setState(() {

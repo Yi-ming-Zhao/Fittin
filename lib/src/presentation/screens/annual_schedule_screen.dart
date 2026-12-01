@@ -19,7 +19,25 @@ class AnnualScheduleScreen extends ConsumerStatefulWidget {
 
 class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
   late var source = widget.instance;
-  late var schedule = AnnualSchedule.read(source.engineState);
+  late AnnualSchedule schedule;
+  bool unreadable = false;
+  void readCalendar() {
+    try {
+      schedule = AnnualSchedule.read(source.engineState);
+      unreadable = false;
+    } on FormatException {
+      unreadable = true;
+    } on TypeError {
+      unreadable = true;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    readCalendar();
+  }
+
   bool busy = false;
   String t(String zh, String en) => widget.zh ? zh : en;
   bool get valid =>
@@ -220,7 +238,7 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
         }
         setState(() {
           source = fresh;
-          schedule = AnnualSchedule.read(fresh.engineState);
+          readCalendar();
         });
         tell(
           t(
@@ -249,6 +267,20 @@ class _AnnualState extends ConsumerState<AnnualScheduleScreen> {
   Widget build(BuildContext context) {
     if (ref.watch(currentUserIdProvider) != source.ownerUserId) {
       return const Scaffold();
+    }
+    if (unreadable) {
+      return Scaffold(
+        appBar: AppBar(title: Text(t('年度阶段', 'Annual phases'))),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            t(
+              '这份日历的格式无法识别。原数据已保留；请更新应用或检查同步后重新打开。',
+              'This calendar cannot be read. Its stored data was preserved. Update the app or check sync, then reopen.',
+            ),
+          ),
+        ),
+      );
     }
     return Scaffold(
       appBar: AppBar(title: Text(t('年度阶段', 'Annual phases'))),

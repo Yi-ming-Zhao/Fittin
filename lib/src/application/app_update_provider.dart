@@ -19,11 +19,13 @@ class AppReleaseInfo {
     required this.version,
     required this.releasePageUrl,
     this.androidApkUrl,
+    this.buildNumber,
   });
 
   final String version;
   final Uri releasePageUrl;
   final Uri? androidApkUrl;
+  final int? buildNumber;
 }
 
 abstract interface class AppUpdateSource {
@@ -58,6 +60,10 @@ class FirstPartyAppUpdateSource implements AppUpdateSource {
     final versionValue = decoded['version'];
     final releasePageValue = decoded['releasePageUrl'];
     final apkValue = decoded['androidApkUrl'];
+    final build = decoded['buildNumber'];
+    if (build != null && (build is! int || build <= 0)) {
+      throw const AppUpdateException('The release build number was invalid.');
+    }
     if (versionValue is! String || releasePageValue is! String) {
       throw const AppUpdateException('The release response was incomplete.');
     }
@@ -66,6 +72,7 @@ class FirstPartyAppUpdateSource implements AppUpdateSource {
       throw const AppUpdateException('The release version was invalid.');
     }
     return AppReleaseInfo(
+      buildNumber: build as int?,
       version: version,
       releasePageUrl: _validatedFirstPartyUrl(releasePageValue),
       androidApkUrl: apkValue is String && apkValue.isNotEmpty
@@ -203,7 +210,15 @@ int compareAppVersions(String left, String right) {
 bool isAppUpdateAvailable({
   required String currentVersion,
   required String latestVersion,
-}) => compareAppVersions(latestVersion, currentVersion) > 0;
+  int? currentBuild,
+  int? latestBuild,
+}) {
+  final cmp = compareAppVersions(latestVersion, currentVersion);
+  if (cmp < 0) return false;
+  if (currentBuild != null && latestBuild != null)
+    return latestBuild > currentBuild;
+  return cmp > 0;
+}
 
 List<int> _versionParts(String value) {
   final normalized = _normalizeVersion(value).split('+').first.split('-').first;
