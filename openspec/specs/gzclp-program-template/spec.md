@@ -5,11 +5,18 @@ Define the built-in GZCLP template, its training-max-driven activation flow, and
 ## Requirements
 
 ### Requirement: Training-Max-Driven GZCLP Activation
-The built-in GZCLP template MUST derive initial working prescriptions from user-entered training max values rather than from fixed seeded working weights.
+The four-day workbook template MUST derive initial T1 loads from 85% of the user's current five-rep maximum, not a single-rep maximum or seeded working weight. Main T2 loads SHALL use the workbook percentage of the T1 starter. Independent accessories MUST NOT borrow a main lift max.
 
 #### Scenario: User starts GZCLP from scratch
-- **WHEN** the user creates the first GZCLP instance after entering the required training max values
-- **THEN** the app calculates the initial T1 and T2 prescriptions from those training max values and the template's starter percentage and increment metadata.
+- **WHEN** the user creates the first GZCLP instance with a bench five-rep maximum of 100 kg
+- **THEN** its T1 bench starts at 85 kg, and its main T2 using 70% rounds to 60 kg at 2.5 kg resolution.
+
+### Requirement: Four-day workbook progression
+The built-in plan SHALL use the selected workbook tier schemes, prescribed increments, base-volume thresholds, final-set threshold and terminal retest/reset behavior.
+
+#### Scenario: Modified third tier
+- **WHEN** a T3 athlete reaches 18 on the final set of the four-by-twelve scheme
+- **THEN** its next working load increases by 5 kg, while a final set of 17 retains the weight.
 
 ### Requirement: Built-in GZCLP 4-Day Template
 The system MUST ship with a built-in GZCLP 4-day template derived from the checked-in workbook `2.0_GZCLP 4-Day 12-Week.xlsx`, using the populated Day 1 to Day 4 exercise lineup and tier structure from that file, and it MUST treat those workouts as a training-max-driven linear plan rather than a fixed-weight seed.

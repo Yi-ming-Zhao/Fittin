@@ -4,6 +4,6 @@
 ## 2. Recording
 - [x] 2.1 Exclude warm-ups across logging, restored drafts and save paths; verify guidance and historical compatibility.
 ## 3. Audit and release
-- [ ] 3.1 Inventory and inspect all application areas, pages, code, interaction and layout; record evidence and findings.
-- [ ] 3.2 Fix findings and verify targeted regression and mobile layouts.
-- [ ] 3.3 Pass release gates, verify signed Android upgrade and publish first-party update, sync specs and release record.
+- [x] 3.1 Inventory and inspect all application areas, pages, code, interaction and layout; record evidence and findings.
+- [x] 3.2 Fix findings and verify targeted regression and mobile layouts.
+- [x] 3.3 Pass release gates, verify signed Android upgrade and publish first-party update, sync specs and release record.
