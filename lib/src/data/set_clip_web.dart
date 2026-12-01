@@ -7,6 +7,8 @@ import 'package:video_player/video_player.dart';
 import '../domain/set_clip_backup.dart';
 import '../domain/strength_archive.dart';
 
+Future<void> discardCameraScratch(XFile file) async {}
+
 // Synthetic cache keys are local lookup keys, never URLs fetched from a server.
 JSString _key(String id) {
   if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(id)) {

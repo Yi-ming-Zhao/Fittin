@@ -38,6 +38,28 @@ Future<void> _locked(String id, Future<void> Function(File) action) async {
 }
 
 Future<bool> hasSetClip(String id) async => (await _file(id)).exists();
+
+// Never delete a library import. The capture UI passes only files returned by
+// its own camera controller, and this guard additionally confines cleanup to
+// the application cache or process temporary directory.
+Future<void> discardCameraScratch(XFile file) async {
+  try {
+    final f = File(file.path);
+    final resolved = await f.resolveSymbolicLinks();
+    for (final dir in [await getTemporaryDirectory(), Directory.systemTemp]) {
+      final base = await dir.resolveSymbolicLinks();
+      if (resolved.startsWith('$base${Platform.pathSeparator}')) {
+        await f.delete();
+        return;
+      }
+    }
+  } on FileSystemException {
+    // The operating system may have already reclaimed the temporary file.
+  } on MissingPluginException {
+    return;
+  }
+}
+
 Future<double?> clipFrameRate(String id) async {
   if (!Platform.isAndroid && !Platform.isIOS) return null;
   try {

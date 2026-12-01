@@ -1,4 +1,5 @@
 import 'clip_drawing.dart';
+import 'set_camera_capture.dart';
 import 'dart:convert';
 import '../../domain/strength_archive.dart';
 import 'package:flutter/foundation.dart';
@@ -273,13 +274,20 @@ class _ClipState extends ConsumerState<_ClipSheet> {
 
   Future<void> pick(bool camera) async {
     if (busy) return;
+    final navigator = Navigator.of(context);
+    XFile? captured;
     setState(() {
       busy = true;
       error = null;
     });
     try {
       final XFile? source = camera
-          ? await ImagePicker().pickVideo(source: ImageSource.camera)
+          ? captured = await navigator.push<XFile>(
+              MaterialPageRoute(
+                builder: (_) =>
+                    SetCameraCapture(owner: widget.owner, zh: widget.zh),
+              ),
+            )
           : await selectLocalSetVideo();
       if (source == null || !live) return;
       if (await source.length() > 256 * 1024 * 1024) {
@@ -296,6 +304,7 @@ class _ClipState extends ConsumerState<_ClipSheet> {
             : 'Could not save. Check permissions, format (256 MB max) and free space.';
       }
     } finally {
+      if (captured != null) await discardCameraScratch(captured);
       if (live) setState(() => busy = false);
     }
   }
