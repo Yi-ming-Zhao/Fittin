@@ -152,6 +152,10 @@ class HistoryTable {
           })
         >{};
     final issueCount = issues.length;
+    final names = <(String, String), String>{};
+    final variants = <(String, String), (String, String)>{};
+    final indexes = <(String, String), Set<int>>{};
+    final explicitSetIds = <(String, String, String)>{};
     for (final (i, r) in rows.skip(1).indexed) {
       String cell(String k) {
         final ix = cols[k] ?? h.indexOf(k);
@@ -189,6 +193,9 @@ class HistoryTable {
           throw const FormatException('unit / 重量单位');
         }
         final display = unit(cell('display_unit'));
+        if (cell('display_unit').isNotEmpty && display.isEmpty) {
+          throw const FormatException('display unit / 显示单位');
+        }
         int integer(String s, int min, int max) {
           final n = int.tryParse(s);
           if (n == null || n < min || n > max) {
@@ -215,10 +222,22 @@ class HistoryTable {
         }
         final def = resolve?.call(name, cell('exercise_id')) ?? '';
         if (def.isEmpty) unknownNames.add(name);
-        final groupKey = name;
+        final labelUnit = display.isEmpty ? source : display;
+        final variant = (def.isEmpty ? cell('exercise_id') : def, labelUnit);
+        final first = variants.putIfAbsent((identity, name), () => variant);
+        // Keep older stable slot IDs for the ordinary, single-variant case.
+        // Never let the final row silently relabel earlier sets as a different
+        // machine or unit merely because their human-readable names match.
+        if (name.contains('\u0000'))
+          throw const FormatException('exercise name / 动作名');
+        final groupKey = first == variant
+            ? name
+            : '$name\u0000${jsonEncode([variant.$1, variant.$2])}';
+        names[(identity, groupKey)] = name;
         group.defs[groupKey] = def;
-        group.units[groupKey] = display.isEmpty ? source : display;
+        group.units[groupKey] = labelUnit;
         final sets = group.exercises.putIfAbsent(groupKey, () => []);
+        final used = indexes.putIfAbsent((identity, groupKey), () => {});
         final start = cell('set').isEmpty
             ? sets.length + 1
             : integer(cell('set'), 1, 10000);
@@ -235,21 +254,35 @@ class HistoryTable {
         }.contains(status)) {
           throw const FormatException('status / 状态');
         }
-        List<DropSegment> segments(String k) => cell(k).isEmpty
-            ? []
-            : decodeDropSegments(jsonDecode(cell(k)) as List);
+        List<DropSegment> segments(String k) {
+          if (cell(k).isEmpty) return [];
+          try {
+            final raw = jsonDecode(cell(k));
+            if (raw is! List) throw const FormatException('segments / 延伸段');
+            return decodeDropSegments(raw);
+          } on TypeError {
+            throw const FormatException('segments / 延伸段');
+          }
+        }
+
+        final explicit = cell('set_id');
+        if (explicit.isNotEmpty &&
+            (count != 1 ||
+                !explicitSetIds.add((identity, groupKey, explicit)))) {
+          throw const FormatException('duplicate set ID / 重复组编号');
+        }
         for (var j = 0; j < count; j++) {
           final ix = start + j;
-          if (sets.any((s) => s.index == ix)) {
+          if (!used.add(ix)) {
             throw const FormatException('duplicate set / 重复组序');
           }
           final rpe = cell('rpe').isEmpty ? null : number(cell('rpe'), 0, 10);
           sets.add((
             index: ix,
             set: SetLog(
-              id: cell('set_id').isNotEmpty
-                  ? cell('set_id')
-                  : hash([identity, name, ix]),
+              id: explicit.isNotEmpty
+                  ? explicit
+                  : hash([identity, groupKey, ix]),
               role: cell('role').isEmpty ? SetKinds.working : cell('role'),
               // Unknown historical targets stay absent from the prescription snapshot.
               targetReps: cell('target_reps').isEmpty
@@ -317,7 +350,7 @@ class HistoryTable {
             ExerciseLog(
               exerciseId: hash([e.key, ex.key]),
               exerciseDefinitionId: g.defs[ex.key]!,
-              exerciseName: ex.key,
+              exerciseName: names[(e.key, ex.key)]!,
               stageId: 'history',
               displayLoadUnit: g.units[ex.key]!,
               sets: [

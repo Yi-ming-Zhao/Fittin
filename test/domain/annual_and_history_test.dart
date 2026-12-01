@@ -12,6 +12,74 @@ import 'package:fittin_v2/src/data/database_repository.dart';
 
 void main() {
   test(
+    'invalid segments or ambiguous explicit set identifiers block the whole sheet with the original row number',
+    () {
+      for (final extra in [
+        ('drop_actuals_json', '{}', '1'),
+        ('drop_actuals_json', '[null]', '1'),
+        ('set_id', 'same', '3'),
+      ]) {
+        final table = HistoryTable()
+          ..parse((
+            name: 'log',
+            uses1904: false,
+            rows: [
+              ['date', 'exercise', 'kg', 'reps', extra.$1, 'sets'],
+              ['2018-01-03', 'Squat', '80', '5', extra.$2, extra.$3],
+            ],
+          ));
+        expect(table.issues.single.row, 2);
+        expect(table.logs, isEmpty);
+      }
+    },
+  );
+  test(
+    'ten training years reconcile 1560 sessions and 18720 work sets, keeping same-name kg and lb equipment distinct',
+    () {
+      final book = HistoryTable();
+      for (var year = 0; year < 10; year++) {
+        final rows = <List<String>>[
+          ['date', 'exercise', 'exercise_id', 'weight', 'unit', 'reps', 'sets'],
+        ];
+        for (var week = 0; week < 52; week++) {
+          for (final weekday in [0, 2, 4]) {
+            final date = ymd(
+              DateTime.utc(
+                2014 + year,
+                1,
+                1,
+              ).add(Duration(days: 7 * week + weekday)),
+            );
+            for (final (id, unit) in [
+              ('a', 'kg'),
+              ('b', 'lb'),
+              ('c', 'kg'),
+              ('d', 'kg'),
+            ]) {
+              rows.add([date, 'Press', id, '80', unit, '8', '3']);
+            }
+          }
+        }
+        book.parse((
+          name: 'Year $year',
+          rows: rows,
+          uses1904: false,
+        ), resolve: (_, id) => id);
+      }
+      expect(book.issues, isEmpty);
+      expect(book.logs.length, 1560);
+      expect(
+        book.logs.values.fold<int>(0, (n, w) => n + w.performedSets.length),
+        18720,
+      );
+      final e = book.logs.values.first.exercises;
+      expect(e.map((x) => x.exerciseDefinitionId), ['a', 'b', 'c', 'd']);
+      expect(e.map((x) => x.displayLoadUnit), ['kg', 'lbs', 'kg', 'kg']);
+      expect(e.map((x) => x.exerciseId).toSet().length, 4);
+      expect(e.map((x) => x.exerciseName).toSet(), {'Press'});
+    },
+  );
+  test(
     'Chinese and English header units are recognised but target loads are not substituted',
     () {
       for (final v in ['重量kg', '实际重量（公斤）', 'weight [KG]', '千克']) {
