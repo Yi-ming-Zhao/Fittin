@@ -278,7 +278,13 @@ class SupabaseRemoteRepository {
     final response = await _sendAuthenticated(
       (headers) => _guardRequest(
         () => _requireClient.post(
-          Uri.parse('$_requireBaseUrl/v1/sync/upsert/$table'),
+          // An old server must reject a conditional write rather than
+          // ignoring its editing base and overwriting another device's work.
+          Uri.parse(
+            table == 'plans' && row.containsKey('base_version')
+                ? '$_requireBaseUrl/v1/sync/conditional/plans'
+                : '$_requireBaseUrl/v1/sync/upsert/$table',
+          ),
           headers: headers,
           body: jsonEncode(row),
         ),

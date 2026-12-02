@@ -195,6 +195,7 @@ func NewServer() (*Server, error) {
 	mux.HandleFunc("/v1/auth/session", server.withNoStore(server.withAuth(server.handleSession)))
 	mux.HandleFunc("/v1/auth/sign-out", server.withNoStore(server.withAuth(server.handleSignOut)))
 	mux.HandleFunc("/v1/sync/upsert/", server.withAuth(server.handleSyncUpsert))
+	mux.HandleFunc("/v1/sync/conditional/plans", server.withAuth(server.handleSyncUpsert))
 	mux.HandleFunc("/v1/sync/", server.withAuth(server.handleSync))
 	mux.HandleFunc("/v1/files/progress-photos", server.withAuth(server.handleProgressPhotoUpload))
 	mux.HandleFunc("/v1/files/progress-photos/", server.withAuth(server.handleProgressPhotoDownload))
@@ -616,6 +617,10 @@ func (s *Server) handleSyncUpsert(w http.ResponseWriter, r *http.Request) {
 	}
 
 	table := strings.TrimPrefix(r.URL.Path, "/v1/sync/upsert/")
+	conditional := r.URL.Path == "/v1/sync/conditional/plans"
+	if conditional {
+		table = "plans"
+	}
 	spec, ok := syncTableSpecs[table]
 	if !ok {
 		writeError(w, http.StatusBadRequest, "missing table name")
@@ -632,6 +637,10 @@ func (s *Server) handleSyncUpsert(w http.ResponseWriter, r *http.Request) {
 	normalized, err := normalizeSyncRow(spec, row, userID)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if conditional && normalized["base_version"] == nil {
+		writeError(w, http.StatusBadRequest, "missing editing base")
 		return
 	}
 
@@ -1117,6 +1126,14 @@ func normalizeSyncRow(spec tableSpec, row map[string]any, userID string) (map[st
 	if !ok || version < 1 {
 		return nil, errors.New("sync row version must be a positive integer")
 	}
+	if base, exists := row["base_version"]; exists && spec.Name == "plans" {
+		value, err := normalizeColumnValue("version", base)
+		n, valid := value.(int)
+		if err != nil || !valid || n < 0 || n >= version {
+			return nil, errors.New("invalid plan editing base")
+		}
+		normalized["base_version"] = n
+	}
 	if spec.Name == "progress_photos" {
 		if _, err := uuid.Parse(id); err != nil {
 			return nil, errors.New("progress photo id must be a UUID")
@@ -1243,6 +1260,15 @@ func (s *Server) upsertSyncRow(ctx context.Context, spec tableSpec, row map[stri
 		updateClauses = append(updateClauses, fmt.Sprintf("%s = excluded.%s", column, column))
 	}
 
+	// A higher local revision is not proof this editor has seen the remote
+	// version: one offline device can save several times. Exact payload replay
+	// remains safe when the server committed but the response was lost.
+	baseGuard := ""
+	if base, ok := row["base_version"]; ok && spec.Name == "plans" {
+		args = append(args, base)
+		baseGuard = fmt.Sprintf(" and (target.version = $%d or (target.version = excluded.version and target.raw_json = excluded.raw_json and target.deleted_at is not distinct from excluded.deleted_at and target.name = excluded.name))", len(args))
+	}
+
 	query := fmt.Sprintf(
 		`insert into %s as target (%s)
 		 values (%s)
@@ -1256,11 +1282,12 @@ func (s *Server) upsertSyncRow(ctx context.Context, spec tableSpec, row map[stri
 		             and coalesce(excluded.last_modified_by_device_id, '') = coalesce(target.last_modified_by_device_id, '')
 		           )
 		       )
-		 returning row_to_json(target)`,
+		 %s returning row_to_json(target)`,
 		spec.Name,
 		strings.Join(spec.Columns, ", "),
 		strings.Join(placeholders, ", "),
 		strings.Join(updateClauses, ", "),
+		baseGuard,
 	)
 
 	var encoded []byte

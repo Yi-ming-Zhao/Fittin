@@ -154,16 +154,21 @@ ProgressAnalyticsOverview buildProgressAnalytics(
       final exerciseId = resolved?.id ?? exercise.exerciseId;
       final exerciseName =
           resolved?.displayName(localeCode) ?? exercise.exerciseName;
-      byExercise
-          .putIfAbsent(exerciseId, () => [])
-          .add(
-            _ExerciseLogEntry(
-              exerciseId: exerciseId,
-              exerciseName: exerciseName,
-              completedAt: log.completedAt,
-              sets: work,
-            ),
-          );
+      for (final setup in work.map((s) => s.equipmentContext).toSet()) {
+        final id = setup.isEmpty ? exerciseId : '$exerciseId#$setup';
+        byExercise
+            .putIfAbsent(id, () => [])
+            .add(
+              _ExerciseLogEntry(
+                exerciseId: id,
+                exerciseName: setup.isEmpty
+                    ? exerciseName
+                    : '$exerciseName · $setup',
+                completedAt: log.completedAt,
+                sets: work.where((s) => s.equipmentContext == setup).toList(),
+              ),
+            );
+      }
     }
   }
 
@@ -209,6 +214,7 @@ ExerciseProgressSummary? _buildExerciseSummary(
         continue;
       }
       totalVolume += set.volumeKg;
+      if (!set.comparableRecord) continue;
       if (_isActualOneRepMaxSet(set)) {
         final point = ExercisePerformancePoint(
           completedAt: entry.completedAt,

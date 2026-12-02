@@ -29,7 +29,9 @@ class _StubTemplateEditorNotifier extends TemplateEditorNotifier {
   void createBlankTemplate() {}
 
   @override
-  Future<StoredTemplateRecord?> saveTemplate() async => null;
+  Future<StoredTemplateRecord?> saveTemplate({
+    bool independentCopy = false,
+  }) async => null;
 }
 
 PlanTemplate _buildLinearTemplate({bool chinese = false}) {

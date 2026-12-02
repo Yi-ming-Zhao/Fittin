@@ -10,6 +10,7 @@ import 'package:fittin_v2/src/data/local/local_workout_log_repository.dart';
 import 'package:fittin_v2/src/domain/exercise_library.dart';
 import 'package:fittin_v2/src/domain/models/workout_log.dart';
 import 'package:fittin_v2/src/domain/models/cardio.dart';
+import 'package:fittin_v2/src/domain/models/custom_exercise.dart';
 
 enum ConsistencyRange { week, month, plan }
 
@@ -81,14 +82,23 @@ class AnalyticsDateRange {
   }
 }
 
+typedef MuscleSetSource = ({
+  WorkoutLog log,
+  ExerciseLog exercise,
+  int index,
+  double share,
+});
+
 class MuscleLoadData {
   const MuscleLoadData({
     required this.muscle,
     required this.weightedCompletedSets,
     required this.contributingCompletedSets,
     required this.normalizedIntensity,
+    this.sources = const [],
   });
 
+  final List<MuscleSetSource> sources;
   final ExerciseMuscle muscle;
   final double weightedCompletedSets;
   final int contributingCompletedSets;
@@ -99,10 +109,12 @@ class MuscleLoadOverview {
   const MuscleLoadOverview({
     required this.loads,
     required this.totalCompletedSets,
+    this.unclassifiedSets = 0,
   });
 
   final List<MuscleLoadData> loads;
   final int totalCompletedSets;
+  final int unclassifiedSets;
 
   bool get hasData => loads.isNotEmpty;
 
@@ -216,6 +228,7 @@ final advancedAnalyticsDataProvider = FutureProvider<AdvancedAnalyticsData>((
 ) async {
   final repository = ref.watch(localWorkoutLogRepositoryProvider);
   final exerciseLibrary = await ref.watch(exerciseLibraryProvider.future);
+  final catalog = await ref.watch(exerciseCatalogProvider.future);
   final activeInstance = await ref.watch(
     _activeTrainingInstanceProvider.future,
   );
@@ -225,6 +238,7 @@ final advancedAnalyticsDataProvider = FutureProvider<AdvancedAnalyticsData>((
     logs: logs,
     cardioRecords: cardioRecords,
     exerciseLibrary: exerciseLibrary,
+    catalog: catalog,
     activeInstance: activeInstance,
   );
 });
@@ -237,6 +251,7 @@ final _activeTrainingInstanceProvider = FutureProvider<StoredTrainingInstance?>(
 );
 
 AdvancedAnalyticsData buildAdvancedAnalytics({
+  List<ExerciseCatalogItem> catalog = const [],
   required List<WorkoutLog> logs,
   List<CardioRecord> cardioRecords = const [],
   required ExerciseLibrary exerciseLibrary,
@@ -306,6 +321,7 @@ AdvancedAnalyticsData buildAdvancedAnalytics({
   };
 
   final muscleLoad = aggregateMuscleLoad(
+    catalog: catalog,
     logs: normalizedLogs,
     exerciseLibrary: exerciseLibrary,
     period: muscleLoadPeriod,
@@ -489,13 +505,20 @@ ConsistencyDayRecord _dayRecord(
 }
 
 MuscleLoadOverview aggregateMuscleLoad({
+  List<ExerciseCatalogItem> catalog = const [],
   required List<WorkoutLog> logs,
   required ExerciseLibrary exerciseLibrary,
   AnalyticsDateRange? period,
+  bool includeSources = false,
 }) {
+  final sources = <ExerciseMuscle, List<MuscleSetSource>>{};
   final weightedSets = <ExerciseMuscle, double>{};
   final contributingSets = <ExerciseMuscle, int>{};
   var totalCompletedSets = 0;
+  var unclassified = 0;
+  final custom = {
+    for (final item in catalog.where((e) => !e.isBuiltIn)) item.id: item,
+  };
 
   for (final log in logs) {
     if (period != null && !period.includes(log.completedAt)) {
@@ -511,10 +534,7 @@ MuscleLoadOverview aggregateMuscleLoad({
             exerciseId: exercise.exerciseId,
             name: exercise.exerciseName,
           );
-      if (definition == null || definition.isSelectionSlot) {
-        continue;
-      }
-
+      final item = custom[canonicalId] ?? custom[exercise.exerciseId];
       final completedSetCount = exercise.sets
           .where((set) => set.countsAsWork)
           .length;
@@ -522,7 +542,33 @@ MuscleLoadOverview aggregateMuscleLoad({
         continue;
       }
       totalCompletedSets += completedSetCount;
-      for (final entry in definition.muscles.weights.entries) {
+      final weights = item != null
+          ? {
+              for (final m in item.primaryMuscles) m: 1.0,
+              for (final m in item.secondaryMuscles) m: 0.5,
+            }
+          : (canonicalId.startsWith('user-exercise:') ||
+                    definition?.isSelectionSlot == true
+                ? null
+                : definition?.muscles.weights);
+      if (weights == null || weights.isEmpty) {
+        unclassified += completedSetCount;
+        continue;
+      }
+      for (final entry in weights.entries) {
+        if (includeSources) {
+          final trace = sources.putIfAbsent(entry.key, () => []);
+          for (final (index, set) in exercise.sets.indexed) {
+            if (set.countsAsWork) {
+              trace.add((
+                log: log,
+                exercise: exercise,
+                index: index,
+                share: entry.value,
+              ));
+            }
+          }
+        }
         weightedSets.update(
           entry.key,
           (value) => value + entry.value * completedSetCount,
@@ -538,7 +584,11 @@ MuscleLoadOverview aggregateMuscleLoad({
   }
 
   if (weightedSets.isEmpty) {
-    return const MuscleLoadOverview(loads: [], totalCompletedSets: 0);
+    return MuscleLoadOverview(
+      loads: const [],
+      totalCompletedSets: totalCompletedSets,
+      unclassifiedSets: unclassified,
+    );
   }
 
   final maximum = weightedSets.values.reduce(math.max);
@@ -547,6 +597,7 @@ MuscleLoadOverview aggregateMuscleLoad({
           .map(
             (entry) => MuscleLoadData(
               muscle: entry.key,
+              sources: sources[entry.key] ?? const [],
               weightedCompletedSets: entry.value,
               contributingCompletedSets: contributingSets[entry.key] ?? 0,
               normalizedIntensity: maximum <= 0
@@ -566,6 +617,7 @@ MuscleLoadOverview aggregateMuscleLoad({
   return MuscleLoadOverview(
     loads: List.unmodifiable(loads),
     totalCompletedSets: totalCompletedSets,
+    unclassifiedSets: unclassified,
   );
 }
 

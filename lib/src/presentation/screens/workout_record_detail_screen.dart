@@ -1,3 +1,4 @@
+import '../widgets/set_clip_review.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
@@ -122,6 +123,26 @@ class _WorkoutRecordDetailScreenState
                         ),
                       ],
                     ),
+                    if (log.prescription != null)
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          strings.isChinese
+                              ? '当时使用的处方'
+                              : 'Prescription at session start',
+                        ),
+                        children: [
+                          ListTile(
+                            title: Text(
+                              log.prescription!['templateName']?.toString() ??
+                                  log.workoutName,
+                            ),
+                            subtitle: SelectableText(
+                              '${strings.isChinese ? '计划版本' : 'Plan version'} · ${log.prescription!['digest'] ?? '—'}\n${log.startedAt?.toLocal().toString() ?? ''}',
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 18),
                     for (final exercise in log.exercises) ...[
                       Text(
@@ -134,27 +155,72 @@ class _WorkoutRecordDetailScreenState
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 10),
-                      for (final set in exercise.sets)
+                      for (final (index, set) in exercise.sets.indexed)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  '${set.role == 'warmup' ? '${strings.warmup} · ' : ''}${set.isSkipped
-                                      ? strings.setStatusSkipped
-                                      : set.isCompleted
-                                      ? strings.setStatusCompleted
-                                      : strings.setStatusPending} · ${set.completedReps}/${set.targetReps}${set.targetRpe == null ? '' : ' · ${strings.targetRpe} ${_formatOptionalRpe(set.targetRpe)}'}${set.completedRpe == null ? '' : ' · RPE ${_formatOptionalRpe(set.completedRpe)}'}',
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${set.role == 'warmup' ? '${strings.warmup} · ' : ''}${set.isSkipped
+                                          ? strings.setStatusSkipped
+                                          : set.isCompleted
+                                          ? strings.setStatusCompleted
+                                          : strings.setStatusPending} · ${set.completedReps}/${set.targetReps}${set.targetRpe == null ? '' : ' · ${strings.targetRpe} ${_formatOptionalRpe(set.targetRpe)}'}${set.completedRpe == null ? '' : ' · RPE ${_formatOptionalRpe(set.completedRpe)}'}',
+                                    ),
+                                  ),
+                                  Text(
+                                    _formatLoggedWeight(
+                                      set.weight,
+                                      exercise.displayLoadUnit,
+                                    ),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium,
+                                  ),
+                                  SetClipButton(
+                                    logId: log.logId,
+                                    slot: exercise.exerciseId,
+                                    setId: set.id ?? 'legacy-$index',
+                                    zh: strings.isChinese,
+                                  ),
+                                ],
                               ),
-                              Text(
-                                _formatLoggedWeight(
-                                  set.weight,
-                                  exercise.displayLoadUnit,
+                              if (set.dropActuals.isNotEmpty ||
+                                  set.dropTargets.isNotEmpty)
+                                ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  title: Text(
+                                    strings.isChinese
+                                        ? '递减段 · 实记 ${set.dropActuals.length} / 计划 ${set.dropTargets.length}'
+                                        : 'Drop segments · ${set.dropActuals.length} recorded / ${set.dropTargets.length} planned',
+                                  ),
+                                  children: [
+                                    for (final group in [
+                                      (
+                                        strings.isChinese ? '计划' : 'Target',
+                                        set.dropTargets,
+                                      ),
+                                      (
+                                        strings.isChinese ? '实做' : 'Actual',
+                                        set.dropActuals,
+                                      ),
+                                    ])
+                                      for (final (i, s) in group.$2.indexed)
+                                        ListTile(
+                                          dense: true,
+                                          title: Text(
+                                            '${group.$1} · #${i + 2}',
+                                          ),
+                                          trailing: Text(
+                                            '${s.kg} kg × ${s.reps}',
+                                          ),
+                                        ),
+                                  ],
                                 ),
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
                             ],
                           ),
                         ),

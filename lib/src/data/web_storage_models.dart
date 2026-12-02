@@ -138,6 +138,7 @@ ProgressPhoto progressPhotoFromDoc(Map<String, dynamic> doc) {
 Map<String, dynamic> planRowFromTemplateDoc(Map<String, dynamic> doc) {
   return {
     'id': doc['templateId'],
+    'base_version': doc['editingBaseVersion'] ?? 0,
     'user_id': doc['ownerUserId'],
     'name': doc['name'],
     'description': doc['description'],

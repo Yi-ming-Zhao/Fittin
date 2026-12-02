@@ -162,6 +162,18 @@ func TestNormalizeSyncRowRequiresPositiveIntegralVersion(t *testing.T) {
 	}
 }
 
+func TestPlanEditingBaseMustPrecedeLocalVersion(t *testing.T) {
+	for _, base := range []any{-1, 4, 1.5, "bad"} {
+		if _, err := normalizeSyncRow(syncTableSpecs["plans"], map[string]any{"id": "plan", "version": 4, "base_version": base}, "owner"); err == nil {
+			t.Fatalf("accepted editing base %v", base)
+		}
+	}
+	row, err := normalizeSyncRow(syncTableSpecs["plans"], map[string]any{"id": "plan", "version": 4, "base_version": 1}, "owner")
+	if err != nil || row["base_version"] != 1 {
+		t.Fatalf("lost editing base: %v", err)
+	}
+}
+
 func TestWithAuthRejectsMissingBearerToken(t *testing.T) {
 	server := &Server{cfg: Config{JWTSecret: "test-secret"}}
 	handler := server.withAuth(func(w http.ResponseWriter, r *http.Request) {

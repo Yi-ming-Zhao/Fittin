@@ -148,6 +148,11 @@ class SetDefinition with _$SetDefinition {
     required int targetReps,
     required double intensity, // multiplier of TM or base weight e.g. 0.85
     double? targetRpe,
+    // Freezed forwards this conversion to the generated JSON field.
+    // ignore: invalid_annotation_target
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    @Default([])
+    List<DropSegment> dropTargets,
     @Default(false) bool isAmrap,
     @Default(SetKinds.working) String kind,
     @Default('') String setType,
@@ -155,6 +160,58 @@ class SetDefinition with _$SetDefinition {
 
   factory SetDefinition.fromJson(Map<String, dynamic> json) =>
       _$SetDefinitionFromJson(json);
+}
+
+/// One continuation of the parent set, not a separate work set. Inputs are
+List<DropSegment> decodeDropSegments(List<dynamic>? items) {
+  if (items == null) return const [];
+  if (items.length > 20) throw const FormatException('Too many segments');
+  final ids = <String>{}, out = <DropSegment>[];
+  for (final item in items) {
+    final segment = DropSegment.fromJson(
+      Map<String, dynamic>.from(item as Map),
+    );
+    if (!ids.add(segment.id)) throw const FormatException('Duplicate segment');
+    out.add(segment);
+  }
+  return out;
+}
+
+List<Map<String, dynamic>> encodeDropSegments(List<DropSegment> items) => [
+  for (final s in items) s.toJson(),
+];
+
+/// One continuation of the parent set, not a separate work set. Inputs are
+/// kilograms, never the current display unit. IDs are local to a parent set.
+class DropSegment {
+  DropSegment(this.id, this.kg, this.reps) {
+    if (id.isEmpty ||
+        id.length > 128 ||
+        !kg.isFinite ||
+        kg <= 0 ||
+        kg > 2000 ||
+        reps < 1 ||
+        reps > 999) {
+      throw const FormatException('Invalid set segment');
+    }
+  }
+  final String id;
+  final double kg;
+  final int reps;
+  Map<String, dynamic> toJson() => {'id': id, 'kg': kg, 'reps': reps};
+  factory DropSegment.fromJson(Map<String, dynamic> j) => DropSegment(
+    j['id'] as String,
+    (j['kg'] as num).toDouble(),
+    j['reps'] as int,
+  );
+  @override
+  bool operator ==(Object other) =>
+      other is DropSegment &&
+      id == other.id &&
+      kg == other.kg &&
+      reps == other.reps;
+  @override
+  int get hashCode => Object.hash(id, kg, reps);
 }
 
 @freezed

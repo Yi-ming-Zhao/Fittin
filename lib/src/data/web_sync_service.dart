@@ -356,42 +356,56 @@ class WebSyncService extends SyncService {
     String ownerUserId,
   ) async {
     for (final row in rows) {
-      final existing = await _store.getRecord(
-        WebStoreNames.templates,
-        row['id'] as String,
-      );
-      final remoteVersion = row['version'] as int? ?? 1;
-      if (_shouldMarkConflict(existing, row)) {
-        await _markDocConflict(
+      await _store.runInTransaction([WebStoreNames.templates], () async {
+        final existing = await _store.getRecord(
           WebStoreNames.templates,
-          'templateId',
-          existing!,
+          row['id'] as String,
         );
-        continue;
-      }
-      if (_shouldKeepLocal(existing, remoteVersion)) continue;
+        final remoteVersion = row['version'] as int? ?? 1;
+        if (existing?['syncStatusKey'] == SyncStatusKeys.conflict) return;
+        if (existing?['syncStatusKey'] == SyncStatusKeys.synced &&
+            (existing!['version'] as int) > remoteVersion) {
+          return;
+        }
+        if (_shouldMarkConflict(existing, row)) {
+          await _markDocConflict(
+            WebStoreNames.templates,
+            'templateId',
+            existing!,
+          );
+          return;
+        }
+        if (_shouldKeepLocal(existing, remoteVersion)) return;
 
-      final doc = <String, dynamic>{
-        'templateId': row['id'] as String,
-        'name': row['name'] as String? ?? '',
-        'description': row['description'] as String? ?? '',
-        'isBuiltIn': row['is_built_in'] as bool? ?? false,
-        'sourceTemplateId': row['source_plan_id'] as String?,
-        'ownerUserId': ownerUserId,
-        'createdAt': serializeStoredDateTime(
-          DateTime.parse(row['created_at'] as String).toLocal(),
-        ),
-        'lastModifiedAt': serializeStoredDateTime(
-          DateTime.parse(row['updated_at'] as String).toLocal(),
-        ),
-        'deletedAt': serializeStoredDateTime(_parseDateTime(row['deleted_at'])),
-        'lastSyncedAt': serializeStoredDateTime(DateTime.now()),
-        'version': remoteVersion,
-        'syncStatusKey': SyncStatusKeys.synced,
-        'lastModifiedByDeviceId': row['last_modified_by_device_id'] as String?,
-        'rawJsonPayload': row['raw_json'] as String? ?? '{}',
-      };
-      await _store.putRecord(WebStoreNames.templates, row['id'] as String, doc);
+        final doc = <String, dynamic>{
+          'templateId': row['id'] as String,
+          'name': row['name'] as String? ?? '',
+          'description': row['description'] as String? ?? '',
+          'isBuiltIn': row['is_built_in'] as bool? ?? false,
+          'sourceTemplateId': row['source_plan_id'] as String?,
+          'ownerUserId': ownerUserId,
+          'createdAt': serializeStoredDateTime(
+            DateTime.parse(row['created_at'] as String).toLocal(),
+          ),
+          'lastModifiedAt': serializeStoredDateTime(
+            DateTime.parse(row['updated_at'] as String).toLocal(),
+          ),
+          'deletedAt': serializeStoredDateTime(
+            _parseDateTime(row['deleted_at']),
+          ),
+          'lastSyncedAt': serializeStoredDateTime(DateTime.now()),
+          'version': remoteVersion,
+          'syncStatusKey': SyncStatusKeys.synced,
+          'lastModifiedByDeviceId':
+              row['last_modified_by_device_id'] as String?,
+          'rawJsonPayload': row['raw_json'] as String? ?? '{}',
+        };
+        await _store.putRecord(
+          WebStoreNames.templates,
+          row['id'] as String,
+          doc,
+        );
+      });
     }
   }
 

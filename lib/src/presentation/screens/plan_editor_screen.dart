@@ -1,4 +1,9 @@
+import '../widgets/drop_segment_editor.dart';
 import 'package:flutter/material.dart';
+import '../../application/agent_mutation_diff.dart';
+import '../widgets/plan_table_import.dart';
+import '../../domain/plan_table.dart';
+import '../../application/exercise_library_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/template_editor_provider.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
@@ -135,6 +140,172 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
               .copyWith(height: 1.15),
         ),
         const SizedBox(height: 20),
+        if (state.conflict case final conflict?)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.isChinese
+                        ? '计划已在别处更改，草稿未覆盖'
+                        : 'This plan changed. Your draft is intact.',
+                  ),
+                  Text(
+                    '${strings.isChinese ? "我的草稿" : "My draft"}: ${draft.name} · v${state.sourceTemplate?.version}',
+                  ),
+                  Text(
+                    '${strings.isChinese ? "当前版本" : "Current version"}: ${conflict.latest?.template.name ?? "—"} · ${conflict.latest?.version ?? "—"}',
+                  ),
+                  if (conflict.latest != null)
+                    TextButton.icon(
+                      icon: const Icon(Icons.compare_arrows),
+                      label: Text(
+                        strings.isChinese ? '逐项比较' : 'Compare fields',
+                      ),
+                      onPressed: () {
+                        final diff = AgentMutationDiff.between(
+                          conflict.latest!.template.toJson(),
+                          draft.toJson(),
+                          chinese: strings.isChinese,
+                        );
+                        showDialog<void>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: Text(
+                              strings.isChinese
+                                  ? '当前版本 → 我的草稿'
+                                  : 'Current version → my draft',
+                            ),
+                            content: SizedBox(
+                              width: 440,
+                              height: 320,
+                              child: ListView.builder(
+                                itemCount: diff.length,
+                                itemBuilder: (_, i) => ListTile(
+                                  title: Text(diff[i].path),
+                                  subtitle: Text(
+                                    '${diff[i].before} → ${diff[i].after}',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(c),
+                                child: Text(strings.isChinese ? '关闭' : 'Close'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  Wrap(
+                    children: [
+                      if (conflict.latest?.syncStatus == 'conflict')
+                        TextButton(
+                          onPressed: state.isSaving
+                              ? null
+                              : notifier.inspectCloud,
+                          child: Text(
+                            strings.isChinese ? '查看云端版本' : 'Read cloud version',
+                          ),
+                        ),
+                      if (conflict.cloudRow != null)
+                        TextButton(
+                          onPressed: state.isSaving ? null : notifier.keepBoth,
+                          child: Text(
+                            strings.isChinese
+                                ? (conflict.latest?.deletedAt != null
+                                      ? '保留草稿并接受云端删除'
+                                      : '保留草稿并采用云端版本')
+                                : 'Keep draft and accept cloud state',
+                          ),
+                        ),
+                      FilledButton.tonal(
+                        onPressed: state.isSaving
+                            ? null
+                            : () =>
+                                  notifier.saveTemplate(independentCopy: true),
+                        child: Text(
+                          strings.isChinese
+                              ? '另存我的草稿'
+                              : 'Save my draft as a copy',
+                        ),
+                      ),
+                      if (conflict.latest != null &&
+                          conflict.latest?.syncStatus != 'conflict' &&
+                          conflict.cloudRow == null)
+                        TextButton(
+                          onPressed: state.isSaving
+                              ? null
+                              : () async {
+                                  final ok = await showDialog<bool>(
+                                    context: context,
+                                    builder: (c) => AlertDialog(
+                                      title: Text(
+                                        strings.isChinese
+                                            ? '放弃草稿并重载？'
+                                            : 'Discard draft and reload?',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(c),
+                                          child: Text(
+                                            strings.isChinese
+                                                ? '保留草稿'
+                                                : 'Keep draft',
+                                          ),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () =>
+                                              Navigator.pop(c, true),
+                                          child: Text(
+                                            strings.isChinese ? '重载' : 'Reload',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (ok == true && context.mounted) {
+                                    await notifier.loadTemplate(
+                                      conflict.latest!.template.id,
+                                    );
+                                  }
+                                },
+                          child: Text(
+                            strings.isChinese
+                                ? '重载当前版本'
+                                : 'Reload current version',
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: PopupMenuButton<bool>(
+            tooltip: strings.isChinese ? '编辑历史' : 'Edit history',
+            icon: const Icon(Icons.history),
+            onSelected: notifier.travel,
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: true,
+                enabled: notifier.canUndo,
+                child: Text(strings.isChinese ? '撤销修改' : 'Undo edit'),
+              ),
+              PopupMenuItem(
+                value: false,
+                enabled: notifier.canRedo,
+                child: Text(strings.isChinese ? '重做修改' : 'Redo edit'),
+              ),
+            ],
+          ),
+        ),
         if (state.sourceTemplate != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -211,6 +382,23 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
               notifier: notifier,
               strings: strings,
             ),
+            if (draft.engineFamily == 'legacy' && !isPeriodized)
+              for (final phase in draft.phases)
+                ListTile(
+                  title: Text(phase.name),
+                  subtitle: Text(
+                    '${phase.workouts.length} ${strings.isChinese ? "个训练日" : "training days"}',
+                  ),
+                  trailing: IconButton(
+                    tooltip: strings.isChinese
+                        ? '复制整个阶段'
+                        : 'Duplicate entire phase',
+                    icon: const Icon(Icons.copy_outlined),
+                    onPressed: state.isSaving
+                        ? null
+                        : () => notifier.duplicatePhase(phase.id),
+                  ),
+                ),
           ],
         ),
         const SizedBox(height: 16),
@@ -570,6 +758,28 @@ class _PlanDayEditor extends ConsumerWidget {
             strings.isChinese
                 ? '这个训练日已移除，请返回计划总览。'
                 : 'This day was removed. Return to the plan overview.',
+          ),
+        if (index >= 0)
+          TextButton.icon(
+            icon: const Icon(Icons.table_chart_outlined),
+            label: Text(
+              strings.isChinese ? '从表格追加动作' : 'Append exercises from a table',
+            ),
+            onPressed: () async {
+              final lib = await ref.read(exerciseLibraryProvider.future);
+              if (!context.mounted) return;
+              final rows = await Navigator.push<List<PlanTableRow>>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PlanTableImport(zh: strings.isChinese),
+                ),
+              );
+              if (rows != null && context.mounted) {
+                ref
+                    .read(templateEditorProvider.notifier)
+                    .appendTable(workoutId, rows, lib);
+              }
+            },
           ),
       ],
     );
@@ -1234,6 +1444,25 @@ class _StageEditorCard extends StatelessWidget {
             ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
+          if (stage.sets.length > 1)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                strings.isChinese ? '按当天顶组回退' : 'Back off from the first set',
+              ),
+              subtitle: Text(
+                strings.isChinese
+                    ? '首组实际 RPE ≥9 用 88%，否则用 90%。未评分保留各组原重；不覆盖手动调整。'
+                    : 'First-set reported RPE ≥9 uses 88%, otherwise 90%. Without a rating, or after manual edits, keep the planned loads.',
+              ),
+              value: stage.engineConfig['topSetBackoff'] == '88-90/v1',
+              onChanged: (v) => notifier.toggleBackoff(
+                workoutIndex,
+                exerciseIndex,
+                stageIndex,
+                v,
+              ),
+            ),
           for (var setIndex = 0; setIndex < stage.sets.length; setIndex++)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1515,6 +1744,32 @@ class _SetEditorRow extends StatelessWidget {
                 setIndex,
                 value <= 0 ? null : value,
               ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.format_list_numbered),
+              label: Text(
+                '${strings.isChinese ? "计划递减段" : "Prescribed drop segments"} · ${setDefinition.dropTargets.length}',
+              ),
+              onPressed: () async {
+                final initial = notifier.currentDraft;
+                final values = await editDropSegments(
+                  context,
+                  zh: strings.isChinese,
+                  prescription: true,
+                  segments: setDefinition.dropTargets,
+                );
+                if (context.mounted &&
+                    values != null &&
+                    identical(initial, notifier.currentDraft)) {
+                  notifier.updateDropTargets(
+                    workoutIndex,
+                    exerciseIndex,
+                    stageIndex,
+                    setIndex,
+                    values,
+                  );
+                }
+              },
             ),
           ],
         ),

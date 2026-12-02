@@ -221,7 +221,8 @@ class LocalWorkoutLogRepository {
         'templateId': instance.templateId,
         'currentWorkoutIndex': instance.currentWorkoutIndex,
         'trainingMaxProfile': instance.trainingMaxProfile.toJson(),
-        'engineState': instance.engineState,
+        'engineState': {...instance.engineState}
+          ..remove('personalAnnualCalendar'),
         'states': instance.states.map((state) => state.toJson()).toList(),
       };
 
@@ -231,7 +232,7 @@ class LocalWorkoutLogRepository {
     'templateId': snapshot.templateId,
     'currentWorkoutIndex': snapshot.currentWorkoutIndex,
     'trainingMaxProfile': snapshot.trainingMaxProfile.toJson(),
-    'engineState': snapshot.engineState,
+    'engineState': {...snapshot.engineState}..remove('personalAnnualCalendar'),
     'states': snapshot.states.map((state) => state.toJson()).toList(),
   };
 
@@ -291,6 +292,10 @@ class LocalWorkoutLogRepository {
     final library = template.usesFiveRepMax
         ? await ExerciseLibraryLoader().load()
         : null;
+    if (updatedLog.exercises.map((e) => e.exerciseId).toSet().length !=
+        updatedLog.exercises.length) {
+      return false;
+    }
     final replaySession = _sessionFromLog(updatedLog, template, library);
     final stateByExerciseId = {
       for (final state in baseInstance.states) state.exerciseId: state,
@@ -338,7 +343,13 @@ class LocalWorkoutLogRepository {
       currentWorkoutIndex: snapshot.currentWorkoutIndex,
       ownerUserId: currentInstance.ownerUserId,
       trainingMaxProfile: snapshot.trainingMaxProfile,
-      engineState: snapshot.engineState,
+      engineState: {...snapshot.engineState}
+        ..remove('personalAnnualCalendar')
+        ..addAll({
+          if (currentInstance.engineState.containsKey('personalAnnualCalendar'))
+            'personalAnnualCalendar':
+                currentInstance.engineState['personalAnnualCalendar'],
+        }),
       states: snapshot.states,
       createdAt: currentInstance.createdAt,
       updatedAt: currentInstance.updatedAt,
@@ -398,19 +409,10 @@ class LocalWorkoutLogRepository {
       stageId: log.stageId,
       sets: [
         for (var index = 0; index < log.sets.length; index++)
-          SessionSetState(
-            id: '${log.exerciseId}-$index',
-            role: log.sets[index].role,
-            targetReps: log.sets[index].targetReps,
-            completedReps: log.sets[index].completedReps,
-            targetWeight: log.sets[index].targetWeight,
-            weight: log.sets[index].weight,
-            targetRpe: log.sets[index].targetRpe,
-            completedRpe: log.sets[index].completedRpe,
-            isAmrap: log.sets[index].isAmrap,
-            isCompleted: log.sets[index].isCompleted,
-            isSkipped: log.sets[index].isSkipped,
-          ),
+          SessionSetState.fromJson({
+            ...log.sets[index].toJson(),
+            'id': log.sets[index].id ?? '${log.exerciseId}-$index',
+          }),
       ],
     );
   }

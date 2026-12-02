@@ -1,3 +1,5 @@
+import 'package:fittin_v2/src/presentation/widgets/strength_hardware.dart';
+import 'package:fittin_v2/src/domain/equipment_geometry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -412,7 +414,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('current-weight-editor')));
     await tester.pumpAndSettle();
     expect(find.text('Enter Weight'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '1825');
+    await tester.pump();
+    expect(find.text('Use this weight'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '87,5');
+    await tester.pump();
+    expect(find.text('Use this weight'), findsNothing);
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(activeSessionProvider)
+          .activeWorkout!
+          .exercises
+          .first
+          .sets
+          .first
+          .weight,
+      87.5,
+    );
 
+    await tester.tap(find.byKey(const ValueKey('current-weight-editor')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Enter Weight'), findsNothing);
@@ -555,14 +578,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_findPlateWidgets('25.0'), findsNWidgets(4));
-    expect(_findPlateWidgets('5.0'), findsNWidgets(2));
-    expect(_findPlateWidgets('2.5'), findsNWidgets(2));
-    expect(find.byKey(const ValueKey('barbell-center-span')), findsOneWidget);
-    expect(find.byKey(const ValueKey('barbell-left-sleeve')), findsOneWidget);
-    expect(find.byKey(const ValueKey('barbell-right-sleeve')), findsOneWidget);
-    expect(find.byKey(const ValueKey('barbell-left-collar')), findsOneWidget);
-    expect(find.byKey(const ValueKey('barbell-right-collar')), findsOneWidget);
+    final model = BarAssembly(
+      tester
+          .widget<StrengthHardware>(find.byType(StrengthHardware).first)
+          .load!,
+    );
+    expect(model.discs.where((d) => d.weight == 25).length, 4);
+    expect(model.discs.where((d) => d.weight == 5).length, 2);
+    expect(model.discs.where((d) => d.weight == 2.5).length, 2);
+    expect(model.collarStart, model.discs.last.outer);
+    expect(model.load.mountedWeight, 135);
     expect(find.text('PER SIDE · 25 × 2 + 5 × 1 + 2.5 × 1 kg'), findsOneWidget);
   });
 
@@ -659,15 +684,6 @@ void main() {
       await tester.pump();
       container.dispose();
     }
-  });
-}
-
-Finder _findPlateWidgets(String weight) {
-  return find.byWidgetPredicate((widget) {
-    final key = widget.key;
-    return key is ValueKey<String> &&
-        key.value.startsWith('barbell-plate-kg-') &&
-        key.value.endsWith('-$weight');
   });
 }
 

@@ -298,6 +298,20 @@ mixin _$SessionSetState {
   double get weight => throw _privateConstructorUsedError;
   double? get targetRpe => throw _privateConstructorUsedError;
   double? get completedRpe => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals => throw _privateConstructorUsedError;
+  String? get effortSource => throw _privateConstructorUsedError;
+  String? get outcome => throw _privateConstructorUsedError;
+  int? get repsInReserve => throw _privateConstructorUsedError;
+  String? get technicalStandard => throw _privateConstructorUsedError;
+  String? get note => throw _privateConstructorUsedError;
+  DateTime? get recordedAt => throw _privateConstructorUsedError;
+  String get equipmentContext => throw _privateConstructorUsedError;
+  String? get performedExerciseId => throw _privateConstructorUsedError;
+  String? get performedExerciseName => throw _privateConstructorUsedError;
+  String? get performedUnit => throw _privateConstructorUsedError;
   bool get isAmrap => throw _privateConstructorUsedError;
   bool get isCompleted => throw _privateConstructorUsedError;
   bool get isSkipped => throw _privateConstructorUsedError;
@@ -324,6 +338,20 @@ abstract class $SessionSetStateCopyWith<$Res> {
     double weight,
     double? targetRpe,
     double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    String equipmentContext,
+    String? performedExerciseId,
+    String? performedExerciseName,
+    String? performedUnit,
     bool isAmrap,
     bool isCompleted,
     bool isSkipped,
@@ -351,6 +379,18 @@ class _$SessionSetStateCopyWithImpl<$Res, $Val extends SessionSetState>
     Object? weight = null,
     Object? targetRpe = freezed,
     Object? completedRpe = freezed,
+    Object? dropTargets = null,
+    Object? dropActuals = null,
+    Object? effortSource = freezed,
+    Object? outcome = freezed,
+    Object? repsInReserve = freezed,
+    Object? technicalStandard = freezed,
+    Object? note = freezed,
+    Object? recordedAt = freezed,
+    Object? equipmentContext = null,
+    Object? performedExerciseId = freezed,
+    Object? performedExerciseName = freezed,
+    Object? performedUnit = freezed,
     Object? isAmrap = null,
     Object? isCompleted = null,
     Object? isSkipped = null,
@@ -389,6 +429,54 @@ class _$SessionSetStateCopyWithImpl<$Res, $Val extends SessionSetState>
                 ? _value.completedRpe
                 : completedRpe // ignore: cast_nullable_to_non_nullable
                       as double?,
+            dropTargets: null == dropTargets
+                ? _value.dropTargets
+                : dropTargets // ignore: cast_nullable_to_non_nullable
+                      as List<DropSegment>,
+            dropActuals: null == dropActuals
+                ? _value.dropActuals
+                : dropActuals // ignore: cast_nullable_to_non_nullable
+                      as List<DropSegment>,
+            effortSource: freezed == effortSource
+                ? _value.effortSource
+                : effortSource // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            outcome: freezed == outcome
+                ? _value.outcome
+                : outcome // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            repsInReserve: freezed == repsInReserve
+                ? _value.repsInReserve
+                : repsInReserve // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            technicalStandard: freezed == technicalStandard
+                ? _value.technicalStandard
+                : technicalStandard // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            note: freezed == note
+                ? _value.note
+                : note // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            recordedAt: freezed == recordedAt
+                ? _value.recordedAt
+                : recordedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            equipmentContext: null == equipmentContext
+                ? _value.equipmentContext
+                : equipmentContext // ignore: cast_nullable_to_non_nullable
+                      as String,
+            performedExerciseId: freezed == performedExerciseId
+                ? _value.performedExerciseId
+                : performedExerciseId // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            performedExerciseName: freezed == performedExerciseName
+                ? _value.performedExerciseName
+                : performedExerciseName // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            performedUnit: freezed == performedUnit
+                ? _value.performedUnit
+                : performedUnit // ignore: cast_nullable_to_non_nullable
+                      as String?,
             isAmrap: null == isAmrap
                 ? _value.isAmrap
                 : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -425,6 +513,20 @@ abstract class _$$SessionSetStateImplCopyWith<$Res>
     double weight,
     double? targetRpe,
     double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    String equipmentContext,
+    String? performedExerciseId,
+    String? performedExerciseName,
+    String? performedUnit,
     bool isAmrap,
     bool isCompleted,
     bool isSkipped,
@@ -451,6 +553,18 @@ class __$$SessionSetStateImplCopyWithImpl<$Res>
     Object? weight = null,
     Object? targetRpe = freezed,
     Object? completedRpe = freezed,
+    Object? dropTargets = null,
+    Object? dropActuals = null,
+    Object? effortSource = freezed,
+    Object? outcome = freezed,
+    Object? repsInReserve = freezed,
+    Object? technicalStandard = freezed,
+    Object? note = freezed,
+    Object? recordedAt = freezed,
+    Object? equipmentContext = null,
+    Object? performedExerciseId = freezed,
+    Object? performedExerciseName = freezed,
+    Object? performedUnit = freezed,
     Object? isAmrap = null,
     Object? isCompleted = null,
     Object? isSkipped = null,
@@ -489,6 +603,54 @@ class __$$SessionSetStateImplCopyWithImpl<$Res>
             ? _value.completedRpe
             : completedRpe // ignore: cast_nullable_to_non_nullable
                   as double?,
+        dropTargets: null == dropTargets
+            ? _value._dropTargets
+            : dropTargets // ignore: cast_nullable_to_non_nullable
+                  as List<DropSegment>,
+        dropActuals: null == dropActuals
+            ? _value._dropActuals
+            : dropActuals // ignore: cast_nullable_to_non_nullable
+                  as List<DropSegment>,
+        effortSource: freezed == effortSource
+            ? _value.effortSource
+            : effortSource // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        outcome: freezed == outcome
+            ? _value.outcome
+            : outcome // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        repsInReserve: freezed == repsInReserve
+            ? _value.repsInReserve
+            : repsInReserve // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        technicalStandard: freezed == technicalStandard
+            ? _value.technicalStandard
+            : technicalStandard // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        note: freezed == note
+            ? _value.note
+            : note // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        recordedAt: freezed == recordedAt
+            ? _value.recordedAt
+            : recordedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        equipmentContext: null == equipmentContext
+            ? _value.equipmentContext
+            : equipmentContext // ignore: cast_nullable_to_non_nullable
+                  as String,
+        performedExerciseId: freezed == performedExerciseId
+            ? _value.performedExerciseId
+            : performedExerciseId // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        performedExerciseName: freezed == performedExerciseName
+            ? _value.performedExerciseName
+            : performedExerciseName // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        performedUnit: freezed == performedUnit
+            ? _value.performedUnit
+            : performedUnit // ignore: cast_nullable_to_non_nullable
+                  as String?,
         isAmrap: null == isAmrap
             ? _value.isAmrap
             : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -518,10 +680,25 @@ class _$SessionSetStateImpl implements _SessionSetState {
     required this.weight,
     this.targetRpe,
     this.completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets = const [],
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropActuals = const [],
+    this.effortSource,
+    this.outcome,
+    this.repsInReserve,
+    this.technicalStandard,
+    this.note,
+    this.recordedAt,
+    this.equipmentContext = '',
+    this.performedExerciseId,
+    this.performedExerciseName,
+    this.performedUnit,
     this.isAmrap = false,
     this.isCompleted = false,
     this.isSkipped = false,
-  });
+  }) : _dropTargets = dropTargets,
+       _dropActuals = dropActuals;
 
   factory _$SessionSetStateImpl.fromJson(Map<String, dynamic> json) =>
       _$$SessionSetStateImplFromJson(json);
@@ -542,6 +719,45 @@ class _$SessionSetStateImpl implements _SessionSetState {
   final double? targetRpe;
   @override
   final double? completedRpe;
+  final List<DropSegment> _dropTargets;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets {
+    if (_dropTargets is EqualUnmodifiableListView) return _dropTargets;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_dropTargets);
+  }
+
+  final List<DropSegment> _dropActuals;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals {
+    if (_dropActuals is EqualUnmodifiableListView) return _dropActuals;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_dropActuals);
+  }
+
+  @override
+  final String? effortSource;
+  @override
+  final String? outcome;
+  @override
+  final int? repsInReserve;
+  @override
+  final String? technicalStandard;
+  @override
+  final String? note;
+  @override
+  final DateTime? recordedAt;
+  @override
+  @JsonKey()
+  final String equipmentContext;
+  @override
+  final String? performedExerciseId;
+  @override
+  final String? performedExerciseName;
+  @override
+  final String? performedUnit;
   @override
   @JsonKey()
   final bool isAmrap;
@@ -554,7 +770,7 @@ class _$SessionSetStateImpl implements _SessionSetState {
 
   @override
   String toString() {
-    return 'SessionSetState(id: $id, role: $role, targetReps: $targetReps, completedReps: $completedReps, targetWeight: $targetWeight, weight: $weight, targetRpe: $targetRpe, completedRpe: $completedRpe, isAmrap: $isAmrap, isCompleted: $isCompleted, isSkipped: $isSkipped)';
+    return 'SessionSetState(id: $id, role: $role, targetReps: $targetReps, completedReps: $completedReps, targetWeight: $targetWeight, weight: $weight, targetRpe: $targetRpe, completedRpe: $completedRpe, dropTargets: $dropTargets, dropActuals: $dropActuals, effortSource: $effortSource, outcome: $outcome, repsInReserve: $repsInReserve, technicalStandard: $technicalStandard, note: $note, recordedAt: $recordedAt, equipmentContext: $equipmentContext, performedExerciseId: $performedExerciseId, performedExerciseName: $performedExerciseName, performedUnit: $performedUnit, isAmrap: $isAmrap, isCompleted: $isCompleted, isSkipped: $isSkipped)';
   }
 
   @override
@@ -575,6 +791,32 @@ class _$SessionSetStateImpl implements _SessionSetState {
                 other.targetRpe == targetRpe) &&
             (identical(other.completedRpe, completedRpe) ||
                 other.completedRpe == completedRpe) &&
+            const DeepCollectionEquality().equals(
+              other._dropTargets,
+              _dropTargets,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._dropActuals,
+              _dropActuals,
+            ) &&
+            (identical(other.effortSource, effortSource) ||
+                other.effortSource == effortSource) &&
+            (identical(other.outcome, outcome) || other.outcome == outcome) &&
+            (identical(other.repsInReserve, repsInReserve) ||
+                other.repsInReserve == repsInReserve) &&
+            (identical(other.technicalStandard, technicalStandard) ||
+                other.technicalStandard == technicalStandard) &&
+            (identical(other.note, note) || other.note == note) &&
+            (identical(other.recordedAt, recordedAt) ||
+                other.recordedAt == recordedAt) &&
+            (identical(other.equipmentContext, equipmentContext) ||
+                other.equipmentContext == equipmentContext) &&
+            (identical(other.performedExerciseId, performedExerciseId) ||
+                other.performedExerciseId == performedExerciseId) &&
+            (identical(other.performedExerciseName, performedExerciseName) ||
+                other.performedExerciseName == performedExerciseName) &&
+            (identical(other.performedUnit, performedUnit) ||
+                other.performedUnit == performedUnit) &&
             (identical(other.isAmrap, isAmrap) || other.isAmrap == isAmrap) &&
             (identical(other.isCompleted, isCompleted) ||
                 other.isCompleted == isCompleted) &&
@@ -584,7 +826,7 @@ class _$SessionSetStateImpl implements _SessionSetState {
 
   @JsonKey(ignore: true)
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     runtimeType,
     id,
     role,
@@ -594,10 +836,22 @@ class _$SessionSetStateImpl implements _SessionSetState {
     weight,
     targetRpe,
     completedRpe,
+    const DeepCollectionEquality().hash(_dropTargets),
+    const DeepCollectionEquality().hash(_dropActuals),
+    effortSource,
+    outcome,
+    repsInReserve,
+    technicalStandard,
+    note,
+    recordedAt,
+    equipmentContext,
+    performedExerciseId,
+    performedExerciseName,
+    performedUnit,
     isAmrap,
     isCompleted,
     isSkipped,
-  );
+  ]);
 
   @JsonKey(ignore: true)
   @override
@@ -624,6 +878,20 @@ abstract class _SessionSetState implements SessionSetState {
     required final double weight,
     final double? targetRpe,
     final double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropActuals,
+    final String? effortSource,
+    final String? outcome,
+    final int? repsInReserve,
+    final String? technicalStandard,
+    final String? note,
+    final DateTime? recordedAt,
+    final String equipmentContext,
+    final String? performedExerciseId,
+    final String? performedExerciseName,
+    final String? performedUnit,
     final bool isAmrap,
     final bool isCompleted,
     final bool isSkipped,
@@ -648,6 +916,32 @@ abstract class _SessionSetState implements SessionSetState {
   double? get targetRpe;
   @override
   double? get completedRpe;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals;
+  @override
+  String? get effortSource;
+  @override
+  String? get outcome;
+  @override
+  int? get repsInReserve;
+  @override
+  String? get technicalStandard;
+  @override
+  String? get note;
+  @override
+  DateTime? get recordedAt;
+  @override
+  String get equipmentContext;
+  @override
+  String? get performedExerciseId;
+  @override
+  String? get performedExerciseName;
+  @override
+  String? get performedUnit;
   @override
   bool get isAmrap;
   @override
@@ -1083,6 +1377,13 @@ mixin _$WorkoutSessionState {
   int get estimatedDurationMinutes => throw _privateConstructorUsedError;
   List<ExerciseSessionState> get exercises =>
       throw _privateConstructorUsedError;
+  DateTime? get startedAt => throw _privateConstructorUsedError;
+  Map<String, dynamic>? get prescription => throw _privateConstructorUsedError;
+  DateTime? get restEndsAt => throw _privateConstructorUsedError;
+  int? get pausedRestSeconds => throw _privateConstructorUsedError;
+  bool get autoRest => throw _privateConstructorUsedError;
+  Map<String, dynamic>? get lastResolution =>
+      throw _privateConstructorUsedError;
   int get currentExerciseIndex => throw _privateConstructorUsedError;
 
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -1107,6 +1408,12 @@ abstract class $WorkoutSessionStateCopyWith<$Res> {
     String dayLabel,
     int estimatedDurationMinutes,
     List<ExerciseSessionState> exercises,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
+    DateTime? restEndsAt,
+    int? pausedRestSeconds,
+    bool autoRest,
+    Map<String, dynamic>? lastResolution,
     int currentExerciseIndex,
   });
 }
@@ -1132,6 +1439,12 @@ class _$WorkoutSessionStateCopyWithImpl<$Res, $Val extends WorkoutSessionState>
     Object? dayLabel = null,
     Object? estimatedDurationMinutes = null,
     Object? exercises = null,
+    Object? startedAt = freezed,
+    Object? prescription = freezed,
+    Object? restEndsAt = freezed,
+    Object? pausedRestSeconds = freezed,
+    Object? autoRest = null,
+    Object? lastResolution = freezed,
     Object? currentExerciseIndex = null,
   }) {
     return _then(
@@ -1168,6 +1481,30 @@ class _$WorkoutSessionStateCopyWithImpl<$Res, $Val extends WorkoutSessionState>
                 ? _value.exercises
                 : exercises // ignore: cast_nullable_to_non_nullable
                       as List<ExerciseSessionState>,
+            startedAt: freezed == startedAt
+                ? _value.startedAt
+                : startedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            prescription: freezed == prescription
+                ? _value.prescription
+                : prescription // ignore: cast_nullable_to_non_nullable
+                      as Map<String, dynamic>?,
+            restEndsAt: freezed == restEndsAt
+                ? _value.restEndsAt
+                : restEndsAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            pausedRestSeconds: freezed == pausedRestSeconds
+                ? _value.pausedRestSeconds
+                : pausedRestSeconds // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            autoRest: null == autoRest
+                ? _value.autoRest
+                : autoRest // ignore: cast_nullable_to_non_nullable
+                      as bool,
+            lastResolution: freezed == lastResolution
+                ? _value.lastResolution
+                : lastResolution // ignore: cast_nullable_to_non_nullable
+                      as Map<String, dynamic>?,
             currentExerciseIndex: null == currentExerciseIndex
                 ? _value.currentExerciseIndex
                 : currentExerciseIndex // ignore: cast_nullable_to_non_nullable
@@ -1196,6 +1533,12 @@ abstract class _$$WorkoutSessionStateImplCopyWith<$Res>
     String dayLabel,
     int estimatedDurationMinutes,
     List<ExerciseSessionState> exercises,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
+    DateTime? restEndsAt,
+    int? pausedRestSeconds,
+    bool autoRest,
+    Map<String, dynamic>? lastResolution,
     int currentExerciseIndex,
   });
 }
@@ -1220,6 +1563,12 @@ class __$$WorkoutSessionStateImplCopyWithImpl<$Res>
     Object? dayLabel = null,
     Object? estimatedDurationMinutes = null,
     Object? exercises = null,
+    Object? startedAt = freezed,
+    Object? prescription = freezed,
+    Object? restEndsAt = freezed,
+    Object? pausedRestSeconds = freezed,
+    Object? autoRest = null,
+    Object? lastResolution = freezed,
     Object? currentExerciseIndex = null,
   }) {
     return _then(
@@ -1256,6 +1605,30 @@ class __$$WorkoutSessionStateImplCopyWithImpl<$Res>
             ? _value._exercises
             : exercises // ignore: cast_nullable_to_non_nullable
                   as List<ExerciseSessionState>,
+        startedAt: freezed == startedAt
+            ? _value.startedAt
+            : startedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        prescription: freezed == prescription
+            ? _value._prescription
+            : prescription // ignore: cast_nullable_to_non_nullable
+                  as Map<String, dynamic>?,
+        restEndsAt: freezed == restEndsAt
+            ? _value.restEndsAt
+            : restEndsAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        pausedRestSeconds: freezed == pausedRestSeconds
+            ? _value.pausedRestSeconds
+            : pausedRestSeconds // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        autoRest: null == autoRest
+            ? _value.autoRest
+            : autoRest // ignore: cast_nullable_to_non_nullable
+                  as bool,
+        lastResolution: freezed == lastResolution
+            ? _value._lastResolution
+            : lastResolution // ignore: cast_nullable_to_non_nullable
+                  as Map<String, dynamic>?,
         currentExerciseIndex: null == currentExerciseIndex
             ? _value.currentExerciseIndex
             : currentExerciseIndex // ignore: cast_nullable_to_non_nullable
@@ -1277,8 +1650,16 @@ class _$WorkoutSessionStateImpl implements _WorkoutSessionState {
     required this.dayLabel,
     required this.estimatedDurationMinutes,
     required final List<ExerciseSessionState> exercises,
+    this.startedAt,
+    final Map<String, dynamic>? prescription,
+    this.restEndsAt,
+    this.pausedRestSeconds,
+    this.autoRest = true,
+    final Map<String, dynamic>? lastResolution,
     this.currentExerciseIndex = 0,
-  }) : _exercises = exercises;
+  }) : _exercises = exercises,
+       _prescription = prescription,
+       _lastResolution = lastResolution;
 
   factory _$WorkoutSessionStateImpl.fromJson(Map<String, dynamic> json) =>
       _$$WorkoutSessionStateImplFromJson(json);
@@ -1307,12 +1688,41 @@ class _$WorkoutSessionStateImpl implements _WorkoutSessionState {
   }
 
   @override
+  final DateTime? startedAt;
+  final Map<String, dynamic>? _prescription;
+  @override
+  Map<String, dynamic>? get prescription {
+    final value = _prescription;
+    if (value == null) return null;
+    if (_prescription is EqualUnmodifiableMapView) return _prescription;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
+  @override
+  final DateTime? restEndsAt;
+  @override
+  final int? pausedRestSeconds;
+  @override
+  @JsonKey()
+  final bool autoRest;
+  final Map<String, dynamic>? _lastResolution;
+  @override
+  Map<String, dynamic>? get lastResolution {
+    final value = _lastResolution;
+    if (value == null) return null;
+    if (_lastResolution is EqualUnmodifiableMapView) return _lastResolution;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
+  @override
   @JsonKey()
   final int currentExerciseIndex;
 
   @override
   String toString() {
-    return 'WorkoutSessionState(instanceId: $instanceId, templateId: $templateId, workoutId: $workoutId, scheduleToken: $scheduleToken, workoutName: $workoutName, dayLabel: $dayLabel, estimatedDurationMinutes: $estimatedDurationMinutes, exercises: $exercises, currentExerciseIndex: $currentExerciseIndex)';
+    return 'WorkoutSessionState(instanceId: $instanceId, templateId: $templateId, workoutId: $workoutId, scheduleToken: $scheduleToken, workoutName: $workoutName, dayLabel: $dayLabel, estimatedDurationMinutes: $estimatedDurationMinutes, exercises: $exercises, startedAt: $startedAt, prescription: $prescription, restEndsAt: $restEndsAt, pausedRestSeconds: $pausedRestSeconds, autoRest: $autoRest, lastResolution: $lastResolution, currentExerciseIndex: $currentExerciseIndex)';
   }
 
   @override
@@ -1341,6 +1751,22 @@ class _$WorkoutSessionStateImpl implements _WorkoutSessionState {
               other._exercises,
               _exercises,
             ) &&
+            (identical(other.startedAt, startedAt) ||
+                other.startedAt == startedAt) &&
+            const DeepCollectionEquality().equals(
+              other._prescription,
+              _prescription,
+            ) &&
+            (identical(other.restEndsAt, restEndsAt) ||
+                other.restEndsAt == restEndsAt) &&
+            (identical(other.pausedRestSeconds, pausedRestSeconds) ||
+                other.pausedRestSeconds == pausedRestSeconds) &&
+            (identical(other.autoRest, autoRest) ||
+                other.autoRest == autoRest) &&
+            const DeepCollectionEquality().equals(
+              other._lastResolution,
+              _lastResolution,
+            ) &&
             (identical(other.currentExerciseIndex, currentExerciseIndex) ||
                 other.currentExerciseIndex == currentExerciseIndex));
   }
@@ -1357,6 +1783,12 @@ class _$WorkoutSessionStateImpl implements _WorkoutSessionState {
     dayLabel,
     estimatedDurationMinutes,
     const DeepCollectionEquality().hash(_exercises),
+    startedAt,
+    const DeepCollectionEquality().hash(_prescription),
+    restEndsAt,
+    pausedRestSeconds,
+    autoRest,
+    const DeepCollectionEquality().hash(_lastResolution),
     currentExerciseIndex,
   );
 
@@ -1385,6 +1817,12 @@ abstract class _WorkoutSessionState implements WorkoutSessionState {
     required final String dayLabel,
     required final int estimatedDurationMinutes,
     required final List<ExerciseSessionState> exercises,
+    final DateTime? startedAt,
+    final Map<String, dynamic>? prescription,
+    final DateTime? restEndsAt,
+    final int? pausedRestSeconds,
+    final bool autoRest,
+    final Map<String, dynamic>? lastResolution,
     final int currentExerciseIndex,
   }) = _$WorkoutSessionStateImpl;
 
@@ -1407,6 +1845,18 @@ abstract class _WorkoutSessionState implements WorkoutSessionState {
   int get estimatedDurationMinutes;
   @override
   List<ExerciseSessionState> get exercises;
+  @override
+  DateTime? get startedAt;
+  @override
+  Map<String, dynamic>? get prescription;
+  @override
+  DateTime? get restEndsAt;
+  @override
+  int? get pausedRestSeconds;
+  @override
+  bool get autoRest;
+  @override
+  Map<String, dynamic>? get lastResolution;
   @override
   int get currentExerciseIndex;
   @override

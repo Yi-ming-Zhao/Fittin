@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:fittin_v2/src/application/exercise_library_provider.dart';
 import 'package:fittin_v2/src/data/database_repository.dart';
 import 'package:fittin_v2/src/data/sync/sync_models.dart';
@@ -104,7 +106,24 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
           stateByExerciseId: context.stateByExerciseId,
         );
     return _withCanonicalExerciseIds(
-      session: session,
+      session: session.copyWith(
+        startedAt: DateTime.now().toUtc(),
+        prescription: {
+          'version': 1,
+          'templateId': context.template.id,
+          'templateName': context.template.name,
+          'digest': sha256
+              .convert(utf8.encode(jsonEncode(context.template.toJson())))
+              .toString(),
+          'workout': jsonDecode(jsonEncode(context.workout.toJson())),
+          'trainingMax': context.instance.trainingMaxProfile.toJson(),
+          'bases': {
+            for (final e in context.stateByExerciseId.entries)
+              e.key: e.value.baseWeight,
+          },
+          'utcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+        },
+      ),
       template: context.template,
       library: await _exerciseLibrary(),
     );
@@ -215,7 +234,7 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
 
   @override
   Future<void> concludeWorkoutSession(WorkoutSessionState session) async {
-    final logId = _workoutConclusionLogId(session);
+    final logId = workoutConclusionLogId(session);
     final existingLog = await _repository.fetchWorkoutLogById(
       logId,
       ownerUserId: ownerUserId,
@@ -298,6 +317,8 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
         workoutName: canonicalSession.workoutName,
         dayLabel: canonicalSession.dayLabel,
         completedAt: completedAt,
+        startedAt: canonicalSession.startedAt,
+        prescription: canonicalSession.prescription,
         exercises: result.logs,
         preConclusionSnapshot: _snapshotFromInstance(context.instance),
         postConclusionSnapshot: _snapshotFromInstance(postInstance),
@@ -355,7 +376,7 @@ class DatabaseTodayWorkoutGateway implements TodayWorkoutGateway {
   }
 }
 
-String _workoutConclusionLogId(WorkoutSessionState session) {
+String workoutConclusionLogId(WorkoutSessionState session) {
   return const Uuid().v5(
     Namespace.url.value,
     'fittin:workout-conclusion:${session.instanceId}:${session.scheduleToken}',
@@ -453,12 +474,17 @@ bool workoutSessionMatchesSchedule(
     final scheduledExercise = scheduled.exercises[exerciseIndex];
     if (candidateExercise.id != scheduledExercise.id ||
         candidateExercise.stageId != scheduledExercise.stageId ||
-        candidateExercise.sets.length != scheduledExercise.sets.length) {
+        candidateExercise.sets.length < scheduledExercise.sets.length ||
+        candidateExercise.sets
+            .skip(scheduledExercise.sets.length)
+            .any((s) => s.role != 'extra' || !s.id.startsWith('extra:')) ||
+        candidateExercise.sets.map((s) => s.id).toSet().length !=
+            candidateExercise.sets.length) {
       return false;
     }
     for (
       var setIndex = 0;
-      setIndex < candidateExercise.sets.length;
+      setIndex < scheduledExercise.sets.length;
       setIndex++
     ) {
       final candidateSet = candidateExercise.sets[setIndex];

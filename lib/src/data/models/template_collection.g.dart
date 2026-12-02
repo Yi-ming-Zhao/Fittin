@@ -33,53 +33,58 @@ const TemplateCollectionSchema = CollectionSchema(
       name: r'description',
       type: IsarType.string,
     ),
-    r'isBuiltIn': PropertySchema(
+    r'editingBaseVersion': PropertySchema(
       id: 3,
+      name: r'editingBaseVersion',
+      type: IsarType.long,
+    ),
+    r'isBuiltIn': PropertySchema(
+      id: 4,
       name: r'isBuiltIn',
       type: IsarType.bool,
     ),
     r'lastModifiedAt': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'lastModifiedAt',
       type: IsarType.dateTime,
     ),
     r'lastModifiedByDeviceId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'lastModifiedByDeviceId',
       type: IsarType.string,
     ),
     r'lastSyncedAt': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'lastSyncedAt',
       type: IsarType.dateTime,
     ),
-    r'name': PropertySchema(id: 7, name: r'name', type: IsarType.string),
+    r'name': PropertySchema(id: 8, name: r'name', type: IsarType.string),
     r'ownerUserId': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'ownerUserId',
       type: IsarType.string,
     ),
     r'rawJsonPayload': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'rawJsonPayload',
       type: IsarType.string,
     ),
     r'sourceTemplateId': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'sourceTemplateId',
       type: IsarType.string,
     ),
     r'syncStatusKey': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'syncStatusKey',
       type: IsarType.string,
     ),
     r'templateId': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'templateId',
       type: IsarType.string,
     ),
-    r'version': PropertySchema(id: 13, name: r'version', type: IsarType.long),
+    r'version': PropertySchema(id: 14, name: r'version', type: IsarType.long),
   },
   estimateSize: _templateCollectionEstimateSize,
   serialize: _templateCollectionSerialize,
@@ -176,17 +181,18 @@ void _templateCollectionSerialize(
   writer.writeDateTime(offsets[0], object.createdAt);
   writer.writeDateTime(offsets[1], object.deletedAt);
   writer.writeString(offsets[2], object.description);
-  writer.writeBool(offsets[3], object.isBuiltIn);
-  writer.writeDateTime(offsets[4], object.lastModifiedAt);
-  writer.writeString(offsets[5], object.lastModifiedByDeviceId);
-  writer.writeDateTime(offsets[6], object.lastSyncedAt);
-  writer.writeString(offsets[7], object.name);
-  writer.writeString(offsets[8], object.ownerUserId);
-  writer.writeString(offsets[9], object.rawJsonPayload);
-  writer.writeString(offsets[10], object.sourceTemplateId);
-  writer.writeString(offsets[11], object.syncStatusKey);
-  writer.writeString(offsets[12], object.templateId);
-  writer.writeLong(offsets[13], object.version);
+  writer.writeLong(offsets[3], object.editingBaseVersion);
+  writer.writeBool(offsets[4], object.isBuiltIn);
+  writer.writeDateTime(offsets[5], object.lastModifiedAt);
+  writer.writeString(offsets[6], object.lastModifiedByDeviceId);
+  writer.writeDateTime(offsets[7], object.lastSyncedAt);
+  writer.writeString(offsets[8], object.name);
+  writer.writeString(offsets[9], object.ownerUserId);
+  writer.writeString(offsets[10], object.rawJsonPayload);
+  writer.writeString(offsets[11], object.sourceTemplateId);
+  writer.writeString(offsets[12], object.syncStatusKey);
+  writer.writeString(offsets[13], object.templateId);
+  writer.writeLong(offsets[14], object.version);
 }
 
 TemplateCollection _templateCollectionDeserialize(
@@ -199,18 +205,19 @@ TemplateCollection _templateCollectionDeserialize(
   object.createdAt = reader.readDateTime(offsets[0]);
   object.deletedAt = reader.readDateTimeOrNull(offsets[1]);
   object.description = reader.readString(offsets[2]);
+  object.editingBaseVersion = reader.readLongOrNull(offsets[3]);
   object.id = id;
-  object.isBuiltIn = reader.readBool(offsets[3]);
-  object.lastModifiedAt = reader.readDateTime(offsets[4]);
-  object.lastModifiedByDeviceId = reader.readStringOrNull(offsets[5]);
-  object.lastSyncedAt = reader.readDateTimeOrNull(offsets[6]);
-  object.name = reader.readString(offsets[7]);
-  object.ownerUserId = reader.readStringOrNull(offsets[8]);
-  object.rawJsonPayload = reader.readString(offsets[9]);
-  object.sourceTemplateId = reader.readStringOrNull(offsets[10]);
-  object.syncStatusKey = reader.readString(offsets[11]);
-  object.templateId = reader.readString(offsets[12]);
-  object.version = reader.readLong(offsets[13]);
+  object.isBuiltIn = reader.readBool(offsets[4]);
+  object.lastModifiedAt = reader.readDateTime(offsets[5]);
+  object.lastModifiedByDeviceId = reader.readStringOrNull(offsets[6]);
+  object.lastSyncedAt = reader.readDateTimeOrNull(offsets[7]);
+  object.name = reader.readString(offsets[8]);
+  object.ownerUserId = reader.readStringOrNull(offsets[9]);
+  object.rawJsonPayload = reader.readString(offsets[10]);
+  object.sourceTemplateId = reader.readStringOrNull(offsets[11]);
+  object.syncStatusKey = reader.readString(offsets[12]);
+  object.templateId = reader.readString(offsets[13]);
+  object.version = reader.readLong(offsets[14]);
   return object;
 }
 
@@ -228,26 +235,28 @@ P _templateCollectionDeserializeProp<P>(
     case 2:
       return (reader.readString(offset)) as P;
     case 3:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 4:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 5:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 6:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 7:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 8:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 9:
-      return (reader.readString(offset)) as P;
-    case 10:
       return (reader.readStringOrNull(offset)) as P;
-    case 11:
+    case 10:
       return (reader.readString(offset)) as P;
+    case 11:
+      return (reader.readStringOrNull(offset)) as P;
     case 12:
       return (reader.readString(offset)) as P;
     case 13:
+      return (reader.readString(offset)) as P;
+    case 14:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -870,6 +879,79 @@ extension TemplateCollectionQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'description', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'editingBaseVersion'),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'editingBaseVersion'),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'editingBaseVersion', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'editingBaseVersion',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'editingBaseVersion',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterFilterCondition>
+  editingBaseVersionBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'editingBaseVersion',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
       );
     });
   }
@@ -2217,6 +2299,20 @@ extension TemplateCollectionQuerySortBy
   }
 
   QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
+  sortByEditingBaseVersion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editingBaseVersion', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
+  sortByEditingBaseVersionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editingBaseVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
   sortByIsBuiltIn() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isBuiltIn', Sort.asc);
@@ -2416,6 +2512,20 @@ extension TemplateCollectionQuerySortThenBy
   }
 
   QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
+  thenByEditingBaseVersion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editingBaseVersion', Sort.asc);
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
+  thenByEditingBaseVersionDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'editingBaseVersion', Sort.desc);
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QAfterSortBy>
   thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -2608,6 +2718,13 @@ extension TemplateCollectionQueryWhereDistinct
   }
 
   QueryBuilder<TemplateCollection, TemplateCollection, QDistinct>
+  distinctByEditingBaseVersion() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'editingBaseVersion');
+    });
+  }
+
+  QueryBuilder<TemplateCollection, TemplateCollection, QDistinct>
   distinctByIsBuiltIn() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isBuiltIn');
@@ -2723,6 +2840,13 @@ extension TemplateCollectionQueryProperty
   descriptionProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'description');
+    });
+  }
+
+  QueryBuilder<TemplateCollection, int?, QQueryOperations>
+  editingBaseVersionProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'editingBaseVersion');
     });
   }
 

@@ -27,6 +27,8 @@ mixin _$WorkoutLog {
   String get workoutName => throw _privateConstructorUsedError;
   String get dayLabel => throw _privateConstructorUsedError;
   DateTime get completedAt => throw _privateConstructorUsedError;
+  DateTime? get startedAt => throw _privateConstructorUsedError;
+  Map<String, dynamic>? get prescription => throw _privateConstructorUsedError;
   List<ExerciseLog> get exercises => throw _privateConstructorUsedError;
   WorkoutProgressionSnapshot? get preConclusionSnapshot =>
       throw _privateConstructorUsedError;
@@ -53,6 +55,8 @@ abstract class $WorkoutLogCopyWith<$Res> {
     String workoutName,
     String dayLabel,
     DateTime completedAt,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
     List<ExerciseLog> exercises,
     WorkoutProgressionSnapshot? preConclusionSnapshot,
     WorkoutProgressionSnapshot? postConclusionSnapshot,
@@ -81,6 +85,8 @@ class _$WorkoutLogCopyWithImpl<$Res, $Val extends WorkoutLog>
     Object? workoutName = null,
     Object? dayLabel = null,
     Object? completedAt = null,
+    Object? startedAt = freezed,
+    Object? prescription = freezed,
     Object? exercises = null,
     Object? preConclusionSnapshot = freezed,
     Object? postConclusionSnapshot = freezed,
@@ -111,6 +117,14 @@ class _$WorkoutLogCopyWithImpl<$Res, $Val extends WorkoutLog>
                 ? _value.completedAt
                 : completedAt // ignore: cast_nullable_to_non_nullable
                       as DateTime,
+            startedAt: freezed == startedAt
+                ? _value.startedAt
+                : startedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            prescription: freezed == prescription
+                ? _value.prescription
+                : prescription // ignore: cast_nullable_to_non_nullable
+                      as Map<String, dynamic>?,
             exercises: null == exercises
                 ? _value.exercises
                 : exercises // ignore: cast_nullable_to_non_nullable
@@ -175,6 +189,8 @@ abstract class _$$WorkoutLogImplCopyWith<$Res>
     String workoutName,
     String dayLabel,
     DateTime completedAt,
+    DateTime? startedAt,
+    Map<String, dynamic>? prescription,
     List<ExerciseLog> exercises,
     WorkoutProgressionSnapshot? preConclusionSnapshot,
     WorkoutProgressionSnapshot? postConclusionSnapshot,
@@ -204,6 +220,8 @@ class __$$WorkoutLogImplCopyWithImpl<$Res>
     Object? workoutName = null,
     Object? dayLabel = null,
     Object? completedAt = null,
+    Object? startedAt = freezed,
+    Object? prescription = freezed,
     Object? exercises = null,
     Object? preConclusionSnapshot = freezed,
     Object? postConclusionSnapshot = freezed,
@@ -234,6 +252,14 @@ class __$$WorkoutLogImplCopyWithImpl<$Res>
             ? _value.completedAt
             : completedAt // ignore: cast_nullable_to_non_nullable
                   as DateTime,
+        startedAt: freezed == startedAt
+            ? _value.startedAt
+            : startedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        prescription: freezed == prescription
+            ? _value._prescription
+            : prescription // ignore: cast_nullable_to_non_nullable
+                  as Map<String, dynamic>?,
         exercises: null == exercises
             ? _value._exercises
             : exercises // ignore: cast_nullable_to_non_nullable
@@ -261,10 +287,13 @@ class _$WorkoutLogImpl implements _WorkoutLog {
     required this.workoutName,
     required this.dayLabel,
     required this.completedAt,
+    this.startedAt,
+    final Map<String, dynamic>? prescription,
     required final List<ExerciseLog> exercises,
     this.preConclusionSnapshot,
     this.postConclusionSnapshot,
-  }) : _exercises = exercises;
+  }) : _prescription = prescription,
+       _exercises = exercises;
 
   factory _$WorkoutLogImpl.fromJson(Map<String, dynamic> json) =>
       _$$WorkoutLogImplFromJson(json);
@@ -282,6 +311,18 @@ class _$WorkoutLogImpl implements _WorkoutLog {
   final String dayLabel;
   @override
   final DateTime completedAt;
+  @override
+  final DateTime? startedAt;
+  final Map<String, dynamic>? _prescription;
+  @override
+  Map<String, dynamic>? get prescription {
+    final value = _prescription;
+    if (value == null) return null;
+    if (_prescription is EqualUnmodifiableMapView) return _prescription;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableMapView(value);
+  }
+
   final List<ExerciseLog> _exercises;
   @override
   List<ExerciseLog> get exercises {
@@ -297,7 +338,7 @@ class _$WorkoutLogImpl implements _WorkoutLog {
 
   @override
   String toString() {
-    return 'WorkoutLog(logId: $logId, instanceId: $instanceId, workoutId: $workoutId, workoutName: $workoutName, dayLabel: $dayLabel, completedAt: $completedAt, exercises: $exercises, preConclusionSnapshot: $preConclusionSnapshot, postConclusionSnapshot: $postConclusionSnapshot)';
+    return 'WorkoutLog(logId: $logId, instanceId: $instanceId, workoutId: $workoutId, workoutName: $workoutName, dayLabel: $dayLabel, completedAt: $completedAt, startedAt: $startedAt, prescription: $prescription, exercises: $exercises, preConclusionSnapshot: $preConclusionSnapshot, postConclusionSnapshot: $postConclusionSnapshot)';
   }
 
   @override
@@ -316,6 +357,12 @@ class _$WorkoutLogImpl implements _WorkoutLog {
                 other.dayLabel == dayLabel) &&
             (identical(other.completedAt, completedAt) ||
                 other.completedAt == completedAt) &&
+            (identical(other.startedAt, startedAt) ||
+                other.startedAt == startedAt) &&
+            const DeepCollectionEquality().equals(
+              other._prescription,
+              _prescription,
+            ) &&
             const DeepCollectionEquality().equals(
               other._exercises,
               _exercises,
@@ -336,6 +383,8 @@ class _$WorkoutLogImpl implements _WorkoutLog {
     workoutName,
     dayLabel,
     completedAt,
+    startedAt,
+    const DeepCollectionEquality().hash(_prescription),
     const DeepCollectionEquality().hash(_exercises),
     preConclusionSnapshot,
     postConclusionSnapshot,
@@ -361,6 +410,8 @@ abstract class _WorkoutLog implements WorkoutLog {
     required final String workoutName,
     required final String dayLabel,
     required final DateTime completedAt,
+    final DateTime? startedAt,
+    final Map<String, dynamic>? prescription,
     required final List<ExerciseLog> exercises,
     final WorkoutProgressionSnapshot? preConclusionSnapshot,
     final WorkoutProgressionSnapshot? postConclusionSnapshot,
@@ -381,6 +432,10 @@ abstract class _WorkoutLog implements WorkoutLog {
   String get dayLabel;
   @override
   DateTime get completedAt;
+  @override
+  DateTime? get startedAt;
+  @override
+  Map<String, dynamic>? get prescription;
   @override
   List<ExerciseLog> get exercises;
   @override
@@ -942,6 +997,7 @@ SetLog _$SetLogFromJson(Map<String, dynamic> json) {
 
 /// @nodoc
 mixin _$SetLog {
+  String? get id => throw _privateConstructorUsedError;
   String get role => throw _privateConstructorUsedError;
   int get targetReps => throw _privateConstructorUsedError;
   int get completedReps => throw _privateConstructorUsedError;
@@ -949,6 +1005,17 @@ mixin _$SetLog {
   double get weight => throw _privateConstructorUsedError;
   double? get targetRpe => throw _privateConstructorUsedError;
   double? get completedRpe => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals => throw _privateConstructorUsedError;
+  String? get effortSource => throw _privateConstructorUsedError;
+  String? get outcome => throw _privateConstructorUsedError;
+  int? get repsInReserve => throw _privateConstructorUsedError;
+  String? get technicalStandard => throw _privateConstructorUsedError;
+  String? get note => throw _privateConstructorUsedError;
+  DateTime? get recordedAt => throw _privateConstructorUsedError;
+  String get equipmentContext => throw _privateConstructorUsedError;
   bool get isAmrap => throw _privateConstructorUsedError;
   bool get isCompleted => throw _privateConstructorUsedError;
   bool get isSkipped => throw _privateConstructorUsedError;
@@ -964,6 +1031,7 @@ abstract class $SetLogCopyWith<$Res> {
       _$SetLogCopyWithImpl<$Res, SetLog>;
   @useResult
   $Res call({
+    String? id,
     String role,
     int targetReps,
     int completedReps,
@@ -971,6 +1039,17 @@ abstract class $SetLogCopyWith<$Res> {
     double weight,
     double? targetRpe,
     double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    String equipmentContext,
     bool isAmrap,
     bool isCompleted,
     bool isSkipped,
@@ -990,6 +1069,7 @@ class _$SetLogCopyWithImpl<$Res, $Val extends SetLog>
   @pragma('vm:prefer-inline')
   @override
   $Res call({
+    Object? id = freezed,
     Object? role = null,
     Object? targetReps = null,
     Object? completedReps = null,
@@ -997,12 +1077,25 @@ class _$SetLogCopyWithImpl<$Res, $Val extends SetLog>
     Object? weight = null,
     Object? targetRpe = freezed,
     Object? completedRpe = freezed,
+    Object? dropTargets = null,
+    Object? dropActuals = null,
+    Object? effortSource = freezed,
+    Object? outcome = freezed,
+    Object? repsInReserve = freezed,
+    Object? technicalStandard = freezed,
+    Object? note = freezed,
+    Object? recordedAt = freezed,
+    Object? equipmentContext = null,
     Object? isAmrap = null,
     Object? isCompleted = null,
     Object? isSkipped = null,
   }) {
     return _then(
       _value.copyWith(
+            id: freezed == id
+                ? _value.id
+                : id // ignore: cast_nullable_to_non_nullable
+                      as String?,
             role: null == role
                 ? _value.role
                 : role // ignore: cast_nullable_to_non_nullable
@@ -1031,6 +1124,42 @@ class _$SetLogCopyWithImpl<$Res, $Val extends SetLog>
                 ? _value.completedRpe
                 : completedRpe // ignore: cast_nullable_to_non_nullable
                       as double?,
+            dropTargets: null == dropTargets
+                ? _value.dropTargets
+                : dropTargets // ignore: cast_nullable_to_non_nullable
+                      as List<DropSegment>,
+            dropActuals: null == dropActuals
+                ? _value.dropActuals
+                : dropActuals // ignore: cast_nullable_to_non_nullable
+                      as List<DropSegment>,
+            effortSource: freezed == effortSource
+                ? _value.effortSource
+                : effortSource // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            outcome: freezed == outcome
+                ? _value.outcome
+                : outcome // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            repsInReserve: freezed == repsInReserve
+                ? _value.repsInReserve
+                : repsInReserve // ignore: cast_nullable_to_non_nullable
+                      as int?,
+            technicalStandard: freezed == technicalStandard
+                ? _value.technicalStandard
+                : technicalStandard // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            note: freezed == note
+                ? _value.note
+                : note // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            recordedAt: freezed == recordedAt
+                ? _value.recordedAt
+                : recordedAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            equipmentContext: null == equipmentContext
+                ? _value.equipmentContext
+                : equipmentContext // ignore: cast_nullable_to_non_nullable
+                      as String,
             isAmrap: null == isAmrap
                 ? _value.isAmrap
                 : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -1058,6 +1187,7 @@ abstract class _$$SetLogImplCopyWith<$Res> implements $SetLogCopyWith<$Res> {
   @override
   @useResult
   $Res call({
+    String? id,
     String role,
     int targetReps,
     int completedReps,
@@ -1065,6 +1195,17 @@ abstract class _$$SetLogImplCopyWith<$Res> implements $SetLogCopyWith<$Res> {
     double weight,
     double? targetRpe,
     double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropActuals,
+    String? effortSource,
+    String? outcome,
+    int? repsInReserve,
+    String? technicalStandard,
+    String? note,
+    DateTime? recordedAt,
+    String equipmentContext,
     bool isAmrap,
     bool isCompleted,
     bool isSkipped,
@@ -1083,6 +1224,7 @@ class __$$SetLogImplCopyWithImpl<$Res>
   @pragma('vm:prefer-inline')
   @override
   $Res call({
+    Object? id = freezed,
     Object? role = null,
     Object? targetReps = null,
     Object? completedReps = null,
@@ -1090,12 +1232,25 @@ class __$$SetLogImplCopyWithImpl<$Res>
     Object? weight = null,
     Object? targetRpe = freezed,
     Object? completedRpe = freezed,
+    Object? dropTargets = null,
+    Object? dropActuals = null,
+    Object? effortSource = freezed,
+    Object? outcome = freezed,
+    Object? repsInReserve = freezed,
+    Object? technicalStandard = freezed,
+    Object? note = freezed,
+    Object? recordedAt = freezed,
+    Object? equipmentContext = null,
     Object? isAmrap = null,
     Object? isCompleted = null,
     Object? isSkipped = null,
   }) {
     return _then(
       _$SetLogImpl(
+        id: freezed == id
+            ? _value.id
+            : id // ignore: cast_nullable_to_non_nullable
+                  as String?,
         role: null == role
             ? _value.role
             : role // ignore: cast_nullable_to_non_nullable
@@ -1124,6 +1279,42 @@ class __$$SetLogImplCopyWithImpl<$Res>
             ? _value.completedRpe
             : completedRpe // ignore: cast_nullable_to_non_nullable
                   as double?,
+        dropTargets: null == dropTargets
+            ? _value._dropTargets
+            : dropTargets // ignore: cast_nullable_to_non_nullable
+                  as List<DropSegment>,
+        dropActuals: null == dropActuals
+            ? _value._dropActuals
+            : dropActuals // ignore: cast_nullable_to_non_nullable
+                  as List<DropSegment>,
+        effortSource: freezed == effortSource
+            ? _value.effortSource
+            : effortSource // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        outcome: freezed == outcome
+            ? _value.outcome
+            : outcome // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        repsInReserve: freezed == repsInReserve
+            ? _value.repsInReserve
+            : repsInReserve // ignore: cast_nullable_to_non_nullable
+                  as int?,
+        technicalStandard: freezed == technicalStandard
+            ? _value.technicalStandard
+            : technicalStandard // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        note: freezed == note
+            ? _value.note
+            : note // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        recordedAt: freezed == recordedAt
+            ? _value.recordedAt
+            : recordedAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        equipmentContext: null == equipmentContext
+            ? _value.equipmentContext
+            : equipmentContext // ignore: cast_nullable_to_non_nullable
+                  as String,
         isAmrap: null == isAmrap
             ? _value.isAmrap
             : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -1145,6 +1336,7 @@ class __$$SetLogImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$SetLogImpl implements _SetLog {
   const _$SetLogImpl({
+    this.id,
     required this.role,
     required this.targetReps,
     required this.completedReps,
@@ -1152,14 +1344,28 @@ class _$SetLogImpl implements _SetLog {
     required this.weight,
     this.targetRpe,
     this.completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets = const [],
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropActuals = const [],
+    this.effortSource,
+    this.outcome,
+    this.repsInReserve,
+    this.technicalStandard,
+    this.note,
+    this.recordedAt,
+    this.equipmentContext = '',
     this.isAmrap = false,
     this.isCompleted = false,
     this.isSkipped = false,
-  });
+  }) : _dropTargets = dropTargets,
+       _dropActuals = dropActuals;
 
   factory _$SetLogImpl.fromJson(Map<String, dynamic> json) =>
       _$$SetLogImplFromJson(json);
 
+  @override
+  final String? id;
   @override
   final String role;
   @override
@@ -1174,6 +1380,39 @@ class _$SetLogImpl implements _SetLog {
   final double? targetRpe;
   @override
   final double? completedRpe;
+  final List<DropSegment> _dropTargets;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets {
+    if (_dropTargets is EqualUnmodifiableListView) return _dropTargets;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_dropTargets);
+  }
+
+  final List<DropSegment> _dropActuals;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals {
+    if (_dropActuals is EqualUnmodifiableListView) return _dropActuals;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_dropActuals);
+  }
+
+  @override
+  final String? effortSource;
+  @override
+  final String? outcome;
+  @override
+  final int? repsInReserve;
+  @override
+  final String? technicalStandard;
+  @override
+  final String? note;
+  @override
+  final DateTime? recordedAt;
+  @override
+  @JsonKey()
+  final String equipmentContext;
   @override
   @JsonKey()
   final bool isAmrap;
@@ -1186,7 +1425,7 @@ class _$SetLogImpl implements _SetLog {
 
   @override
   String toString() {
-    return 'SetLog(role: $role, targetReps: $targetReps, completedReps: $completedReps, targetWeight: $targetWeight, weight: $weight, targetRpe: $targetRpe, completedRpe: $completedRpe, isAmrap: $isAmrap, isCompleted: $isCompleted, isSkipped: $isSkipped)';
+    return 'SetLog(id: $id, role: $role, targetReps: $targetReps, completedReps: $completedReps, targetWeight: $targetWeight, weight: $weight, targetRpe: $targetRpe, completedRpe: $completedRpe, dropTargets: $dropTargets, dropActuals: $dropActuals, effortSource: $effortSource, outcome: $outcome, repsInReserve: $repsInReserve, technicalStandard: $technicalStandard, note: $note, recordedAt: $recordedAt, equipmentContext: $equipmentContext, isAmrap: $isAmrap, isCompleted: $isCompleted, isSkipped: $isSkipped)';
   }
 
   @override
@@ -1194,6 +1433,7 @@ class _$SetLogImpl implements _SetLog {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$SetLogImpl &&
+            (identical(other.id, id) || other.id == id) &&
             (identical(other.role, role) || other.role == role) &&
             (identical(other.targetReps, targetReps) ||
                 other.targetReps == targetReps) &&
@@ -1206,6 +1446,26 @@ class _$SetLogImpl implements _SetLog {
                 other.targetRpe == targetRpe) &&
             (identical(other.completedRpe, completedRpe) ||
                 other.completedRpe == completedRpe) &&
+            const DeepCollectionEquality().equals(
+              other._dropTargets,
+              _dropTargets,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._dropActuals,
+              _dropActuals,
+            ) &&
+            (identical(other.effortSource, effortSource) ||
+                other.effortSource == effortSource) &&
+            (identical(other.outcome, outcome) || other.outcome == outcome) &&
+            (identical(other.repsInReserve, repsInReserve) ||
+                other.repsInReserve == repsInReserve) &&
+            (identical(other.technicalStandard, technicalStandard) ||
+                other.technicalStandard == technicalStandard) &&
+            (identical(other.note, note) || other.note == note) &&
+            (identical(other.recordedAt, recordedAt) ||
+                other.recordedAt == recordedAt) &&
+            (identical(other.equipmentContext, equipmentContext) ||
+                other.equipmentContext == equipmentContext) &&
             (identical(other.isAmrap, isAmrap) || other.isAmrap == isAmrap) &&
             (identical(other.isCompleted, isCompleted) ||
                 other.isCompleted == isCompleted) &&
@@ -1215,8 +1475,9 @@ class _$SetLogImpl implements _SetLog {
 
   @JsonKey(ignore: true)
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     runtimeType,
+    id,
     role,
     targetReps,
     completedReps,
@@ -1224,10 +1485,19 @@ class _$SetLogImpl implements _SetLog {
     weight,
     targetRpe,
     completedRpe,
+    const DeepCollectionEquality().hash(_dropTargets),
+    const DeepCollectionEquality().hash(_dropActuals),
+    effortSource,
+    outcome,
+    repsInReserve,
+    technicalStandard,
+    note,
+    recordedAt,
+    equipmentContext,
     isAmrap,
     isCompleted,
     isSkipped,
-  );
+  ]);
 
   @JsonKey(ignore: true)
   @override
@@ -1243,6 +1513,7 @@ class _$SetLogImpl implements _SetLog {
 
 abstract class _SetLog implements SetLog {
   const factory _SetLog({
+    final String? id,
     required final String role,
     required final int targetReps,
     required final int completedReps,
@@ -1250,6 +1521,17 @@ abstract class _SetLog implements SetLog {
     required final double weight,
     final double? targetRpe,
     final double? completedRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropActuals,
+    final String? effortSource,
+    final String? outcome,
+    final int? repsInReserve,
+    final String? technicalStandard,
+    final String? note,
+    final DateTime? recordedAt,
+    final String equipmentContext,
     final bool isAmrap,
     final bool isCompleted,
     final bool isSkipped,
@@ -1257,6 +1539,8 @@ abstract class _SetLog implements SetLog {
 
   factory _SetLog.fromJson(Map<String, dynamic> json) = _$SetLogImpl.fromJson;
 
+  @override
+  String? get id;
   @override
   String get role;
   @override
@@ -1271,6 +1555,26 @@ abstract class _SetLog implements SetLog {
   double? get targetRpe;
   @override
   double? get completedRpe;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropActuals;
+  @override
+  String? get effortSource;
+  @override
+  String? get outcome;
+  @override
+  int? get repsInReserve;
+  @override
+  String? get technicalStandard;
+  @override
+  String? get note;
+  @override
+  DateTime? get recordedAt;
+  @override
+  String get equipmentContext;
   @override
   bool get isAmrap;
   @override

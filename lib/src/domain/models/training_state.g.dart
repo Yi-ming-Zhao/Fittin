@@ -41,6 +41,24 @@ _$SessionSetStateImpl _$$SessionSetStateImplFromJson(
   weight: (json['weight'] as num).toDouble(),
   targetRpe: (json['targetRpe'] as num?)?.toDouble(),
   completedRpe: (json['completedRpe'] as num?)?.toDouble(),
+  dropTargets: json['dropTargets'] == null
+      ? const []
+      : decodeDropSegments(json['dropTargets'] as List?),
+  dropActuals: json['dropActuals'] == null
+      ? const []
+      : decodeDropSegments(json['dropActuals'] as List?),
+  effortSource: json['effortSource'] as String?,
+  outcome: json['outcome'] as String?,
+  repsInReserve: (json['repsInReserve'] as num?)?.toInt(),
+  technicalStandard: json['technicalStandard'] as String?,
+  note: json['note'] as String?,
+  recordedAt: json['recordedAt'] == null
+      ? null
+      : DateTime.parse(json['recordedAt'] as String),
+  equipmentContext: json['equipmentContext'] as String? ?? '',
+  performedExerciseId: json['performedExerciseId'] as String?,
+  performedExerciseName: json['performedExerciseName'] as String?,
+  performedUnit: json['performedUnit'] as String?,
   isAmrap: json['isAmrap'] as bool? ?? false,
   isCompleted: json['isCompleted'] as bool? ?? false,
   isSkipped: json['isSkipped'] as bool? ?? false,
@@ -57,6 +75,18 @@ Map<String, dynamic> _$$SessionSetStateImplToJson(
   'weight': instance.weight,
   'targetRpe': instance.targetRpe,
   'completedRpe': instance.completedRpe,
+  'dropTargets': encodeDropSegments(instance.dropTargets),
+  'dropActuals': encodeDropSegments(instance.dropActuals),
+  'effortSource': instance.effortSource,
+  'outcome': instance.outcome,
+  'repsInReserve': instance.repsInReserve,
+  'technicalStandard': instance.technicalStandard,
+  'note': instance.note,
+  'recordedAt': instance.recordedAt?.toIso8601String(),
+  'equipmentContext': instance.equipmentContext,
+  'performedExerciseId': instance.performedExerciseId,
+  'performedExerciseName': instance.performedExerciseName,
+  'performedUnit': instance.performedUnit,
   'isAmrap': instance.isAmrap,
   'isCompleted': instance.isCompleted,
   'isSkipped': instance.isSkipped,
@@ -111,6 +141,16 @@ _$WorkoutSessionStateImpl _$$WorkoutSessionStateImplFromJson(
   exercises: (json['exercises'] as List<dynamic>)
       .map((e) => ExerciseSessionState.fromJson(e as Map<String, dynamic>))
       .toList(),
+  startedAt: json['startedAt'] == null
+      ? null
+      : DateTime.parse(json['startedAt'] as String),
+  prescription: json['prescription'] as Map<String, dynamic>?,
+  restEndsAt: json['restEndsAt'] == null
+      ? null
+      : DateTime.parse(json['restEndsAt'] as String),
+  pausedRestSeconds: (json['pausedRestSeconds'] as num?)?.toInt(),
+  autoRest: json['autoRest'] as bool? ?? true,
+  lastResolution: json['lastResolution'] as Map<String, dynamic>?,
   currentExerciseIndex: (json['currentExerciseIndex'] as num?)?.toInt() ?? 0,
 );
 
@@ -125,6 +165,12 @@ Map<String, dynamic> _$$WorkoutSessionStateImplToJson(
   'dayLabel': instance.dayLabel,
   'estimatedDurationMinutes': instance.estimatedDurationMinutes,
   'exercises': instance.exercises,
+  'startedAt': instance.startedAt?.toIso8601String(),
+  'prescription': instance.prescription,
+  'restEndsAt': instance.restEndsAt?.toIso8601String(),
+  'pausedRestSeconds': instance.pausedRestSeconds,
+  'autoRest': instance.autoRest,
+  'lastResolution': instance.lastResolution,
   'currentExerciseIndex': instance.currentExerciseIndex,
 };
 

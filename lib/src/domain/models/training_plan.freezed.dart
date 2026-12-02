@@ -1688,6 +1688,8 @@ mixin _$SetDefinition {
   double get intensity =>
       throw _privateConstructorUsedError; // multiplier of TM or base weight e.g. 0.85
   double? get targetRpe => throw _privateConstructorUsedError;
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets => throw _privateConstructorUsedError;
   bool get isAmrap => throw _privateConstructorUsedError;
   String get kind => throw _privateConstructorUsedError;
   String get setType => throw _privateConstructorUsedError;
@@ -1709,6 +1711,8 @@ abstract class $SetDefinitionCopyWith<$Res> {
     int targetReps,
     double intensity,
     double? targetRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
     bool isAmrap,
     String kind,
     String setType,
@@ -1731,6 +1735,7 @@ class _$SetDefinitionCopyWithImpl<$Res, $Val extends SetDefinition>
     Object? targetReps = null,
     Object? intensity = null,
     Object? targetRpe = freezed,
+    Object? dropTargets = null,
     Object? isAmrap = null,
     Object? kind = null,
     Object? setType = null,
@@ -1749,6 +1754,10 @@ class _$SetDefinitionCopyWithImpl<$Res, $Val extends SetDefinition>
                 ? _value.targetRpe
                 : targetRpe // ignore: cast_nullable_to_non_nullable
                       as double?,
+            dropTargets: null == dropTargets
+                ? _value.dropTargets
+                : dropTargets // ignore: cast_nullable_to_non_nullable
+                      as List<DropSegment>,
             isAmrap: null == isAmrap
                 ? _value.isAmrap
                 : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -1780,6 +1789,8 @@ abstract class _$$SetDefinitionImplCopyWith<$Res>
     int targetReps,
     double intensity,
     double? targetRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    List<DropSegment> dropTargets,
     bool isAmrap,
     String kind,
     String setType,
@@ -1801,6 +1812,7 @@ class __$$SetDefinitionImplCopyWithImpl<$Res>
     Object? targetReps = null,
     Object? intensity = null,
     Object? targetRpe = freezed,
+    Object? dropTargets = null,
     Object? isAmrap = null,
     Object? kind = null,
     Object? setType = null,
@@ -1819,6 +1831,10 @@ class __$$SetDefinitionImplCopyWithImpl<$Res>
             ? _value.targetRpe
             : targetRpe // ignore: cast_nullable_to_non_nullable
                   as double?,
+        dropTargets: null == dropTargets
+            ? _value._dropTargets
+            : dropTargets // ignore: cast_nullable_to_non_nullable
+                  as List<DropSegment>,
         isAmrap: null == isAmrap
             ? _value.isAmrap
             : isAmrap // ignore: cast_nullable_to_non_nullable
@@ -1843,10 +1859,12 @@ class _$SetDefinitionImpl implements _SetDefinition {
     required this.targetReps,
     required this.intensity,
     this.targetRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets = const [],
     this.isAmrap = false,
     this.kind = SetKinds.working,
     this.setType = '',
-  });
+  }) : _dropTargets = dropTargets;
 
   factory _$SetDefinitionImpl.fromJson(Map<String, dynamic> json) =>
       _$$SetDefinitionImplFromJson(json);
@@ -1858,6 +1876,15 @@ class _$SetDefinitionImpl implements _SetDefinition {
   // multiplier of TM or base weight e.g. 0.85
   @override
   final double? targetRpe;
+  final List<DropSegment> _dropTargets;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets {
+    if (_dropTargets is EqualUnmodifiableListView) return _dropTargets;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_dropTargets);
+  }
+
   @override
   @JsonKey()
   final bool isAmrap;
@@ -1870,7 +1897,7 @@ class _$SetDefinitionImpl implements _SetDefinition {
 
   @override
   String toString() {
-    return 'SetDefinition(targetReps: $targetReps, intensity: $intensity, targetRpe: $targetRpe, isAmrap: $isAmrap, kind: $kind, setType: $setType)';
+    return 'SetDefinition(targetReps: $targetReps, intensity: $intensity, targetRpe: $targetRpe, dropTargets: $dropTargets, isAmrap: $isAmrap, kind: $kind, setType: $setType)';
   }
 
   @override
@@ -1884,6 +1911,10 @@ class _$SetDefinitionImpl implements _SetDefinition {
                 other.intensity == intensity) &&
             (identical(other.targetRpe, targetRpe) ||
                 other.targetRpe == targetRpe) &&
+            const DeepCollectionEquality().equals(
+              other._dropTargets,
+              _dropTargets,
+            ) &&
             (identical(other.isAmrap, isAmrap) || other.isAmrap == isAmrap) &&
             (identical(other.kind, kind) || other.kind == kind) &&
             (identical(other.setType, setType) || other.setType == setType));
@@ -1896,6 +1927,7 @@ class _$SetDefinitionImpl implements _SetDefinition {
     targetReps,
     intensity,
     targetRpe,
+    const DeepCollectionEquality().hash(_dropTargets),
     isAmrap,
     kind,
     setType,
@@ -1918,6 +1950,8 @@ abstract class _SetDefinition implements SetDefinition {
     required final int targetReps,
     required final double intensity,
     final double? targetRpe,
+    @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+    final List<DropSegment> dropTargets,
     final bool isAmrap,
     final String kind,
     final String setType,
@@ -1932,6 +1966,9 @@ abstract class _SetDefinition implements SetDefinition {
   double get intensity;
   @override // multiplier of TM or base weight e.g. 0.85
   double? get targetRpe;
+  @override
+  @JsonKey(fromJson: decodeDropSegments, toJson: encodeDropSegments)
+  List<DropSegment> get dropTargets;
   @override
   bool get isAmrap;
   @override

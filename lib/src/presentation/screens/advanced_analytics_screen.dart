@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'personal_review_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/application/advanced_analytics_provider.dart';
@@ -50,6 +51,22 @@ class _AdvancedAnalyticsScreenState
               selected: _selectedModality,
               onChanged: (value) => setState(() => _selectedModality = value),
             ),
+            if (_selectedModality != AnalyticsModality.cardio)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.compare_arrows),
+                  label: Text(
+                    strings.isChinese ? '个人周期对比' : 'Compare training periods',
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PersonalReviewScreen(),
+                    ),
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             _RangeSummaryCards(
               summary: data.summaryFor(
@@ -93,6 +110,12 @@ class _AdvancedAnalyticsScreenState
               _buildVolumeDistribution(context, strings, data, fittinTheme),
               const SizedBox(height: 32),
               AnatomyLoadMap(overview: data.muscleLoad),
+              if (data.muscleLoad.unclassifiedSets > 0)
+                Text(
+                  strings.isChinese
+                      ? '未归类：${data.muscleLoad.unclassifiedSets} 组'
+                      : 'Unclassified: ${data.muscleLoad.unclassifiedSets} sets',
+                ),
             ],
           ],
         ),

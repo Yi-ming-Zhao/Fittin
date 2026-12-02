@@ -162,8 +162,14 @@ class ExercisePerformanceProfileService {
             completedReps: set.completedReps,
           );
           final builder = builders.putIfAbsent(
-            resolved.id,
-            () => _ProfileBuilder(resolved.id),
+            set.equipmentContext.isEmpty
+                ? resolved.id
+                : '${resolved.id}#${set.equipmentContext}',
+            () => _ProfileBuilder(
+              set.equipmentContext.isEmpty
+                  ? resolved.id
+                  : '${resolved.id}#${set.equipmentContext}',
+            ),
           );
           builder.recordLoadPolicy(resolved, exercise);
           builder.recordDisplayName(exercise.exerciseName, source);
@@ -276,7 +282,7 @@ ResolvedExercise _resolveExercise(
 }
 
 bool _isValidObservedSet(SetLog set) {
-  return set.countsAsWork && set.weight > 0 && set.weight.isFinite;
+  return set.comparableRecord && set.weight > 0 && set.weight.isFinite;
 }
 
 bool _isEligibleForOneRepMax(ResolvedExercise resolved, ExerciseLog exercise) {

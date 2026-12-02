@@ -56,10 +56,12 @@ class LocalPlanRepository {
   Future<StoredTemplateRecord> saveEditedTemplate({
     required PlanTemplate draft,
     String? originalTemplateId,
+    StoredTemplateRecord? editingBase,
   }) {
     return _repository.saveEditedTemplate(
       draft: draft,
       originalTemplateId: originalTemplateId,
+      editingBase: editingBase,
       ownerUserId: _ownerUserId,
     );
   }

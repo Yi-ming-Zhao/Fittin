@@ -93,6 +93,37 @@ void main() {
     expect(appliedValue, isNull);
   });
 
+  testWidgets(
+    'dumbbell tools keep the entered load and omit barbell fittings',
+    (tester) async {
+      double? applied;
+      await _pumpWeightTools(
+        tester,
+        WeightToolsSheet(
+          initialWeight: 17.5,
+          dumbbell: true,
+          perHand: true,
+          showApplyButton: true,
+          onApply: (value, unit) => applied = value,
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('dumbbell-weight-preview')),
+        findsOneWidget,
+      );
+      expect(find.text('Plate Loading'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('weight-tools-barbell-preview')),
+        findsNothing,
+      );
+      final apply = find.text('Use for Set');
+      await tester.ensureVisible(apply);
+      await tester.pumpAndSettle();
+      await tester.tap(apply);
+      expect(applied, 17.5);
+    },
+  );
+
   testWidgets('plate loading includes a visual barbell preview', (
     tester,
   ) async {

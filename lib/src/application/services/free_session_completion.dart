@@ -34,6 +34,7 @@ Future<void> completeFreeSession(
     workoutName: recorded.workoutName,
     dayLabel: '',
     completedAt: DateTime.now(),
+    startedAt: recorded.startedAt,
     exercises: const [],
   );
   await repository.logWorkout(

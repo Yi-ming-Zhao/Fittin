@@ -176,6 +176,9 @@ _$SetDefinitionImpl _$$SetDefinitionImplFromJson(Map<String, dynamic> json) =>
       targetReps: (json['targetReps'] as num).toInt(),
       intensity: (json['intensity'] as num).toDouble(),
       targetRpe: (json['targetRpe'] as num?)?.toDouble(),
+      dropTargets: json['dropTargets'] == null
+          ? const []
+          : decodeDropSegments(json['dropTargets'] as List?),
       isAmrap: json['isAmrap'] as bool? ?? false,
       kind: json['kind'] as String? ?? SetKinds.working,
       setType: json['setType'] as String? ?? '',
@@ -186,6 +189,7 @@ Map<String, dynamic> _$$SetDefinitionImplToJson(_$SetDefinitionImpl instance) =>
       'targetReps': instance.targetReps,
       'intensity': instance.intensity,
       'targetRpe': instance.targetRpe,
+      'dropTargets': encodeDropSegments(instance.dropTargets),
       'isAmrap': instance.isAmrap,
       'kind': instance.kind,
       'setType': instance.setType,

@@ -1,4 +1,6 @@
+import 'dumbbell_weight_preview.dart';
 import 'package:flutter/material.dart';
+import 'gym_rack_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/fittin_theme_provider.dart';
 import 'package:fittin_v2/src/application/ui_settings_provider.dart';
@@ -21,6 +23,8 @@ class WeightToolsSheet extends ConsumerStatefulWidget {
     this.initialUnit = LoadUnits.kg,
     this.showApplyButton = false,
     this.exerciseName,
+    this.dumbbell = false,
+    this.perHand = true,
     this.onApply,
   });
 
@@ -28,6 +32,7 @@ class WeightToolsSheet extends ConsumerStatefulWidget {
   final String initialUnit;
   final bool showApplyButton;
   final String? exerciseName;
+  final bool dumbbell, perHand;
   final void Function(double value, String unit)? onApply;
 
   @override
@@ -68,11 +73,17 @@ class _WeightToolsSheetState extends ConsumerState<WeightToolsSheet> {
       _unit,
       _unit == LoadUnits.kg ? LoadUnits.lbs : LoadUnits.kg,
     );
-    final breakdown = computePlateBreakdown(
-      totalWeight: rawInput,
-      unit: _unit,
-      barWeight: _unit == LoadUnits.lbs ? lbBarWeight : kgBarWeight,
-    );
+    final rack = ref.watch(gymRacksProvider).valueOrNull?.firstOrNull;
+    final collarKg = ref.watch(defaultCollarProvider).valueOrNull ?? 0;
+    final available = widget.dumbbell ? null : rack?.load(rawInput, _unit);
+    final breakdown =
+        available?.layout ??
+        computePlateBreakdown(
+          totalWeight: rawInput,
+          collarEach: convertWeight(collarKg, LoadUnits.kg, _unit),
+          unit: _unit,
+          barWeight: _unit == LoadUnits.lbs ? lbBarWeight : kgBarWeight,
+        );
 
     return SafeArea(
       child: Padding(
@@ -116,6 +127,8 @@ class _WeightToolsSheetState extends ConsumerState<WeightToolsSheet> {
                 ),
               ],
               const SizedBox(height: 20),
+              GymRackSettings(zh: strings.isChinese),
+              if (!widget.dumbbell) GymCollarSelector(zh: strings.isChinese),
               FittinSegmented(
                 theme: fittinTheme,
                 options: const [_kilogramUnitOption, _poundUnitOption],
@@ -155,25 +168,43 @@ class _WeightToolsSheetState extends ConsumerState<WeightToolsSheet> {
                     '${_formatNumber(convertedValue)} ${_unit == LoadUnits.kg ? strings.poundSymbol : strings.kilogramSymbol}',
               ),
               const SizedBox(height: 12),
-              _ResultCard(
-                theme: fittinTheme,
-                label: strings.defaultBarWeight,
-                value:
-                    '${_formatNumber(_unit == LoadUnits.kg ? kgBarWeight : lbBarWeight)} ${_unit == LoadUnits.kg ? strings.kilogramSymbol : strings.poundSymbol}',
-              ),
+              if (widget.dumbbell)
+                SizedBox(
+                  height: 155,
+                  child: DumbbellWeightPreview(
+                    theme: fittinTheme,
+                    weight: rawInput,
+                    unit: _unit,
+                    perHand: widget.perHand,
+                    isChinese: strings.isChinese,
+                  ),
+                )
+              else
+                _ResultCard(
+                  theme: fittinTheme,
+                  label: available == null
+                      ? strings.defaultBarWeight
+                      : strings.isChinese
+                      ? '可装重量'
+                      : 'Loadable weight',
+                  value:
+                      '${_formatNumber(available?.actual ?? (_unit == LoadUnits.kg ? kgBarWeight : lbBarWeight))} ${_unit == LoadUnits.kg ? strings.kilogramSymbol : strings.poundSymbol}',
+                ),
               const SizedBox(height: 12),
-              _ResultCard(
-                theme: fittinTheme,
-                label: strings.plateLoading,
-                value: _plateBreakdownLabel(strings, breakdown),
-                dimmed: !breakdown.exact,
-                visual: BarbellPlatePreview(
-                  breakdown: breakdown,
-                  semanticLabel: strings.barbellPlateSemantics(
-                    _plateBreakdownLabel(strings, breakdown),
+              if (!widget.dumbbell)
+                _ResultCard(
+                  theme: fittinTheme,
+                  label: strings.plateLoading,
+                  value: _plateBreakdownLabel(strings, breakdown),
+                  dimmed: !breakdown.exact,
+                  visual: BarbellPlatePreview(
+                    isChinese: strings.isChinese,
+                    breakdown: breakdown,
+                    semanticLabel: strings.barbellPlateSemantics(
+                      _plateBreakdownLabel(strings, breakdown),
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -190,7 +221,10 @@ class _WeightToolsSheetState extends ConsumerState<WeightToolsSheet> {
                         onPressed: !isValidInput
                             ? null
                             : () {
-                                widget.onApply?.call(rawInput, _unit);
+                                widget.onApply?.call(
+                                  available?.actual ?? rawInput,
+                                  _unit,
+                                );
                                 Navigator.of(context).pop();
                               },
                         child: Text(strings.useForCurrentSet),

@@ -364,7 +364,7 @@ void main() {
       ]);
     });
 
-    test('completed sets default missing performed RPE to target RPE', () {
+    test('logging objective work does not imply a reported effort', () {
       const template = PlanTemplate(
         id: 'rpe-log-template',
         name: 'RPE Log Test',
@@ -460,7 +460,7 @@ void main() {
       expect(result.logs.single.exerciseId, 'bench-day1');
       expect(result.logs.single.exerciseDefinitionId, 'bench');
       expect(result.logs.single.sets.map((set) => set.completedRpe), [
-        8.0,
+        null,
         9.0,
         null,
       ]);

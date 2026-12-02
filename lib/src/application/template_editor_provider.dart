@@ -1,3 +1,4 @@
+import 'package:uuid/uuid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fittin_v2/src/application/active_session_provider.dart';
 import 'package:fittin_v2/src/application/sync_refresh_provider.dart';
@@ -6,6 +7,11 @@ import 'package:fittin_v2/src/data/local/local_plan_repository.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/template_validation.dart';
 import 'app_locale_provider.dart';
+import 'auth_provider.dart';
+import 'dart:convert';
+import '../data/remote/supabase_remote_repository.dart';
+import '../domain/plan_table.dart';
+import '../domain/exercise_library.dart';
 
 final templateLibraryProvider = FutureProvider<List<StoredTemplateRecord>>((
   ref,
@@ -18,6 +24,7 @@ final templateLibraryProvider = FutureProvider<List<StoredTemplateRecord>>((
 
 final templateEditorProvider =
     StateNotifierProvider<TemplateEditorNotifier, TemplateEditorState>((ref) {
+      ref.watch(currentUserIdProvider);
       return TemplateEditorNotifier(ref);
     });
 
@@ -30,6 +37,7 @@ class TemplateEditorState {
     this.validationErrors = const [],
     this.errorMessage,
     this.infoMessage,
+    this.conflict,
   });
 
   final bool isLoading;
@@ -39,6 +47,7 @@ class TemplateEditorState {
   final List<String> validationErrors;
   final String? errorMessage;
   final String? infoMessage;
+  final PlanEditConflict? conflict;
 
   TemplateEditorState copyWith({
     bool? isLoading,
@@ -50,6 +59,7 @@ class TemplateEditorState {
     String? infoMessage,
     bool clearError = false,
     bool clearInfo = false,
+    PlanEditConflict? conflict,
   }) {
     return TemplateEditorState(
       isLoading: isLoading ?? this.isLoading,
@@ -59,12 +69,31 @@ class TemplateEditorState {
       validationErrors: validationErrors ?? this.validationErrors,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       infoMessage: clearInfo ? null : infoMessage ?? this.infoMessage,
+      conflict: conflict ?? this.conflict,
     );
   }
 }
 
 class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
   TemplateEditorNotifier(this._ref) : super(TemplateEditorState());
+
+  final _past = <PlanTemplate>[], _future = <PlanTemplate>[];
+  bool get canUndo => _past.isNotEmpty && !state.isSaving;
+  bool get canRedo => _future.isNotEmpty && !state.isSaving;
+  void travel(bool back) {
+    final from = back ? _past : _future,
+        to = back ? _future : _past,
+        current = state.draft;
+    if (current == null || state.isSaving || from.isEmpty) return;
+    to.add(current);
+    final next = from.removeLast();
+    state = state.copyWith(
+      draft: next,
+      validationErrors: TemplateValidation.validate(next).errors,
+      clearError: true,
+      clearInfo: true,
+    );
+  }
 
   final Ref _ref;
   bool get _isChinese => _ref.read(appLocaleProvider) == AppLocale.zh;
@@ -82,11 +111,16 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     );
 
     try {
+      final plans = _localPlanRepository;
       await _repository.ensureDefaultProgramSeeded();
-      final record = await _localPlanRepository.fetchStoredTemplate(templateId);
+      if (!mounted) return;
+      final record = await plans.fetchStoredTemplate(templateId);
+      if (!mounted) return;
       if (record == null) {
         throw StateError('Template not found: $templateId');
       }
+      _past.clear();
+      _future.clear();
       final normalizedTemplate = _normalizeTemplateForEditing(record.template);
       state = TemplateEditorState(
         sourceTemplate: record,
@@ -96,11 +130,14 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
         ).errors,
       );
     } catch (error) {
+      if (!mounted) return;
       state = TemplateEditorState(errorMessage: error.toString());
     }
   }
 
   void createBlankTemplate() {
+    _past.clear();
+    _future.clear();
     final template = _blankTemplate();
     state = TemplateEditorState(
       draft: template,
@@ -141,6 +178,59 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
       workouts.insert(workoutIndex + 1, _duplicateWorkout(source));
       return _copyWithWorkouts(draft, workouts);
     });
+  }
+
+  void duplicatePhase(String id) {
+    _updateDraft((draft) {
+      final i = draft.phases.indexWhere((p) => p.id == id);
+      if (i < 0 || draft.engineFamily != 'legacy' || draft.isPeriodized) {
+        return draft;
+      }
+      final p = draft.phases[i];
+      final copy = p.copyWith(
+        id: _newId('phase'),
+        name: '${p.name} ${_isChinese ? "副本" : "Copy"}',
+        workouts: [
+          for (final w in p.workouts)
+            w.copyWith(
+              id: _newId('workout'),
+              exercises: [for (final e in w.exercises) _forkPhaseExercise(e)],
+            ),
+        ],
+      );
+      return draft.copyWith(
+        phases: [
+          ...draft.phases.take(i + 1),
+          copy,
+          ...draft.phases.skip(i + 1),
+        ],
+      );
+    });
+  }
+
+  Exercise _forkPhaseExercise(Exercise exercise) {
+    final ids = {for (final s in exercise.stages) s.id: _newId('stage')};
+    return exercise.copyWith(
+      id: _newId('exercise'),
+      stages: [
+        for (final s in exercise.stages)
+          s.copyWith(
+            id: ids[s.id]!,
+            rules: [
+              for (final rule in s.rules)
+                rule.copyWith(
+                  actions: [
+                    for (final action in rule.actions)
+                      action.copyWith(
+                        targetStageId:
+                            ids[action.targetStageId] ?? action.targetStageId,
+                      ),
+                  ],
+                ),
+            ],
+          ),
+      ],
+    );
   }
 
   void removeWorkout(int workoutIndex) {
@@ -187,6 +277,52 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
       workoutIndex,
       (workout) =>
           workout.copyWith(exercises: [...workout.exercises, _newExercise()]),
+    );
+  }
+
+  void appendTable(
+    String dayId,
+    List<PlanTableRow> rows,
+    ExerciseLibrary library,
+  ) {
+    final draft = state.draft;
+    if (draft == null || rows.isEmpty) return;
+    final index = draft.workouts.indexWhere((d) => d.id == dayId);
+    if (index < 0) throw StateError('Day changed');
+    _updateWorkout(
+      index,
+      (w) => w.copyWith(
+        exercises: [
+          ...w.exercises,
+          for (final row in rows)
+            (() {
+              final known = library.findKnown(name: row.name);
+              final exercise = _newExercise();
+              return exercise.copyWith(
+                exerciseId: known?.id ?? exercise.id,
+                name: row.name,
+                restSeconds: row.rest,
+                initialBaseWeight: row.kg,
+                stages: [
+                  exercise.stages.first.copyWith(
+                    engineConfig: {
+                      ...exercise.stages.first.engineConfig,
+                      'loadSource': 'fixedBase',
+                    },
+                    sets: [
+                      for (var i = 0; i < row.sets; i++)
+                        SetDefinition(
+                          targetReps: row.reps,
+                          intensity: 1,
+                          targetRpe: row.rpe,
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            })(),
+        ],
+      ),
     );
   }
 
@@ -309,6 +445,14 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     );
   }
 
+  void toggleBackoff(int wi, int ei, int si, bool on) {
+    _updateStage(wi, ei, si, (stage) {
+      final config = {...stage.engineConfig}..remove('topSetBackoff');
+      if (on) config['topSetBackoff'] = '88-90/v1';
+      return stage.copyWith(engineConfig: config);
+    });
+  }
+
   void addStage(int workoutIndex, int exerciseIndex) {
     _updateExercise(workoutIndex, exerciseIndex, (exercise) {
       return exercise.copyWith(stages: [...exercise.stages, _newStage()]);
@@ -427,6 +571,24 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
       (set) => set.copyWith(targetReps: value < 1 ? 1 : value),
     );
   }
+
+  void updateDropTargets(
+    int day,
+    int exercise,
+    int stage,
+    int index,
+    List<DropSegment> targets,
+  ) {
+    _updateSet(
+      day,
+      exercise,
+      stage,
+      index,
+      (s) => s.copyWith(dropTargets: List.unmodifiable(targets)),
+    );
+  }
+
+  PlanTemplate? get currentDraft => state.draft;
 
   void updateSetIntensity(
     int workoutIndex,
@@ -621,9 +783,11 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     );
   }
 
-  Future<StoredTemplateRecord?> saveTemplate() async {
+  Future<StoredTemplateRecord?> saveTemplate({
+    bool independentCopy = false,
+  }) async {
     final draft = state.draft;
-    if (draft == null) {
+    if (draft == null || state.isSaving) {
       return null;
     }
 
@@ -641,8 +805,12 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     try {
       final record = await _localPlanRepository.saveEditedTemplate(
         draft: draft,
-        originalTemplateId: state.sourceTemplate?.template.id,
+        originalTemplateId: independentCopy
+            ? null
+            : state.sourceTemplate?.template.id,
+        editingBase: independentCopy ? null : state.sourceTemplate,
       );
+      if (!mounted) return null;
       _ref.invalidate(templateLibraryProvider);
       state = TemplateEditorState(
         sourceTemplate: record,
@@ -653,7 +821,11 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
             : 'Saved as a new template copy.',
       );
       return record;
+    } on PlanEditConflict catch (conflict) {
+      if (mounted) state = state.copyWith(isSaving: false, conflict: conflict);
+      return null;
     } catch (error) {
+      if (!mounted) return null;
       state = state.copyWith(isSaving: false, errorMessage: error.toString());
       return null;
     }
@@ -663,12 +835,121 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     state = state.copyWith(clearError: true, clearInfo: true);
   }
 
+  Future<void> inspectCloud() async {
+    final local = state.conflict?.latest,
+        owner = _ref.read(currentUserIdProvider);
+    if (local == null ||
+        owner == null ||
+        local.ownerUserId != owner ||
+        state.isSaving) {
+      return;
+    }
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      final rows = await _ref
+          .read(supabaseRemoteRepositoryProvider)
+          .fetchRows(table: 'plans', userId: owner);
+      if (!mounted) return;
+      final row = rows.singleWhere(
+        (r) => r['id'] == local.template.id && r['user_id'] == owner,
+      );
+      final p = PlanTemplate.fromJson(jsonDecode(row['raw_json'] as String));
+      if (p.id != local.template.id) throw const FormatException();
+      final cloud = StoredTemplateRecord(
+        template: p,
+        isBuiltIn: false,
+        createdAt: local.createdAt,
+        lastModifiedAt: DateTime.parse(row['updated_at']),
+        instanceCount: local.instanceCount,
+        sourceTemplateId: local.sourceTemplateId,
+        ownerUserId: owner,
+        version: row['version'],
+        deletedAt: DateTime.tryParse(row['deleted_at'] ?? ''),
+      );
+      state = state.copyWith(
+        isSaving: false,
+        conflict: PlanEditConflict(cloud, cloudRow: row, localAtReview: local),
+      );
+    } catch (_) {
+      if (mounted) {
+        state = state.copyWith(
+          isSaving: false,
+          errorMessage: _isChinese
+              ? '无法读取云端，草稿仍在。'
+              : 'Could not read the cloud copy. Your draft is intact.',
+        );
+      }
+    }
+  }
+
+  Future<void> keepBoth() async {
+    final conflict = state.conflict,
+        draft = state.draft,
+        owner = _ref.read(currentUserIdProvider);
+    final local = conflict?.localAtReview, row = conflict?.cloudRow;
+    if (local == null ||
+        draft == null ||
+        row == null ||
+        owner == null ||
+        owner != local.ownerUserId ||
+        state.isSaving) {
+      return;
+    }
+    if (!TemplateValidation.validate(draft).isValid) {
+      state = state.copyWith(
+        errorMessage: _isChinese ? '请先修正草稿中的错误。' : 'Fix draft errors first.',
+      );
+      return;
+    }
+    final repo = _repository;
+    state = state.copyWith(isSaving: true);
+    try {
+      final copy = await repo.trainingTransaction(() async {
+        await repo.installReviewedPlan(local, row);
+        if (draft != local.template) {
+          await repo.saveEditedTemplate(
+            draft: local.template,
+            ownerUserId: owner,
+          );
+        }
+        final saved = await repo.saveEditedTemplate(
+          draft: draft,
+          ownerUserId: owner,
+        );
+        if (!mounted) throw StateError('Account changed');
+        return saved;
+      });
+      if (!mounted) return;
+      _ref.read(syncRefreshProvider.notifier).state++;
+      state = TemplateEditorState(
+        sourceTemplate: copy,
+        draft: copy.template,
+        infoMessage: _isChinese
+            ? '草稿已另存；原计划采用查看过的云端版本。'
+            : 'Draft saved separately; original restored to reviewed cloud version.',
+      );
+    } catch (_) {
+      if (mounted) {
+        state = state.copyWith(
+          isSaving: false,
+          errorMessage: _isChinese
+              ? '未能合并，请重新读取版本。'
+              : 'Nothing merged. Read the versions again.',
+        );
+      }
+    }
+  }
+
   void _updateDraft(PlanTemplate Function(PlanTemplate draft) transform) {
     final draft = state.draft;
     if (draft == null) {
       return;
     }
     final updated = transform(draft);
+    if (updated == draft) return;
+    _past.add(draft);
+    if (_past.length > 100) _past.removeAt(0);
+    _future.clear();
     state = state.copyWith(
       draft: updated,
       validationErrors: TemplateValidation.validate(updated).errors,
@@ -767,26 +1048,45 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
     if (template.phases.isEmpty) {
       return const [];
     }
-    return template.phases.first.workouts;
+    return template.workouts;
   }
 
   PlanTemplate _copyWithWorkouts(
     PlanTemplate template,
     List<Workout> workouts,
   ) {
-    final phases = template.phases.isEmpty
-        ? [
-            Phase(
-              id: _newId('phase'),
-              name: _isChinese ? '主要阶段' : 'Main Phase',
-              workouts: workouts,
-            ),
-          ]
-        : [
-            template.phases.first.copyWith(workouts: workouts),
-            ...template.phases.skip(1),
-          ];
-    return template.copyWith(phases: phases);
+    if (template.phases.isEmpty) {
+      return template.copyWith(
+        phases: [
+          Phase(
+            id: _newId('phase'),
+            name: _isChinese ? '主要阶段' : 'Main Phase',
+            workouts: workouts,
+          ),
+        ],
+      );
+    }
+    // Screen indices refer to the flattened list. Preserve phase boundaries
+    // when editing a late day; a moved day across a boundary exchanges slots.
+    final owner = {
+      for (final (i, p) in template.phases.indexed)
+        for (final w in p.workouts) w.id: i,
+    };
+    final sizes = List<int>.filled(template.phases.length, 0);
+    var preceding = 0;
+    for (final w in workouts) {
+      preceding = owner[w.id] ?? preceding;
+      sizes[preceding]++;
+    }
+    var offset = 0;
+    final next = <Phase>[];
+    for (final (i, p) in template.phases.indexed) {
+      next.add(
+        p.copyWith(workouts: workouts.sublist(offset, offset + sizes[i])),
+      );
+      offset += sizes[i];
+    }
+    return template.copyWith(phases: next);
   }
 
   PlanTemplate _blankTemplate() {
@@ -890,11 +1190,9 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
   }
 
   Exercise _duplicateExercise(Exercise exercise) {
-    return exercise.copyWith(
-      id: _newId('exercise'),
-      name: '${exercise.name} ${_isChinese ? '副本' : 'Copy'}',
-      stages: [for (final stage in exercise.stages) _duplicateStage(stage)],
-    );
+    return _forkPhaseExercise(
+      exercise,
+    ).copyWith(name: '${exercise.name} ${_isChinese ? '副本' : 'Copy'}');
   }
 
   SetScheme _newStage() {
@@ -943,7 +1241,7 @@ class TemplateEditorNotifier extends StateNotifier<TemplateEditorState> {
   }
 
   String _newId(String prefix) {
-    return '$prefix-${DateTime.now().microsecondsSinceEpoch}';
+    return '$prefix-${const Uuid().v4()}';
   }
 
   String _normalizeEquipmentType(String value) {

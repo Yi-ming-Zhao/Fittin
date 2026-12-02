@@ -7,6 +7,38 @@ import 'package:http/testing.dart';
 
 void main() {
   group('application version comparison', () {
+    test(
+      'signed field builds can upgrade without offering a build downgrade',
+      () {
+        expect(
+          isAppUpdateAvailable(
+            currentVersion: '1.7.0',
+            latestVersion: '1.7.0',
+            currentBuild: 34,
+            latestBuild: 35,
+          ),
+          true,
+        );
+        expect(
+          isAppUpdateAvailable(
+            currentVersion: '1.7.0',
+            latestVersion: '1.7.1',
+            currentBuild: 35,
+            latestBuild: 34,
+          ),
+          false,
+        );
+        expect(
+          isAppUpdateAvailable(
+            currentVersion: '1.7.1',
+            latestVersion: '1.7.0',
+            currentBuild: 34,
+            latestBuild: 35,
+          ),
+          false,
+        );
+      },
+    );
     test('compares numeric segments instead of strings', () {
       expect(compareAppVersions('1.0.10', '1.0.9'), greaterThan(0));
       expect(compareAppVersions('v2.0.0', '1.99.99'), greaterThan(0));

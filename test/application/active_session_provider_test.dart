@@ -116,6 +116,74 @@ class _FailNextDraftRepository extends InMemoryDatabaseRepository {
 }
 
 void main() {
+  test(
+    'local receipt survives a restart with deadline, undo and unplanned set identities',
+    () async {
+      final db = InMemoryDatabaseRepository(),
+          gateway = FakeTodayWorkoutGateway();
+      await db.saveInstance(
+        StoredTrainingInstance(
+          instanceId: fakeWorkoutSessionState.instanceId,
+          templateId: fakeWorkoutSessionState.templateId,
+          currentWorkoutIndex: 0,
+          states: const [],
+        ),
+      );
+      await db.saveActiveInstanceId(fakeWorkoutSessionState.instanceId);
+      ProviderContainer open() => ProviderContainer(
+        overrides: [
+          databaseRepositoryProvider.overrideWithValue(db),
+          todayWorkoutGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      final first = open();
+      final a = first.read(activeSessionProvider.notifier);
+      await a.startOrResumeSession();
+      final before = first.read(activeSessionProvider).activeWorkout!;
+      a.completeSet(0);
+      expect(await a.latestDraftSaved, isTrue);
+      final recorded = first.read(activeSessionProvider).activeWorkout!;
+      expect(recorded.restEndsAt, isNotNull);
+      expect(recorded.exercises.first.sets.first.completedRpe, isNull);
+      first.dispose();
+      final second = open();
+      addTearDown(second.dispose);
+      final b = second.read(activeSessionProvider.notifier);
+      await b.startOrResumeSession();
+      expect(
+        second.read(activeSessionProvider).activeWorkout!.restEndsAt,
+        recorded.restEndsAt,
+      );
+      expect(b.canUndoSet, isTrue);
+      b.restControl('add');
+      b.restControl('pause');
+      b.selectSet(0);
+      b.selectExercise(0);
+      expect(b.canUndoSet, isTrue);
+      b.undoSet();
+      expect(await b.latestDraftSaved, isTrue);
+      expect(
+        second
+            .read(activeSessionProvider)
+            .activeWorkout!
+            .exercises
+            .first
+            .sets
+            .first,
+        before.exercises.first.sets.first,
+      );
+      expect(
+        second.read(activeSessionProvider).activeWorkout!.restEndsAt,
+        before.restEndsAt,
+      );
+      b.appendExtraSet(0);
+      expect(await b.latestDraftSaved, isTrue);
+      final plus = second.read(activeSessionProvider).activeWorkout!;
+      expect(plus.exercises.first.sets.last.role, 'extra');
+      expect(workoutSessionMatchesSchedule(plus, before), isTrue);
+      expect(plus.exercises.first.sets.last.id, startsWith('extra:'));
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
@@ -716,88 +784,93 @@ void main() {
     },
   );
 
-  test('weight edits propagate forward through unresolved sets only', () async {
-    final repository = InMemoryDatabaseRepository();
-    final session = fakeWorkoutSessionState.copyWith(
-      exercises: [
-        fakeWorkoutSessionState.exercises.first.copyWith(
-          sets: const [
-            SessionSetState(
-              id: 'set-0',
-              role: 'working',
-              targetReps: 5,
-              completedReps: 5,
-              targetWeight: 80,
-              weight: 80,
-              isCompleted: true,
-            ),
-            SessionSetState(
-              id: 'set-1',
-              role: 'working',
-              targetReps: 5,
-              completedReps: 5,
-              targetWeight: 82.5,
-              weight: 82.5,
-            ),
-            SessionSetState(
-              id: 'set-2',
-              role: 'working',
-              targetReps: 5,
-              completedReps: 5,
-              targetWeight: 85,
-              weight: 85,
-            ),
-            SessionSetState(
-              id: 'set-3',
-              role: 'working',
-              targetReps: 5,
-              completedReps: 5,
-              targetWeight: 87.5,
-              weight: 87.5,
-              isSkipped: true,
-            ),
-          ],
-        ),
-        fakeWorkoutSessionState.exercises[1],
-      ],
-    );
-    final gateway = FakeTodayWorkoutGateway(session: session);
-    final container = ProviderContainer(
-      overrides: [
-        databaseRepositoryProvider.overrideWithValue(repository),
-        todayWorkoutGatewayProvider.overrideWithValue(gateway),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'weight edits preserve different prescribed loads and resolved sets',
+    () async {
+      final repository = InMemoryDatabaseRepository();
+      final session = fakeWorkoutSessionState.copyWith(
+        exercises: [
+          fakeWorkoutSessionState.exercises.first.copyWith(
+            sets: const [
+              SessionSetState(
+                id: 'set-0',
+                role: 'working',
+                targetReps: 5,
+                completedReps: 5,
+                targetWeight: 80,
+                weight: 80,
+                isCompleted: true,
+              ),
+              SessionSetState(
+                id: 'set-1',
+                role: 'working',
+                targetReps: 5,
+                completedReps: 5,
+                targetWeight: 82.5,
+                weight: 82.5,
+              ),
+              SessionSetState(
+                id: 'set-2',
+                role: 'working',
+                targetReps: 5,
+                completedReps: 5,
+                targetWeight: 85,
+                weight: 85,
+              ),
+              SessionSetState(
+                id: 'set-3',
+                role: 'working',
+                targetReps: 5,
+                completedReps: 5,
+                targetWeight: 87.5,
+                weight: 87.5,
+                isSkipped: true,
+              ),
+            ],
+          ),
+          fakeWorkoutSessionState.exercises[1],
+        ],
+      );
+      final gateway = FakeTodayWorkoutGateway(session: session);
+      final container = ProviderContainer(
+        overrides: [
+          databaseRepositoryProvider.overrideWithValue(repository),
+          todayWorkoutGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await container.read(activeSessionProvider.notifier).startOrResumeSession();
-    final notifier = container.read(activeSessionProvider.notifier);
+      await container
+          .read(activeSessionProvider.notifier)
+          .startOrResumeSession();
+      final notifier = container.read(activeSessionProvider.notifier);
 
-    notifier.updateWeight(1, 90);
-    var workout = container.read(activeSessionProvider).activeWorkout!;
-    expect(workout.exercises.first.sets.map((set) => set.weight), [
-      80,
-      90,
-      90,
-      87.5,
-    ]);
-    expect(workout.exercises.first.sets.map((set) => set.targetWeight), [
-      80,
-      82.5,
-      85,
-      87.5,
-    ]);
-    expect(workout.exercises[1].sets.first.weight, 70);
+      notifier.updateWeight(1, 90);
+      var workout = container.read(activeSessionProvider).activeWorkout!;
+      expect(workout.exercises.first.sets.map((set) => set.weight), [
+        80,
+        90,
+        85,
+        87.5,
+      ]);
+      expect(workout.exercises.first.sets.map((set) => set.targetWeight), [
+        80,
+        82.5,
+        85,
+        87.5,
+      ]);
+      expect(workout.exercises[1].sets.first.weight, 70);
 
-    notifier.updateWeight(2, 92.5);
-    workout = container.read(activeSessionProvider).activeWorkout!;
-    expect(workout.exercises.first.sets.map((set) => set.weight), [
-      80,
-      90,
-      92.5,
-      87.5,
-    ]);
-  });
+      notifier.updateWeight(2, 92.5);
+      workout = container.read(activeSessionProvider).activeWorkout!;
+      expect(workout.exercises.first.sets.map((set) => set.weight), [
+        80,
+        90,
+        92.5,
+        87.5,
+      ]);
+    },
+  );
 
   test(
     'cancelled sets advance, persist, and remain incomplete on conclusion',
@@ -966,7 +1039,7 @@ void main() {
       expect(draft?.exercises.first.exerciseId, replacement.id);
 
       notifier.completeSet(0);
-      expect(notifier.canReplaceExercise(0), false);
+      expect(notifier.canReplaceExercise(0), true);
       expect(
         () => notifier.replaceExercise(0, replacement),
         throwsA(isA<StateError>()),

@@ -1,3 +1,6 @@
+import 'dart:convert' show utf8;
+import '../../data/private_file_export.dart';
+import '../../domain/plan_documents.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -73,6 +76,60 @@ class ShareScreen extends ConsumerWidget {
           )
         : null;
     final canPop = Navigator.of(context).canPop();
+    Future<void> saveFile(bool calendar) async {
+      final zh = strings.isChinese;
+      try {
+        String data;
+        if (calendar) {
+          final day = await showDialog<Workout>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: Text(zh ? '选择训练日' : 'Choose a workout'),
+              children: [
+                for (final d in planTemplate.workouts)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, d),
+                    child: Text('${d.dayLabel} · ${d.name}'),
+                  ),
+              ],
+            ),
+          );
+          if (day == null || !context.mounted) return;
+          final date = await showDatePicker(
+            context: context,
+            initialDate: DateTime.now(),
+            firstDate: DateTime(1970),
+            lastDate: DateTime(2100),
+          );
+          if (date == null || !context.mounted) return;
+          data = PlanDocuments.calendarDay(
+            planTemplate,
+            day,
+            date,
+            DateTime.now(),
+          );
+        } else {
+          data = PlanDocuments.printable(planTemplate, zh);
+        }
+        final box = context.findRenderObject() as RenderBox;
+        final ext = calendar ? 'ics' : 'html';
+        await exportPrivateFile(
+          Uint8List.fromList(utf8.encode(data)),
+          'fittin-plan.$ext',
+          box.localToGlobal(Offset.zero) & box.size,
+          mime: calendar ? 'text/calendar' : 'text/html',
+          extension: ext,
+        );
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(zh ? '文件未导出。' : 'File could not be exported.'),
+            ),
+          );
+        }
+      }
+    }
 
     return DashboardPageScaffold(
       layout: DashboardPageLayout.detail,
@@ -81,6 +138,24 @@ class ShareScreen extends ConsumerWidget {
           title: strings.shareTrainingPlan,
           subtitle: localizedTemplateName(planTemplate, locale),
           showBackButton: canPop,
+        ),
+        Wrap(
+          children: [
+            TextButton.icon(
+              onPressed: () => saveFile(false),
+              icon: const Icon(Icons.print_outlined),
+              label: Text(
+                strings.isChinese ? '导出打印版' : 'Export printable plan',
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => saveFile(true),
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                strings.isChinese ? '训练日导出到日历' : 'Export a calendar day',
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 24),
         DashboardSurfaceCard(

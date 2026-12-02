@@ -19,6 +19,7 @@ if [[ $# -eq 0 ]]; then
     test/data/web_agent_checkpoint_transcript_test.dart \
     test/data/web_agent_conversation_transcript_test.dart \
     test/data/web_cardio_nested_transaction_test.dart \
+    test/data/web_plan_edit_race_test.dart \
     test/data/web_workout_conclusion_transaction_test.dart
 fi
 flutter test --no-pub --platform chrome "$@" --reporter expanded

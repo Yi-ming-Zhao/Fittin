@@ -41,6 +41,10 @@ const _keyboardScenarios = <RouteLayoutScenario>{
 /// or reaches its private route through the owning public screen. Shared
 /// viewport mechanics are executed separately in dashboard_layout_test.dart.
 const routeLayoutEvidenceBySource = <String, String>{
+  'lib/src/presentation/screens/annual_schedule_screen.dart':
+      'test/presentation/strength_routes_test.dart',
+  'lib/src/presentation/screens/personal_review_screen.dart':
+      'test/presentation/strength_routes_test.dart',
   'lib/src/presentation/screens/free_training_screen.dart':
       'test/presentation/free_training_screen_test.dart',
   'lib/src/presentation/screens/about_screen.dart':
@@ -132,6 +136,14 @@ const routeLayoutScenarioEvidence = <RouteLayoutScenario, String>{
 /// coverage makes the inventory test fail instead of silently leaving a deep
 /// route unaudited.
 const routeLayoutCoverage = <String, RouteLayoutCoverage>{
+  'AnnualScheduleScreen': RouteLayoutCoverage(
+    'lib/src/presentation/screens/annual_schedule_screen.dart',
+    _keyboardScenarios,
+  ),
+  'PersonalReviewScreen': RouteLayoutCoverage(
+    'lib/src/presentation/screens/personal_review_screen.dart',
+    _keyboardScenarios,
+  ),
   'CloudCardioRoutesScreen': RouteLayoutCoverage(
     'lib/src/presentation/screens/cardio_route_review_screen.dart',
     _baselineScenarios,
