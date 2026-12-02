@@ -1,0 +1,61 @@
+name: Rust core (next)
+
+# The 2.0 rewrite lives in next/ (openspec/changes/rust-core-rewrite).
+on:
+  pull_request:
+    paths:
+      - "next/**"
+      - "assets/plans/**"
+      - ".github/workflows/next-rust.yml"
+  push:
+    branches:
+      - "**"
+    tags-ignore:
+      - "v*"
+    paths:
+      - "next/**"
+      - "assets/plans/**"
+      - ".github/workflows/next-rust.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: next-rust-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+defaults:
+  run:
+    working-directory: next
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      # rust-toolchain.toml pins the version and components; rustup installs them here.
+      - name: Install pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: next
+
+      - name: Module boundaries
+        run: python3 tools/check_boundaries.py
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked
+
+      - name: Test
+        run: cargo test --workspace --locked

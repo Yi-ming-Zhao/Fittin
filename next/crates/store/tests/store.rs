@@ -1,0 +1,143 @@
+use fittin_engine::{ProgramEngine, ProgramInstance};
+use fittin_plan::builtin;
+use fittin_store::migrations::LATEST;
+use fittin_store::{Store, StoreError};
+use serde_json::json;
+
+fn temp_db(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("fittin-store-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("app.db");
+    let _ = std::fs::remove_file(&path);
+    path
+}
+
+#[test]
+fn fresh_database_is_migrated_and_reopening_is_a_no_op() {
+    let path = temp_db("reopen");
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), LATEST);
+    assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), LATEST);
+}
+
+#[test]
+fn a_newer_schema_is_refused_instead_of_damaged() {
+    let path = temp_db("newer");
+    drop(Store::open(&path).unwrap());
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.pragma_update(None, "user_version", LATEST + 1).unwrap();
+    drop(conn);
+    match Store::open(&path) {
+        Err(StoreError::NewerSchema { found, supported }) => {
+            assert_eq!((found, supported), (LATEST + 1, LATEST));
+        }
+        other => panic!("expected NewerSchema, got {:?}", other.map(|_| ())),
+    }
+}
+
+#[test]
+fn built_in_templates_round_trip_through_the_store() {
+    let store = Store::open_in_memory().unwrap();
+    let all = builtin::all().unwrap();
+    for t in &all {
+        store.save_template(t, true, 1).unwrap();
+    }
+    for t in &all {
+        assert_eq!(store.template(&t.id).unwrap().as_ref(), Some(t));
+    }
+    assert_eq!(store.template_names().unwrap().len(), all.len());
+
+    assert!(store.delete_template(&all[0].id, 2).unwrap());
+    assert!(!store.delete_template(&all[0].id, 3).unwrap(), "already deleted");
+    assert_eq!(store.template(&all[0].id).unwrap(), None);
+    store.save_template(&all[0], true, 4).unwrap();
+    assert!(store.template(&all[0].id).unwrap().is_some(), "saving restores a tombstone");
+}
+
+fn sample_instance(id: &str) -> ProgramInstance {
+    serde_json::from_value(json!({
+        "instanceId": id, "templateId": "gzclp-4day-12week", "currentWorkoutIndex": 2,
+        "trainingMaxProfile": { "squat": 120.0, "bench": 82.5 },
+        "engineState": { "workbookScheduleVersion": 1, "microcycleGeneration": 3,
+                         "planStartLoadReviewV1": { "schemaVersion": 1 } },
+        "states": [
+            { "workoutId": "day2", "exerciseId": "day2-bench", "exerciseName": "Bench",
+              "baseWeight": 85.0, "currentStageId": "t1-4x3", "history": ["day2"] },
+            { "workoutId": "day1", "exerciseId": "day1-squat", "exerciseName": "Squat",
+              "baseWeight": 140.0, "currentStageId": "t1-3x5", "history": [] }
+        ]
+    }))
+    .unwrap()
+}
+
+#[test]
+fn instances_round_trip_with_state_order_and_unknown_progress_keys() {
+    let mut store = Store::open_in_memory().unwrap();
+    let instance = sample_instance("a");
+    store.save_instance(&instance, 1).unwrap();
+    assert_eq!(store.instance("a").unwrap().as_ref(), Some(&instance));
+
+    let mut fewer = instance.clone();
+    fewer.states.truncate(1);
+    fewer.current_workout_index = 3;
+    store.save_instance(&fewer, 2).unwrap();
+    assert_eq!(store.instance("a").unwrap(), Some(fewer));
+    assert_eq!(store.instance("missing").unwrap(), None);
+}
+
+#[test]
+fn only_one_program_is_active() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.save_instance(&sample_instance("a"), 1).unwrap();
+    store.save_instance(&sample_instance("b"), 1).unwrap();
+    store.set_active_instance("a").unwrap();
+    store.set_active_instance("b").unwrap();
+    assert_eq!(store.active_instance_id().unwrap().as_deref(), Some("b"));
+}
+
+#[test]
+fn a_concluded_workout_persists_the_engine_result() {
+    let mut store = Store::open_in_memory().unwrap();
+    let template =
+        builtin::all().unwrap().into_iter().find(|t| t.id == "gzclp-4day-12week").unwrap();
+    store.save_template(&template, true, 1).unwrap();
+    let mut instance = sample_instance("a");
+    instance.current_workout_index = 0;
+    instance.states = template
+        .workouts()
+        .flat_map(|w| w.exercises.iter().map(move |e| (w, e)))
+        .map(|(w, e)| fittin_engine::TrainingState {
+            workout_id: w.id.clone(),
+            exercise_id: e.id.clone(),
+            exercise_name: e.name.clone(),
+            base_weight: 50.0,
+            current_stage_id: e.stages[0].id.clone(),
+            history: vec![],
+        })
+        .collect();
+    store.save_instance(&instance, 1).unwrap();
+
+    let loaded_template = store.template(&template.id).unwrap().unwrap();
+    let loaded = store.instance("a").unwrap().unwrap();
+    let engine = ProgramEngine::for_template(&loaded_template);
+    let workout = loaded_template.workout_by_index(loaded.current_workout_index).unwrap();
+    let mut session = engine.build_session(&loaded_template, &loaded, workout).unwrap();
+    for ex in &mut session.exercises {
+        for set in &mut ex.sets {
+            set.is_completed = true;
+        }
+    }
+    let result = engine.conclude(&loaded_template, &loaded, &session).unwrap();
+    let next = ProgramInstance {
+        current_workout_index: result.next_workout_index,
+        states: result.updated_states,
+        engine_state: result.updated_engine_state,
+        ..loaded
+    };
+    store.save_instance(&next, 2).unwrap();
+    let reloaded = store.instance("a").unwrap().unwrap();
+    assert_eq!(reloaded, next);
+    assert_eq!(reloaded.current_workout_index, 1);
+    assert!(
+        reloaded.states.iter().filter(|s| s.workout_id == "day1").all(|s| s.history == ["day1"])
+    );
+}
