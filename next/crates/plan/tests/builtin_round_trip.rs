@@ -1,7 +1,8 @@
 //! Every built-in plan decodes, validates, and round-trips without losing a field.
 
 use fittin_plan::{
-    ActionType, LoadUnitWire, ScheduleMode, SetType, builtin, decode, encode, validate,
+    ActionType, EquipmentType, LoadUnitWire, PlanTemplate, ScheduleMode, SetType, builtin, decode,
+    encode, validate,
 };
 use serde_json::Value;
 
@@ -150,4 +151,84 @@ fn invalid_drop_segments_fail_to_decode_like_1x() {
     assert!(decode(&with("null")).is_ok());
     assert!(decode(&with(r#"[{"id":"a","kg":0,"reps":8}]"#)).is_err());
     assert!(decode(&with(r#"[{"id":"a","kg":20,"reps":8},{"id":"a","kg":10,"reps":8}]"#)).is_err());
+}
+
+fn exercise<'a>(template: &'a PlanTemplate, slot_id: &str) -> &'a fittin_plan::Exercise {
+    template.find_exercise(slot_id).unwrap_or_else(|| panic!("{slot_id} is in {}", template.id))
+}
+
+#[test]
+fn the_catalog_is_completed_like_the_1x_seeds() {
+    let all = builtin::all().unwrap();
+    let by_id = |id: &str| all.iter().find(|t| t.id == id).unwrap();
+
+    // Variations follow the main lift's training max...
+    let tsa = by_id("tsa-intermediate-approach-2-0");
+    let close_grip = exercise(tsa, "day1-close_grip_bench_press");
+    assert_eq!(close_grip.training_max_lift.as_deref(), Some("bench"));
+    let powerbuilding = by_id("powerbuilding-4day-12week");
+    let rdl = exercise(powerbuilding, "day1-romanian-deadlift");
+    assert_eq!(rdl.training_max_lift.as_deref(), Some("deadlift"));
+
+    // ...except in plans based on 5-rep maxes, and lifts that are not variations stay free.
+    let gzclp = by_id("gzclp-4day-12week");
+    assert!(gzclp.engine_config.uses_five_rep_max());
+    let free_in_gzclp = gzclp.workouts().flat_map(|w| &w.exercises);
+    assert!(free_in_gzclp.filter(|e| e.training_max_lift.is_none()).count() > 0);
+
+    // Barbell lifts are marked as such; others keep their equipment.
+    for template in &all {
+        for e in template.workouts().flat_map(|w| &w.exercises) {
+            assert_eq!(
+                e.equipment_type == EquipmentType::Barbell,
+                e.is_barbell(),
+                "{}/{}",
+                template.id,
+                e.id
+            );
+        }
+    }
+    let raw: Vec<PlanTemplate> =
+        builtin::BUILT_IN.iter().map(|(_, json)| decode(json).unwrap()).collect();
+    let marked = |ts: &[PlanTemplate]| {
+        ts.iter()
+            .flat_map(|t| t.workouts().flat_map(|w| &w.exercises))
+            .filter(|e| e.equipment_type == EquipmentType::Barbell)
+            .count()
+    };
+    assert_eq!(marked(&all) - marked(&raw), 26, "lifts newly marked as barbell");
+}
+
+#[test]
+fn completing_infers_each_main_lift() {
+    let template = decode(
+        r#"{ "id": "t", "name": "T", "description": "", "phases": [{ "id": "p", "name": "P",
+             "workouts": [{ "id": "w", "name": "W", "exercises": [
+               { "id": "a", "exerciseId": "Pause_Squat", "name": "Pause squat", "stages": [] },
+               { "id": "b", "exerciseId": "deficit_deadlift", "name": "Deficit", "stages": [] },
+               { "id": "c", "exerciseId": "push_press", "name": "Push press", "stages": [] },
+               { "id": "d", "exerciseId": "incline_bench_press", "name": "Incline", "stages": [] },
+               { "id": "e", "exerciseId": "lat_pulldown", "name": "Pulldown", "stages": [] },
+               { "id": "f", "exerciseId": "front_squat", "name": "Front squat",
+                 "trainingMaxLift": "front_squat", "stages": [] }
+             ]}]}]}"#,
+    )
+    .unwrap();
+    let completed = builtin::complete(template);
+    let lifts: Vec<Option<&str>> = completed
+        .workouts()
+        .flat_map(|w| &w.exercises)
+        .map(|e| e.training_max_lift.as_deref())
+        .collect();
+    assert_eq!(
+        lifts,
+        [
+            Some("squat"),
+            Some("deadlift"),
+            Some("overhead_press"),
+            Some("bench"),
+            None,
+            Some("front_squat")
+        ]
+    );
 }
