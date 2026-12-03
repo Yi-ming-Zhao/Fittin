@@ -142,8 +142,9 @@ fn dart_double(v: f64) -> String {
 /// ...714.2 or ...714.3): Rust takes the upper one, Dart (double-conversion) the even one.
 fn shortest_digits(m: f64) -> (String, i32) {
     let (digits, exp) = scientific(&format!("{m:e}"));
-    let odd = digits.bytes().last().is_some_and(|d| (d - b'0') % 2 == 1);
-    if odd && let Some(even) = even_tie_candidate(m, digits.len()) {
+    if ends_odd(&digits)
+        && let Some(even) = even_tie_candidate(m, digits.len())
+    {
         return even;
     }
     (digits, exp)
@@ -163,7 +164,7 @@ fn even_tie_candidate(m: f64, n: usize) -> Option<(String, i32)> {
     if !rest.starts_with('5') || rest.bytes().skip(1).any(|d| d != b'0') {
         return None;
     }
-    let (digits, exp) = if lower.bytes().last().is_some_and(|d| (d - b'0') % 2 == 0) {
+    let (digits, exp) = if !ends_odd(lower) {
         (lower.to_owned(), exp)
     } else {
         let upper = increment_last_digit(lower);
@@ -172,6 +173,10 @@ fn even_tie_candidate(m: f64, n: usize) -> Option<(String, i32)> {
     let digits = digits.trim_end_matches('0').to_owned();
     let reads_back = format!("{digits}e{}", exp - digits.len() as i32 + 1).parse() == Ok(m);
     reads_back.then_some((digits, exp))
+}
+
+fn ends_odd(digits: &str) -> bool {
+    digits.bytes().last().is_some_and(|d| (d - b'0') % 2 == 1)
 }
 
 /// Splits Rust's `{:e}` text ("1.25e-3") into its digits ("125") and exponent (-3).
@@ -219,11 +224,12 @@ mod tests {
             (json!(1e-6), "0.000001"),
             (json!(1.5e300), "1.5e+300"),
             (json!(5e-324), "5e-324"),
-            // Equally close candidates: Dart takes the even one.
-            (json!(1_113_183_699_207_714.25), "1113183699207714.2"),
-            (json!(-1_113_183_699_207_714.25), "-1113183699207714.2"),
-            (json!(165_925_124_938_524.125), "165925124938524.12"),
-            (json!(1_113_183_699_207_714.75), "1113183699207714.8"),
+            // Exactly halfway between two shortest candidates: Dart takes the even one.
+            // (Written as sums because the exact values have more digits than clippy allows.)
+            (json!(1_113_183_699_207_714.0 + 0.25), "1113183699207714.2"),
+            (json!(-1_113_183_699_207_714.0 - 0.25), "-1113183699207714.2"),
+            (json!(165_925_124_938_524.0 + 0.125), "165925124938524.12"),
+            (json!(1_113_183_699_207_714.0 + 0.75), "1113183699207714.8"),
             (json!(-2.5), "-2.5"),
             (json!(null), "null"),
             (json!(true), "true"),
