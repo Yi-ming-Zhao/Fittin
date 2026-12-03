@@ -33,24 +33,32 @@ tests really test something:
 
 - **Parity with 1.x.** `tool/parity/capture_engine_goldens_test.dart` plays made-up
   athletes through every built-in plan with the Dart engine. `engine/tests/golden_parity.rs`
-  replays each workout and must match the session, back-off and conclusion exactly. To run
-  it locally (needs Flutter):
+  replays each workout and must match the session, back-off and conclusion exactly, and
+  must print numbers the way Dart does (the schedule token contains them). The same run
+  breaks copies of the plans one problem at a time, and
+  `plan/tests/validation_parity.rs` must report what the Dart validator reports. To run
+  them locally (needs Flutter):
 
   ```sh
   FITTIN_GOLDENS_DIR=/tmp/goldens flutter test tool/parity/capture_engine_goldens_test.dart
-  cd next && FITTIN_ENGINE_GOLDENS=/tmp/goldens cargo test -p fittin-engine --test golden_parity
+  cd next && FITTIN_ENGINE_GOLDENS=/tmp/goldens cargo test -p fittin-engine -p fittin-plan
   ```
 
   Without `FITTIN_ENGINE_GOLDENS` the parity tests skip.
 - **Mutation testing.** `cargo-mutants` adds one small bug at a time to the Rust code the
   branch changes (for example `+` becomes `-`, or a function returns a default value). Some
   test must fail for each bug. CI lists the bugs that no test caught in the job summary.
+  Fix one by adding the missing test, or by deleting code that cannot matter. Only a bug
+  that behaves exactly like the real code may be skipped, in `.cargo/mutants.toml`, with
+  the reason next to it. Each crate's own tests must catch its bugs: a mutant in `plan`
+  runs only the `plan` tests.
 
 ## Where to look
 
 | Problem | Look in |
 |---|---|
 | A parity failure (`golden_parity.rs`) | The message names the plan, step, exercise and set; the catalog test points at plan loading |
+| A missed mutant in CI | The job summary lists it as `file:line: change`; write a test that fails with that change |
 | Wrong target weight for a set | `engine/src/build.rs` (`resolve_set_intensity`, `build_exercise_session`) |
 | Wrong progression after a workout | `engine/src/rules.rs` (`evaluate_stage`) |
 | Wrong week, block or retest week | `engine/src/engines.rs` |

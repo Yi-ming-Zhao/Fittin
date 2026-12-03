@@ -1,0 +1,11 @@
+# cargo-mutants settings (CI job "Mutation testing" in .github/workflows/next-rust.yml).
+#
+# Each exclusion needs a reason: a mutant here is one that no test can catch because it
+# behaves exactly like the real code. Remove the entry when that stops being true.
+
+exclude_re = [
+    # Store::open always migrates to LATEST or refuses the file, so an open store's version
+    # is always LATEST, which is 1 until the second migration ships. With version 2 this
+    # mutant becomes catchable (store.rs checks schema_version() == LATEST); delete this line.
+    'replace Store::schema_version -> Result<i64> with Ok\(1\)',
+]

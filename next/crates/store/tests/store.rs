@@ -19,6 +19,16 @@ fn fresh_database_is_migrated_and_reopening_is_a_no_op() {
     assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), LATEST);
 }
 
+/// `next/.cargo/mutants.toml` skips the `schema_version -> Ok(1)` mutant only because no
+/// test can tell it apart while LATEST is 1. Fail once that reason is gone.
+#[test]
+fn the_mutation_testing_exclusion_still_holds() {
+    let config = include_str!("../../../.cargo/mutants.toml");
+    if config.contains("Store::schema_version") {
+        assert_eq!(LATEST, 1, "remove the schema_version entry from next/.cargo/mutants.toml");
+    }
+}
+
 #[test]
 fn a_newer_schema_is_refused_instead_of_damaged() {
     let path = temp_db("newer");

@@ -38,7 +38,7 @@ pub fn validate(template: &PlanTemplate) -> Vec<ValidationIssue> {
     if !template.schedule_mode.is_known() {
         add(at, "Template schedule mode is invalid.".into());
     }
-    if template.phases.is_empty() || template.workout_count() == 0 {
+    if template.workout_count() == 0 {
         add(at, "At least one workout is required.".into());
         return issues;
     }

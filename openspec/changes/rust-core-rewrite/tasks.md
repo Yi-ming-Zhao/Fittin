@@ -13,7 +13,7 @@
 ## M1 · Engine parity
 
 - [ ] 1.1 `tool/parity/capture_engine_goldens_test.dart`: runs the current Dart engine over each built-in template (and a variant with back-off, fixed-base stages and drop sets) with synthetic outcomes and writes golden JSON (synthetic data only). It fails if the workouts miss a required path. *(Written; check when the first CI run is green.)*
-- [ ] 1.2 CI jobs `dart-goldens` and `parity`: capture goldens with Flutter, then `engine/tests/golden_parity.rs` compares sessions, back-off and conclusions, and the built-in catalog against the plans the app loads. *(Written; check when green.)*
+- [ ] 1.2 CI jobs `dart-goldens` and `parity`: capture goldens with Flutter, then `engine/tests/golden_parity.rs` compares sessions, back-off and conclusions, and the built-in catalog against the plans the app loads; `plan/tests/validation_parity.rs` compares validation of deliberately broken plans; `numbers_print_like_dart` compares how numbers are printed (the schedule token contains them). *(Written; check when green.)*
 - [ ] 1.3 Port microcycle reorder and skip, starting-load estimation and training-max setup. (Retest weeks and top-set back-off were ported in M0.) The goldens already record reorder and skip steps; extend `golden_parity.rs` to check them.
 - [ ] 1.4 Opt-in GZCLP workbook replay test (runs only when the private workbook is present).
 

@@ -4,10 +4,10 @@
 
 use fittin_engine::backoff::top_set_backoff;
 use fittin_engine::engines::scheduled_retest_stage;
-use fittin_engine::rules::evaluate_stage;
+use fittin_engine::rules::{evaluate_next_workout, evaluate_stage};
 use fittin_engine::{
-    EffortSource, ExerciseLog, ProgramEngine, ProgramInstance, SetLog, TrainingState,
-    WorkoutSession, schedule_token,
+    EffortSource, ExerciseLog, ExerciseSession, ProgramEngine, ProgramInstance, SetLog,
+    TrainingState, WorkoutSession, schedule_token,
 };
 use fittin_plan::{PlanTemplate, SetRole, builtin};
 use serde_json::{Value, json};
@@ -387,6 +387,11 @@ fn top_set_backoff_reads_the_session_snapshot() {
     auto.sets[0].effort_source = Some(EffortSource::Auto);
     assert_eq!(top_set_backoff(&workout, &auto, 0), None);
 
+    let mut unrounded = workout.clone();
+    unrounded.prescription.as_mut().unwrap()["workout"]["exercises"][0]["roundingIncrement"] =
+        json!(0);
+    assert_eq!(top_set_backoff(&unrounded, &ex, 0), None, "a zero increment cannot round");
+
     workout.prescription = None;
     assert_eq!(top_set_backoff(&workout, &ex, 0), None);
 }
@@ -398,4 +403,164 @@ fn missing_state_is_an_error_not_a_crash() {
     i.states.retain(|s| s.exercise_id != "day1-squat");
     let err = ProgramEngine::Linear.build_session(&t, &i, t.workout_by_index(0).unwrap());
     assert_eq!(err.unwrap_err().to_string(), "no training state for `day1-squat`");
+}
+
+// ---- Edge cases the made-up workouts in the goldens rarely or never reach ----
+
+/// A working set: `(reps done, load, completed, skipped)` against a target of 5 reps.
+fn log_of(sets: &[(i64, f64, bool, bool)]) -> ExerciseLog {
+    serde_json::from_value(json!({
+        "exerciseId": "x", "exerciseName": "X", "stageId": "s",
+        "sets": sets.iter().map(|&(reps, load, completed, skipped)| json!({
+            "role": "working", "targetReps": 5, "completedReps": reps, "targetWeight": load,
+            "weight": load, "isCompleted": completed, "isSkipped": skipped })).collect::<Vec<_>>()
+    }))
+    .unwrap()
+}
+
+/// Two working sets of 5. Success adds 5 kg; failure moves to stage `s2`.
+fn judged_stage(config: Value) -> fittin_plan::Stage {
+    let t = single(
+        "linear_tm",
+        json!({ "id": "x", "exerciseId": "x", "name": "X", "stages": [
+            { "id": "s", "name": "S", "engineConfig": config,
+              "sets": [{ "targetReps": 5, "intensity": 1.0 }, { "targetReps": 5, "intensity": 1.0 }],
+              "rules": [
+                { "condition": "on_success", "actions": [{ "type": "ADD_WEIGHT", "amount": 5 }] },
+                { "condition": "on_failure",
+                  "actions": [{ "type": "JUMP_TO_STAGE", "targetStageId": "s2" }] }] },
+            { "id": "s2", "name": "S2", "sets": [{ "targetReps": 3, "intensity": 1.0 }], "rules": [] }] }),
+        json!({}),
+    );
+    t.find_exercise("x").unwrap().stages[0].clone()
+}
+
+fn at_stage_s(base: f64) -> TrainingState {
+    serde_json::from_value(state("x", base, "s")).unwrap()
+}
+
+#[test]
+fn stage_judgement_edges() {
+    let judge = |config: Value, sets: &[(i64, f64, bool, bool)]| {
+        let next = evaluate_stage(&at_stage_s(100.0), &log_of(sets), &judged_stage(config), 2.5);
+        (next.current_stage_id, next.base_weight)
+    };
+    let total = json!({ "completionMetric": "totalWorkReps" });
+    let unchanged = ("s".to_owned(), 100.0);
+
+    assert_eq!(judge(total.clone(), &[(5, 100.0, true, false); 2]), ("s".into(), 105.0));
+    // A set left open (not ticked off, not skipped) does not count, even with reps typed in.
+    assert_eq!(
+        judge(total.clone(), &[(5, 100.0, true, false), (5, 100.0, false, false)]),
+        ("s2".into(), 100.0)
+    );
+    // A negative load is a typo, not a result.
+    assert_eq!(judge(total, &[(5, -5.0, true, false); 2]), unchanged);
+    // `lastWorkReps` needs a positive threshold; without one the stage is not judged.
+    for threshold in [json!(0), json!(-1), json!("5"), Value::Null] {
+        let config = json!({ "completionMetric": "lastWorkReps", "lastWorkReps": threshold });
+        assert_eq!(judge(config, &[(9, 100.0, true, false); 2]), unchanged, "{threshold}");
+    }
+    let config = json!({ "completionMetric": "lastWorkReps", "lastWorkReps": 1 });
+    assert_eq!(judge(config, &[(1, 100.0, true, false); 2]), ("s".into(), 105.0));
+}
+
+#[test]
+fn a_set_left_open_fails_the_classic_rule() {
+    let rules = judged_stage(json!({})).rules;
+    let next = |sets: &[(i64, f64, bool, bool)]| {
+        let next = evaluate_next_workout(&at_stage_s(100.0), &log_of(sets), &rules);
+        (next.current_stage_id, next.base_weight)
+    };
+    assert_eq!(next(&[(5, 100.0, true, false); 2]), ("s".into(), 105.0));
+    assert_eq!(next(&[(5, 100.0, true, false), (5, 100.0, false, false)]), ("s2".into(), 100.0));
+    assert_eq!(next(&[(5, 100.0, true, false), (5, 100.0, true, true)]), ("s2".into(), 100.0));
+}
+
+#[test]
+fn retest_week_edges() {
+    let plan = |weeks: i64| {
+        template(json!({
+            "id": "t", "name": "T", "description": "", "engineFamily": "linear_tm",
+            "engineConfig": { "retestWeekStage": "r", "cycleLengthWeeks": weeks },
+            "phases": [{ "id": "p", "name": "P", "workouts": [
+                { "id": "day1", "name": "Day 1", "exercises": [{ "id": "a", "exerciseId": "a",
+                  "name": "A", "stages": [{ "id": "w", "name": "W", "sets": [], "rules": [] },
+                                          { "id": "r", "name": "R", "sets": [], "rules": [] }] }] },
+                { "id": "day2", "name": "Day 2", "exercises": [{ "id": "b", "exerciseId": "b",
+                  "name": "B", "stages": [{ "id": "w", "name": "W", "sets": [], "rules": [] },
+                                          { "id": "v", "name": "V", "sets": [], "rules": [] }] }] }] }]
+        }))
+    };
+    let retest = |weeks: i64, generation: i64, day: usize| {
+        let t = plan(weeks);
+        let progress = json!({ "microcycleGeneration": generation, "workbookScheduleVersion": 1 });
+        let i = starter_instance(&t, 50.0, progress);
+        scheduled_retest_stage(&t, &i, t.workout_by_index(day).unwrap()).map(str::to_owned)
+    };
+    // One training week, then the retest week.
+    assert_eq!(retest(1, 0, 0), None);
+    assert_eq!(retest(1, 1, 0), Some("r".into()));
+    assert_eq!(retest(1, 3, 0), Some("r".into()));
+    // Day 2 has no retest stage, so it runs as normal.
+    assert_eq!(retest(1, 1, 1), None);
+    // A zero-week cycle has no retest week.
+    assert_eq!(retest(0, 0, 0), None);
+    assert_eq!(retest(0, 1, 0), None);
+}
+
+#[test]
+fn periodized_accessories_follow_their_rules_unless_substituted() {
+    let t = template(json!({
+        "id": "t", "name": "T", "description": "", "engineFamily": "periodized_tm",
+        "phases": [{ "id": "p", "name": "P", "workouts": [{ "id": "day1", "name": "Day 1",
+            "exercises": [{ "id": "curl", "exerciseId": "curl", "name": "Curl", "stages": [
+                { "id": "week-1", "name": "Week 1", "sets": [{ "targetReps": 10, "intensity": 1.0 }],
+                  "rules": [{ "condition": "on_success",
+                              "actions": [{ "type": "ADD_WEIGHT", "amount": 2.5 }] }] },
+                { "id": "week-2", "name": "Week 2", "sets": [{ "targetReps": 8, "intensity": 1.0 }],
+                  "rules": [] },
+                { "id": "week-3", "name": "Week 3", "sets": [{ "targetReps": 6, "intensity": 1.0 }],
+                  "rules": [] }
+            ] }] }] }]
+    }));
+    // The saved cycle length (1 week) wins over the number of stages (3).
+    let i = starter_instance(&t, 20.0, json!({ "cycleLengthWeeks": 1 }));
+    let engine = ProgramEngine::for_template(&t);
+    assert_eq!(engine, ProgramEngine::Periodized);
+    let finish = |substituted: bool| {
+        let mut session = engine.build_session(&t, &i, t.workout_by_index(0).unwrap()).unwrap();
+        let exercise: &mut ExerciseSession = &mut session.exercises[0];
+        exercise.is_substituted = substituted;
+        for set in &mut exercise.sets {
+            set.completed_reps = set.target_reps;
+            set.is_completed = true;
+        }
+        engine.conclude(&t, &i, &session).unwrap()
+    };
+
+    let done = finish(false);
+    assert_eq!(done.updated_states[0].base_weight, 22.5);
+    assert_eq!(done.updated_states[0].current_stage_id, "week-2");
+    assert_eq!(done.updated_engine_state.0["currentWeekIndex"], 1);
+    assert_eq!(done.updated_engine_state.0["currentBlockIndex"], 1);
+    assert_eq!(done.updated_engine_state.0["cycleLengthWeeks"], 1);
+
+    let substituted = finish(true);
+    assert_eq!(substituted.updated_states[0].base_weight, 20.0);
+    assert_eq!(substituted.updated_states[0].current_stage_id, "week-2");
+}
+
+#[test]
+fn missing_fields_take_the_1x_defaults() {
+    let session: WorkoutSession = serde_json::from_value(json!({
+        "instanceId": "i", "templateId": "t", "workoutId": "day1", "workoutName": "D",
+        "dayLabel": "", "estimatedDurationMinutes": 45,
+        "exercises": [{ "id": "x", "exerciseId": "x", "exerciseName": "X", "tier": "T1",
+                        "restSeconds": 90, "stageId": "s", "sets": [], "rules": [] }]
+    }))
+    .unwrap();
+    assert!(session.auto_rest);
+    assert_eq!(session.exercises[0].display_load_unit, "kg");
+    assert_eq!(log_of(&[]).display_load_unit, "kg");
 }

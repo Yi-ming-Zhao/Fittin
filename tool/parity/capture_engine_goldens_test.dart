@@ -11,6 +11,7 @@
 // Output: $FITTIN_GOLDENS_DIR (default build/engine-goldens).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:fittin_v2/src/data/database_repository.dart';
 import 'package:fittin_v2/src/data/seeds/built_in_seed_coordinator.dart';
@@ -20,6 +21,7 @@ import 'package:fittin_v2/src/domain/models/training_max.dart';
 import 'package:fittin_v2/src/domain/models/training_plan.dart';
 import 'package:fittin_v2/src/domain/models/training_state.dart';
 import 'package:fittin_v2/src/domain/program_engine.dart';
+import 'package:fittin_v2/src/domain/template_validation.dart';
 import 'package:fittin_v2/src/domain/top_set_backoff.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +39,7 @@ const _requiredCoverage = [
   'weekAdvance',
   'missedReps',
   'skippedSet',
+  'unfinishedSet',
   'substitution',
   'mixedMovements',
   'reorder',
@@ -136,8 +139,10 @@ void main() {
 
     final coverage = _Coverage();
     final scenarios = <String>[];
+    final templates = <PlanTemplate>[];
     for (final seed in builtInTemplateSeeds) {
       final template = await seed.loadTemplate();
+      templates.add(template);
       for (final scenario in [
         _Scenario('${template.id}.steady', template, _steady, builtIn: true),
         _Scenario(
@@ -159,12 +164,20 @@ void main() {
       }
     }
 
+    final numbers = jsonEncode({'format': _format, 'cases': _numberCases()});
+    File('${out.path}/numbers.json').writeAsStringSync(numbers);
+
+    final validation = _validationCases(templates);
+    final validationJson = jsonEncode({'format': _format, 'cases': validation});
+    File('${out.path}/validation.json').writeAsStringSync(validationJson);
+
     final index = {
       'format': _format,
       'builtInTemplateIds': [
         for (final seed in builtInTemplateSeeds) seed.templateId,
       ],
       'scenarios': scenarios,
+      'validationCases': validation.length,
       'coverage': coverage.counts,
     };
     const pretty = JsonEncoder.withIndent('  ');
@@ -477,6 +490,11 @@ SessionSetState _performSet(
     coverage.hit('skippedSet');
     return set.copyWith(isSkipped: true, isCompleted: false, recordedAt: at);
   }
+  // Left open: neither ticked off nor marked as skipped.
+  if (rng.chance(3)) {
+    coverage.hit('unfinishedSet');
+    return set.copyWith(isCompleted: false);
+  }
   final missed = !goodDay && rng.chance(60);
   final reps = missed
       ? rng.below(set.targetReps < 1 ? 1 : set.targetReps)
@@ -567,4 +585,160 @@ void _countResult(
       }
     }
   }
+}
+
+/// One problem each, put into a copy of a built-in plan. The Rust validator
+/// must report what 1.x reports (plan/tests/validation_parity.rs).
+final _breakers = <String, void Function(Map<String, dynamic>)>{
+  'blank template name': (t) => t['name'] = '   ',
+  'unknown schedule mode': (t) => t['scheduleMode'] = 'weekly',
+  'no phases': (t) => t['phases'] = [],
+  'no workouts': (t) {
+    for (final phase in t['phases'] as List) {
+      (phase as Map<String, dynamic>)['workouts'] = [];
+    }
+  },
+  'blank workout name': (t) => _workout(t)['name'] = ' ',
+  'workout without exercises': (t) => _workout(t)['exercises'] = [],
+  'blank exercise name': (t) => _exercise(t)['name'] = '',
+  'unknown load unit': (t) => _exercise(t)['loadUnit'] = 'stone',
+  'exercise without stages': (t) => _exercise(t)['stages'] = [],
+  'blank stage name': (t) => _stage(t)['name'] = '',
+  'stage without sets': (t) => _stage(t)['sets'] = [],
+  'only warmup sets': (t) {
+    for (final set in _stage(t)['sets'] as List) {
+      final map = set as Map<String, dynamic>;
+      map['kind'] = 'warmup';
+      map['setType'] = 'warmup_set';
+    }
+  },
+  'zero reps': (t) => _set(t)['targetReps'] = 0,
+  'negative reps': (t) => _set(t)['targetReps'] = -3,
+  'zero intensity': (t) => _set(t)['intensity'] = 0.0,
+  'negative intensity': (t) => _set(t)['intensity'] = -0.5,
+  'unknown role': (t) => _set(t)['kind'] = 'cooldown',
+  'unknown set type': (t) => _set(t)['setType'] = 'giant_set',
+  'warmup set typed as top set': (t) {
+    _set(t)['kind'] = 'warmup';
+    _set(t)['setType'] = 'top_set';
+  },
+  'working set typed as warmup': (t) {
+    _set(t)['kind'] = 'working';
+    _set(t)['setType'] = 'warmup_set';
+  },
+  'unknown action': (t) => _addRule(t, {'type': 'DELOAD'}),
+  'jump to an unknown stage': (t) {
+    _addRule(t, {'type': 'JUMP_TO_STAGE', 'targetStageId': 'nowhere'});
+  },
+  'jump without a target': (t) => _addRule(t, {'type': 'JUMP_TO_STAGE'}),
+  'blank names fall back to ids': (t) {
+    _exercise(t)['name'] = ' ';
+    _stage(t)['name'] = '';
+    _set(t)['targetReps'] = 0;
+  },
+  'several problems': (t) {
+    _workout(t)['name'] = '';
+    _set(t)['intensity'] = 0.0;
+    _addRule(t, {'type': 'JUMP_TO_STAGE', 'targetStageId': 'nowhere'});
+  },
+  _smallestValidValues: (t) {
+    _set(t)['targetReps'] = 1;
+    _set(t)['intensity'] = 0.001;
+  },
+};
+
+/// The only breaker that must leave the plan valid.
+const _smallestValidValues = 'smallest valid values';
+
+List<Map<String, dynamic>> _validationCases(List<PlanTemplate> templates) {
+  final cases = <Map<String, dynamic>>[];
+  for (final template in templates) {
+    for (final breaker in _breakers.entries) {
+      final json = jsonDecode(jsonEncode(template.toJson()));
+      breaker.value(json as Map<String, dynamic>);
+      final broken = PlanTemplate.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      );
+      final issues = TemplateValidation.validate(broken).issues;
+      final name = '${template.id}: ${breaker.key}';
+      expect(
+        issues.isEmpty,
+        breaker.key == _smallestValidValues,
+        reason: '$name ${issues.map((i) => i.message).toList()}',
+      );
+      cases.add({
+        'name': name,
+        'template': json,
+        'issues': [
+          for (final issue in issues)
+            {
+              'message': issue.message,
+              'workoutId': issue.workoutId,
+              'exerciseId': issue.exerciseId,
+              'stageId': issue.stageId,
+            },
+        ],
+      });
+    }
+  }
+  return cases;
+}
+
+Map<String, dynamic> _workout(Map<String, dynamic> template) {
+  final phase = (template['phases'] as List).first as Map<String, dynamic>;
+  return (phase['workouts'] as List).first as Map<String, dynamic>;
+}
+
+Map<String, dynamic> _exercise(Map<String, dynamic> template) =>
+    (_workout(template)['exercises'] as List).first as Map<String, dynamic>;
+
+Map<String, dynamic> _stage(Map<String, dynamic> template) =>
+    (_exercise(template)['stages'] as List).first as Map<String, dynamic>;
+
+Map<String, dynamic> _set(Map<String, dynamic> template) =>
+    (_stage(template)['sets'] as List).first as Map<String, dynamic>;
+
+void _addRule(Map<String, dynamic> template, Map<String, dynamic> action) {
+  (_stage(template)['rules'] as List).add({
+    'condition': 'on_success',
+    'actions': [action],
+  });
+}
+
+/// How 1.x prints doubles. The schedule token embeds `toString()` and
+/// `toStringAsFixed(6)` text, so Rust must print every value the same way.
+List<Map<String, dynamic>> _numberCases() {
+  final rng = _Rng(7);
+  final values = <double>[
+    0.0,
+    -0.0,
+    0.1 + 0.2,
+    102.5,
+    1e-7,
+    1e-6,
+    9.999999e-7,
+    2.5e-6,
+    1e16,
+    1e17,
+    1.0700334270453363e18,
+    123456789012345680000.0,
+    1e21,
+    1.5e21,
+    math.pow(2, 53).toDouble() + 2,
+    double.maxFinite,
+    double.minPositive,
+  ];
+  for (var i = 0; i < 3000; i++) {
+    final digits = rng.below(1000000007) / 1000000007 + 1;
+    final scale = math.pow(10, rng.below(32) - 9).toDouble();
+    values.add((rng.chance(30) ? -1 : 1) * digits * scale);
+  }
+  for (var i = 0; i < 2000; i++) {
+    // Multiples of 1/128 are where toStringAsFixed(6) can tie.
+    values.add((rng.chance(30) ? -1 : 1) * rng.below(2000000) / 128);
+  }
+  return [
+    for (final v in values)
+      {'value': v, 'toString': v.toString(), 'fixed6': v.toStringAsFixed(6)},
+  ];
 }

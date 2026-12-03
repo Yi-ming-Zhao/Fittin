@@ -144,6 +144,27 @@ mod tests {
     }
 
     #[test]
+    fn collars_are_part_of_the_load() {
+        // 100 kg on a 20 kg bar with 2.5 kg collars leaves 37.5 kg of plates per side.
+        let b = plate_breakdown(100.0, WeightUnit::Kg, DEFAULT_KG_BAR, 2.5);
+        assert!(b.exact);
+        assert_eq!(
+            b.plates_per_side,
+            vec![
+                PlateCount { weight: 25.0, count: 1 },
+                PlateCount { weight: 10.0, count: 1 },
+                PlateCount { weight: 2.5, count: 1 },
+            ]
+        );
+        assert_eq!(b.mounted_weight(), 100.0);
+        // Bar and collars alone are 25 kg, so 22 kg is 3 kg short.
+        let b = plate_breakdown(22.0, WeightUnit::Kg, DEFAULT_KG_BAR, 2.5);
+        assert!(!b.exact);
+        assert_eq!(b.unresolved_weight, 3.0);
+        assert_eq!(b.mounted_weight(), 25.0);
+    }
+
+    #[test]
     fn mounted_weight_matches_target_when_exact() {
         for i in 0..400 {
             let total = 20.0 + i as f64 * 1.25 * 2.0;

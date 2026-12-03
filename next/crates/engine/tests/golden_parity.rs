@@ -4,6 +4,8 @@
 //! built-in plan, plus a variant of each plan that turns on features no built-in plan
 //! uses, and writes the input and output of every step. This test replays each workout
 //! and requires the same session, back-off suggestions and conclusion, field by field.
+//! It also records how Dart prints a few thousand doubles, which Rust must match because
+//! the schedule token contains printed numbers.
 //!
 //! CI runs the capture first and points `FITTIN_ENGINE_GOLDENS` at its output. Without
 //! that variable the tests are skipped, so `cargo test` still works without Flutter.
@@ -15,6 +17,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use fittin_engine::backoff::top_set_backoff;
+use fittin_engine::token::{dart_to_fixed6, dart_to_string};
 use fittin_engine::{
     ExerciseLog, ProgramEngine, ProgramInstance, ProgramProgress, TrainingState, WorkoutSession,
 };
@@ -320,4 +323,32 @@ fn built_in_catalog_matches_the_plans_the_dart_app_loads() {
     if !failures.is_empty() {
         fail_with(&failures, "built-in plan catalog");
     }
+}
+
+/// The schedule token embeds Dart's `toString()` and `toStringAsFixed(6)` text. The capture
+/// records both for a few thousand doubles (ties, huge and tiny values, negative zero).
+#[test]
+fn numbers_print_like_dart() {
+    let Some(dir) = goldens_dir() else { return };
+    let doc = read_json(&dir.join("numbers.json"));
+    assert_eq!(doc["format"].as_u64(), Some(FORMAT), "numbers.json: file format");
+    let cases = doc["cases"].as_array().expect("cases is an array");
+    let mut failures = Vec::new();
+    for case in cases {
+        let value = &case["value"];
+        let v = value.as_f64().expect("every case is a number");
+        let text = dart_to_string(value);
+        if case["toString"].as_str() != Some(text.as_str()) {
+            failures.push(format!("{v:?}.toString(): Dart {}, Rust {text}", case["toString"]));
+        }
+        let fixed = dart_to_fixed6(v);
+        if case["fixed6"].as_str() != Some(fixed.as_str()) {
+            failures
+                .push(format!("{v:?}.toStringAsFixed(6): Dart {}, Rust {fixed}", case["fixed6"]));
+        }
+    }
+    if !failures.is_empty() {
+        fail_with(&failures, &format!("{} numbers", cases.len()));
+    }
+    assert!(cases.len() >= 5000, "only {} numbers; the capture is too small", cases.len());
 }

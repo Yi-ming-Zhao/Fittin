@@ -5,7 +5,7 @@
 use fittin_core::{round_to_increment, rpe_load_fraction};
 use fittin_plan::{Exercise, SetDefinition, Stage};
 
-use crate::model::{ExerciseLog, ExerciseSession, SessionSet, SetLog, TrainingState};
+use crate::model::{ExerciseLog, ExerciseSession, SessionSet, SetLog};
 
 /// Fraction of the base weight for a set. A target RPE with intensity 1.0 or ~0 means
 /// "load from the RPE table"; otherwise `intensity` is used directly.
@@ -16,11 +16,6 @@ pub fn resolve_set_intensity(set: &SetDefinition) -> f64 {
         }
         _ => set.intensity,
     }
-}
-
-/// The stage the state points at, falling back to the first stage like 1.x.
-pub fn stage_for<'a>(exercise: &'a Exercise, state: &TrainingState) -> Option<&'a Stage> {
-    exercise.stage_by_id(&state.current_stage_id)
 }
 
 pub fn build_exercise_session(
@@ -131,29 +126,24 @@ pub fn recorded_groups(session: &ExerciseSession) -> Vec<ExerciseSession> {
                 .unwrap_or_else(|| session.display_load_unit.clone()),
         )
     };
-    let mut groups: Vec<ExerciseSession> = Vec::new();
-    let mut start = 0;
-    while start < session.sets.len() {
-        let key = identity(&session.sets[start]);
-        let mut end = start + 1;
-        while end < session.sets.len() && identity(&session.sets[end]) == key {
-            end += 1;
-        }
-        let first = &session.sets[start];
-        let mut group = session.clone();
-        if let Some(performed) = &first.performed_exercise_id {
-            group.exercise_id.clone_from(performed);
-            if let Some(name) = &first.performed_exercise_name {
-                group.exercise_name.clone_from(name);
+    session
+        .sets
+        .chunk_by(|a, b| identity(a) == identity(b))
+        .map(|sets| {
+            let mut group = session.clone();
+            let first = &sets[0];
+            if let Some(performed) = &first.performed_exercise_id {
+                group.exercise_id.clone_from(performed);
+                if let Some(name) = &first.performed_exercise_name {
+                    group.exercise_name.clone_from(name);
+                }
+                if let Some(unit) = &first.performed_unit {
+                    group.display_load_unit.clone_from(unit);
+                }
             }
-            if let Some(unit) = &first.performed_unit {
-                group.display_load_unit.clone_from(unit);
-            }
-        }
-        group.sets = session.sets[start..end].to_vec();
-        group.current_set_index = 0;
-        groups.push(group);
-        start = end;
-    }
-    groups
+            group.sets = sets.to_vec();
+            group.current_set_index = 0;
+            group
+        })
+        .collect()
 }

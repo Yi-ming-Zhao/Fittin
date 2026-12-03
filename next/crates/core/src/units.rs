@@ -90,6 +90,15 @@ mod tests {
     }
 
     #[test]
+    fn only_kg_and_lbs_are_weights() {
+        assert_eq!(LoadUnit::Kg.weight_unit(), Some(WeightUnit::Kg));
+        assert_eq!(LoadUnit::Lbs.weight_unit(), Some(WeightUnit::Lbs));
+        for unit in [LoadUnit::Bodyweight, LoadUnit::CableStack, LoadUnit::Percent1rm] {
+            assert_eq!(unit.weight_unit(), None, "{unit:?}");
+        }
+    }
+
+    #[test]
     fn load_unit_wire_names_match_1x() {
         for (unit, wire) in [
             (LoadUnit::Kg, "\"kg\""),

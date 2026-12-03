@@ -47,13 +47,15 @@ impl OneRepMaxFormula {
 /// Estimated 1RM for `reps` at `weight`, or `None` when the input or result is not a
 /// positive finite number (for example Brzycki at 37 reps or more).
 pub fn estimate_one_rep_max(formula: OneRepMaxFormula, weight: f64, reps: i64) -> Option<f64> {
-    if !weight.is_finite() || weight <= 0.0 || reps <= 0 {
+    // A zero, NaN or infinite weight fails the final check, and so does a formula used past
+    // its range (Brzycki at 37 reps divides by zero). A negative weight must stop here:
+    // past the range the denominator is negative too, and the signs would cancel.
+    if reps <= 0 || weight.is_sign_negative() {
         return None;
     }
     let r = reps as f64;
     let value = match formula {
         OneRepMaxFormula::Epley => weight * (1.0 + r / 30.0),
-        OneRepMaxFormula::Brzycki if reps >= 37 => return None,
         OneRepMaxFormula::Brzycki => weight * 36.0 / (37.0 - r),
         OneRepMaxFormula::Landers => weight / (1.013 - 0.0267123 * r),
         OneRepMaxFormula::Lombardi => weight * r.powf(0.1),
@@ -70,11 +72,21 @@ mod tests {
 
     #[test]
     fn known_values() {
-        let e = |f, w, r| estimate_one_rep_max(f, w, r).unwrap();
-        assert_eq!(e(OneRepMaxFormula::Epley, 100.0, 5), 100.0 * (1.0 + 5.0 / 30.0));
-        assert_eq!(e(OneRepMaxFormula::Brzycki, 100.0, 1), 100.0);
-        assert!((e(OneRepMaxFormula::Oconner, 100.0, 4) - 110.0).abs() < 1e-9);
-        assert!((e(OneRepMaxFormula::Lombardi, 100.0, 1) - 100.0).abs() < 1e-12);
+        // 100 kg for 8 reps, computed separately (Python) from each published formula.
+        let expected = [
+            (OneRepMaxFormula::Epley, 126.666_666_666_666_67),
+            (OneRepMaxFormula::Brzycki, 124.137_931_034_482_76),
+            (OneRepMaxFormula::Landers, 125.109_220_349_365),
+            (OneRepMaxFormula::Lombardi, 123.114_441_334_491_63),
+            (OneRepMaxFormula::Mayhew, 126.286_343_151_379_73),
+            (OneRepMaxFormula::Oconner, 120.0),
+            (OneRepMaxFormula::Wathan, 127.671_419_080_453_75),
+        ];
+        for (formula, value) in expected {
+            let e = estimate_one_rep_max(formula, 100.0, 8).unwrap();
+            assert!((e - value).abs() < 1e-9, "{formula:?}: {e}");
+        }
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, 100.0, 1), Some(100.0));
     }
 
     #[test]
@@ -85,9 +97,18 @@ mod tests {
             assert_eq!(estimate_one_rep_max(f, f64::NAN, 5), None);
             assert_eq!(estimate_one_rep_max(f, 100.0, 0), None);
         }
+        for weight in [f64::INFINITY, f64::NEG_INFINITY, -0.0] {
+            assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Epley, weight, 5), None);
+        }
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Epley, 100.0, -1), None);
+        // Past their range Brzycki divides by zero and Landers turns negative...
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, 100.0, 36), Some(3600.0));
         assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, 100.0, 37), None);
-        // Landers turns negative past ~37 reps.
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, 100.0, 38), None);
         assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Landers, 100.0, 40), None);
+        // ...where a negative weight would make a positive result.
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, -100.0, 38), None);
+        assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Landers, -100.0, 40), None);
     }
 
     #[test]

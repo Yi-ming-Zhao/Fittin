@@ -43,8 +43,13 @@ pub fn schedule_token(instance: &ProgramInstance) -> String {
 /// Dart `toStringAsFixed(6)`. Rust's `{:.6}` rounds exact ties to even; Dart rounds them
 /// away from zero. An exact tie at the 7th decimal is only possible when the value has at
 /// most 7 binary fraction digits (`v * 128` is whole), so only that case needs care.
+///
+/// From 1e21 up Dart switches to `toStringAsExponential()`, which prints like `toString()`.
 pub fn dart_to_fixed6(v: f64) -> String {
-    if v.is_finite() && (v * 128.0).fract() == 0.0 {
+    if v.abs() >= 1e21 {
+        return dart_double(v);
+    }
+    if (v * 128.0).fract() == 0.0 {
         let seven = format!("{v:.7}"); // exact for such values
         if let Some(six) = seven.strip_suffix('5') {
             return increment_last_digit(six);
@@ -81,8 +86,10 @@ pub fn dart_to_string(value: &Value) -> String {
     match value {
         Value::Null => "null".into(),
         Value::Bool(b) => b.to_string(),
-        Value::Number(n) if n.is_f64() => dart_double(n.as_f64().unwrap_or(f64::NAN)),
-        Value::Number(n) => n.to_string(),
+        Value::Number(n) => match n.as_f64() {
+            Some(v) if n.is_f64() => dart_double(v),
+            _ => n.to_string(),
+        },
         Value::String(s) => s.clone(),
         Value::Array(items) => {
             format!("[{}]", items.iter().map(dart_to_string).collect::<Vec<_>>().join(", "))
@@ -97,15 +104,11 @@ pub fn dart_to_string(value: &Value) -> String {
     }
 }
 
-/// Dart `double.toString()`: shortest round-trip digits, `.0` on integral values, and
-/// exponent form below 1e-6 or from 1e21 (with an explicit `+` for positive exponents).
+/// Dart `double.toString()` for a finite value (JSON has no NaN or infinity): shortest
+/// round-trip digits padded with zeros, `.0` on integral values, and exponent form below
+/// 1e-6 or from 1e21 (with an explicit `+` for positive exponents). serde_json's own
+/// output differs: it uses exponents from 1e16 and below 1e-5.
 fn dart_double(v: f64) -> String {
-    if v.is_nan() {
-        return "NaN".into();
-    }
-    if v.is_infinite() {
-        return if v > 0.0 { "Infinity".into() } else { "-Infinity".into() };
-    }
     let magnitude = v.abs();
     if magnitude != 0.0 && !(1e-6..1e21).contains(&magnitude) {
         let s = format!("{v:e}");
@@ -114,7 +117,9 @@ fn dart_double(v: f64) -> String {
             _ => s,
         };
     }
-    if v.fract() == 0.0 { format!("{v:.1}") } else { format!("{v}") }
+    // `{v}` is the shortest form padded with zeros; `{v:.1}` would print the exact binary
+    // value (1070033427045336320.0 where Dart prints 1070033427045336300.0).
+    if v.fract() == 0.0 { format!("{v}.0") } else { format!("{v}") }
 }
 
 #[cfg(test)]
@@ -131,6 +136,7 @@ mod tests {
             (0.0234375, "0.023438"), // 3/128: tie that rounds up either way
             (100.0078125, "100.007813"),
             (0.1 + 0.2, "0.300000"),
+            (0.123_456_49, "0.123456"), // looks like a tie at 7 digits, but is not one
         ];
         for (v, expected) in cases {
             assert_eq!(dart_to_fixed6(v), expected, "{v:?}");
@@ -147,6 +153,9 @@ mod tests {
             (json!(0.1), "0.1"),
             (json!(1.5e-7), "1.5e-7"),
             (json!(1e21), "1e+21"),
+            (json!(1e17), "100000000000000000.0"),
+            (json!(1.070_033_427_045_336_3e18), "1070033427045336300.0"),
+            (json!(2.5e-6), "0.0000025"),
             (json!(-2.5), "-2.5"),
             (json!(null), "null"),
             (json!(true), "true"),

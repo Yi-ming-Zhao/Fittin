@@ -5,7 +5,7 @@ name: Rust core (next)
 #   lint          boundaries (and the checker's own tests), rustfmt, clippy
 #   test          every Rust test on Linux, macOS and Windows
 #   dart-goldens  runs the 1.x Dart engine on made-up workouts and saves inputs and outputs
-#   parity        the Rust engine must reproduce those outputs exactly
+#   parity        Rust must reproduce those outputs exactly (engine, plan catalog, validation)
 #   mutants       adds small bugs to changed Rust code; each one must make a test fail
 #
 # The Dart sources are in the path filters because the goldens come from them.
@@ -140,7 +140,7 @@ jobs:
           retention-days: 14
 
   parity:
-    name: Parity with the 1.x engine
+    name: Parity with 1.x
     needs: dart-goldens
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -162,7 +162,9 @@ jobs:
       - name: Replay the goldens
         env:
           FITTIN_ENGINE_GOLDENS: ${{ runner.temp }}/engine-goldens
-        run: cargo test -p fittin-engine --locked --test golden_parity -- --nocapture
+        run: |
+          cargo test -p fittin-engine --locked --test golden_parity -- --nocapture
+          cargo test -p fittin-plan --locked --test validation_parity -- --nocapture
 
   mutants:
     name: Mutation testing (${{ matrix.shard }}/4)
