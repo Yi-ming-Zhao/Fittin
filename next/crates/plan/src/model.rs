@@ -16,25 +16,29 @@ pub type Extra = Map<String, Value>;
 
 wire_enum! {
     /// Which program engine runs the plan.
+    #[derive(Default)]
     EngineFamily {
         #[doc = "1.x default; scheduled like `linear` unless `scheduleMode` says otherwise."]
-        Legacy = "legacy",
+        #[default] Legacy = "legacy",
         LinearTm = "linear_tm",
         PeriodizedTm = "periodized_tm",
     }
 }
 
 wire_enum! {
-    ScheduleMode { Legacy = "legacy", Linear = "linear", Periodized = "periodized" }
+    #[derive(Default)]
+    ScheduleMode { #[default] Legacy = "legacy", Linear = "linear", Periodized = "periodized" }
 }
 
 wire_enum! {
-    Tier { T1 = "T1", T2 = "T2", T3 = "T3" }
+    #[derive(Default)]
+    Tier { T1 = "T1", #[default] T2 = "T2", T3 = "T3" }
 }
 
 wire_enum! {
+    #[derive(Default)]
     EquipmentType {
-        General = "general",
+        #[default] General = "general",
         Barbell = "barbell",
         Dumbbell = "dumbbell",
         Machine = "machine",
@@ -45,8 +49,9 @@ wire_enum! {
 
 wire_enum! {
     /// `LoadUnits` in 1.x. See [`fittin_core::LoadUnit`] for the physical meaning.
+    #[derive(Default)]
     LoadUnitWire {
-        Kg = "kg",
+        #[default] Kg = "kg",
         Lbs = "lbs",
         Bodyweight = "bodyweight",
         CableStack = "cable_stack",
@@ -56,13 +61,15 @@ wire_enum! {
 
 wire_enum! {
     /// The set `kind` field: whether a set counts as work.
-    SetRole { Warmup = "warmup", Working = "working" }
+    #[derive(Default)]
+    SetRole { Warmup = "warmup", #[default] Working = "working" }
 }
 
 wire_enum! {
     /// The set `setType` field. `Unset` is the empty string 1.x writes by default.
+    #[derive(Default)]
     SetType {
-        Unset = "",
+        #[default] Unset = "",
         StraightSet = "straight_set",
         TopSet = "top_set",
         BackoffSet = "backoff_set",
@@ -78,42 +85,6 @@ wire_enum! {
         MultiplyWeight = "MULTIPLY_WEIGHT",
         JumpToStage = "JUMP_TO_STAGE",
         StayStage = "STAY_STAGE",
-    }
-}
-
-impl Default for EngineFamily {
-    fn default() -> Self {
-        Self::Legacy
-    }
-}
-impl Default for ScheduleMode {
-    fn default() -> Self {
-        Self::Legacy
-    }
-}
-impl Default for Tier {
-    fn default() -> Self {
-        Self::T2
-    }
-}
-impl Default for EquipmentType {
-    fn default() -> Self {
-        Self::General
-    }
-}
-impl Default for LoadUnitWire {
-    fn default() -> Self {
-        Self::Kg
-    }
-}
-impl Default for SetRole {
-    fn default() -> Self {
-        Self::Working
-    }
-}
-impl Default for SetType {
-    fn default() -> Self {
-        Self::Unset
     }
 }
 

@@ -82,10 +82,10 @@ impl ProgramEngine {
         };
         let mut exercises = Vec::with_capacity(workout.exercises.len());
         for exercise in &workout.exercises {
-            if let Some(stage_id) = retest {
-                if !exercise.stages.iter().any(|s| s.id == stage_id) {
-                    continue;
-                }
+            if let Some(stage_id) = retest
+                && !exercise.stages.iter().any(|s| s.id == stage_id)
+            {
+                continue;
             }
             let state = *states
                 .get(exercise.id.as_str())
