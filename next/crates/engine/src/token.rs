@@ -118,12 +118,7 @@ fn dart_double(v: f64) -> String {
     let n = digits.len() as i32;
     let text = if !(-6..21).contains(&exp) {
         let (head, tail) = digits.split_at(1);
-        let plus = if exp >= 0 { "+" } else { "" };
-        if tail.is_empty() {
-            format!("{head}e{plus}{exp}")
-        } else {
-            format!("{head}.{tail}e{plus}{exp}")
-        }
+        if tail.is_empty() { format!("{head}e{exp:+}") } else { format!("{head}.{tail}e{exp:+}") }
     } else if exp < 0 {
         format!("0.{}{digits}", "0".repeat((-exp - 1) as usize))
     } else if exp + 1 >= n {
@@ -137,46 +132,43 @@ fn dart_double(v: f64) -> String {
 
 /// Shortest round-trip digits of a positive `m`, and its decimal exponent.
 ///
-/// Rust and Dart find the same number of digits. They differ only when the two closest
-/// candidates of that length are exactly equally far from `m` (1113183699207714.25 can be
-/// ...714.2 or ...714.3): Rust takes the upper one, Dart (double-conversion) the even one.
+/// Rust and Dart find the same number of digits. They differ only when `m` is exactly
+/// halfway between the two closest candidates of that length (1113183699207714.25 can be
+/// ...714.2 or ...714.3): Rust's std rounds such ties up, Dart (double-conversion) to even.
+/// So an odd last digit may need to become the lower, even candidate. The number parity
+/// test (`numbers_print_like_dart`) would catch a change in std's tie rule.
 fn shortest_digits(m: f64) -> (String, i32) {
     let (digits, exp) = scientific(&format!("{m:e}"));
     if ends_odd(&digits)
-        && let Some(even) = even_tie_candidate(m, digits.len())
+        && let Some(lower) = lower_tie_candidate(m, digits.len())
     {
-        return even;
+        return (lower, exp);
     }
     (digits, exp)
 }
 
-/// When `m` is exactly halfway between two `n`-digit decimals, the even one, if it also
-/// reads back as `m`.
-fn even_tie_candidate(m: f64, n: usize) -> Option<(String, i32)> {
+/// The lower `n`-digit candidate when `m` is exactly halfway between two of them, if it
+/// reads back as `m`. Next to a power of two the gap below is half the gap above, so the
+/// lower candidate can be too far away (2^-24 prints as 5.960464477539063e-8 in Dart).
+fn lower_tie_candidate(m: f64, n: usize) -> Option<String> {
     // Cheap test first: halfway means the (n+1)-digit rounding ends in 5.
     let (next, _) = scientific(&format!("{m:.n$e}"));
     if !next.ends_with('5') {
         return None;
     }
-    // 800 digits are more than any double has, so this is the exact value.
+    // 800 digits are more than any double has, so this is the exact value, and it is
+    // halfway only if nothing follows that 5.
     let (exact, exp) = scientific(&format!("{m:.800e}"));
-    let (lower, rest) = exact.split_at(n);
-    if !rest.starts_with('5') || rest.bytes().skip(1).any(|d| d != b'0') {
+    if exact.bytes().skip(n + 1).any(|d| d != b'0') {
         return None;
     }
-    let (digits, exp) = if !ends_odd(lower) {
-        (lower.to_owned(), exp)
-    } else {
-        let upper = increment_last_digit(lower);
-        if upper.len() > lower.len() { (upper, exp + 1) } else { (upper, exp) }
-    };
-    let digits = digits.trim_end_matches('0').to_owned();
-    let reads_back = format!("{digits}e{}", exp - digits.len() as i32 + 1).parse() == Ok(m);
-    reads_back.then_some((digits, exp))
+    let lower = &exact[..n];
+    let reads_back = format!("{lower}e{}", exp - n as i32 + 1).parse() == Ok(m);
+    reads_back.then(|| lower.to_owned())
 }
 
 fn ends_odd(digits: &str) -> bool {
-    digits.bytes().last().is_some_and(|d| (d - b'0') % 2 == 1)
+    matches!(digits.bytes().last(), Some(b'1' | b'3' | b'5' | b'7' | b'9'))
 }
 
 /// Splits Rust's `{:e}` text ("1.25e-3") into its digits ("125") and exponent (-3).
@@ -230,6 +222,8 @@ mod tests {
             (json!(-1_113_183_699_207_714.0 - 0.25), "-1113183699207714.2"),
             (json!(165_925_124_938_524.0 + 0.125), "165925124938524.12"),
             (json!(1_113_183_699_207_714.0 + 0.75), "1113183699207714.8"),
+            // ...unless only the odd one reads back as the same double.
+            (json!(2f64.powi(-24)), "5.960464477539063e-8"),
             (json!(-2.5), "-2.5"),
             (json!(null), "null"),
             (json!(true), "true"),

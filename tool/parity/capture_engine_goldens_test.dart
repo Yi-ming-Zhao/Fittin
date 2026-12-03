@@ -733,6 +733,10 @@ List<Map<String, dynamic>> _numberCases() {
     final scale = math.pow(10, rng.below(32) - 9).toDouble();
     values.add((rng.chance(30) ? -1 : 1) * digits * scale);
   }
+  // Next to a power of two the gap to the double below is half the gap above.
+  for (var k = -1074; k <= 1023; k++) {
+    values.add(math.pow(2.0, k).toDouble());
+  }
   for (var i = 0; i < 2000; i++) {
     // Multiples of 1/128 are where toStringAsFixed(6) can tie.
     values.add((rng.chance(30) ? -1 : 1) * rng.below(2000000) / 128);
