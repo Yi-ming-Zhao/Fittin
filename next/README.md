@@ -12,7 +12,7 @@ The 1.x app outside this folder keeps working until the switch (milestone M7).
 | `crates/plan` | Typed plan templates: lenient 1.x decoding, strict validation, lookups, built-in catalog. |
 | `crates/engine` | Program engines (linear, periodized), progression rules, retest weeks, top-set back-off, schedule token. |
 | `crates/store` | SQLite schema, numbered migrations, one repository per aggregate. The only crate with SQL. |
-| `tools/check_boundaries.py` | Fails CI when a crate (or, later, a Flutter feature) depends on something it should not. |
+| `tools/check_boundaries.py` | Fails CI when a crate (or, later, a Flutter feature) depends on something it should not. Tested by `tools/test_check_boundaries.py`. |
 
 The allowed dependencies between crates are in `design.md` ("Crate map") and enforced by
 `tools/check_boundaries.py`.
@@ -22,17 +22,35 @@ The allowed dependencies between crates are in `design.md` ("Crate map") and enf
 ```sh
 cd next
 python3 tools/check_boundaries.py
+python3 -m unittest discover -s tools -p "test_*.py"
 cargo fmt --all --check
 cargo clippy --workspace --all-targets
 cargo test --workspace
 ```
 
-CI runs the same steps in `.github/workflows/next-rust.yml`.
+CI (`.github/workflows/next-rust.yml`) runs these, plus two checks that show whether the
+tests really test something:
+
+- **Parity with 1.x.** `tool/parity/capture_engine_goldens_test.dart` plays made-up
+  athletes through every built-in plan with the Dart engine. `engine/tests/golden_parity.rs`
+  replays each workout and must match the session, back-off and conclusion exactly. To run
+  it locally (needs Flutter):
+
+  ```sh
+  FITTIN_GOLDENS_DIR=/tmp/goldens flutter test tool/parity/capture_engine_goldens_test.dart
+  cd next && FITTIN_ENGINE_GOLDENS=/tmp/goldens cargo test -p fittin-engine --test golden_parity
+  ```
+
+  Without `FITTIN_ENGINE_GOLDENS` the parity tests skip.
+- **Mutation testing.** `cargo-mutants` adds one small bug at a time to the Rust code the
+  branch changes (for example `+` becomes `-`, or a function returns a default value). Some
+  test must fail for each bug. CI lists the bugs that no test caught in the job summary.
 
 ## Where to look
 
 | Problem | Look in |
 |---|---|
+| A parity failure (`golden_parity.rs`) | The message names the plan, step, exercise and set; the catalog test points at plan loading |
 | Wrong target weight for a set | `engine/src/build.rs` (`resolve_set_intensity`, `build_exercise_session`) |
 | Wrong progression after a workout | `engine/src/rules.rs` (`evaluate_stage`) |
 | Wrong week, block or retest week | `engine/src/engines.rs` |

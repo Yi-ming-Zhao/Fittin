@@ -1,12 +1,21 @@
 name: CI
 
+# Changes only to the 2.0 rewrite are covered by next-rust.yml.
 on:
   pull_request:
+    paths-ignore:
+      - "next/**"
+      - "openspec/changes/rust-core-rewrite/**"
+      - ".github/workflows/next-rust.yml"
   push:
     branches:
       - "**"
     tags-ignore:
       - "v*"
+    paths-ignore:
+      - "next/**"
+      - "openspec/changes/rust-core-rewrite/**"
+      - ".github/workflows/next-rust.yml"
 
 permissions:
   contents: read

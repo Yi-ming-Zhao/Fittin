@@ -8,7 +8,7 @@ so a new crate forces a design decision.
 Flutter (once next/app exists): a feature imports only bridge/, design_system/, l10n/ and
 its own folder; features never import each other; only router/ knows all features.
 
-Standard library only. Exit code 1 on any violation.
+Standard library only. Exit code 1 on any violation. Tests: tools/test_check_boundaries.py.
 """
 
 from __future__ import annotations
@@ -65,14 +65,14 @@ def dependency_names(manifest: dict) -> set[str]:
     return names
 
 
-def check_rust() -> list[str]:
+def check_rust(root: Path = NEXT) -> list[str]:
     errors: list[str] = []
-    crates_dir = NEXT / "crates"
+    crates_dir = root / "crates"
     for manifest_path in sorted(crates_dir.glob("*/Cargo.toml")):
         crate = manifest_path.parent.name
         manifest = tomllib.loads(manifest_path.read_text())
         package = manifest.get("package", {}).get("name", "")
-        where = manifest_path.relative_to(NEXT)
+        where = manifest_path.relative_to(root)
         if package != f"fittin-{crate}":
             errors.append(f"{where}: package must be named fittin-{crate}, found {package!r}")
         if crate not in ALLOWED:
@@ -95,8 +95,8 @@ def check_rust() -> list[str]:
 IMPORT = re.compile(r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""", re.MULTILINE)
 
 
-def check_flutter() -> list[str]:
-    lib = NEXT / "app" / "lib"
+def check_flutter(root: Path = NEXT) -> list[str]:
+    lib = root / "app" / "lib"
     if not lib.is_dir():
         return []
     errors: list[str] = []
@@ -115,7 +115,7 @@ def check_flutter() -> list[str]:
                 resolved = (dart.parent / target).resolve().relative_to(lib.resolve()).as_posix()
             if resolved.startswith(FEATURE_MAY_IMPORT) or resolved.startswith(f"features/{feature}/"):
                 continue
-            errors.append(f"{dart.relative_to(NEXT)}: feature `{feature}` may not import "
+            errors.append(f"{dart.relative_to(root)}: feature `{feature}` may not import "
                           f"`{target}` (only bridge/, design_system/, l10n/ and its own folder)")
     return errors
 

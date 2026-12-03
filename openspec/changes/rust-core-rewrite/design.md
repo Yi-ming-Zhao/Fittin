@@ -153,7 +153,8 @@ The old protocol uses per-table timestamp cursors. That design caused clock and 
 ## Testing and parity
 
 1. **Unit tests** in every crate. Property tests for rounding, the plate solver and unit conversion.
-2. **Engine parity:** a CI job runs the current Dart engine (`tool/capture_engine_goldens.dart`) over every built-in template with synthetic session outcomes and writes golden JSON. The Rust engine must reproduce it exactly. Goldens use synthetic data only, never personal training data.
+2. **Engine parity:** a CI job runs the current Dart engine (`tool/parity/capture_engine_goldens_test.dart`) over every built-in template with synthetic session outcomes and writes golden JSON. The Rust engine must reproduce it exactly. Goldens use synthetic data only, never personal training data. They are made fresh in each CI run and are not committed.
+8. **Mutation testing:** `cargo-mutants` changes the Rust code this branch touches, one small bug at a time. A test must fail for every bug; one that survives marks code no test really checks.
 3. **Workbook replay:** the existing GZCLP workbook check is ported as an opt-in test that runs only when the private workbook is present locally, as today.
 4. **Store:** migration upgrade tests, and an equivalence test between native and wasm builds of the same queries.
 5. **Sync:** the multi-device convergence simulation, run against the real server on a PostgreSQL container in CI.
