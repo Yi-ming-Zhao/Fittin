@@ -8,7 +8,7 @@
 - [x] 0.6 `fittin-engine`: linear and periodized engines, the rule engine and the schedule token, with unit tests ported from `test/domain/program_engine_test.dart`.
 - [x] 0.7 `fittin-store`: connection setup, numbered migrations, first tables, migration tests.
 - [x] 0.8 CI workflow `next-rust.yml`: fmt, clippy, tests on Linux, macOS and Windows, and the boundary check (with its own tests).
-- [ ] 0.9 Mutation testing in CI (`cargo-mutants` on changed Rust code): every mutant is caught, or excluded with a written reason.
+- [x] 0.9 Mutation testing in CI (`cargo-mutants` on changed Rust code): every mutant is caught, or excluded with a written reason.
 
 ## M1 · Engine parity
 
