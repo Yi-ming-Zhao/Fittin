@@ -104,22 +104,81 @@ pub fn dart_to_string(value: &Value) -> String {
     }
 }
 
-/// Dart `double.toString()` for a finite value (JSON has no NaN or infinity): shortest
-/// round-trip digits padded with zeros, `.0` on integral values, and exponent form below
-/// 1e-6 or from 1e21 (with an explicit `+` for positive exponents). serde_json's own
-/// output differs: it uses exponents from 1e16 and below 1e-5.
+/// Dart `double.toString()` for a finite value (JSON has no NaN or infinity): the shortest
+/// digits that read back as the same double, padded with zeros, `.0` on whole values, and
+/// exponent form when the decimal exponent is below -6 or from 21 (with an explicit `+`).
+/// serde_json's own output differs: it uses exponents from 1e16 and below 1e-5.
 fn dart_double(v: f64) -> String {
-    let magnitude = v.abs();
-    if magnitude != 0.0 && !(1e-6..1e21).contains(&magnitude) {
-        let s = format!("{v:e}");
-        return match s.split_once('e') {
-            Some((m, e)) if !e.starts_with('-') => format!("{m}e+{e}"),
-            _ => s,
-        };
+    let sign = if v.is_sign_negative() { "-" } else { "" };
+    if v == 0.0 {
+        return format!("{sign}0.0");
     }
-    // `{v}` is the shortest form padded with zeros; `{v:.1}` would print the exact binary
-    // value (1070033427045336320.0 where Dart prints 1070033427045336300.0).
-    if v.fract() == 0.0 { format!("{v}.0") } else { format!("{v}") }
+    let (digits, exp) = shortest_digits(v.abs());
+    // `digits` is d1 d2 ... dn and the value is d1.d2...dn × 10^exp.
+    let n = digits.len() as i32;
+    let text = if !(-6..21).contains(&exp) {
+        let (head, tail) = digits.split_at(1);
+        let plus = if exp >= 0 { "+" } else { "" };
+        if tail.is_empty() {
+            format!("{head}e{plus}{exp}")
+        } else {
+            format!("{head}.{tail}e{plus}{exp}")
+        }
+    } else if exp < 0 {
+        format!("0.{}{digits}", "0".repeat((-exp - 1) as usize))
+    } else if exp + 1 >= n {
+        format!("{digits}{}.0", "0".repeat((exp + 1 - n) as usize))
+    } else {
+        let (whole, fraction) = digits.split_at((exp + 1) as usize);
+        format!("{whole}.{fraction}")
+    };
+    format!("{sign}{text}")
+}
+
+/// Shortest round-trip digits of a positive `m`, and its decimal exponent.
+///
+/// Rust and Dart find the same number of digits. They differ only when the two closest
+/// candidates of that length are exactly equally far from `m` (1113183699207714.25 can be
+/// ...714.2 or ...714.3): Rust takes the upper one, Dart (double-conversion) the even one.
+fn shortest_digits(m: f64) -> (String, i32) {
+    let (digits, exp) = scientific(&format!("{m:e}"));
+    let odd = digits.bytes().last().is_some_and(|d| (d - b'0') % 2 == 1);
+    if odd && let Some(even) = even_tie_candidate(m, digits.len()) {
+        return even;
+    }
+    (digits, exp)
+}
+
+/// When `m` is exactly halfway between two `n`-digit decimals, the even one, if it also
+/// reads back as `m`.
+fn even_tie_candidate(m: f64, n: usize) -> Option<(String, i32)> {
+    // Cheap test first: halfway means the (n+1)-digit rounding ends in 5.
+    let (next, _) = scientific(&format!("{m:.n$e}"));
+    if !next.ends_with('5') {
+        return None;
+    }
+    // 800 digits are more than any double has, so this is the exact value.
+    let (exact, exp) = scientific(&format!("{m:.800e}"));
+    let (lower, rest) = exact.split_at(n);
+    if !rest.starts_with('5') || rest.bytes().skip(1).any(|d| d != b'0') {
+        return None;
+    }
+    let (digits, exp) = if lower.bytes().last().is_some_and(|d| (d - b'0') % 2 == 0) {
+        (lower.to_owned(), exp)
+    } else {
+        let upper = increment_last_digit(lower);
+        if upper.len() > lower.len() { (upper, exp + 1) } else { (upper, exp) }
+    };
+    let digits = digits.trim_end_matches('0').to_owned();
+    let reads_back = format!("{digits}e{}", exp - digits.len() as i32 + 1).parse() == Ok(m);
+    reads_back.then_some((digits, exp))
+}
+
+/// Splits Rust's `{:e}` text ("1.25e-3") into its digits ("125") and exponent (-3).
+fn scientific(text: &str) -> (String, i32) {
+    let (mantissa, exp) = text.split_once('e').expect("`{:e}` output has an exponent");
+    let digits = mantissa.bytes().filter(u8::is_ascii_digit).map(char::from).collect();
+    (digits, exp.parse().expect("`{:e}` exponent is an integer"))
 }
 
 #[cfg(test)]
@@ -156,6 +215,15 @@ mod tests {
             (json!(1e17), "100000000000000000.0"),
             (json!(1.070_033_427_045_336_3e18), "1070033427045336300.0"),
             (json!(2.5e-6), "0.0000025"),
+            (json!(-0.0), "-0.0"),
+            (json!(1e-6), "0.000001"),
+            (json!(1.5e300), "1.5e+300"),
+            (json!(5e-324), "5e-324"),
+            // Equally close candidates: Dart takes the even one.
+            (json!(1_113_183_699_207_714.25), "1113183699207714.2"),
+            (json!(-1_113_183_699_207_714.25), "-1113183699207714.2"),
+            (json!(165_925_124_938_524.125), "165925124938524.12"),
+            (json!(1_113_183_699_207_714.75), "1113183699207714.8"),
             (json!(-2.5), "-2.5"),
             (json!(null), "null"),
             (json!(true), "true"),
