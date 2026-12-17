@@ -750,7 +750,13 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusBadRequest, "invalid since timestamp")
 				return
 			}
-			since = &parsed
+			// Cursors come from updated_at, which older clients could send from a
+			// clock running ahead. Nothing is newer than the future, so such a
+			// device would never receive anything again. Send everything once; the
+			// rows it gets back replace the bad cursor.
+			if !parsed.After(time.Now()) {
+				since = &parsed
+			}
 		}
 		limit := 200
 		if rawLimit := r.URL.Query().Get("limit"); rawLimit != "" {

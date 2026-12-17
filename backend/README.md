@@ -47,3 +47,6 @@ environment proxies, and never stores or logs model credentials or traffic.
 Apply `backend/migrations/*.sql` in lexical order before starting a newer
 backend binary. Migration inputs containing real users or password hashes must
 come from an encrypted path outside the repository; never commit them.
+
+`backend/repairs/*.sql` are one-time data repairs, not migrations. Back up the
+database first and run each one by hand; the file says when and why.
