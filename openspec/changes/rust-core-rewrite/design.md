@@ -1,3 +1,6 @@
+> **Partly replaced by `openspec/changes/fittin-2-0/`** (2026-12-18): the two non-goals on visual redesign and
+> training methods no longer apply, and the milestones moved to its `tasks.md`.
+
 ## Context
 
 This document describes the target architecture for the Fittin rewrite. It also covers how to get there without losing user data or the behaviour defined in `openspec/specs/`. The design principles:

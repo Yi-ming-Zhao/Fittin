@@ -5,7 +5,8 @@ on:
   pull_request:
     paths-ignore:
       - "next/**"
-      - "openspec/changes/rust-core-rewrite/**"
+      - "openspec/changes/**"
+      - "docs/**"
       - ".github/workflows/next-rust.yml"
   push:
     branches:
@@ -14,7 +15,8 @@ on:
       - "v*"
     paths-ignore:
       - "next/**"
-      - "openspec/changes/rust-core-rewrite/**"
+      - "openspec/changes/**"
+      - "docs/**"
       - ".github/workflows/next-rust.yml"
 
 permissions:

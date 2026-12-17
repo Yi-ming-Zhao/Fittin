@@ -1,6 +1,6 @@
 # Fittin 2.0 (in progress)
 
-The clean rewrite described in `openspec/changes/rust-core-rewrite/`. Rust owns every
+The plan is `openspec/changes/fittin-2-0/`; the crate map is in `openspec/changes/rust-core-rewrite/`. Rust owns every
 business rule, storage and sync; Flutter (later in `next/app/`) is only the view layer.
 The 1.x app outside this folder keeps working until the switch (milestone M7).
 

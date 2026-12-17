@@ -1,0 +1,48 @@
+Each step ends with something the user can check. Tasks from `rust-core-rewrite/tasks.md` are folded in here.
+
+## 0. Rescue 1.x
+- [x] 0.1 Audit document and this change.
+- [ ] 0.2 Server stamps arrival time, heals future cursors, one-time resend script; tested on PostgreSQL in CI. Deploying needs the user's approval.
+- [ ] 0.3 1.8 (from 1.7.1): full backup file, keep unmatched drafts, real device IDs, isolated upload failures, one full re-pull after the update.
+
+## 1. Riskiest parts
+- [ ] 1.1 Flutter to Rust bridge: one demo on Android and web, iOS builds.
+- [ ] 1.2 SQLite on web with persistence. Measure start-up and write time.
+- [ ] 1.3 Rest timer on the lock screen that survives the app being killed, Android and iOS.
+
+## 2. Training model
+- [ ] 2.1 Load and max types, single rounding, loadable weights per gym.
+- [ ] 2.2 Program model, validation, text form.
+- [ ] 2.3 Engine as a pure function of checkpoint, workouts and manual changes.
+- [ ] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
+
+## 3. Session and storage
+- [ ] 3.1 Session commands and recovery of discarded workouts.
+- [ ] 3.2 Store: workouts, sets, runs, gyms, settings; kill-after-every-command test.
+- [ ] 3.3 History editing with recalculation preview; past workouts.
+- [ ] 3.4 Export, restore, automatic backups.
+
+## 4. Alpha: logger
+- [ ] 4.1 Clickable logger design for the user to try.
+- [ ] 4.2 App shell, design system, Chinese and English.
+- [ ] 4.3 Today, Session, History, gyms, plates, warm-ups, timer.
+- [ ] 4.4 Alpha builds with their own app ID.
+
+## 5. Programs
+- [ ] 5.1 Library, grid and text editor, exercise picker, calendar, end-of-block review.
+- [ ] 5.2 Plan import from tables; QR sharing.
+
+## 6. Progress
+- [ ] 6.1 Analytics crate and screens; every number opens its sets.
+- [ ] 6.2 Body, photos, set videos. History import: CSV, Excel, Strong, Hevy.
+
+## 7. Sync and server
+- [ ] 7.1 Protocol, client driver, Rust server, conflict screen.
+- [ ] 7.2 Account recovery, deletion and data download.
+- [ ] 7.3 Simulated devices against PostgreSQL; migration dry run.
+
+## 8. Everything else
+- [ ] 8.1 Cardio, agent, themes, sharing; `next/PARITY.md` complete.
+
+## 9. Beta and release
+- [ ] 9.1 Upgrade tests from 1.6, 1.7 and 1.8; beta; release.
