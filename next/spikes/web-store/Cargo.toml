@@ -1,0 +1,28 @@
+[package]
+name = "web-store-spike"
+description = "Task 1.2: does the real fittin-store keep data safely in a browser, and how fast?"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fittin-engine = { path = "../../crates/engine" }
+fittin-plan = { path = "../../crates/plan" }
+fittin-store = { path = "../../crates/store" }
+console_error_panic_hook = "0.1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"] }
+sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen"] }
+sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = "s"

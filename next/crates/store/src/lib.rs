@@ -36,8 +36,14 @@ impl Store {
     /// Opens (or creates) the database file and brings its schema up to date.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let conn = Connection::open(path)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
-        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        if cfg!(target_family = "wasm") {
+            // Browser storage has no shared memory, so no WAL. One worker owns the file.
+            conn.pragma_update(None, "journal_mode", "TRUNCATE")?;
+            conn.pragma_update(None, "synchronous", "FULL")?;
+        } else {
+            conn.pragma_update(None, "journal_mode", "WAL")?;
+            conn.pragma_update(None, "synchronous", "NORMAL")?;
+        }
         Self::init(conn)
     }
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>web-store spike</title>
+<script type="module">
+  // Each call goes to the worker and comes back with the result and its own time.
+  let worker, id = 0;
+  const waiting = new Map();
+  window.start = () => {
+    worker = new Worker('./worker.js', { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      const { resolve, reject } = waiting.get(data.id);
+      waiting.delete(data.id);
+      data.error ? reject(new Error(data.error)) : resolve(data);
+    };
+  };
+  window.call = (name, ...args) => new Promise((resolve, reject) => {
+    waiting.set(++id, { resolve, reject });
+    worker.postMessage({ id, name, args });
+  });
+  window.kill = () => worker.terminate();
+  window.ready = true;
+</script>

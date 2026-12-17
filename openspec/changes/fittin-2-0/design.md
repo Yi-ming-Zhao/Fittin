@@ -67,6 +67,6 @@ The comparison with the Dart engine stays. Every difference must be listed in `n
 
 ## Risks
 
-- **SQLite on web** could fail or be too slow. It is tested first (step 1); if it fails, the user decides how to go on.
+- **SQLite on web** works in Chromium: no data lost when the disk stops at any write, about 1 ms per action (`next/spikes/web-store/README.md`). Only one tab can hold the database, so a second tab must offer to take over. Firefox and Safari are still open.
 - **Timers on the lock screen** differ per platform and need a real phone.
 - **Everything in 2.0.0** makes a long road. From step 4 an alpha with its own app ID runs next to 1.x, with working export, so training data is never trapped in it.
