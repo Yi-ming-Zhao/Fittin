@@ -1,0 +1,333 @@
+//! What a slot asks for, one group of equal sets at a time, and its text form.
+//!
+//! The text form and the grid in the app are two views of these types: anything that can
+//! be typed can be shown in the grid, and the other way round.
+//!
+//! ```text
+//! wu 1x5 50%, wu 1x3 70%, 1x1 @8, 4x3 -10%
+//! ```
+//!
+//! | Text | Meaning |
+//! |---|---|
+//! | `3x5` | 3 sets of 5, the lifter chooses the weight |
+//! | `3x8-12` | 8 to 12 reps |
+//! | `1x5+` | as many reps as possible, at least 5 |
+//! | `1x5-10+` | as many as possible, at least 5, stop at 10 |
+//! | `3x30s` | 30 seconds |
+//! | `<=6x3 @9` | sets of 3 until one reaches RPE 9, at most 6 |
+//! | `3x5 85%` | 85 % of the max of the slot's lift |
+//! | `1x1 @8` | the weight for a single at RPE 8 |
+//! | `3x5 76% @7` | 76 %, expected to feel like RPE 7 |
+//! | `4x3 -10%` | 10 % less than the top set lifted today |
+//! | `3x10 w` | the slot's working weight, which its rules move |
+//! | `2x5 60%w` | 60 % of the working weight |
+//! | `3x5 100kg`, `3x5 225lb` | that weight |
+//! | `wu ...` | a warm-up group |
+
+use std::fmt;
+
+use fittin_core::{Ratio, Rpe, Weight};
+use serde::{Deserialize, Serialize};
+
+pub const MAX_SETS: u32 = 99;
+pub const MAX_REPS: u32 = 999;
+pub const MAX_SECONDS: u32 = 3600;
+/// What may be written after a number with a space in between.
+const UNITS: [&str; 5] = ["kg", "lb", "lbs", "%", "%w"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Warmup,
+    #[default]
+    Work,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sets {
+    Count(u32),
+    /// Repeat until a set reaches the group's RPE, and at most this many sets.
+    UpTo(u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reps {
+    Fixed(u32),
+    Range {
+        min: u32,
+        max: u32,
+    },
+    /// As many as possible, at least `min`, and no more than `cap` when there is one.
+    Amrap {
+        min: u32,
+        cap: Option<u32>,
+    },
+    Seconds(u32),
+}
+
+/// How the weight of a group is found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Load {
+    /// Nothing is said about the weight. With an RPE on the group, the weight for that RPE
+    /// is suggested when a one-rep max is known; otherwise the lifter chooses.
+    Open,
+    Fixed(Weight),
+    /// A share of the max of the slot's lift.
+    OfMax(Ratio),
+    /// A share of the heaviest work set of this slot lifted today, which comes before.
+    OfTopSet(Ratio),
+    /// A share of the slot's working weight.
+    OfWorking(Ratio),
+}
+
+/// Equal sets: `4x3 -10%`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct SetGroup {
+    #[serde(default)]
+    pub role: Role,
+    pub sets: Sets,
+    pub reps: Reps,
+    pub load: Load,
+    /// How hard the sets should be. With [`Load::Open`] it also chooses the weight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rpe: Option<Rpe>,
+}
+
+/// Why a group is not allowed. The same checks run for typed text and for stored programs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum GroupProblem {
+    #[error("the number of sets must be from 1 to {MAX_SETS}")]
+    Sets,
+    #[error("reps must be from 1 to {MAX_REPS}")]
+    Reps,
+    #[error("seconds must be from 1 to {MAX_SECONDS}")]
+    Seconds,
+    #[error("the lower number of reps must be below the upper one")]
+    RepRange,
+    #[error("a percentage must be above 0")]
+    ZeroShare,
+    #[error("a back-off must be lighter than the top set")]
+    BackOffNotLighter,
+    #[error("sets \"until an RPE\" need the RPE")]
+    UpToWithoutRpe,
+}
+
+impl SetGroup {
+    /// The first problem with this group on its own, if any.
+    pub fn problem(&self) -> Option<GroupProblem> {
+        let (Sets::Count(sets) | Sets::UpTo(sets)) = self.sets;
+        if !(1..=MAX_SETS).contains(&sets) {
+            return Some(GroupProblem::Sets);
+        }
+        if matches!(self.sets, Sets::UpTo(_)) && self.rpe.is_none() {
+            return Some(GroupProblem::UpToWithoutRpe);
+        }
+        let reps_ok = |reps: u32| (1..=MAX_REPS).contains(&reps);
+        match self.reps {
+            Reps::Fixed(reps) | Reps::Amrap { min: reps, cap: None } if !reps_ok(reps) => {
+                return Some(GroupProblem::Reps);
+            }
+            Reps::Range { min, max } | Reps::Amrap { min, cap: Some(max) } => {
+                if !reps_ok(min) || !reps_ok(max) {
+                    return Some(GroupProblem::Reps);
+                }
+                if min >= max {
+                    return Some(GroupProblem::RepRange);
+                }
+            }
+            Reps::Seconds(seconds) if !(1..=MAX_SECONDS).contains(&seconds) => {
+                return Some(GroupProblem::Seconds);
+            }
+            _ => {}
+        }
+        match self.load {
+            Load::OfMax(share) | Load::OfWorking(share) | Load::OfTopSet(share)
+                if share.millionths() == 0 =>
+            {
+                Some(GroupProblem::ZeroShare)
+            }
+            Load::OfTopSet(share) if share >= Ratio::ONE => Some(GroupProblem::BackOffNotLighter),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for SetGroup {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.role == Role::Warmup {
+            f.write_str("wu ")?;
+        }
+        match self.sets {
+            Sets::Count(sets) => write!(f, "{sets}x")?,
+            Sets::UpTo(sets) => write!(f, "<={sets}x")?,
+        }
+        match self.reps {
+            Reps::Fixed(reps) => write!(f, "{reps}")?,
+            Reps::Range { min, max } => write!(f, "{min}-{max}")?,
+            Reps::Amrap { min, cap: None } => write!(f, "{min}+")?,
+            Reps::Amrap { min, cap: Some(cap) } => write!(f, "{min}-{cap}+")?,
+            Reps::Seconds(seconds) => write!(f, "{seconds}s")?,
+        }
+        match self.load {
+            Load::Open => {}
+            Load::Fixed(weight) => write!(f, " {}", weight.to_string().replace(' ', ""))?,
+            Load::OfMax(share) => write!(f, " {share}")?,
+            // A share above the whole is refused by `problem`; it prints as no back-off.
+            Load::OfTopSet(share) => write!(f, " -{}", share.rest().unwrap_or(Ratio::ONE))?,
+            Load::OfWorking(share) if share == Ratio::ONE => f.write_str(" w")?,
+            Load::OfWorking(share) => write!(f, " {share}w")?,
+        }
+        if let Some(rpe) = self.rpe {
+            write!(f, " @{rpe}")?;
+        }
+        Ok(())
+    }
+}
+
+/// The groups of a slot, separated by commas.
+pub fn print(groups: &[SetGroup]) -> String {
+    groups.iter().map(SetGroup::to_string).collect::<Vec<_>>().join(", ")
+}
+
+/// Where and why typed text is not a list of groups.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("group {group}: {problem}")]
+pub struct TextError {
+    /// Which group, counted from 1.
+    pub group: usize,
+    pub problem: TextProblem,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum TextProblem {
+    #[error("nothing is written")]
+    Empty,
+    #[error("\"{0}\" is not sets x reps, like 3x5")]
+    NotSetsByReps(String),
+    #[error("\"{0}\" is not a number of reps: use 5, 8-12, 5+, 5-10+ or 30s")]
+    NotReps(String),
+    #[error("\"{0}\" is not a load: use 85%, -10%, w, 60%w, 100kg or 225lb")]
+    NotALoad(String),
+    #[error("\"{0}\" is not an RPE: use @8 or @8.5")]
+    NotAnRpe(String),
+    #[error("a group has one load and one RPE, and \"{0}\" is one more")]
+    TooMuch(String),
+    #[error(transparent)]
+    Group(#[from] GroupProblem),
+}
+
+/// Reads groups separated by commas. Letters may be upper case, `×` may stand for `x`, and
+/// `lbs` for `lb`. [`print`] writes the one standard spelling.
+pub fn parse(text: &str) -> Result<Vec<SetGroup>, TextError> {
+    text.split(',')
+        .enumerate()
+        .map(|(index, group)| {
+            parse_group(group).map_err(|problem| TextError { group: index + 1, problem })
+        })
+        .collect()
+}
+
+fn parse_group(text: &str) -> Result<SetGroup, TextProblem> {
+    let text = text.to_lowercase().replace('×', "x");
+    // "100 kg" and "85 %" are one word each.
+    let mut joined: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        match joined.last_mut() {
+            Some(last) if UNITS.contains(&word) && decimal(last).is_some() => last.push_str(word),
+            _ => joined.push(word.to_string()),
+        }
+    }
+    let mut words = joined.iter().map(String::as_str).peekable();
+    let role = if words.peek() == Some(&"wu") {
+        words.next();
+        Role::Warmup
+    } else {
+        Role::Work
+    };
+    let first = words.next().ok_or(TextProblem::Empty)?;
+    let not_sets = || TextProblem::NotSetsByReps(first.to_string());
+    let (sets, reps) = first.split_once('x').ok_or_else(not_sets)?;
+    let sets = match sets.strip_prefix("<=") {
+        Some(most) => Sets::UpTo(number(most).ok_or_else(not_sets)?),
+        None => Sets::Count(number(sets).ok_or_else(not_sets)?),
+    };
+    let reps = parse_reps(reps).ok_or_else(|| TextProblem::NotReps(reps.to_string()))?;
+
+    let (mut load, mut rpe) = (None, None);
+    for word in words {
+        if let Some(value) = word.strip_prefix('@') {
+            let parsed = decimal(value).and_then(Rpe::new);
+            let parsed = parsed.ok_or_else(|| TextProblem::NotAnRpe(word.to_string()))?;
+            if rpe.replace(parsed).is_some() {
+                return Err(TextProblem::TooMuch(word.to_string()));
+            }
+        } else {
+            let parsed = parse_load(word).ok_or_else(|| TextProblem::NotALoad(word.to_string()))?;
+            if load.replace(parsed).is_some() {
+                return Err(TextProblem::TooMuch(word.to_string()));
+            }
+        }
+    }
+    let group = SetGroup { role, sets, reps, load: load.unwrap_or(Load::Open), rpe };
+    match group.problem() {
+        Some(problem) => Err(problem.into()),
+        None => Ok(group),
+    }
+}
+
+/// Digits only: no sign, no spaces, and short enough not to overflow.
+fn number(text: &str) -> Option<u32> {
+    (!text.is_empty() && text.len() <= 6 && text.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| text.parse().ok())
+        .flatten()
+}
+
+/// Digits with at most one point: `8`, `8.5`, `102.5`.
+fn decimal(text: &str) -> Option<f64> {
+    let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
+    let digits = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    (digits(whole) && digits(part) && text.len() <= 12).then(|| text.parse().ok()).flatten()
+}
+
+fn parse_reps(text: &str) -> Option<Reps> {
+    if let Some(seconds) = text.strip_suffix('s') {
+        return number(seconds).map(Reps::Seconds);
+    }
+    let (text, amrap) = match text.strip_suffix('+') {
+        Some(rest) => (rest, true),
+        None => (text, false),
+    };
+    let (min, max) = match text.split_once('-') {
+        Some((min, max)) => (number(min)?, Some(number(max)?)),
+        None => (number(text)?, None),
+    };
+    Some(match (amrap, max) {
+        (true, cap) => Reps::Amrap { min, cap },
+        (false, Some(max)) => Reps::Range { min, max },
+        (false, None) => Reps::Fixed(min),
+    })
+}
+
+fn parse_load(word: &str) -> Option<Load> {
+    if word == "w" {
+        return Some(Load::OfWorking(Ratio::ONE));
+    }
+    for (unit, make) in
+        [("kg", Weight::kg as fn(f64) -> Option<Weight>), ("lbs", Weight::lbs), ("lb", Weight::lbs)]
+    {
+        if let Some(value) = word.strip_suffix(unit) {
+            return decimal(value).and_then(make).map(Load::Fixed);
+        }
+    }
+    if let Some(share) = word.strip_suffix("%w") {
+        return decimal(share).and_then(Ratio::percent).map(Load::OfWorking);
+    }
+    let share = word.strip_suffix('%')?;
+    match share.strip_prefix('-') {
+        Some(less) => decimal(less).and_then(Ratio::percent)?.rest().map(Load::OfTopSet),
+        None => decimal(share).and_then(Ratio::percent).map(Load::OfMax),
+    }
+}

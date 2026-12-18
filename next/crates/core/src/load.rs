@@ -14,13 +14,32 @@
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
+
 use crate::rack::{Loaded, Rack};
 use crate::units::WeightUnit;
 use crate::weight::{Mass, Weight};
 
 /// A share of something, exact to one millionth. 92.5 % is `Ratio::percent(92.5)`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+///
+/// Stored as the percentage: `92.5`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "f64", into = "f64")]
 pub struct Ratio(u32);
+
+impl From<Ratio> for f64 {
+    fn from(ratio: Ratio) -> Self {
+        ratio.as_percent()
+    }
+}
+
+impl TryFrom<f64> for Ratio {
+    type Error = String;
+    fn try_from(percent: f64) -> Result<Self, String> {
+        Self::percent(percent)
+            .ok_or_else(|| format!("{percent} is not a percentage from 0 to 1000"))
+    }
+}
 
 impl Ratio {
     pub const ONE: Self = Self(1_000_000);
@@ -37,6 +56,19 @@ impl Ratio {
     /// `None` unless `fraction` is a number from 0 to 10. 0.925 is 92.5 %.
     pub fn fraction(fraction: f64) -> Option<Self> {
         Self::percent(fraction * 100.0)
+    }
+
+    /// `None` above 1000 %.
+    pub const fn from_millionths(millionths: u32) -> Option<Self> {
+        if millionths <= Self::MAX as u32 { Some(Self(millionths)) } else { None }
+    }
+
+    /// What is missing to the whole: 10 % for 90 %. `None` above 100 %.
+    pub const fn rest(self) -> Option<Self> {
+        match Self::ONE.0.checked_sub(self.0) {
+            Some(rest) => Some(Self(rest)),
+            None => None,
+        }
     }
 
     const fn per_mille(per_mille: u16) -> Self {
@@ -74,8 +106,24 @@ impl fmt::Display for Ratio {
 
 /// Rate of perceived exertion: 10 is nothing left, 9 is one more rep possible. Whole and
 /// half steps only.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+///
+/// Stored as the number: `8.5`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "f64", into = "f64")]
 pub struct Rpe(u8);
+
+impl From<Rpe> for f64 {
+    fn from(rpe: Rpe) -> Self {
+        rpe.value()
+    }
+}
+
+impl TryFrom<f64> for Rpe {
+    type Error = String;
+    fn try_from(value: f64) -> Result<Self, String> {
+        Self::new(value).ok_or_else(|| format!("{value} is not an RPE (1 to 10 in half steps)"))
+    }
+}
 
 impl Rpe {
     pub const MAX: Self = Self(20);

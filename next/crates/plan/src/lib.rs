@@ -12,6 +12,7 @@ pub mod builtin;
 pub mod config;
 pub mod lookup;
 pub mod model;
+pub mod program;
 pub mod validate;
 pub mod wire;
 

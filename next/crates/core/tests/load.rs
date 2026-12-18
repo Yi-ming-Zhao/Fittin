@@ -37,6 +37,14 @@ fn a_ratio_is_exact_to_a_millionth_and_refuses_what_is_not_a_share() {
     }
     assert_eq!(Ratio::fraction(10.001), None);
     assert!(pct(80.0) < pct(80.5));
+
+    assert_eq!(Ratio::from_millionths(925_000), Some(pct(92.5)));
+    assert_eq!(Ratio::from_millionths(10_000_000), Some(pct(1000.0)));
+    assert_eq!(Ratio::from_millionths(10_000_001), None);
+    assert_eq!(pct(90.0).rest(), Some(pct(10.0)));
+    assert_eq!(pct(100.0).rest(), Some(pct(0.0)));
+    assert_eq!(pct(0.0).rest(), Some(Ratio::ONE));
+    assert_eq!(pct(100.0001).rest(), None);
 }
 
 #[test]
@@ -313,5 +321,29 @@ fn every_suggestion_can_be_loaded_and_is_within_half_a_step_of_the_exact_load() 
                 assert_eq!(suggestion.loaded.per_side, [], "{suggestion}");
             }
         }
+    }
+}
+
+#[test]
+fn ratios_and_rpe_are_stored_as_plain_numbers_and_checked_when_read() {
+    assert_eq!(serde_json::to_string(&pct(92.5)).unwrap(), "92.5");
+    assert_eq!(serde_json::to_string(&rpe(8.5)).unwrap(), "8.5");
+    assert_eq!(serde_json::from_str::<Ratio>("92.5").unwrap(), pct(92.5));
+    assert_eq!(serde_json::from_str::<Rpe>("8").unwrap(), rpe(8.0));
+    assert!(
+        serde_json::from_str::<Ratio>("-1")
+            .unwrap_err()
+            .to_string()
+            .contains("-1 is not a percentage")
+    );
+    assert!(
+        serde_json::from_str::<Rpe>("8.2").unwrap_err().to_string().contains("8.2 is not an RPE")
+    );
+    // Every value that can be held comes back the same.
+    for millionths in (0..=10_000_000).step_by(997) {
+        let ratio = Ratio::percent(f64::from(millionths) / 10_000.0).unwrap();
+        assert_eq!(ratio.millionths(), millionths);
+        let stored = serde_json::to_string(&ratio).unwrap();
+        assert_eq!(serde_json::from_str::<Ratio>(&stored).unwrap(), ratio, "{stored}");
     }
 }
