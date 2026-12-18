@@ -1,17 +1,21 @@
 //! `fittin-core`: the training maths every other crate builds on.
 //!
 //! Everything here is a pure function over plain values: no IO, no async, no allocation
-//! on the hot paths. Behaviour matches the 1.x Dart code it replaces; each module names
-//! the Dart file it was ported from so differences can be traced.
+//! on the hot paths. Modules ported from 1.x name their Dart file and behave like it.
+//! [`weight`] and [`rack`] are new in 2.0 (`openspec/changes/fittin-2-0`, design D4).
 
 pub mod e1rm;
 pub mod plates;
+pub mod rack;
 pub mod rounding;
 pub mod rpe;
 pub mod units;
+pub mod weight;
 
 pub use e1rm::{OneRepMaxFormula, estimate_one_rep_max};
 pub use plates::{PlateBreakdown, PlateCount, per_side_plate_changes, plate_breakdown};
+pub use rack::{Loaded, Pick, PlateStock, Rack, RackError};
 pub use rounding::round_to_increment;
 pub use rpe::rpe_load_fraction;
 pub use units::{KILOGRAMS_PER_POUND, LoadUnit, WeightUnit, convert_weight};
+pub use weight::{Mass, Weight};

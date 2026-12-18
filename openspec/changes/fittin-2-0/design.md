@@ -65,6 +65,30 @@ state = checkpoint  +  completed workouts (in order)  +  manual changes
 
 The comparison with the Dart engine stays. Every difference must be listed in `next/crates/engine/tests/intended_differences.rs` with its audit number, and any other difference fails CI. Expected: B1, B2, B3, B6, B7, B8, B9, B10, B11.
 
+## D8. Bridge between Flutter and the core
+
+`rust-core-rewrite/design.md` planned `flutter_rust_bridge`. It does not fit what the web storage
+test found (checked 2026-12-18, version 2.13):
+
+- On web it needs nightly Rust, shared memory and cross-origin isolation headers.
+- It starts the core in the page and its own worker pool. The database must live in one worker
+  that we start ourselves; its issue #2923 asks for exactly this and was closed as not planned.
+
+So the bridge is ours and small:
+
+- `fittin-api` has one entry point, `handle(request bytes) -> response bytes`, and a queue of
+  events. A request is a command or a query; every command carries its own ID (D1).
+- **Native:** Dart calls it through `dart:ffi`. The core runs on its own thread and wakes Dart
+  with `NativeCallable.listener`.
+- **Web:** the same bytes go by `postMessage` to the worker from `next/spikes/web-store`.
+- Widget tests use a fake that answers the same requests, with no Rust.
+- Dart types are generated from the Rust types with `serde-generate` (bincode). Its `i64` code
+  fails in browsers, so API types use only `bool`, `i32`, `u32`, `f64`, text, lists, options,
+  maps, structs and enums. A test over the type list enforces this. Times are `f64` milliseconds.
+
+Open until the demo runs: iOS gets a dynamic library, because Flutter's build hooks cannot link
+statically yet; Android needs 16 KB pages.
+
 ## Risks
 
 - **SQLite on web** works in Chromium: no data lost when the disk stops at any write, about 1 ms per action (`next/spikes/web-store/README.md`). Only one tab can hold the database, so a second tab must offer to take over. Firefox and Safari are still open.

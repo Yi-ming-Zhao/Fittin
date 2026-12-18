@@ -1,5 +1,6 @@
 > **Partly replaced by `openspec/changes/fittin-2-0/`** (2026-12-18): the two non-goals on visual redesign and
-> training methods no longer apply, and the milestones moved to its `tasks.md`.
+> training methods no longer apply, the milestones moved to its `tasks.md`, and its D8 replaces
+> `flutter_rust_bridge` in "Bridge contract" below.
 
 ## Context
 

@@ -6,13 +6,14 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [ ] 0.3 1.8 (from 1.7.1): full backup file, keep unmatched drafts, real device IDs, isolated upload failures, one full re-pull after the update.
 
 ## 1. Riskiest parts
-- [ ] 1.1 Flutter to Rust bridge: one demo on Android and web, iOS builds.
+- [ ] 1.1 Flutter to Rust bridge (design D8, our own, not flutter_rust_bridge): one demo on Android and web, iOS builds.
 - [x] 1.2 SQLite on web with persistence. Measured in Chromium (`next/spikes/web-store/README.md`).
 - [ ] 1.2b The same test in Firefox and Safari.
 - [ ] 1.3 Rest timer on the lock screen that survives the app being killed, Android and iOS.
 
 ## 2. Training model
-- [ ] 2.1 Load and max types, single rounding, loadable weights per gym.
+- [x] 2.1a Weights that keep their unit; racks that find the nearest loadable weight (`fittin-core`).
+- [ ] 2.1b Working load and max as different types; explanations of a load.
 - [ ] 2.2 Program model, validation, text form.
 - [ ] 2.3 Engine as a pure function of checkpoint, workouts and manual changes.
 - [ ] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
