@@ -32,10 +32,12 @@ extern "C" fn reply_b(id: i32, data: *mut u8, len: i32) {
 
 /// A receiver that keeps the answers instead of giving them back.
 static KEPT: Mutex<Vec<(usize, i32)>> = Mutex::new(Vec::new());
+/// Its own signal: a condition variable may be used with one lock only.
+static KEPT_ONE: Condvar = Condvar::new();
 
 extern "C" fn reply_keeping(_id: i32, data: *mut u8, len: i32) {
     KEPT.lock().unwrap().push((data as usize, len));
-    ARRIVED.notify_all();
+    KEPT_ONE.notify_all();
 }
 
 #[test]
@@ -47,7 +49,7 @@ fn answers_are_counted_as_lent_until_they_are_given_back() {
     send(2, &Request::Settings);
     let kept = KEPT.lock().unwrap();
     let (mut kept, timeout) =
-        ARRIVED.wait_timeout_while(kept, Duration::from_secs(20), |kept| kept.len() < 2).unwrap();
+        KEPT_ONE.wait_timeout_while(kept, Duration::from_secs(20), |kept| kept.len() < 2).unwrap();
     assert!(!timeout.timed_out());
     assert_eq!(fittin_lent(), 2);
     for (position, (data, len)) in kept.drain(..).enumerate() {

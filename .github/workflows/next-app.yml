@@ -214,9 +214,19 @@ jobs:
       - name: Build for iPhone without signing
         run: flutter build ios --release --no-codesign
 
+      # A simulator that has just started can be too slow for the test tool to reach the
+      # app. So wait until it has started, and on a failure show what the app logged before
+      # trying once more: a crash at launch then stays visible in the log of this step.
       - name: Integration test on a simulator
         run: |
           device="$(xcrun simctl list devices available --json \
             | python3 -c 'import json,sys; print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"].startswith("iPhone")))')"
-          xcrun simctl boot "$device"
-          flutter test integration_test -d "$device"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          if ! flutter test integration_test -d "$device"; then
+            echo "::warning::The first attempt on the simulator failed; the app's log follows."
+            xcrun simctl spawn "$device" log show --last 15m --style compact \
+              --predicate 'process == "Runner"' | tail -n 150 || true
+            ls -l ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -n 20 || true
+            flutter test integration_test -d "$device"
+          fi
