@@ -86,11 +86,25 @@ So the bridge is ours and small:
   fails in browsers, so API types use only `bool`, `i32`, `u32`, `f64`, text, lists, options,
   maps, structs and enums. A test over the type list enforces this. Times are `f64` milliseconds.
 
-Open until the demo runs: iOS gets a dynamic library, because Flutter's build hooks cannot link
-statically yet; Android needs 16 KB pages.
+What the demo showed (2026-12-18, `next/app`, CI `next-app.yml`):
+
+- One Flutter build hook (`hook/build.dart`, `native_toolchain_rust`) builds the core for the
+  platform being built. No per-platform build scripts. `flutter test` on a desktop runs the
+  same hook, so the bridge is tested against the real core.
+- Android: the release APK carries the core for three ABIs, aligned to 16 KB on the 64-bit
+  ones (`tool/check_apk.py`), and the integration test passes on an emulator. The hook adds
+  the 16 KB flag only when `RUSTFLAGS` is unset.
+- iOS: the release build passes. The core is a dynamic library there.
+- Web: the same screen passes in Chromium, Firefox and WebKit, with the database kept
+  across reload and browser restart. A second tab gets a clear "not available" answer.
+- Answers are lent to Dart and counted (`fittin_lent`), so a test fails when one is not
+  given back. `NativeCallable` is closed one timer tick after the core stops, because
+  answers already sent are still on their way.
+- `fittin-ffi` is the only crate that may contain `unsafe`; `tools/check_boundaries.py`
+  enforces it.
 
 ## Risks
 
-- **SQLite on web** works in Chromium: no data lost when the disk stops at any write, about 1 ms per action (`next/spikes/web-store/README.md`). Only one tab can hold the database, so a second tab must offer to take over. Firefox and Safari are still open.
+- **SQLite on web** works in Chromium: no data lost when the disk stops at any write, about 1 ms per action (`next/spikes/web-store/README.md`). Only one tab can hold the database, so a second tab must offer to take over. The app also runs in Firefox and in WebKit under Playwright (`next/app/tool/web_test.py`); the disk cut-off test has run in Chromium only, and Safari itself on a Mac or iPhone has not been tried.
 - **Timers on the lock screen** differ per platform and need a real phone.
 - **Everything in 2.0.0** makes a long road. From step 4 an alpha with its own app ID runs next to 1.x, with working export, so training data is never trapped in it.

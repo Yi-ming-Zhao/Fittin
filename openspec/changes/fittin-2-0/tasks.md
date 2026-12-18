@@ -6,9 +6,11 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [ ] 0.3 1.8 (from 1.7.1): full backup file, keep unmatched drafts, real device IDs, isolated upload failures, one full re-pull after the update.
 
 ## 1. Riskiest parts
-- [ ] 1.1 Flutter to Rust bridge (design D8, our own, not flutter_rust_bridge): one demo on Android and web, iOS builds.
+- [x] 1.1 Flutter to Rust bridge (design D8, our own, not flutter_rust_bridge): one demo on Android and web, iOS builds (`next/app`, CI `next-app.yml`).
+- [ ] 1.1b The same integration test passing on an iOS simulator in CI, and the demo on a real iPhone.
 - [x] 1.2 SQLite on web with persistence. Measured in Chromium (`next/spikes/web-store/README.md`).
-- [ ] 1.2b The same test in Firefox and Safari.
+- [x] 1.2b The app with its database in Firefox and WebKit (CI, `next/app/tool/web_test.py`).
+- [ ] 1.2c The disk cut-off test in Firefox and WebKit; the app in Safari on a real Mac and iPhone.
 - [ ] 1.3 Rest timer on the lock screen that survives the app being killed, Android and iOS.
 
 ## 2. Training model
