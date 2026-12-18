@@ -11,6 +11,8 @@ lib/features/                   one folder per feature; features never import ea
 packages/fittin_api/            generated from Rust, never edited by hand
 hook/build.dart                 builds the core for the platform Flutter is building
 tool/build_web_core.sh          builds the core for browsers into web/core/
+tool/web_test.py                the built web app in a real browser (CI: three browsers)
+tool/ios_sim_test.sh            the integration test on an iPhone simulator (CI, macOS only)
 ```
 
 For now there is one temporary screen, `features/bridge_demo`, which proves the bridge on
