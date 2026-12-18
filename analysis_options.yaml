@@ -12,6 +12,7 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - lib/src/data/models/*.g.dart
+    - next/**   # the 2.0 app has its own Flutter version and analysis options
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -31,10 +31,12 @@ class Tree:
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(textwrap.dedent(text), encoding="utf-8")
 
-    def crate(self, name: str, deps: str = "", package: str | None = None) -> None:
+    def crate(self, name: str, deps: str = "", package: str | None = None,
+              lints: str = "[lints]\nworkspace = true\n") -> None:
         self.write(
             f"crates/{name}/Cargo.toml",
-            f'[package]\nname = "{package or "fittin-" + name}"\n\n' + textwrap.dedent(deps),
+            f'[package]\nname = "{package or "fittin-" + name}"\n\n' + textwrap.dedent(deps)
+            + "\n" + lints,
         )
 
 
@@ -53,6 +55,24 @@ class RustBoundaries(unittest.TestCase):
     def test_the_real_workspace_passes(self) -> None:
         self.assertEqual(cb.check_rust(), [])
         self.assertEqual(cb.check_flutter(), [])
+
+    def test_only_the_ffi_crate_may_drop_the_workspace_lints(self) -> None:
+        own = '[lints.rust]\nunsafe_op_in_unsafe_fn = "deny"\n'
+        self.tree.crate("ffi", '[dependencies]\nfittin-api.workspace = true\n', lints=own)
+        self.assertEqual(self.errors(), [])
+        self.tree.crate("store", lints=own)
+        self.tree.crate("core", lints="")
+        self.tree.crate("plan", lints="[lints]\nworkspace = false\n")
+        errors = self.errors()
+        self.assertEqual(len(errors), 3, errors)
+        for crate in ("store", "core", "plan"):
+            self.assertReports(f"fittin-{crate} must take the workspace lints")
+
+    def test_shells_reach_the_core_only_through_the_api(self) -> None:
+        self.tree.crate("web", '[target.\'cfg(target_family = "wasm")\'.dependencies]\n'
+                               'fittin-api.workspace = true\nfittin-store.workspace = true\n')
+        self.assertReports("fittin-web may not depend on fittin-store")
+        self.assertEqual(len(self.errors()), 1)
 
     def test_allowed_dependencies_pass(self) -> None:
         self.tree.crate("engine", '[dependencies]\nfittin-core.workspace = true\n'

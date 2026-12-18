@@ -2,7 +2,7 @@
 """Checks the module boundaries in openspec/changes/rust-core-rewrite/design.md.
 
 Rust: every crate under next/crates may depend only on the fittin crates listed for it in
-ALLOWED, and domain crates may not use IO crates. A crate missing from ALLOWED is an error,
+ALLOWED, domain crates may not use IO crates, and only fittin-ffi may contain unsafe code. A crate missing from ALLOWED is an error,
 so a new crate forces a design decision.
 
 Flutter (once next/app exists): a feature imports only bridge/, design_system/, l10n/ and
@@ -40,6 +40,9 @@ ALLOWED: dict[str, set[str]] = {
     "agent": DOMAIN | {"store"},
     "media": {"store", "sync-protocol"},
     "api": CLIENT,
+    # Shells: they move bytes between the app and `api`, and hold no logic (fittin-2-0 D8).
+    "ffi": {"api"},
+    "web": {"api"},
     "server": {"core", "plan", "engine", "sync-protocol", "library", "body", "cardio", "history"},
     "migrate": DOMAIN | {"store", "server"},
 }
@@ -49,6 +52,10 @@ FORBIDDEN_IN_DOMAIN = {
     "rusqlite", "sqlx", "tokio", "async-std", "reqwest", "hyper", "axum",
     "flutter_rust_bridge", "sqlite-wasm-rs",
 }
+
+# The only crate that may contain `unsafe`: the C functions Dart calls. Every other crate
+# takes the workspace lints, which forbid it.
+UNSAFE_ALLOWED = {"ffi"}
 
 FEATURE_MAY_IMPORT = ("bridge/", "design_system/", "l10n/")
 
@@ -79,6 +86,9 @@ def check_rust(root: Path = NEXT) -> list[str]:
             errors.append(f"{where}: crate `{crate}` is not in the crate map; add it to design.md "
                           "and tools/check_boundaries.py first")
             continue
+        if crate not in UNSAFE_ALLOWED and manifest.get("lints", {}).get("workspace") is not True:
+            errors.append(f"{where}: fittin-{crate} must take the workspace lints "
+                          "(`[lints] workspace = true`), which forbid unsafe code")
         deps = dependency_names(manifest)
         for dep in sorted(deps):
             if dep.startswith("fittin-"):

@@ -1,0 +1,9 @@
+name: fittin_api
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  meta: ^1.0.0
+  tuple: ^2.0.0
+

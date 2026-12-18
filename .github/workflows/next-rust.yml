@@ -213,8 +213,10 @@ jobs:
 
   mutants:
     name: Mutation testing (${{ matrix.shard }}/4)
-    # Needs a green baseline: with failing tests every mutant would look "caught".
-    needs: [test, parity]
+    # Waits for the goldens only. It does not wait for the test job: cargo-mutants runs the
+    # unchanged tests first and stops if they fail, and a macOS runner that never starts
+    # must not skip this job.
+    needs: [parity]
     strategy:
       fail-fast: false
       matrix:

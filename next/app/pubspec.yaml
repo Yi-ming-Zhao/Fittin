@@ -1,0 +1,29 @@
+name: fittin
+description: "Fittin 2.0: the screens. The training logic and the database are the Rust core in ../crates."
+publish_to: 'none'
+version: 2.0.0-dev.1+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  ffi: ^2.2.0
+  fittin_api:
+    path: packages/fittin_api
+  flutter:
+    sdk: flutter
+  hooks: ^2.2.0
+  material_ui: ^1.1.0
+  native_toolchain_rust: ^1.1.2
+  path_provider: ^2.1.7
+  web: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

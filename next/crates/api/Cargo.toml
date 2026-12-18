@@ -1,0 +1,22 @@
+[package]
+name = "fittin-api"
+description = "The only door into the core: one request in, one response out, as bytes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fittin-core.workspace = true
+fittin-plan.workspace = true
+fittin-store.workspace = true
+bincode.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde-generate = { version = "0.35", default-features = false, features = ["dart"] }
+serde-reflection = "0.7"
+
+[lints]
+workspace = true

@@ -1,7 +1,7 @@
 //! `fittin-store`: the only crate that writes SQL on the device.
 //!
 //! * [`Store::open`] applies pragmas and runs pending [`migrations`] in one transaction.
-//! * One module per aggregate ([`plans`], [`programs`]) owns that aggregate's tables.
+//! * One module per aggregate ([`plans`], [`programs`], [`settings`]) owns that aggregate's tables.
 //!   Every write that touches more than one row runs in a single transaction.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
@@ -9,6 +9,7 @@
 pub mod migrations;
 pub mod plans;
 pub mod programs;
+pub mod settings;
 
 use std::path::Path;
 

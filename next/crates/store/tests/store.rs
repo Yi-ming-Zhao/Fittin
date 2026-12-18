@@ -19,14 +19,53 @@ fn fresh_database_is_migrated_and_reopening_is_a_no_op() {
     assert_eq!(Store::open(&path).unwrap().schema_version().unwrap(), LATEST);
 }
 
-/// `next/.cargo/mutants.toml` skips the `schema_version -> Ok(1)` mutant only because no
-/// test can tell it apart while LATEST is 1. Fail once that reason is gone.
 #[test]
-fn the_mutation_testing_exclusion_still_holds() {
-    let config = include_str!("../../../.cargo/mutants.toml");
-    if config.contains("Store::schema_version") {
-        assert_eq!(LATEST, 1, "remove the schema_version entry from next/.cargo/mutants.toml");
+fn a_database_from_the_first_schema_gains_the_newer_tables_and_keeps_its_rows() {
+    let path = temp_db("upgrade");
+    let mut conn = rusqlite::Connection::open(&path).unwrap();
+    let tx = conn.transaction().unwrap();
+    (fittin_store::migrations::MIGRATIONS[0].apply)(&tx).unwrap();
+    tx.pragma_update(None, "user_version", 1).unwrap();
+    tx.execute(
+        "INSERT INTO plan_templates (id, name, engine_family, doc, updated_at_ms)
+         VALUES ('mine', 'Mine', 'linear', '{}', 5)",
+        [],
+    )
+    .unwrap();
+    tx.commit().unwrap();
+    drop(conn);
+
+    let mut store = Store::open(&path).unwrap();
+    assert_eq!(store.schema_version().unwrap(), LATEST);
+    assert_eq!(store.template_names().unwrap(), [("mine".to_string(), "Mine".to_string())]);
+    store.set_setting("unit", "lbs", 6).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
+}
+
+#[test]
+fn migrations_are_numbered_by_position() {
+    for (position, migration) in fittin_store::migrations::MIGRATIONS.iter().enumerate() {
+        assert_eq!(migration.version, position as i64 + 1, "{}", migration.name);
     }
+    assert_eq!(LATEST, fittin_store::migrations::MIGRATIONS.len() as i64);
+}
+
+#[test]
+fn a_setting_keeps_its_last_value_and_survives_reopening() {
+    let path = temp_db("settings");
+    let mut store = Store::open(&path).unwrap();
+    assert_eq!(store.setting("unit").unwrap(), None);
+    store.set_setting("unit", "kg", 1).unwrap();
+    store.set_setting("unit", "lbs", 2).unwrap();
+    store.set_setting("theme", "dark", 3).unwrap();
+    drop(store);
+
+    let store = Store::open(&path).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
+    assert_eq!(store.setting("theme").unwrap().as_deref(), Some("dark"));
+    assert_eq!(store.setting("missing").unwrap(), None);
+    assert_eq!(store.setting_changed_at("unit").unwrap(), Some(2));
+    assert_eq!(store.setting_changed_at("missing").unwrap(), None);
 }
 
 #[test]

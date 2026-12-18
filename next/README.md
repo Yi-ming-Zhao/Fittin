@@ -1,7 +1,7 @@
 # Fittin 2.0 (in progress)
 
 The plan is `openspec/changes/fittin-2-0/`; the crate map is in `openspec/changes/rust-core-rewrite/`. Rust owns every
-business rule, storage and sync; Flutter (later in `next/app/`) is only the view layer.
+business rule, storage and sync; Flutter (`next/app/`, see its README) is only the view layer.
 The 1.x app outside this folder keeps working until the switch (milestone M7).
 
 ## Layout
@@ -12,6 +12,10 @@ The 1.x app outside this folder keeps working until the switch (milestone M7).
 | `crates/plan` | Typed plan templates: lenient 1.x decoding, strict validation, lookups, built-in catalog. |
 | `crates/engine` | Program engines (linear, periodized), progression rules, retest weeks, top-set back-off, schedule token. |
 | `crates/store` | SQLite schema, numbered migrations, one repository per aggregate. The only crate with SQL. |
+| `crates/api` | The only door into the core: one request in, one response out, as bytes. Its types are the source of the Dart classes in `app/packages/fittin_api`. |
+| `crates/ffi` | The core as a C library for phones and desktops. Moves bytes only. The only crate with `unsafe`. |
+| `crates/web` | The core as WebAssembly for a browser worker. Moves bytes only; empty on other targets. |
+| `app` | The Flutter app. CI: `.github/workflows/next-app.yml`. |
 | `tools/check_boundaries.py` | Fails CI when a crate (or, later, a Flutter feature) depends on something it should not. Tested by `tools/test_check_boundaries.py`. |
 
 The allowed dependencies between crates are in `design.md` ("Crate map") and enforced by

@@ -15,8 +15,10 @@ pub struct Migration {
 }
 
 /// All migrations, in order. `version` must equal the position + 1.
-pub const MIGRATIONS: &[Migration] =
-    &[Migration { version: 1, name: "plans and programs", apply: v1 }];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration { version: 1, name: "plans and programs", apply: v1 },
+    Migration { version: 2, name: "settings", apply: v2 },
+];
 
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
 
@@ -74,6 +76,20 @@ fn v1(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             stage_id      TEXT NOT NULL,
             history       TEXT NOT NULL,            -- JSON array of workout ids
             PRIMARY KEY (instance_id, position)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v2(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- One row per preference the athlete has chosen. A missing row means the default.
+        CREATE TABLE settings (
+            key           TEXT PRIMARY KEY,
+            value         TEXT NOT NULL,
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER
         ) STRICT;
         ",
     )

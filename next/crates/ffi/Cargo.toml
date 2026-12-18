@@ -1,0 +1,23 @@
+[package]
+name = "fittin-ffi"
+description = "The core as a C library for phones and desktops. It only moves bytes; see fittin-api."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+fittin-api.workspace = true
+
+# The workspace lints, except that this crate is where `unsafe` is allowed.
+[lints.rust]
+missing_debug_implementations = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "deny"
