@@ -280,6 +280,28 @@ fn a_step_moves_the_last_weight_up_or_down_and_never_below_nothing() {
     assert_eq!(mixed.exact().to_weight(WeightUnit::Lbs), lbs(230.512));
 }
 
+#[test]
+fn a_share_of_the_working_weight_says_which_weight_it_comes_from() {
+    let rack = Rack::standard_kg();
+    let whole = WorkingLoad::percent_of_working(kg(102.5), Ratio::ONE);
+    assert_eq!(whole.exact(), kg(102.5).mass());
+    assert_eq!(whole.why(), Why::PercentOfWorking { share: Ratio::ONE, working: kg(102.5) });
+    assert_eq!(whole.on(&rack).to_string(), "102.5 kg working weight");
+
+    let lighter = WorkingLoad::percent_of_working(kg(102.5), pct(60.0));
+    assert_eq!(lighter.exact(), kg(61.5).mass());
+    assert_eq!(lighter.unit(), WeightUnit::Kg);
+    assert_eq!(
+        lighter.on(&rack).to_string(),
+        "60% of the 102.5 kg working weight = 61.5 kg, loaded as 62.5 kg"
+    );
+
+    // A working weight the rack cannot make is said as it is, then as it is loaded.
+    let odd = WorkingLoad::percent_of_working(lbs(226.0), Ratio::ONE);
+    assert_eq!(odd.unit(), WeightUnit::Lbs);
+    assert_eq!(odd.on(&Rack::standard_lb()).to_string(), "226 lb working weight, loaded as 225 lb");
+}
+
 /// Small, fast and repeatable.
 struct Random(u64);
 

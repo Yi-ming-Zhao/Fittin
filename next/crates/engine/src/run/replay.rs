@@ -1,0 +1,297 @@
+//! The fold: a state, one event, the next state.
+
+use fittin_core::{Weight, WorkingLoad};
+use fittin_plan::program::{AtEnd, MaxSource, Program, Role, Then};
+use serde::{Deserialize, Serialize};
+
+use super::lookup::{self, working_weight};
+use super::rules::holds;
+use super::state::{
+    Change, Checkpoint, DayRef, Effect, Event, Ignored, Moved, Proposal, ProposalId, SetDone,
+    State, TrackState, WeekRef, Workout,
+};
+
+/// A state together with what each event did: `log[i]` belongs to the event `i`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Replay {
+    pub state: State,
+    pub log: Vec<Vec<Effect>>,
+}
+
+/// The state before any event.
+///
+/// Every track of the program gets its stage: the checkpoint's when the track has it,
+/// otherwise the first one.
+pub fn start(program: &Program, checkpoint: &Checkpoint) -> State {
+    let tracks = program
+        .tracks
+        .iter()
+        .filter_map(|track| {
+            let at = checkpoint.tracks.get(&track.id);
+            let stage = at
+                .and_then(|at| at.stage.as_deref())
+                .and_then(|id| lookup::stage(track, id))
+                .or(track.stages.first())?;
+            let weight = at.and_then(|at| at.weight);
+            Some((track.id.clone(), TrackState { weight, stage: stage.id.clone(), moved: None }))
+        })
+        .collect();
+    State {
+        week: checkpoint.week,
+        done_days: checkpoint.done_days.clone(),
+        finished: false,
+        maxes: checkpoint.maxes.clone(),
+        tracks,
+        proposals: Vec::new(),
+    }
+}
+
+/// Folds `event` into `state` and says what it did.
+pub fn apply(program: &Program, state: &mut State, event: &Event) -> Vec<Effect> {
+    let mut run = Run { program, state, effects: Vec::new() };
+    match event {
+        Event::Workout(workout) => run.workout(workout),
+        Event::Change(change) => run.change(change),
+    }
+    run.effects
+}
+
+/// The state after all `events`, in the order given.
+pub fn replay(program: &Program, checkpoint: &Checkpoint, events: &[Event]) -> Replay {
+    let mut state = start(program, checkpoint);
+    let log = events.iter().map(|event| apply(program, &mut state, event)).collect();
+    Replay { state, log }
+}
+
+struct Run<'a> {
+    program: &'a Program,
+    state: &'a mut State,
+    effects: Vec<Effect>,
+}
+
+impl Run<'_> {
+    fn ignore(&mut self, why: Ignored) {
+        self.effects.push(Effect::Ignored(why));
+    }
+
+    fn workout(&mut self, workout: &Workout) {
+        let Some(day) = lookup::day(self.program, workout.day) else {
+            return self.ignore(Ignored::NoSuchDay);
+        };
+        // The work sets of each track, tracks in the order they first come up.
+        let mut by_track: Vec<(&str, Vec<&SetDone>)> = Vec::new();
+        for done in &workout.slots {
+            let Some(slot) = day.slots.get(done.slot as usize) else {
+                self.ignore(Ignored::NoSuchSlot);
+                continue;
+            };
+            let Some(track) = slot.track.as_deref() else { continue };
+            let work = done.sets.iter().filter(|set| set.role == Role::Work);
+            match by_track.iter_mut().find(|(id, _)| *id == track) {
+                Some((_, sets)) => sets.extend(work),
+                None => by_track.push((track, work.collect())),
+            }
+        }
+        for (track, sets) in by_track {
+            self.judge(&workout.id, track, &sets);
+        }
+        if !self.state.finished && workout.day.week == self.state.week {
+            self.day_done(workout.day.day);
+        }
+    }
+
+    /// Lets the rules of the track's stage look at one session. A session without a
+    /// performed work set is no result: nothing moves (audit B7).
+    fn judge(&mut self, workout: &str, track_id: &str, sets: &[&SetDone]) {
+        if sets.iter().all(|set| set.done.is_none()) {
+            return;
+        }
+        let Some(track) = lookup::track(self.program, track_id) else { return };
+        let derived = working_weight(self.program, self.state, track_id);
+        let Some(at) = self.state.tracks.get_mut(track_id) else { return };
+        // From its first session on, a track has a weight of its own: the one the program
+        // gave it, or for a track that asks, the heaviest work set the lifter chose.
+        if at.weight.is_none() {
+            let lifted = sets.iter().filter_map(|set| set.done?.weight).max_by_key(|w| w.mass());
+            at.weight = derived.or(lifted);
+            if let (None, Some(to)) = (derived, lifted) {
+                self.effects.push(Effect::Working { track: track_id.to_string(), from: None, to });
+            }
+        }
+        at.moved = None;
+        let Some(stage) = lookup::stage(track, &at.stage) else { return };
+        let Some(rule) = stage.rules.iter().position(|rule| holds(&rule.when, sets)) else {
+            return;
+        };
+        self.effects.push(Effect::Rule {
+            track: track_id.to_string(),
+            stage: stage.id.clone(),
+            rule: rule as u32,
+        });
+        for then in &stage.rules[rule].then {
+            match then {
+                Then::Add(by) => self.step(track_id, *by, true),
+                Then::Subtract(by) => self.step(track_id, *by, false),
+                Then::Scale(share) => {
+                    if let Some(from) = self.weight(track_id) {
+                        let to = share.of(from.mass()).to_weight(from.unit());
+                        self.set_working(track_id, to, None);
+                    }
+                }
+                Then::GoToStage(stage) => self.set_stage(track_id, stage),
+                Then::RaiseMax { lift, by } => {
+                    let id = ProposalId::Rule {
+                        workout: workout.to_string(),
+                        track: track_id.to_string(),
+                        lift: lift.clone(),
+                    };
+                    self.propose(id, lift, *by);
+                }
+            }
+        }
+    }
+
+    fn weight(&self, track: &str) -> Option<Weight> {
+        self.state.tracks.get(track)?.weight
+    }
+
+    fn step(&mut self, track: &str, by: Weight, heavier: bool) {
+        if let Some(from) = self.weight(track) {
+            let to = WorkingLoad::step(from, by, heavier).exact().to_weight(from.unit());
+            self.set_working(track, to, Some(Moved { from, by, heavier }));
+        }
+    }
+
+    fn set_working(&mut self, track: &str, to: Weight, moved: Option<Moved>) {
+        let Some(at) = self.state.tracks.get_mut(track) else {
+            return self.ignore(Ignored::NoSuchTrack);
+        };
+        let from = at.weight.replace(to);
+        at.moved = moved;
+        self.effects.push(Effect::Working { track: track.to_string(), from, to });
+    }
+
+    fn set_stage(&mut self, track: &str, stage: &str) {
+        let known = lookup::track(self.program, track);
+        let Some((at, _)) = self.state.tracks.get_mut(track).zip(known) else {
+            return self.ignore(Ignored::NoSuchTrack);
+        };
+        if known.and_then(|known| lookup::stage(known, stage)).is_none() {
+            return self.ignore(Ignored::NoSuchStage);
+        }
+        let from = std::mem::replace(&mut at.stage, stage.to_string());
+        self.effects.push(Effect::Stage { track: track.to_string(), from, to: stage.to_string() });
+    }
+
+    fn propose(&mut self, id: ProposalId, lift: &str, add: Weight) {
+        if self.state.proposals.iter().any(|waiting| waiting.id == id) {
+            return;
+        }
+        let proposal = Proposal { id, lift: lift.to_string(), add };
+        self.state.proposals.push(proposal.clone());
+        self.effects.push(Effect::Proposed(proposal));
+    }
+
+    /// Marks a day of the current week as done, and moves on when it was the last one.
+    /// `false` when the day does not exist or was done before.
+    fn day_done(&mut self, day: u32) -> bool {
+        let at = self.state.week;
+        let Some(week) = lookup::week(self.program, at) else { return false };
+        if day as usize >= week.days.len() || !self.state.done_days.insert(day) {
+            return false;
+        }
+        self.effects.push(Effect::DayDone(DayRef { week: at, day }));
+        if (0..week.days.len() as u32).all(|day| self.state.done_days.contains(&day)) {
+            self.week_done();
+        }
+        true
+    }
+
+    fn week_done(&mut self) {
+        let from = self.state.week;
+        let Some(block) = self.program.blocks.get(from.block as usize) else { return };
+        let mut to = WeekRef { week: from.week + 1, ..from };
+        if to.week as usize >= block.weeks.len() {
+            // The block is complete: its review proposes, the lifter decides.
+            for change in &block.review {
+                let id = ProposalId::Review {
+                    round: from.round,
+                    block: from.block,
+                    lift: change.lift.clone(),
+                };
+                self.propose(id, &change.lift, change.add);
+            }
+            to = WeekRef { round: from.round, block: from.block + 1, week: 0 };
+            if to.block as usize >= self.program.blocks.len() {
+                match self.program.at_end {
+                    // The place stays on the last week, so nothing claims to be "week 1"
+                    // while it is not (audit B1).
+                    AtEnd::Finish => {
+                        self.state.finished = true;
+                        return self.effects.push(Effect::Finished);
+                    }
+                    AtEnd::Repeat => to = WeekRef { round: from.round + 1, block: 0, week: 0 },
+                }
+            }
+        }
+        self.state.done_days.clear();
+        self.state.week = to;
+        self.effects.push(Effect::Week { from, to });
+    }
+
+    fn change(&mut self, change: &Change) {
+        match change {
+            Change::SetMax { lift, max } => {
+                match self.program.lifts.iter().find(|known| known.id == *lift).map(|l| &l.max) {
+                    None => self.ignore(Ignored::NoSuchLift),
+                    Some(MaxSource::OfLift { .. }) => self.ignore(Ignored::NotAnOwnMax),
+                    Some(MaxSource::Own(_)) => self.set_max(lift, *max),
+                }
+            }
+            Change::SetWorking { track, weight } => self.set_working(track, *weight, None),
+            Change::SetStage { track, stage } => self.set_stage(track, stage),
+            Change::GoTo { block, week } => {
+                let from = self.state.week;
+                let to = WeekRef { round: from.round, block: *block, week: *week };
+                if lookup::week(self.program, to).is_none() {
+                    return self.ignore(Ignored::NoSuchWeek);
+                }
+                self.state.week = to;
+                self.state.done_days.clear();
+                self.state.finished = false;
+                self.effects.push(Effect::Week { from, to });
+            }
+            Change::SkipDay { day } => {
+                if self.state.finished {
+                    self.ignore(Ignored::ProgramFinished);
+                } else if self.state.done_days.contains(day) {
+                    self.ignore(Ignored::DayAlreadyDone);
+                } else if !self.day_done(*day) {
+                    self.ignore(Ignored::NoSuchDay);
+                }
+            }
+            Change::Decide { proposal, accept } => {
+                let waiting = &mut self.state.proposals;
+                let Some(index) = waiting.iter().position(|waiting| waiting.id == *proposal) else {
+                    return self.ignore(Ignored::NoSuchProposal);
+                };
+                let proposal = waiting.remove(index);
+                if !accept {
+                    return self.effects.push(Effect::Declined(proposal.id));
+                }
+                match self.state.maxes.get(&proposal.lift) {
+                    None => self.ignore(Ignored::NoMax),
+                    Some(max) => {
+                        let to = (max.mass() + proposal.add.mass()).to_weight(max.unit());
+                        self.set_max(&proposal.lift, to);
+                    }
+                }
+            }
+        }
+    }
+
+    fn set_max(&mut self, lift: &str, to: Weight) {
+        let from = self.state.maxes.insert(lift.to_string(), to);
+        self.effects.push(Effect::Max { lift: lift.to_string(), from, to });
+    }
+}

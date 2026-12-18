@@ -23,6 +23,17 @@ state = checkpoint  +  completed workouts (in order)  +  manual changes
 - A 1.x plan in progress imports its current state as the checkpoint. Old workouts become history and are not replayed, so no load changes on upgrade day.
 - Two devices that trained offline merge by combining workouts; there is no progress record to fight over.
 
+How `fittin_engine::run` does it (2026-12-19):
+
+- The state is a fold: `start(checkpoint)`, then `apply(event)` for each event in order. An event is a completed workout or a manual change (set a max, a working weight or a stage; go to a week; skip a day; accept or decline a proposed max). `replay` keeps what every event did, so each load can be traced to the session or decision behind it.
+- Nothing in it can fail. An event that names a day, lift, track, stage or proposal that does not exist does nothing and says why. A random test runs unchecked programs with random events and reads every state back from JSON.
+- **Position.** The state holds the current week and which of its days are done. The days can be trained in any order; the week ends with its last day. A day trained twice, or a workout of another week, is judged by the rules and moves no position. After the last week the program is finished, or starts a new round if it says so; it never repeats by itself.
+- **Rules** compare each performed set with the copy of what was suggested for it, which the workout carries. So a session is judged by what the lifter was asked to do that day, also when it is replayed later. A set the lifter added is not judged. A slot without a performed work set is no result.
+- **Working weights** move relative to the track, not to the bar: 100 kg done with 105 kg gives 100 + step. A track has no weight of its own until its first session; until then it follows its start (a share of a max follows a corrected max). A track that asks takes the heaviest work set of its first session.
+- **Max changes are proposals.** A rule or the review at the end of a block proposes; the max changes when the lifter accepts. A proposal is named by what caused it (workout and track, or round and block), so a replay gives it the same name and an answer finds it again.
+- **Correcting an old workout:** replay with the correction, then `differences(before, after)` lists every max, working weight and stage that is not the same. To keep the old values the app adds the changes from `keep(...)` after the events; the state is then still nothing but the events replayed.
+- **A day's sets** come from `plan_day(state, day, gym)`: every set with its weight, the way to load it, and the reason (`Why`). The rack rounds once. A back-off is planned from the top set as it is loaded and is calculated again from the top set that was lifted. When a max or working weight is not known, the set says what is missing; nothing is guessed.
+
 ## D3. Program model (B1, B4, B8, B16)
 
 `Program → Block → Week → Day → Slot → SetGroup`
@@ -64,6 +75,29 @@ state = checkpoint  +  completed workouts (in order)  +  manual changes
 ## D7. Intended differences from 1.x
 
 The comparison with the Dart engine stays. Every difference must be listed in `next/crates/engine/tests/intended_differences.rs` with its audit number, and any other difference fails CI. Expected: B1, B2, B3, B6, B7, B8, B9, B10, B11.
+
+Planned mapping of the five built-in plans (2026-12-19, task 2.4; read from the plan files and the 1.x engine):
+
+| 1.x | 2.0 |
+|---|---|
+| Periodized plan: one "phase" of 4 workouts, each exercise has one stage per week | One block with one week per stage; each slot writes that week's sets |
+| After the last stage, the last week repeats forever (B1) | The program finishes; the lifter starts it again with new maxes |
+| `trainingMaxLift` with a multiplier other than 1 | A lift that takes that share of the parent lift's max |
+| Target = round(round(max x multiplier x week percent) x intensity) (B9) | One percentage of the max, rounded once at the rack |
+| Intensity 0 or 1 with a target RPE: base x RPE table (table stops at RPE 6.5 and 12 reps, B10) | The slot's lift has a one-rep max; the set is `NxR @rpe` and the chart gives the weight, or the lifter chooses when the chart has no row |
+| Exercise without a training max whose sets use the RPE table: the base weight acts as an estimated max | A lift of its own with a one-rep max; the imported base weight is that max, so the loads on upgrade day are the same |
+| Rule `on_success: ADD_WEIGHT` on such an exercise | A rule of that week's slot that proposes to raise the estimated max |
+| Exercise without a training max, plain multiples of the base weight, with rules (GZCLP T2, T3) | A track; sets are shares of its working weight |
+| The same without rules (five-day split) | A track whose only rule takes the heaviest set of the session as the next working weight: "last time" instead of the start weight forever |
+| GZCLP stages with "total reps" and "last set reps" success | Rules `TotalRepsDone` and `LastSetReps` |
+| The new base is the last completed set (B11) | The working weight moves relative to itself |
+| `MULTIPLY_WEIGHT 0` then a stage where the lifter enters the load (retest, restart) | That stage's sets are open; its rule takes a share of what was lifted as the new working weight |
+| Retest week after every 12 GZCLP weeks | A second block of one week, and the program repeats |
+| `cable_stack` and `bodyweight` units | Open until the gym model has machines (bodyweight: no weight) |
+
+The model needs four additions for this: rules on a slot (for one week), the conditions `TotalRepsDone`, `Always` and `RpeAsPlanned`, and the action "take a share of what was lifted".
+
+The comparison is step by step, so differences cannot pile up: for a 1.x state `s` and a session, converting `s` and planning with 2.0 must give the 1.x loads, and applying the session in 2.0 must give the converted result of 1.x, each except for the listed differences.
 
 ## D8. Bridge between Flutter and the core
 

@@ -18,7 +18,8 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [x] 2.1b Working load and max as different types; RPE chart that refuses instead of clamping; one rounding at the rack; explanations of a load (`fittin-core::load`).
 - [x] 2.2 Program model, validation, text form (`fittin-plan::program`: lifts, tracks with stages and rules, blocks, weeks, days, slots, set groups; `1x1 @8, 4x3 -10%`).
 - [ ] 2.2b Drop sets and cluster sets in the model and the text form.
-- [ ] 2.3 Engine as a pure function of checkpoint, workouts and manual changes.
+- [x] 2.3 Engine as a pure function of checkpoint, workouts and manual changes (`fittin-engine::run`: `start`, `apply`, `replay`, `plan_day`, `differences`, `keep`).
+- [ ] 2.3b Warm-up sets generated from the first work set and the rack (the program can already write its own with `wu`).
 - [ ] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
 
 ## 3. Session and storage

@@ -104,7 +104,8 @@ pub enum Start {
         lift: String,
         share: Ratio,
     },
-    /// A share of another track's first weight.
+    /// A share of another track's working weight, until this track is first used: from
+    /// then on it has a weight of its own.
     OfTrack {
         track: String,
         share: Ratio,
@@ -131,7 +132,8 @@ pub struct Rule {
 }
 
 /// A condition on the work sets that were performed. A slot that was skipped, or has no
-/// performed work set, fulfils none of them.
+/// performed work set, fulfils none of them. Each set is compared with what was suggested
+/// for it on that day; a set the lifter added has no such weight or reps to miss.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum When {
@@ -141,11 +143,11 @@ pub enum When {
     AnySetMissed,
     /// Every work set reached the top of its rep range, at no less than its weight.
     TopOfRange,
-    /// The last work set reached this many reps.
+    /// The last work set that was done reached this many reps, at no less than its weight.
     LastSetReps { at_least: u32 },
     /// No work set was recorded harder than this, and at least one has an RPE.
     RpeAtMost(Rpe),
-    /// Every one of these holds.
+    /// Every one of these holds, and there is at least one.
     All(Vec<When>),
 }
 

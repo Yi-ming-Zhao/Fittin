@@ -299,6 +299,11 @@ pub enum Why {
         by: Weight,
         heavier: bool,
     },
+    /// A share of the working weight that the program's rules move.
+    PercentOfWorking {
+        share: Ratio,
+        working: Weight,
+    },
 }
 
 /// A weight to lift, before it is rounded to what a rack can make.
@@ -320,6 +325,10 @@ impl WorkingLoad {
 
     pub fn percent_of_top_set(top_set: Weight, share: Ratio) -> Self {
         Self::share_of(top_set, share, Why::PercentOfTopSet { share, top_set })
+    }
+
+    pub fn percent_of_working(working: Weight, share: Ratio) -> Self {
+        Self::share_of(working, share, Why::PercentOfWorking { share, working })
     }
 
     /// `last` moved by `by`, in the unit of `last`. A step down ends at zero.
@@ -396,6 +405,12 @@ impl fmt::Display for Suggestion {
             Why::Step { last, by, heavier } => {
                 let sign = if heavier { '+' } else { '-' };
                 write!(f, "{last} last time {sign} {by} = {exact}")?;
+            }
+            Why::PercentOfWorking { share, working } if share == Ratio::ONE => {
+                write!(f, "{working} working weight")?;
+            }
+            Why::PercentOfWorking { share, working } => {
+                write!(f, "{share} of the {working} working weight = {exact}")?;
             }
         }
         if self.rounding() != Mass::ZERO || self.rack_unit != self.load.unit {

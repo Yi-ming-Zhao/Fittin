@@ -1,1 +1,3 @@
 /target
+# Written by `cargo mutants`.
+/mutants.out*

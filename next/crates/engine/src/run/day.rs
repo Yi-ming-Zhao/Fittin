@@ -1,0 +1,210 @@
+//! From a state and a day of the program to the sets to suggest (design D4).
+
+use fittin_core::{Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
+use fittin_plan::program::{Load, Program, Reps, Role, SetGroup, Sets, Slot};
+
+use super::lookup::{self, Max, max_of, working_weight};
+use super::state::{DayRef, PlannedCopy, State};
+
+/// Where the lifter trains: which bar and plates an exercise is loaded with.
+pub trait Gym {
+    /// `None` for an exercise that is not loaded with plates; its weights are not rounded.
+    fn rack(&self, exercise: &str) -> Option<&Rack>;
+}
+
+/// One rack for every exercise.
+impl Gym for Rack {
+    fn rack(&self, _exercise: &str) -> Option<&Rack> {
+        Some(self)
+    }
+}
+
+/// Nothing is rounded.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoRack;
+
+impl Gym for NoRack {
+    fn rack(&self, _exercise: &str) -> Option<&Rack> {
+        None
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedDay {
+    pub day: DayRef,
+    pub slots: Vec<PlannedSlot>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedSlot {
+    /// The place of the slot in its day, from 0.
+    pub slot: u32,
+    /// The stage its track is in, when it has a track.
+    pub stage: Option<String>,
+    pub sets: Vec<PlannedSet>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlannedSet {
+    pub role: Role,
+    pub reps: Reps,
+    pub rpe: Option<Rpe>,
+    /// May be left out: the later sets of "sets until RPE 9".
+    pub optional: bool,
+    /// A back-off: this share of the top set. `target` then rests on the planned top set
+    /// and is to be calculated again from the one that was lifted.
+    pub back_off: Option<Ratio>,
+    pub target: Target,
+}
+
+impl PlannedSet {
+    /// What a workout keeps of this set, for the rules to judge it by later.
+    pub fn copy(&self) -> PlannedCopy {
+        PlannedCopy { weight: self.target.weight(), reps: self.reps, optional: self.optional }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// The lifter chooses the weight.
+    Open,
+    /// The program asks for a weight, and something it rests on is not known yet.
+    Missing(Missing),
+    /// A weight for an exercise without a rack, not rounded.
+    Exact(WorkingLoad),
+    /// A weight and the way to load it.
+    Loaded(Suggestion),
+}
+
+impl Target {
+    /// The weight to show: what is on the bar, or the exact one.
+    pub fn weight(&self) -> Option<Weight> {
+        match self {
+            Self::Open | Self::Missing(_) => None,
+            Self::Exact(load) => Some(load.exact().to_weight(load.unit())),
+            Self::Loaded(suggestion) => Some(suggestion.total()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Missing {
+    /// The max of the slot's lift.
+    Max,
+    /// The working weight of the slot's track.
+    WorkingWeight,
+    /// A top set with a weight before this back-off.
+    TopSet,
+}
+
+/// The sets of `day` as they would be suggested in `state`. `None` when the program has
+/// no such day.
+pub fn plan_day(
+    program: &Program,
+    state: &State,
+    day: DayRef,
+    gym: &dyn Gym,
+) -> Option<PlannedDay> {
+    let slots = lookup::day(program, day)?
+        .slots
+        .iter()
+        .enumerate()
+        .map(|(index, slot)| plan_slot(program, state, index as u32, slot, gym))
+        .collect();
+    Some(PlannedDay { day, slots })
+}
+
+fn plan_slot(
+    program: &Program,
+    state: &State,
+    index: u32,
+    slot: &Slot,
+    gym: &dyn Gym,
+) -> PlannedSlot {
+    let track = slot.track.as_deref();
+    let stage = track.and_then(|id| state.tracks.get(id)).map(|at| at.stage.as_str());
+    // A slot without sets of its own takes them from the stage its track is in.
+    let from_stage = || {
+        let stage = lookup::stage(lookup::track(program, track?)?, stage?)?;
+        Some(stage.groups.as_slice())
+    };
+    let groups =
+        if slot.sets.is_empty() { from_stage().unwrap_or_default() } else { slot.sets.as_slice() };
+
+    let mut sets: Vec<PlannedSet> = Vec::new();
+    for group in groups {
+        let target = match load(program, state, slot, group, &sets) {
+            Ok(None) => Target::Open,
+            Err(missing) => Target::Missing(missing),
+            Ok(Some(load)) => match gym.rack(&slot.exercise.id) {
+                Some(rack) => Target::Loaded(load.on(rack)),
+                None => Target::Exact(load),
+            },
+        };
+        let (count, until_rpe) = match group.sets {
+            Sets::Count(count) => (count, false),
+            Sets::UpTo(count) => (count, true),
+        };
+        for set in 0..count {
+            sets.push(PlannedSet {
+                role: group.role,
+                reps: group.reps,
+                rpe: group.rpe,
+                optional: until_rpe && set > 0,
+                back_off: match group.load {
+                    Load::OfTopSet(share) => Some(share),
+                    _ => None,
+                },
+                target: target.clone(),
+            });
+        }
+    }
+    PlannedSlot { slot: index, stage: stage.map(str::to_string), sets }
+}
+
+/// The load of `group` before rounding. `Ok(None)` when the lifter chooses.
+fn load(
+    program: &Program,
+    state: &State,
+    slot: &Slot,
+    group: &SetGroup,
+    before: &[PlannedSet],
+) -> Result<Option<WorkingLoad>, Missing> {
+    let max = || max_of(program, state, slot.lift.as_deref()?);
+    match group.load {
+        Load::Open => {
+            // With a target RPE and a one-rep max the chart gives a weight. A training
+            // max is not a weight anyone lifted, so no RPE is applied to it.
+            let reps = match group.reps {
+                Reps::Fixed(reps) => Some(reps),
+                Reps::Range { min, .. } | Reps::Amrap { min, .. } => Some(min),
+                Reps::Seconds(_) => None,
+            };
+            Ok(match (group.rpe, reps, max()) {
+                (Some(rpe), Some(reps), Some(Max::OneRep(max))) => max.at_rpe(reps, rpe).ok(),
+                _ => None,
+            })
+        }
+        Load::Fixed(weight) => Ok(Some(WorkingLoad::fixed(weight))),
+        Load::OfMax(share) => max().map(|max| Some(max.percent(share))).ok_or(Missing::Max),
+        Load::OfTopSet(share) => before
+            .iter()
+            .filter(|set| set.role == Role::Work && set.back_off.is_none())
+            .filter_map(|set| set.target.weight())
+            .max_by_key(|weight| weight.mass())
+            .map(|top| Some(WorkingLoad::percent_of_top_set(top, share)))
+            .ok_or(Missing::TopSet),
+        Load::OfWorking(share) => {
+            let track = slot.track.as_deref().ok_or(Missing::WorkingWeight)?;
+            let working = working_weight(program, state, track).ok_or(Missing::WorkingWeight)?;
+            // The whole working weight right after a step is explained by that step.
+            let step = state.tracks.get(track).and_then(|at| at.moved);
+            Ok(Some(match step {
+                Some(step) if share == Ratio::ONE => {
+                    WorkingLoad::step(step.from, step.by, step.heavier)
+                }
+                _ => WorkingLoad::percent_of_working(working, share),
+            }))
+        }
+    }
+}

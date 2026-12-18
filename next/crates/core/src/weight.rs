@@ -45,10 +45,12 @@ impl Mass {
         self.0 as f64 / (ng_per_milli(unit) * 1000) as f64
     }
 
-    /// The nearest thousandth of `unit`, halves away from zero. Negative masses become zero.
+    /// The nearest thousandth of `unit`, halves away from zero. Negative masses become zero,
+    /// and nothing is heavier than the heaviest [`Weight`], so the result can always be
+    /// stored and read back.
     pub fn to_weight(self, unit: WeightUnit) -> Weight {
         let per = ng_per_milli(unit);
-        Weight { milli: (self.0.max(0) + per / 2) / per, unit }
+        Weight { milli: ((self.0.max(0) + per / 2) / per).min(MAX_MILLI), unit }
     }
 
     /// From a calculated value such as 92.5% of a max. `None` unless finite and in range.
@@ -207,6 +209,24 @@ mod tests {
             0.002
         );
         assert_eq!(Mass::from_nanograms(-5 * NG_PER_MILLI_KG).to_weight(Kg).value(), 0.0);
+    }
+
+    #[test]
+    fn to_weight_stops_at_the_heaviest_weight() {
+        for unit in [Kg, Lbs] {
+            let most = Weight::new(10_000.0, unit).unwrap();
+            assert_eq!(most.mass().to_weight(unit), most);
+            assert_eq!(
+                (most.mass() + Weight::new(0.001, unit).unwrap().mass()).to_weight(unit),
+                most
+            );
+            assert_eq!((most.mass() * 50).to_weight(unit), most);
+            // Whatever comes out can be written and read again.
+            let json = serde_json::to_string(&(most.mass() * 50).to_weight(unit)).unwrap();
+            assert_eq!(serde_json::from_str::<Weight>(&json).unwrap(), most);
+        }
+        let below = Weight::kg(9_999.999).unwrap();
+        assert_eq!(below.mass().to_weight(Kg), below);
     }
 
     #[test]
