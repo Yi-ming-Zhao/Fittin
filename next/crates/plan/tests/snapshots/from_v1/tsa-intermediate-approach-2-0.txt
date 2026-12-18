@@ -1,0 +1,226 @@
+tsa-intermediate-approach-2-0 "TSA Intermediate Approach 2.0", finishes after the last week
+name in 1 languages, description in 1
+
+lifts
+  squat: one-rep max
+  bench: one-rep max
+  deadlift: one-rep max
+  day1-chest_supported_row: one-rep max
+  day2-pendlay_row: one-rep max
+  day2-weighted_back_extension: one-rep max
+  day2-pull_ups: one-rep max
+  day3-select_assistance_press: one-rep max
+  day3-leg_press_or_hack_squat: one-rep max
+  day3-chest_supported_row: one-rep max
+  day3-athlete_movement_of_choice: one-rep max
+  day4-feet_up_bench_press: one-rep max
+  day4-barbell_row: one-rep max
+  day4-neutral_underhand_lat_pulldown: one-rep max
+
+tracks
+  day1-band_pull_aparts: starts at the weight the lifter enters
+    only | otherwise: take 100% of what was lifted
+
+block 1 "TSA Intermediate Approach 2.0", 8 weeks
+  week 1 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x3 80%, 3x8 69%
+      bench_press "Bench Press" lift=bench rest=150s | 3x8 69%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x6 @7
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x10 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 4x5 74%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 72%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x5 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x10 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x30 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 6x4 73%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x8 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x8 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x10 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x12 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 1x1 @7, 3x5 77%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x6 @7
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 4x4 67%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x6 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x10 @8.5
+  week 2 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x3 82%, 3x8 71%
+      bench_press "Bench Press" lift=bench rest=150s | 3x8 71%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x6 @7.5
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x10 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 5x5 77%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 74%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x5 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x10 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x30 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 6x4 75%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x8 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x8 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x10 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x12 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 1x1 @7.5, 3x5 79%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x6 @7.5
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 4x4 69%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x6 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x10 @8.5
+  week 3 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x3 84%, 3x7 73%
+      bench_press "Bench Press" lift=bench rest=150s | 4x7 73%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x6 @8
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x10 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 5x4 79%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 76%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x5 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x10 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x35 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 6x4 77%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x8 @8
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x8 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x10 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x12 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 1x1 @8, 3x5 81%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x6 @8
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 4x4 71%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x6 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x10 @8.5
+  week 4 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x3 86%, 3x7 75%
+      bench_press "Bench Press" lift=bench rest=150s | 4x7 75%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x6 @8.5
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x10 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 6x4 81%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 78%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x5 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x10 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x35 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 6x4 79%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x8 @8
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x8 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x10 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x12 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 1x1 @8.5, 3x5 84%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x6 @8.5
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 4x4 73%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x6 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x10 @8.5
+  week 5 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 3x5 73%
+      bench_press "Bench Press" lift=bench rest=150s | 3x6 73%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 2x5 @7
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x8 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 4x3 79%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 78%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x4 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x6 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x30 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 5x4 75%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x6 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x6 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x8 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x10 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 3x4 78%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 2x5 @8.5
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 4x3 72%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x4 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x8 @8.5
+  week 6 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x1 @6.5, 5x3 85%
+      bench_press "Bench Press" lift=bench rest=150s | 4x6 75%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x5 @7
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x8 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 1x2 @7, 4x3 82%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 80%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x4 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x6 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x35 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 5x4 76%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x6 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x6 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x8 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x10 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 2x1 @7, 3x4 81%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x5 @7
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 5x3 74%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x4 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x8 @8.5
+  week 7 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x1 @7.5, 5x3 87%
+      bench_press "Bench Press" lift=bench rest=150s | 4x6 77%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x5 @7
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x8 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 1x1 @8, 5x2 84%
+      bench_press "Bench Press" lift=bench rest=150s | 5x4 82%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x4 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x6 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x35 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 5x3 78%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x4 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x6 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x8 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x8 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 2x1 @8, 3x4 84%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x5 @7.5
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 5x3 76%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x4 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x8 @8.5
+  week 8 (Normal)
+    day 1 "Squat Hypertrophy"
+      competition_squat "Competition Squat" lift=squat rest=210s | 1x1 @8.5, 5x2 89%
+      bench_press "Bench Press" lift=bench rest=150s | 4x5 79%
+      close_grip_bench_press "Close Grip Bench Press" lift=bench rest=150s | 3x5 @7
+      chest_supported_row "Chest Supported Row" lift=day1-chest_supported_row rest=90s | 4x8 @7
+      band_pull_aparts "Band Pull-Aparts" track=day1-band_pull_aparts rest=90s | 3x30 w
+    day 2 "Deadlift Power"
+      deadlift "Deadlift" lift=deadlift rest=210s | 1x1 @8.5, 4x2 86%
+      bench_press "Bench Press" lift=bench rest=150s | 5x3 84%
+      pendlay_row "Pendlay Row" lift=day2-pendlay_row rest=150s | 3x4 @7.5
+      weighted_back_extension "Weighted Back Extension" lift=day2-weighted_back_extension rest=90s | 3x6 @7.5
+      pull_ups "Pull-ups" lift=day2-pull_ups rest=90s | 1x35 @8.5
+    day 3 "Squat Strength"
+      competition_squat "Competition Squat" lift=squat rest=210s | 5x3 80%
+      select_assistance_press "SELECT" lift=day3-select_assistance_press rest=150s | 3x4 @7
+      leg_press_or_hack_squat "Leg Press or Hack Squat" lift=day3-leg_press_or_hack_squat rest=90s | 3x6 @7.5
+      chest_supported_row "Chest-supported Row" lift=day3-chest_supported_row rest=90s | 3x8 @8
+      athlete_movement_of_choice "Athlete Movement of Choice" lift=day3-athlete_movement_of_choice rest=90s | 3x8 @7.5
+    day 4 "Bench Peak"
+      bench_press "Bench Press" lift=bench rest=210s | 1x1 @9, 4x3 86%
+      feet_up_bench_press "Feet-up Bench Press" lift=day4-feet_up_bench_press rest=150s | 3x5 @8
+      paused_deadlift "Paused Deadlift" lift=deadlift rest=150s | 5x2 78%
+      barbell_row "Barbell Row" lift=day4-barbell_row rest=90s | 3x4 @8
+      neutral_underhand_lat_pulldown "Neutral/Underhand Lat Pulldown" lift=day4-neutral_underhand_lat_pulldown rest=90s | 3x8 @8.5
+
+notes

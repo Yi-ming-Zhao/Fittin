@@ -1,0 +1,110 @@
+custom-periodized "custom-periodized", finishes after the last week
+name in 0 languages, description in 0
+
+lifts
+  squat: one-rep max
+  pause_squat: training max
+  leg-press: one-rep max
+  front_squat: 80% of squat
+  lunge: 40% of squat
+  sled: training max
+  row: one-rep max
+  front_squat-2: 60% of squat
+  squat-2: training max
+
+tracks
+  curl: starts at 20 kg
+    only
+  raise: starts at the weight the lifter enters
+    only | otherwise: take 100% of what was lifted
+
+block 1 "custom-periodized", 4 weeks
+  week 1 (Normal)
+    day 1 "a"
+      squat "squat" lift=squat rest=120s | 3x5 72% | all sets done and no set harder than planned: propose squat max +2.5 kg
+      pause_squat "pause_squat" lift=pause_squat rest=120s | 3x5 63% | all sets done and no set harder than planned: propose pause_squat max +2.5 kg
+      leg-press "leg-press" lift=leg-press rest=120s | 3x10 @8 | all sets done and no set harder than planned: propose leg-press max +2.5 kg
+      front_squat "front_squat" lift=front_squat rest=120s | 3x5 70%
+      lunge "lunge" lift=lunge rest=120s | 3x5 70%
+      sled "sled" lift=sled rest=120s | 3x5 70% | all sets done and no set harder than planned: propose sled max +2.5 kg
+    day 2 "b"
+      row "row" lift=row rest=120s | 3x8 @7.5 | all sets done and no set harder than planned: propose row max +2.5 lb
+      curl "curl" track=curl rest=120s | 3x12 w | all sets done and no set harder than planned: +1 kg, x105%
+      raise "raise" track=raise rest=120s | 3x15 w
+      plank "plank" rest=120s | 3x60 @8
+    day 3 "c"
+      pause_squat "pause-zero" lift=squat rest=120s | 1x5 60%
+      row "row" lift=row rest=120s | 2x6 @8
+      curl "curl" track=curl rest=120s | 1x20 50%w
+      front_squat "front_squat" lift=front_squat-2 rest=120s | 2x5 60%
+      squat "squat" lift=squat-2 rest=120s | 2x5 50% | all sets done and no set harder than planned: propose squat-2 max +2.5 kg
+  week 2 (Normal)
+    day 1 "a"
+      squat "squat" lift=squat rest=120s | 1x3 @8
+      pause_squat "pause_squat" lift=pause_squat rest=120s | 3x5 63% | all sets done and no set harder than planned: propose pause_squat max +2.5 kg
+      leg-press "leg-press" lift=leg-press rest=120s | 3x10 @8 | all sets done and no set harder than planned: propose leg-press max +2.5 kg
+      front_squat "front_squat" lift=front_squat rest=120s | 3x5 70%
+      lunge "lunge" lift=lunge rest=120s | 3x5 70%
+      sled "sled" lift=sled rest=120s | 3x5 70% | all sets done and no set harder than planned: propose sled max +2.5 kg
+    day 2 "b"
+      row "row" lift=row rest=120s | 3x8 90%
+      curl "curl" track=curl rest=120s | 2x12 90%w | all sets done and no set harder than planned: nothing; otherwise: -1 kg
+      raise "raise" track=raise rest=120s | 3x15 w
+      plank "plank" rest=120s | 3x60 @8
+    day 3 "c"
+      pause_squat "pause-zero" lift=squat rest=120s | 1x5 60%
+      row "row" lift=row rest=120s | 2x6 @8
+      curl "curl" track=curl rest=120s | 1x20 50%w
+      front_squat "front_squat" lift=front_squat-2 rest=120s | 2x5 60%
+      squat "squat" lift=squat-2 rest=120s | 2x5 50% | all sets done and no set harder than planned: propose squat-2 max +2.5 kg
+  week 3 (Normal)
+    day 1 "a"
+      squat "squat" lift=squat rest=120s | 2x5 72.99% @8
+      pause_squat "pause_squat" lift=pause_squat rest=120s | 3x5 63% | all sets done and no set harder than planned: propose pause_squat max +2.5 kg
+      leg-press "leg-press" lift=leg-press rest=120s | 3x10 @8 | all sets done and no set harder than planned: propose leg-press max +2.5 kg
+      front_squat "front_squat" lift=front_squat rest=120s | 3x5 70%
+      lunge "lunge" lift=lunge rest=120s | 3x5 70%
+      sled "sled" lift=sled rest=120s | 3x5 70% | all sets done and no set harder than planned: propose sled max +2.5 kg
+    day 2 "b"
+      row "row" lift=row rest=120s | 3x8 90%
+      curl "curl" track=curl rest=120s | 2x12 90%w | all sets done and no set harder than planned: nothing; otherwise: -1 kg
+      raise "raise" track=raise rest=120s | 3x15 w
+      plank "plank" rest=120s | 3x60 @8
+    day 3 "c"
+      pause_squat "pause-zero" lift=squat rest=120s | 1x5 60%
+      row "row" lift=row rest=120s | 2x6 @8
+      curl "curl" track=curl rest=120s | 1x20 50%w
+      front_squat "front_squat" lift=front_squat-2 rest=120s | 2x5 60%
+      squat "squat" lift=squat-2 rest=120s | 2x5 50% | all sets done and no set harder than planned: propose squat-2 max +2.5 kg
+  week 4 (Normal)
+    day 1 "a"
+      squat "squat" lift=squat rest=120s | 2x5 90% @8
+      pause_squat "pause_squat" lift=pause_squat rest=120s | 3x5 63% | all sets done and no set harder than planned: propose pause_squat max +2.5 kg
+      leg-press "leg-press" lift=leg-press rest=120s | 3x10 @8 | all sets done and no set harder than planned: propose leg-press max +2.5 kg
+      front_squat "front_squat" lift=front_squat rest=120s | 3x5 70%
+      lunge "lunge" lift=lunge rest=120s | 3x5 70%
+      sled "sled" lift=sled rest=120s | 3x5 70% | all sets done and no set harder than planned: propose sled max +2.5 kg
+    day 2 "b"
+      row "row" lift=row rest=120s | 3x8 90%
+      curl "curl" track=curl rest=120s | 2x12 90%w | all sets done and no set harder than planned: nothing; otherwise: -1 kg
+      raise "raise" track=raise rest=120s | 3x15 w
+      plank "plank" rest=120s | 3x60 @8
+    day 3 "c"
+      pause_squat "pause-zero" lift=squat rest=120s | 1x5 60%
+      row "row" lift=row rest=120s | 2x6 @8
+      curl "curl" track=curl rest=120s | 1x20 50%w
+      front_squat "front_squat" lift=front_squat-2 rest=120s | 2x5 60%
+      squat "squat" lift=squat-2 rest=120s | 2x5 50% | all sets done and no set harder than planned: propose squat-2 max +2.5 kg
+
+notes
+  pause_squat: its rule adds weight, so it has a max of its own; 1.x took 100% of squat
+  leg-press: its rule adds weight, so it has a max of its own; 1.x took 150% of squat
+  sled: an intensity or multiplier outside 0 to 10 was left open
+  raise: cable-stack numbers are shown as kilograms
+  nothing: the exercise has no stages and was left out
+  squat: its rule adds weight, so it has a max of its own; 1.x took 50% of squat
+  lunge, stage w1: the rule action ADD_WEIGHT has no counterpart and was left out
+  curl, stage w1: the rule action MULTIPLY_WEIGHT has no counterpart and was left out
+  squat, stage w2: the rule action ADD_WEIGHT has no counterpart and was left out
+  squat, stage w2: the rule action MULTIPLY_WEIGHT has no counterpart and was left out
+  row, stage w2: the rule action MULTIPLY_WEIGHT has no counterpart and was left out

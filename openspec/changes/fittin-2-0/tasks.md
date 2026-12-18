@@ -7,7 +7,8 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 
 ## 1. Riskiest parts
 - [x] 1.1 Flutter to Rust bridge (design D8, our own, not flutter_rust_bridge): one demo on Android and web, iOS builds (`next/app`, CI `next-app.yml`).
-- [ ] 1.1b The same integration test passing on an iOS simulator in CI, and the demo on a real iPhone.
+- [x] 1.1b The same integration test passing on an iOS simulator in CI (passed 2026-12-19 on `5a22b24` with `next/app/tool/ios_sim_test.sh`).
+- [ ] 1.1c The demo on a real iPhone (needs the lifter's phone).
 - [x] 1.2 SQLite on web with persistence. Measured in Chromium (`next/spikes/web-store/README.md`).
 - [x] 1.2b The app with its database in Firefox and WebKit (CI, `next/app/tool/web_test.py`).
 - [ ] 1.2c The disk cut-off test in Firefox and WebKit; the app in Safari on a real Mac and iPhone.

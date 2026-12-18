@@ -97,6 +97,14 @@ Planned mapping of the five built-in plans (2026-12-19, task 2.4; read from the 
 
 The model needs four additions for this: rules on a slot (for one week), the conditions `TotalRepsDone`, `Always` and `RpeAsPlanned`, and the action "take a share of what was lifted".
 
+What the converter (`fittin_plan::program::from_v1`) decides beyond the table (2026-12-19). Each converted plan is stored as a readable outline in `next/crates/plan/tests/snapshots/from_v1/`, and what cannot be carried over is returned as a list of notes, never dropped silently.
+
+- **A variation with its own rule gets its own max.** 1.x tied a variation (Romanian deadlift, close-grip bench, ...) to the main lift's training max and then ignored the variation's own "add weight" rule (B8). Raising the deadlift max because Romanian deadlifts went well would be wrong, so the variation gets a max of its own, the importer starts it at the share 1.x used, and its rule raises that. The main lift itself keeps the shared max, and its rule proposes to raise it. The same holds for a lift at a share other than 100% with such a rule.
+- **A failure rule applies only after a failure.** The first rule whose condition holds is applied, and "on failure" is written as "in any other case". When a stage has only a failure rule, the success gets a rule without actions.
+- **Slots with the same id share their state**, as in 1.x: one track, or one lift when it is the same for both.
+- **Numbers that cannot be kept** are moved to the nearest valid one (reps to 1-999, a target RPE to a half step from 1 to 10) or left open (shares above 10, weights above 10,000), each with a note.
+- **Exact lookups.** `Exercise::stage_by_id` falls back to the first stage as 1.x does; the converter never uses it, so a rule that names a missing stage is reported, not redirected.
+
 The comparison is step by step, so differences cannot pile up: for a 1.x state `s` and a session, converting `s` and planning with 2.0 must give the 1.x loads, and applying the session in 2.0 must give the converted result of 1.x, each except for the listed differences.
 
 ## D8. Bridge between Flutter and the core

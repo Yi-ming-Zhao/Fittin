@@ -1,0 +1,61 @@
+custom-ladder "custom-ladder", repeats after the last week
+name in 0 languages, description in 0
+
+lifts
+  squat: training max
+
+tracks
+  press: starts at 225 lb
+    s1 | 3x5 w | all sets done and no set harder than planned: +5 lb; otherwise: x90%, go to s2
+    s2 | 3x3 w | all sets done and no set harder than planned: nothing; otherwise: -10 lb, go to s1
+  odd: starts at the weight the lifter enters
+    s1 | wu 1x1 50%w, 1x999, 1x8 72.3%w @7.5, 1x8+ w | otherwise: take 100% of what was lifted
+  too-heavy: starts at the weight the lifter enters
+    s1 | 1x5 w
+  row: starts at the weight the lifter enters
+    work | 3x10 w | all sets done and no set harder than planned: +2.5 kg; otherwise: go to restart
+    restart | 3x10 | all sets done and no set harder than planned: take 85% of what was lifted, go to work; otherwise: take 100% of what was lifted, go to restart
+  curl: starts at the weight the lifter enters
+    total | 3x12 w | total reps done: +1 kg, go to last
+    last | 3x12 w | last set 15+ reps: +1 kg, go to unjudged
+    unjudged | 3x12 w
+    zero | 3x5 81.1%w @8
+  front: starts at 50% of squat
+    s1 | 3x5 w | otherwise: take 100% of what was lifted
+  heavy: starts at the weight the lifter enters
+    s1 | 3x5 w | otherwise: take 100% of what was lifted
+  more: starts at the weight the lifter enters
+    s1 | 3x5 w
+    s2 | 3x5 w | all sets done and no set harder than planned: nothing; otherwise: go to s1
+    s3 | 1x5 | all sets done and no set harder than planned: take 85% of what was lifted, x90%, -2.5 kg, go to s1
+
+block 1 "custom-ladder", 1 weeks
+  week 1 (Normal)
+    day 1 "a"
+      press "press" track=press rest=3600s
+      dips "dips" rest=120s | 3x12
+      odd "odd" track=odd
+      too-heavy "too-heavy" track=too-heavy rest=120s
+      row "row" track=row rest=120s
+      curl "curl" track=curl rest=120s
+      front "front" track=front rest=120s
+      heavy "heavy" track=heavy rest=120s
+    day 2 "b"
+      press "press" track=press rest=120s
+      more "more" track=more rest=120s
+
+notes
+  press, stage s2: the rule condition "when the moon is full" is not understood and its rule was left out
+  press, stage s2: a rule that sends a lift to a stage that does not exist was shortened
+  press, stage s2: the rule action DANCE has no counterpart and was left out
+  nothing: the exercise has no stages and was left out
+  odd, stage s1: reps outside 1 to 999 were moved into that range
+  odd, stage s1: an intensity or multiplier outside 0 to 10 was left open
+  odd, stage s1: a target RPE that is not a whole or half step from 1 to 10 was moved to one
+  odd, stage s1: drop sets are not converted yet
+  too-heavy: a weight outside 0 to 10,000 was left out
+  too-heavy, stage s1: a weight outside 0 to 10,000 was left out
+  heavy: cable-stack numbers are shown as kilograms
+  heavy: an intensity or multiplier outside 0 to 10 was left open
+  more, stage s1: the rule action MULTIPLY_WEIGHT has no counterpart and was left out
+  more, stage s2: the rule action MULTIPLY_WEIGHT has no counterpart and was left out

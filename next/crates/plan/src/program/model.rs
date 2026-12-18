@@ -125,6 +125,7 @@ pub struct Stage {
     pub rules: Vec<Rule>,
 }
 
+/// A rule may have no actions: it then only keeps the rules after it from being applied.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rule {
     pub when: When,

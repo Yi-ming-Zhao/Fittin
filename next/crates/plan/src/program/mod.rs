@@ -4,6 +4,7 @@
 //! this one.
 
 pub mod check;
+pub mod from_v1;
 pub mod model;
 pub mod sets;
 

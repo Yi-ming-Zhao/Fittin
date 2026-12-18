@@ -48,6 +48,11 @@ pub fn complete(mut template: PlanTemplate) -> PlanTemplate {
     template
 }
 
+/// Whether the exercise is a variation of a main lift, by its catalog id.
+pub(crate) fn is_variation(exercise_id: &str) -> bool {
+    inferred_training_max_lift(exercise_id).is_some()
+}
+
 /// The main lift whose training max a variation follows (1.x `_inferTrainingMaxLift`).
 fn inferred_training_max_lift(exercise_id: &str) -> Option<&'static str> {
     const BENCH_VARIATIONS: [&str; 5] = [

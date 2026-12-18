@@ -1,0 +1,82 @@
+shenshi-five-day-split "沈师五分划", repeats after the last week
+name in 2 languages, description in 2
+
+lifts
+
+tracks
+  shenshi-day1-exercise1: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day1-exercise2: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day1-exercise4: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day2-exercise2: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day2-exercise3: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day2-exercise4: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day3-exercise1: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day3-exercise2: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day3-exercise3: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day3-exercise4: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day3-exercise5: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day4-exercise1: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day4-exercise2: starts at the weight the lifter enters
+    fixed-prescription | 4x12 w | otherwise: take 100% of what was lifted
+  shenshi-day4-exercise3: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day4-exercise4: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day4-exercise5: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day5-exercise1: starts at the weight the lifter enters
+    fixed-prescription | 4x21 w | otherwise: take 100% of what was lifted
+  shenshi-day5-exercise2: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day5-exercise3: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day5-exercise5: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+  shenshi-day5-exercise6: starts at the weight the lifter enters
+    fixed-prescription | 3x12 w | otherwise: take 100% of what was lifted
+
+block 1 "沈师五分划", 1 weeks
+  week 1 (Normal)
+    day 1 "胸部训练"
+      bench_press "平板杠铃卧推" track=shenshi-day1-exercise1 rest=120s | note: 下落到大臂平行地面；下放和发力均保持控制。 (2 translations)
+      incline_dumbbell_press "上斜哑铃卧推" track=shenshi-day1-exercise2 rest=120s | note: 上胸强化。 (2 translations)
+      custom:parallel_bar_dip "双杠臂屈伸" rest=120s | 4x1+ | note: 4组×力竭；下胸和肱三头肌。做不了时用上斜俯卧撑替代。 (2 translations)
+      custom:cable_chest_fly "绳索夹胸" track=shenshi-day1-exercise4 rest=60s | note: 细节雕刻。 (2 translations)
+    day 2 "背部训练"
+      pull_up "引体向上（宽握）" rest=120s | 4x1+ | note: 4组×力竭；拉不了时用高位下拉替代。 (2 translations)
+      custom:seated_row "坐姿划船（器械或绳索）" track=shenshi-day2-exercise2 rest=120s | note: 固定器械或绳索均可；背阔肌中下束。 (2 translations)
+      custom:one_arm_dumbbell_row "单臂哑铃划船（每侧）" track=shenshi-day2-exercise3 rest=120s | note: 每侧12次；单侧控制。 (2 translations)
+      custom:straight_arm_pulldown "直臂下压" track=shenshi-day2-exercise4 rest=60s | note: 背阔肌。 (2 translations)
+    day 3 "腿部训练"
+      squat "杠铃深蹲" track=shenshi-day3-exercise1 rest=120s | note: 全程控制；下放至大腿平行地面，膝盖不内扣。 (2 translations)
+      custom:leg_extension "腿屈伸" track=shenshi-day3-exercise2 rest=60s | note: 股四头肌。 (2 translations)
+      custom:bulgarian_split_squat "保加利亚分腿蹲（每腿）" track=shenshi-day3-exercise3 rest=120s | note: 每腿12次；单侧稳定性。 (2 translations)
+      leg_press "倒蹬机" track=shenshi-day3-exercise4 rest=120s | note: 下放到底；股直肌强化。 (2 translations)
+      custom:seated_leg_curl "坐姿腿弯举" track=shenshi-day3-exercise5 rest=60s | note: 腘绳肌孤立。 (2 translations)
+    day 4 "肩部训练"
+      custom:seated_barbell_press "坐姿杠铃推举" track=shenshi-day4-exercise1 rest=120s | note: 前束和整体肩部。 (2 translations)
+      dumbbell_lateral_raise "哑铃侧平举（递减组）" track=shenshi-day4-exercise2 rest=60s | note: 4组×12次，采用递减组；原计划未指定减重比例，由用户调整。 (2 translations)
+      custom:reverse_fly "反向飞鸟" track=shenshi-day4-exercise3 rest=60s | note: 三角肌后束。 (2 translations)
+      custom:machine_shoulder_press "器械推肩" track=shenshi-day4-exercise4 rest=120s | note: 辅助孤立前束。 (2 translations)
+      face_pull "面拉（高位）" track=shenshi-day4-exercise5 rest=60s | note: 后束和上背联动。 (2 translations)
+    day 5 "手臂训练"
+      barbell_curl "杠铃弯举（21响礼炮）" track=shenshi-day5-exercise1 rest=60s | note: 每组21次，全程控制。 (2 translations)
+      custom:preacher_curl "牧师凳弯举" track=shenshi-day5-exercise2 rest=60s | note: 集中发力。 (2 translations)
+      custom:hammer_curl "锤式弯举" track=shenshi-day5-exercise3 rest=60s | note: 肱肌和肱二头肌长头。 (2 translations)
+      custom:close_grip_push_up "窄距俯卧撑" rest=120s | 4x1+ | note: 4组×力竭；肱三头肌强化。 (2 translations)
+      custom:cable_triceps_extension "绳索臂屈伸" track=shenshi-day5-exercise5 rest=60s | note: 肱三头肌长头。 (2 translations)
+      custom:weighted_bench_dip "凳上臂屈伸（负重）" track=shenshi-day5-exercise6 rest=120s | note: 肱三头肌整体；记录额外负重。 (2 translations)
+
+notes

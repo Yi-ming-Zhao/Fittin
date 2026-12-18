@@ -1,0 +1,181 @@
+jacked-and-tan-2-0 "Jacked & Tan 2.0 (TM Periodized)", finishes after the last week
+name in 1 languages, description in 1
+
+lifts
+  squat: training max
+  bench: training max
+  deadlift: training max
+  overhead_press: training max
+  jat-day1-block-pull: 90% of deadlift
+  jat-day1-leg-press: 95% of squat
+  jat-day1-barbell-row: 55% of bench
+  jat-day1-leg-curl: 28% of deadlift
+  jat-day2-cgbp: 90% of bench
+  jat-day2-incline-db: 70% of bench
+  jat-day2-db-press: 45% of overhead_press
+  jat-day2-lateral: 22% of overhead_press
+  jat-day3-aux-squat: 95% of squat
+  jat-day3-rdl: 85% of deadlift
+  jat-day3-close-pulldown: 60% of bench
+  jat-day3-supported-row: 50% of bench
+  jat-day3-lunge: 40% of squat
+  jat-day4-slingshot: 105% of bench
+  jat-day4-legless-bench: 88% of bench
+  jat-day4-wide-pulldown: 62% of bench
+  jat-day4-face-pull: 30% of overhead_press
+
+tracks
+
+block 1 "Jacked & Tan 2.0 (TM Periodized)", 6 weeks
+  week 1 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 42%, wu 1x5 56%, 2x6 70%, 1x6+ 70%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x15 40%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 3x15 40%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 42%, wu 1x5 56%, 2x6 70%, 1x6+ 70%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x15 40%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x15 40%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 42%, wu 1x5 56%, 2x6 70%, 1x6+ 70%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x15 40%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 3x15 40%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 42%, wu 1x5 56%, 2x6 70%, 1x6+ 70%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 33%, wu 1x5 44%, 4x10 55%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x15 40%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x15 40%
+  week 2 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 45%, wu 1x5 60%, 3x5 75%, 1x5+ 75%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x15 42%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 3x15 42%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 45%, wu 1x5 60%, 3x5 75%, 1x5+ 75%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x15 42%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x15 42%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 45%, wu 1x5 60%, 3x5 75%, 1x5+ 75%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x15 42%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 3x15 42%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 45%, wu 1x5 60%, 3x5 75%, 1x5+ 75%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 36%, wu 1x5 48%, 4x8 60%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x15 42%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x15 42%
+  week 3 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 48%, wu 1x5 64%, 3x4 80%, 1x4+ 80%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x12 44%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 3x12 44%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 48%, wu 1x5 64%, 3x4 80%, 1x4+ 80%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x12 44%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x12 44%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 48%, wu 1x5 64%, 3x4 80%, 1x4+ 80%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x12 44%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 3x12 44%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 48%, wu 1x5 64%, 3x4 80%, 1x4+ 80%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 39%, wu 1x5 52%, 3x6 65%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x12 44%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x12 44%
+  week 4 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 51%, wu 1x5 68%, 4x3 85%, 1x3+ 85%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x12 46%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 3x12 46%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 51%, wu 1x5 68%, 4x3 85%, 1x3+ 85%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x12 46%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x12 46%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 51%, wu 1x5 68%, 4x3 85%, 1x3+ 85%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x12 46%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 3x12 46%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 51%, wu 1x5 68%, 4x3 85%, 1x3+ 85%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 42%, wu 1x5 56%, 3x5 70%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x12 46%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x12 46%
+  week 5 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 54%, wu 1x5 72%, 5x2 90%, 1x2+ 90%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x10 48%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 2x10 48%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 54%, wu 1x5 72%, 5x2 90%, 1x2+ 90%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x10 48%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x10 48%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 54%, wu 1x5 72%, 5x2 90%, 1x2+ 90%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x10 48%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 2x10 48%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 54%, wu 1x5 72%, 5x2 90%, 1x2+ 90%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 43.2%, wu 1x5 57.6%, 3x4 72%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x10 48%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x10 48%
+  week 6 (Normal)
+    day 1 "Squat & Pull"
+      competition_squat "Competition Squat" lift=squat rest=210s | wu 1x5 57%, wu 1x5 76%, 5x1 95%, 1x1+ 95%
+      block_pull "Block Pull" lift=jat-day1-block-pull rest=150s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      leg_press "Leg Press" lift=jat-day1-leg-press rest=120s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      barbell_row "Barbell Row" lift=jat-day1-barbell-row rest=90s | 3x15 42%
+      leg_curl "Leg Curl" lift=jat-day1-leg-curl rest=90s | 2x15 42%
+    day 2 "Bench & Delts"
+      bench_press "Bench Press" lift=bench rest=210s | wu 1x5 57%, wu 1x5 76%, 5x1 95%, 1x1+ 95%
+      close_grip_bench_press "Close-Grip Bench Press" lift=jat-day2-cgbp rest=150s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      incline_db_bench "Incline DB Bench" lift=jat-day2-incline-db rest=120s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      db_seated_press "DB Seated Press" lift=jat-day2-db-press rest=90s | 3x15 42%
+      lateral_raises "Lateral Raises" lift=jat-day2-lateral rest=75s | 3x15 42%
+    day 3 "Lower Pull"
+      auxiliary_squat "Auxiliary Squat" lift=jat-day3-aux-squat rest=210s | wu 1x5 57%, wu 1x5 76%, 5x1 95%, 1x1+ 95%
+      romanian_deadlift "Romanian Deadlift" lift=jat-day3-rdl rest=150s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      close_grip_lat_pulldown "Close-Grip Lat Pulldown" lift=jat-day3-close-pulldown rest=120s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      chest_supported_row "Chest-Supported Row" lift=jat-day3-supported-row rest=90s | 3x15 42%
+      walking_lunge "Walking Lunge" lift=jat-day3-lunge rest=90s | 2x15 42%
+    day 4 "Press & Bench"
+      standing_barbell_press "Standing Barbell Press" lift=overhead_press rest=180s | wu 1x5 57%, wu 1x5 76%, 5x1 95%, 1x1+ 95%
+      slingshot_bench "Slingshot Bench" lift=jat-day4-slingshot rest=180s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      legless_bench_press "Legless Bench Press" lift=jat-day4-legless-bench rest=150s | wu 1x5 36%, wu 1x5 48%, 3x10 60%
+      wide_grip_lat_pulldown "Wide-Grip Lat Pulldown" lift=jat-day4-wide-pulldown rest=90s | 3x15 42%
+      face_pull "Face Pull" lift=jat-day4-face-pull rest=75s | 3x15 42%
+
+notes

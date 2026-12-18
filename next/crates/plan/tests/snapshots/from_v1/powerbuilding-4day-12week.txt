@@ -1,0 +1,307 @@
+powerbuilding-4day-12week "12-Week Powerbuilding 4-Day", finishes after the last week
+name in 1 languages, description in 1
+
+lifts
+  squat: training max
+  bench: training max
+  deadlift: training max
+  day1-romanian-deadlift: one-rep max
+  day1-cable-lateral-raise: one-rep max
+  day1-abdominal-training: one-rep max
+  day2-chest-supported-row: one-rep max
+  day2-incline-dumbbell-press: one-rep max
+  day2-cable-lateral-raise: one-rep max
+  day2-cable-pressdown: one-rep max
+  day3-back-extension: one-rep max
+  day3-abdominal-training: one-rep max
+  day4-weighted-pull-up: one-rep max
+  day4-seated-dumbbell-press: one-rep max
+  day4-cable-lateral-raise: one-rep max
+  day4-barbell-curl: one-rep max
+
+tracks
+
+block 1 "12-Week Powerbuilding 4-Day", 12 weeks
+  week 1 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x6 76% @7, 3x6 69.92% @7
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x6 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x12 @9
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x10 @9
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x6 76% @7, 3x6 69.92% @7
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x8 @7
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x8 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x12 @9
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x10 @9
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x5 79% @7, 2x5 72.68% @7
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x5 62% @6.5
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x8 @7
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x10 @9
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x8 65% @7
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x5 @7
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x8 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x12 @9
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x8 @9
+  week 2 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x6 77.5% @7.5, 4x6 71.3% @7.5
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x8 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x15 @9
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x12 @9
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x6 77.5% @7.5, 4x6 71.3% @7.5
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x10 @7.5
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x15 @9
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x12 @9
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x5 80.5% @7.5, 3x5 74.06% @7.5
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x5 64% @7
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x10 @7.5
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x12 @9
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x8 67% @7.5
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x6 @7.5
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x15 @9
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x10 @9
+  week 3 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x5 81% @8, 4x5 74.52% @8
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x10 @8 | all sets done and no set harder than planned: propose day1-romanian-deadlift max +5 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x20 @9.5 | all sets done and no set harder than planned: propose day1-cable-lateral-raise max +1 kg
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day1-abdominal-training max +2.5 kg
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x5 81% @8, 4x5 74.52% @8
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x12 @8 | all sets done and no set harder than planned: propose day2-chest-supported-row max +2.5 kg
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day2-incline-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x20 @9.5 | all sets done and no set harder than planned: propose day2-cable-lateral-raise max +1 kg
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day2-cable-pressdown max +2.5 kg
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x4 84% @8, 3x4 77.28% @8
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x4 66% @7.5
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x12 @8 | all sets done and no set harder than planned: propose day3-back-extension max +2.5 kg
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day3-abdominal-training max +2.5 kg
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x6 70% @8
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x8 @8 | all sets done and no set harder than planned: propose day4-weighted-pull-up max +2.5 kg
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day4-seated-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x20 @9.5 | all sets done and no set harder than planned: propose day4-cable-lateral-raise max +1 kg
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x12 @9.5 | all sets done and no set harder than planned: propose day4-barbell-curl max +2.5 kg
+  week 4 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 2x5 65% @6
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 2x6 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 2x12 @7
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 2x10 @7
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 2x5 65% @6
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 2x8 @6
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 2x12 @7
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 2x10 @7
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 2x4 65% @6
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 2x4 55% @6
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 2x8 @6
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 2x10 @7
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 2x8 55% @6
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 2x5 @6
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 1x12 @7
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 2x8 @7
+  week 5 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x4 79% @7, 3x4 72.68% @7
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x6 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x12 @9
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x10 @9
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x4 79% @7, 3x4 72.68% @7
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x8 @7
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x8 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x12 @9
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x10 @9
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x4 79% @7, 3x4 72.68% @7
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x4 65% @6.5
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x8 @7
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x10 @9
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x6 70% @7
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x5 @7
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x8 @7
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x12 @9
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x8 @9
+  week 6 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x4 80.5% @7.5, 4x4 74.06% @7.5
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x8 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x15 @9
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x12 @9
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x4 80.5% @7.5, 4x4 74.06% @7.5
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x10 @7.5
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x15 @9
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x12 @9
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x4 80.5% @7.5, 3x4 74.06% @7.5
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x4 67% @7
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x10 @7.5
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x12 @9
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x6 72% @7.5
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x6 @7.5
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x15 @9
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x10 @9
+  week 7 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x3 86% @8, 4x3 79.12% @8
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x10 @8 | all sets done and no set harder than planned: propose day1-romanian-deadlift max +5 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x20 @9.5 | all sets done and no set harder than planned: propose day1-cable-lateral-raise max +1 kg
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day1-abdominal-training max +2.5 kg
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x3 86% @8, 4x3 79.12% @8
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x12 @8 | all sets done and no set harder than planned: propose day2-chest-supported-row max +2.5 kg
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day2-incline-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x20 @9.5 | all sets done and no set harder than planned: propose day2-cable-lateral-raise max +1 kg
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day2-cable-pressdown max +2.5 kg
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x3 86% @8, 3x3 79.12% @8
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 3x3 70% @7.5
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x12 @8 | all sets done and no set harder than planned: propose day3-back-extension max +2.5 kg
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day3-abdominal-training max +2.5 kg
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x5 75% @8
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x8 @8 | all sets done and no set harder than planned: propose day4-weighted-pull-up max +2.5 kg
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day4-seated-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x20 @9.5 | all sets done and no set harder than planned: propose day4-cable-lateral-raise max +1 kg
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x12 @9.5 | all sets done and no set harder than planned: propose day4-barbell-curl max +2.5 kg
+  week 8 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 2x4 67% @6
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 2x6 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 2x12 @7
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 2x10 @7
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 2x4 67% @6
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 2x8 @6
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 2x12 @7
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 2x10 @7
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 2x3 67% @6
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 2x3 56% @6
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 2x8 @6
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 2x10 @7
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 2x6 57% @6
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 2x5 @6
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 1x12 @7
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 2x8 @7
+  week 9 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x1 90% @7.5, 3x3 79.2% @7.5
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x8 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x15 @9
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x12 @9
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x1 90% @7.5, 3x3 79.2% @7.5
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x10 @7.5
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x15 @9
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x12 @9
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x1 90% @7.5, 3x3 79.2% @7.5
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 2x3 58% @6
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x10 @7.5
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x12 @9
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x4 75% @7
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x6 @7.5
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x10 @7.5
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x15 @9
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x10 @9
+  week 10 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x1 92% @8, 3x2 82.8% @8
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 3x10 @8 | all sets done and no set harder than planned: propose day1-romanian-deadlift max +5 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 4x20 @9.5 | all sets done and no set harder than planned: propose day1-cable-lateral-raise max +1 kg
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day1-abdominal-training max +2.5 kg
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x1 92% @8, 3x2 82.8% @8
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 4x12 @8 | all sets done and no set harder than planned: propose day2-chest-supported-row max +2.5 kg
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day2-incline-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 3x20 @9.5 | all sets done and no set harder than planned: propose day2-cable-lateral-raise max +1 kg
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day2-cable-pressdown max +2.5 kg
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x1 92% @8, 3x2 82.8% @8
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 2x2 60% @6.5
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 3x12 @8 | all sets done and no set harder than planned: propose day3-back-extension max +2.5 kg
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 3x15 @9.5 | all sets done and no set harder than planned: propose day3-abdominal-training max +2.5 kg
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 3x3 78% @7.5
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 4x8 @8 | all sets done and no set harder than planned: propose day4-weighted-pull-up max +2.5 kg
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 3x12 @8 | all sets done and no set harder than planned: propose day4-seated-dumbbell-press max +2 kg
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 2x20 @9.5 | all sets done and no set harder than planned: propose day4-cable-lateral-raise max +1 kg
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 3x12 @9.5 | all sets done and no set harder than planned: propose day4-barbell-curl max +2.5 kg
+  week 11 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x1 87% @7, 2x2 71.34% @6.5
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 2x6 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 2x12 @7
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 2x10 @7
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x1 87% @7, 2x2 71.34% @6.5
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 2x8 @6
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 2x12 @7
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 2x10 @7
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x1 87% @7, 2x2 71.34% @6.5
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 1x2 50% @6
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 2x8 @6
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 2x10 @7
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 2x3 60% @6
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 2x5 @6
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 1x12 @7
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 2x8 @7
+  week 12 (Normal)
+    day 1 "Squat Strength"
+      high_bar_squat "High-Bar Squat" lift=squat rest=240s | 1x1 90% @8, 1x1 97.5% @9, 1x1 102% @10
+      romanian_deadlift "Romanian Deadlift" lift=day1-romanian-deadlift rest=150s | 2x6 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day1-cable-lateral-raise rest=60s | 2x12 @6
+      abdominal_training "Abdominal Training" lift=day1-abdominal-training rest=60s | 2x10 @6
+    day 2 "Bench Strength"
+      paused_bench_press "Paused Bench Press" lift=bench rest=210s | 1x1 90% @8, 1x1 97.5% @9, 1x1 102% @10
+      chest_supported_row "Chest-Supported Row" lift=day2-chest-supported-row rest=120s | 2x8 @6
+      incline_dumbbell_press "Incline Dumbbell Press" lift=day2-incline-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day2-cable-lateral-raise rest=60s | 2x12 @6
+      cable_pressdown "Cable Triceps Pressdown" lift=day2-cable-pressdown rest=60s | 2x10 @6
+    day 3 "Deadlift Strength"
+      conventional_deadlift "Conventional Deadlift" lift=deadlift rest=240s | 1x1 90% @8, 1x1 97.5% @9, 1x1 102% @10
+      high_bar_pin_squat "High-Bar Pin Squat" lift=squat rest=150s | 1x3 45% @6
+      back_extension_45 "45-Degree Back Extension" lift=day3-back-extension rest=90s | 2x8 @6
+      abdominal_training "Abdominal Training" lift=day3-abdominal-training rest=60s | 2x10 @6
+    day 4 "Bench Hypertrophy"
+      secondary_bench_press "Secondary Bench Press" lift=bench rest=180s | 2x5 50% @6
+      weighted_pull_up "Weighted Pull-Up" lift=day4-weighted-pull-up rest=150s | 2x5 @6
+      seated_dumbbell_press "Seated Dumbbell Shoulder Press" lift=day4-seated-dumbbell-press rest=120s | 2x8 @6
+      cable_lateral_raise "Cable Lateral Raise" lift=day4-cable-lateral-raise rest=60s | 1x12 @6
+      barbell_curl "Barbell Curl" lift=day4-barbell-curl rest=75s | 2x8 @6
+
+notes
+  day1-romanian-deadlift: its rule adds weight, so it has a max of its own; 1.x took 100% of deadlift
+  day1-cable-lateral-raise: cable-stack numbers are shown as kilograms
+  day2-cable-lateral-raise: cable-stack numbers are shown as kilograms
+  day2-cable-pressdown: cable-stack numbers are shown as kilograms
+  day4-cable-lateral-raise: cable-stack numbers are shown as kilograms
