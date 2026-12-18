@@ -1,8 +1,8 @@
-"""Runs the built web app in Chromium: the screens, the bridge, the core in its worker and
+"""Runs the built web app in a browser: the screens, the bridge, the core in its worker and
 the database in the browser's private file system.
 
 Build first:  tool/build_web_core.sh && flutter build web --release
-Run:          python3 tool/web_test.py            (prints a JSON report)
+Run:          python3 tool/web_test.py [chromium|firefox|webkit]     (prints a JSON report)
 """
 
 import functools
@@ -10,6 +10,7 @@ import http.server
 import json
 import pathlib
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -33,19 +34,20 @@ def open_app(context, url, problems):
     return page, started
 
 
-def main():
+def main(browser="chromium"):
     assert (SITE / "core" / "worker.js").exists(), "build the core and the app first"
     handler = functools.partial(Handler, directory=str(SITE))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/"
-    report, problems = {}, []
+    report, problems = {"browser": browser}, []
 
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as profile:
         expect.set_options(timeout=TIMEOUT_MS)
 
         # First visit: an empty browser profile.
-        context = playwright.chromium.launch_persistent_context(profile, headless=True)
+        context = getattr(playwright, browser).launch_persistent_context(profile, headless=True)
+        report["version"] = context.browser.version if context.browser else "unknown"
         page, started = open_app(context, url, problems)
         expect(page.get_by_text(re.compile(r"^Core \d+\.\d+\.\d+, database schema 2$"))).to_be_visible()
         report["first start, seconds"] = round(time.monotonic() - started, 2)
@@ -75,7 +77,7 @@ def main():
         context.close()
 
         # So does closing the browser.
-        context = playwright.chromium.launch_persistent_context(profile, headless=True)
+        context = getattr(playwright, browser).launch_persistent_context(profile, headless=True)
         page, started = open_app(context, url, problems)
         expect(page.get_by_text("Load 100 lb")).to_be_visible()
         report["start after browser restart, seconds"] = round(time.monotonic() - started, 2)
@@ -91,4 +93,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

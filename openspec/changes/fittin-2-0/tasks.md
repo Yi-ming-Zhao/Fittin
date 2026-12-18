@@ -13,7 +13,7 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 
 ## 2. Training model
 - [x] 2.1a Weights that keep their unit; racks that find the nearest loadable weight (`fittin-core`).
-- [ ] 2.1b Working load and max as different types; explanations of a load.
+- [x] 2.1b Working load and max as different types; RPE chart that refuses instead of clamping; one rounding at the rack; explanations of a load (`fittin-core::load`).
 - [ ] 2.2 Program model, validation, text form.
 - [ ] 2.3 Engine as a pure function of checkpoint, workouts and manual changes.
 - [ ] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.

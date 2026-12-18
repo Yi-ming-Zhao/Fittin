@@ -5,6 +5,7 @@
 //! [`weight`] and [`rack`] are new in 2.0 (`openspec/changes/fittin-2-0`, design D4).
 
 pub mod e1rm;
+pub mod load;
 pub mod plates;
 pub mod rack;
 pub mod rounding;
@@ -13,6 +14,7 @@ pub mod units;
 pub mod weight;
 
 pub use e1rm::{OneRepMaxFormula, estimate_one_rep_max};
+pub use load::{OneRepMax, OutsideChart, Ratio, Rpe, Suggestion, TrainingMax, Why, WorkingLoad};
 pub use plates::{PlateBreakdown, PlateCount, per_side_plate_changes, plate_breakdown};
 pub use rack::{Loaded, Pick, PlateStock, Rack, RackError};
 pub use rounding::round_to_increment;

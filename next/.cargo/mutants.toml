@@ -5,6 +5,6 @@
 
 exclude_globs = [
     # Compiled only for browsers, where `cargo test` does not run. It is tested in Chromium
-    # by the "Web in a browser" job (.github/workflows/next-app.yml).
+    # by the "Web in three browsers" job (.github/workflows/next-app.yml).
     "crates/web/**",
 ]

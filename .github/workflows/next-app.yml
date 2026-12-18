@@ -5,7 +5,8 @@ name: App (next)
 #
 #   test      analyzer, formatter and every Flutter test; the Rust core is built for the
 #             runner by next/app/hook/build.dart, so the bridge is tested for real
-#   web       the built web app in Chromium: screens, bridge, core in a worker, database
+#   web       the built web app in Chromium, Firefox and WebKit: screens, bridge, core in a
+#             worker, database
 #   android   release APK (with a check that the core supports 16 KB pages) and the
 #             integration test on an emulator
 #   ios       release build without signing, and the integration test on a simulator
@@ -76,7 +77,7 @@ jobs:
         run: python3 -m unittest discover -s tool -p "test_*.py"
 
   web:
-    name: Web in a browser
+    name: Web in three browsers
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -121,17 +122,23 @@ jobs:
       - name: Build the app
         run: flutter build web --release
 
-      - name: Install Chromium
+      - name: Install the browsers
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet playwright
-          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium firefox webkit
 
+      # One step per browser, and a failure in one does not hide the others.
       - name: Use the app in Chromium
-        run: |
-          "$RUNNER_TEMP/venv/bin/python" tool/web_test.py | tee "$RUNNER_TEMP/report.json"
-          { echo '### Web app in Chromium'; echo '```json'; cat "$RUNNER_TEMP/report.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-        shell: bash
+        run: ../tools/report.sh 'Web app in Chromium' "$RUNNER_TEMP/venv/bin/python" tool/web_test.py chromium
+
+      - name: Use the app in Firefox
+        if: success() || failure()
+        run: ../tools/report.sh 'Web app in Firefox' "$RUNNER_TEMP/venv/bin/python" tool/web_test.py firefox
+
+      - name: Use the app in WebKit (the engine of Safari)
+        if: success() || failure()
+        run: ../tools/report.sh 'Web app in WebKit' "$RUNNER_TEMP/venv/bin/python" tool/web_test.py webkit
 
   android:
     name: Android
