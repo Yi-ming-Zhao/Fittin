@@ -147,6 +147,14 @@ pub enum When {
     LastSetReps { at_least: u32 },
     /// No work set was recorded harder than this, and at least one has an RPE.
     RpeAtMost(Rpe),
+    /// No work set was recorded harder than its own target RPE. Sets without a target or
+    /// without a recorded RPE say nothing against it.
+    RpeAsPlanned,
+    /// The reps of the work sets that were done, at no less than their weight, add up to
+    /// the reps that were planned: one short set can be made up for in another.
+    TotalRepsDone,
+    /// Every session with a performed work set. As the last rule it is "otherwise".
+    Always,
     /// Every one of these holds, and there is at least one.
     All(Vec<When>),
 }
@@ -158,6 +166,9 @@ pub enum Then {
     Subtract(Weight),
     /// The working weight times this share.
     Scale(Ratio),
+    /// The working weight becomes this share of the heaviest work set of the session:
+    /// after a test set the lifter chose, or to go on from what was lifted last time.
+    TakeLifted(Ratio),
     GoToStage(String),
     /// Propose a higher max for a lift; used once the lifter accepts.
     RaiseMax {
@@ -221,6 +232,10 @@ pub struct Slot {
     pub rest_seconds: Option<u32>,
     #[serde(default, skip_serializing_if = "Text::is_empty")]
     pub note: Text,
+    /// Rules for this slot in this week. When there are any, they are checked after the
+    /// session in place of the rules of the track's stage, and only for this slot's sets.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<Rule>,
     /// Slots of a day with the same label are done in turns.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub superset: Option<String>,

@@ -45,6 +45,7 @@ pub fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str)
         sets: if sets.is_empty() { vec![] } else { parse(sets).unwrap() },
         rest_seconds: None,
         note: Text::default(),
+        rules: vec![],
         superset: None,
     }
 }
@@ -98,7 +99,7 @@ pub fn day_at(block: u32, week: u32, day: u32) -> DayRef {
 
 /// A planned set of `reps` at `weight` kilograms.
 pub fn planned(weight: f64, reps: u32) -> PlannedCopy {
-    PlannedCopy { weight: Some(kg(weight)), reps: Reps::Fixed(reps), optional: false }
+    PlannedCopy { weight: Some(kg(weight)), reps: Reps::Fixed(reps), rpe: None, optional: false }
 }
 
 pub fn did(weight: f64, reps: u32) -> Performed {

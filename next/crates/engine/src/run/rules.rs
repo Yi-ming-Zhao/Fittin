@@ -26,6 +26,27 @@ pub(super) fn holds(when: &When, sets: &[&SetDone]) -> bool {
             let mut recorded = sets.iter().filter_map(|set| set.done?.rpe).peekable();
             recorded.peek().is_some() && recorded.all(|rpe| rpe <= *limit)
         }
+        When::RpeAsPlanned => sets.iter().all(|set| {
+            let recorded = set.done.and_then(|done| done.rpe);
+            let target = set.planned.and_then(|planned| planned.rpe);
+            !matches!((recorded, target), (Some(recorded), Some(target)) if recorded > target)
+        }),
+        When::TotalRepsDone => {
+            let planned = sets
+                .iter()
+                .filter_map(|set| set.planned)
+                .filter(|planned| !planned.optional)
+                .map(|planned| u64::from(least(planned.reps)));
+            // Only planned sets count: an extra set with any weight makes up for nothing.
+            let done = sets
+                .iter()
+                .filter_map(|set| Some((set.planned?, set.done?)))
+                .filter(|(planned, done)| heavy_enough(planned.weight, done.weight))
+                .map(|(_, done)| u64::from(done.reps));
+            let needed: u64 = planned.sum();
+            needed > 0 && done.sum::<u64>() >= needed
+        }
+        When::Always => true,
         When::All(parts) => !parts.is_empty() && parts.iter().all(|part| holds(part, sets)),
     }
 }

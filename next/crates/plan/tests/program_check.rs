@@ -23,6 +23,7 @@ fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str) -> 
         sets: if sets.is_empty() { vec![] } else { parse(sets).unwrap() },
         rest_seconds: Some(180),
         note: Text::default(),
+        rules: vec![],
         superset: None,
     }
 }
@@ -85,11 +86,24 @@ fn good() -> Program {
     row.superset = Some("A".into());
     let mut curl = slot("curl", None, Some("curls"), "3x12 w");
     curl.superset = Some("A".into());
+    // Rules of a slot, for this week only: on a track, and without one.
+    curl.rules = vec![
+        Rule {
+            when: When::All(vec![When::TotalRepsDone, When::RpeAsPlanned]),
+            then: vec![Then::Add(kg(1.0))],
+        },
+        Rule { when: When::Always, then: vec![Then::TakeLifted(pct(100.0))] },
+    ];
+    let mut pause = slot("pause_squat", Some("pause"), None, "1x1 @8, 4x3 -10%");
+    pause.rules = vec![Rule {
+        when: When::AllSetsDone,
+        then: vec![Then::RaiseMax { lift: "squat".into(), by: kg(2.5) }],
+    }];
     let day = Day {
         name: Text::plain("Day 1"),
         slots: vec![
             slot("squat", Some("squat"), Some("squat-t1"), ""),
-            slot("pause_squat", Some("pause"), None, "1x1 @8, 4x3 -10%"),
+            pause,
             slot("front_squat", Some("squat"), Some("squat-t2"), "wu 1x5 40%, 3x5 70%"),
             row,
             curl,
@@ -320,6 +334,11 @@ fn rules_point_at_stages_and_lifts_that_exist() {
     );
     assert_eq!(broken(|p| set(p, rule(When::AllSetsDone, Then::Scale(pct(90.0))))), []);
     assert_eq!(broken(|p| set(p, rule(When::AllSetsDone, Then::Subtract(kg(5.0))))), []);
+    assert_eq!(
+        broken(|p| set(p, rule(When::Always, Then::TakeLifted(pct(0.0))))),
+        at(place, What::ZeroShare)
+    );
+    assert_eq!(broken(|p| set(p, rule(When::TotalRepsDone, Then::TakeLifted(pct(85.0))))), []);
     let raise = |lift: &str| Then::RaiseMax { lift: lift.into(), by: kg(5.0) };
     assert_eq!(
         broken(|p| set(p, rule(When::AllSetsDone, raise("bench")))),
@@ -343,6 +362,57 @@ fn rules_point_at_stages_and_lifts_that_exist() {
     assert_eq!(
         broken(|p| set(p, rule(nested, Then::Add(kg(5.0))))),
         at(place, GroupProblem::Reps.into())
+    );
+}
+
+#[test]
+fn rules_of_a_slot_get_the_same_checks_and_need_a_track_to_change_one() {
+    let rule = |then: Then| vec![Rule { when: When::AllSetsDone, then: vec![then] }];
+    let on_track = |p: &mut Program, rules: Vec<Rule>| first_slot(p, 4).rules = rules;
+    let no_track = |p: &mut Program, rules: Vec<Rule>| first_slot(p, 1).rules = rules;
+    let (curl, pause) = (format!("{SLOT} 5"), format!("{SLOT} 2"));
+
+    // On a track: the stage must be one of that track's, shares must be above 0.
+    assert_eq!(broken(|p| on_track(p, rule(Then::GoToStage("only".into())))), []);
+    assert_eq!(
+        broken(|p| on_track(p, rule(Then::GoToStage("3x5".into())))),
+        at(&curl, What::NoSuchStage("3x5".into()))
+    );
+    for zero in [Then::Scale(pct(0.0)), Then::TakeLifted(pct(0.0))] {
+        assert_eq!(broken(|p| on_track(p, rule(zero))), at(&curl, What::ZeroShare));
+    }
+    assert_eq!(broken(|p| on_track(p, rule(Then::TakeLifted(pct(85.0))))), []);
+    assert_eq!(
+        broken(|p| on_track(p, vec![Rule { when: When::All(vec![]), then: vec![] }])),
+        at(&curl, What::Count(20))
+    );
+    let raise = |lift: &str| Then::RaiseMax { lift: lift.into(), by: kg(5.0) };
+    assert_eq!(
+        broken(|p| on_track(p, rule(raise("pause")))),
+        at(&curl, What::NotAnOwnMax("pause".into()))
+    );
+
+    // Without a track there is no working weight and no stage to change; a max can be raised.
+    let needs_track = [
+        Then::Add(kg(1.0)),
+        Then::Subtract(kg(1.0)),
+        Then::Scale(pct(90.0)),
+        Then::TakeLifted(pct(90.0)),
+        Then::GoToStage("only".into()),
+    ];
+    for then in needs_track {
+        assert_eq!(broken(|p| no_track(p, rule(then))), at(&pause, What::RuleWithoutTrack));
+    }
+    assert_eq!(broken(|p| no_track(p, rule(raise("squat")))), []);
+    assert_eq!(
+        broken(|p| no_track(p, rule(raise("bench")))),
+        at(&pause, What::NoSuchLift("bench".into()))
+    );
+
+    // A track that is named but missing is one problem, not one per rule.
+    assert_eq!(
+        broken(|p| first_slot(p, 4).track = Some("nothing".into())),
+        at(&curl, What::NoSuchTrack("nothing".into()))
     );
 }
 
@@ -406,9 +476,14 @@ fn a_load_needs_what_it_refers_to() {
             (format!("{SLOT} 3, group 2"), What::PercentWithoutLift),
         ]
     );
+    // The curl slot loses its track: its two rules and its sets each miss it.
     assert_eq!(
         broken(|p| first_slot(p, 4).track = None),
-        at(&format!("{SLOT} 5, group 1"), What::WorkingWithoutTrack)
+        [
+            (format!("{SLOT} 5"), What::RuleWithoutTrack),
+            (format!("{SLOT} 5"), What::RuleWithoutTrack),
+            (format!("{SLOT} 5, group 1"), What::WorkingWithoutTrack),
+        ]
     );
     // Sets that come from a stage are checked against the slot that uses them.
     assert_eq!(broken(|p| p.tracks[0].stages[1].groups = parse("5x2 80%").unwrap()), []);

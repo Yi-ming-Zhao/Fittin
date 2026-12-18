@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use super::model::{MaxSource, Program, Slot, Start, Then, Track, When};
+use super::model::{MaxSource, Program, Rule, Slot, Stage, Start, Then, Track, When};
 use super::sets::{GroupProblem, Load, Role, SetGroup};
 
 pub const MAX_BLOCKS: usize = 50;
@@ -53,6 +53,8 @@ pub enum What {
     PercentWithoutLift,
     #[error("a working weight needs a track on the slot")]
     WorkingWithoutTrack,
+    #[error("a rule that changes a working weight or a stage needs a track on the slot")]
+    RuleWithoutTrack,
     #[error("a back-off needs a work set before it that is not a back-off itself")]
     BackOffWithoutTopSet,
     #[error("a slot without sets needs a track whose stages all have sets")]
@@ -222,21 +224,28 @@ impl Check<'_> {
                 if stage.groups.len() > MAX_GROUPS {
                     self.add(&at, What::Count(MAX_GROUPS));
                 }
-                for rule in &stage.rules {
-                    self.when(&at, &rule.when);
-                    for then in &rule.then {
-                        match then {
-                            Then::Add(_) | Then::Subtract(_) => {}
-                            Then::Scale(share) if share.millionths() == 0 => {
-                                self.add(&at, What::ZeroShare);
-                            }
-                            Then::Scale(_) => {}
-                            Then::GoToStage(target) => {
-                                if !track.stages.iter().any(|stage| &stage.id == target) {
-                                    self.add(&at, What::NoSuchStage(target.clone()));
-                                }
-                            }
-                            Then::RaiseMax { lift, .. } => self.own_max(&at, lift),
+                self.rules(&at, &stage.rules, Some(&track.stages));
+            }
+        }
+    }
+
+    /// `stages` are those of the track the rules act on; `None` when there is no track.
+    fn rules(&mut self, at: &str, rules: &[Rule], stages: Option<&[Stage]>) {
+        for rule in rules {
+            self.when(at, &rule.when);
+            for then in &rule.then {
+                match then {
+                    Then::RaiseMax { lift, .. } => self.own_max(at, lift),
+                    _ if stages.is_none() => self.add(at, What::RuleWithoutTrack),
+                    Then::Add(_) | Then::Subtract(_) => {}
+                    Then::Scale(share) | Then::TakeLifted(share) => {
+                        if share.millionths() == 0 {
+                            self.add(at, What::ZeroShare);
+                        }
+                    }
+                    Then::GoToStage(target) => {
+                        if !stages.is_some_and(|stages| stages.iter().any(|s| &s.id == target)) {
+                            self.add(at, What::NoSuchStage(target.clone()));
                         }
                     }
                 }
@@ -288,6 +297,11 @@ impl Check<'_> {
         let track = slot.track.as_ref().and_then(|id| self.track(id).cloned());
         if let (Some(id), None) = (&slot.track, &track) {
             self.add(at, What::NoSuchTrack(id.clone()));
+        }
+        // The rules of a slot whose track is named but missing were reported with the track.
+        match (&slot.track, &track) {
+            (Some(_), None) => {}
+            (_, track) => self.rules(at, &slot.rules, track.as_ref().map(|t| t.stages.as_slice())),
         }
         let (has_lift, has_track) = (slot.lift.is_some(), slot.track.is_some());
         if slot.sets.len() > MAX_GROUPS {

@@ -187,11 +187,16 @@ fn a_planned_set_is_copied_into_the_workout_as_it_was_shown() {
     let copy = |slot: usize, set: usize| day.slots[slot].sets[set].copy();
     assert_eq!(copy(0, 1), planned(172.5, 1));
     assert_eq!(copy(0, 2), planned(155.0, 3));
+    assert_eq!(copy(1, 0).rpe, Some(rpe(8.0)));
+    assert_eq!(copy(1, 13).rpe, None);
     let range = Reps::Range { min: 8, max: 12 };
     assert_eq!(copy(1, 5).reps, range);
     assert_eq!(copy(1, 2), PlannedCopy { optional: true, ..copy(1, 1) });
     assert!(!copy(1, 1).optional);
-    assert_eq!(copy(3, 0), PlannedCopy { weight: None, reps: Reps::Fixed(5), optional: false });
+    assert_eq!(
+        copy(3, 0),
+        PlannedCopy { weight: None, reps: Reps::Fixed(5), rpe: None, optional: false }
+    );
     // One rack for everything rounds the pin squat too: 67.5 kg is on the bar as it is.
     assert_eq!(copy(2, 0), planned(67.5, 5));
     assert!(matches!(day.slots[2].sets[0].target, Target::Loaded(_)));
@@ -615,6 +620,7 @@ fn everything_about_a_run_is_stored_as_json_and_read_back_the_same() {
             "squat".to_string(),
             TrackAt { weight: Some(kg(100.0)), stage: None },
         )]),
+        finished: true,
     };
     let run = replay(&program, &Checkpoint::default(), &events);
 
@@ -628,7 +634,7 @@ fn everything_about_a_run_is_stored_as_json_and_read_back_the_same() {
     // The stored form of the parts that are kept for good. Changing it needs a migration.
     assert_eq!(
         json,
-        r#"{"week":{"round":1,"block":0,"week":0},"done_days":[4],"maxes":{"squat":{"value":200.0,"unit":"kg"}},"tracks":{"squat":{"weight":{"value":100.0,"unit":"kg"}}}}"#
+        r#"{"week":{"round":1,"block":0,"week":0},"done_days":[4],"maxes":{"squat":{"value":200.0,"unit":"kg"}},"tracks":{"squat":{"weight":{"value":100.0,"unit":"kg"}}},"finished":true}"#
     );
     assert_eq!(serde_json::from_str::<Checkpoint>("{}").unwrap(), Checkpoint::default());
     assert_eq!(
@@ -712,14 +718,18 @@ fn any_program(random: &mut Random) -> Program {
             _ => of_lift(id, random.pick(&LIFTS), 90.0),
         })
         .collect();
-    let then = |random: &mut Random| match random.below(5) {
+    let then = |random: &mut Random| match random.below(6) {
+        5 => Then::TakeLifted(random.share()),
         0 => Then::Add(random.weight()),
         1 => Then::Subtract(random.weight()),
         2 => Then::Scale(random.share()),
         3 => Then::GoToStage(random.pick(&STAGES).into()),
         _ => Then::RaiseMax { lift: random.pick(&LIFTS).into(), by: random.weight() },
     };
-    let when = |random: &mut Random| match random.below(6) {
+    let when = |random: &mut Random| match random.below(9) {
+        6 => When::RpeAsPlanned,
+        7 => When::TotalRepsDone,
+        8 => When::Always,
         0 => When::AllSetsDone,
         1 => When::AnySetMissed,
         2 => When::TopOfRange,
@@ -761,12 +771,13 @@ fn any_program(random: &mut Random) -> Program {
                                     let lift = (random.below(2) == 0).then(|| random.pick(&LIFTS));
                                     let track =
                                         (random.below(2) == 0).then(|| random.pick(&TRACKS));
-                                    slot(
-                                        "x",
-                                        lift,
-                                        track,
-                                        if random.below(3) == 0 { "" } else { random.pick(&SETS) },
-                                    )
+                                    let sets =
+                                        if random.below(3) == 0 { "" } else { random.pick(&SETS) };
+                                    let mut slot = slot("x", lift, track, sets);
+                                    if random.below(4) == 0 {
+                                        slot.rules = vec![rule(when(random), vec![then(random)])];
+                                    }
+                                    slot
                                 })
                                 .collect()
                         })
@@ -800,6 +811,7 @@ fn any_event(random: &mut Random, number: usize, proposals: &[ProposalId]) -> Ev
                 let planned = (random.below(4) > 0).then(|| PlannedCopy {
                     weight: (random.below(4) > 0).then(|| random.weight()),
                     reps: Reps::Fixed(random.below(8) as u32),
+                    rpe: (random.below(2) == 0).then(|| rpe(6.0 + random.below(9) as f64 / 2.0)),
                     optional: random.below(5) == 0,
                 });
                 let done = (random.below(5) > 0).then(|| Performed {

@@ -60,7 +60,12 @@ pub struct PlannedSet {
 impl PlannedSet {
     /// What a workout keeps of this set, for the rules to judge it by later.
     pub fn copy(&self) -> PlannedCopy {
-        PlannedCopy { weight: self.target.weight(), reps: self.reps, optional: self.optional }
+        PlannedCopy {
+            weight: self.target.weight(),
+            reps: self.reps,
+            rpe: self.rpe,
+            optional: self.optional,
+        }
     }
 }
 

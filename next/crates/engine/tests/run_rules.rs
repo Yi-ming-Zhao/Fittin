@@ -39,7 +39,7 @@ fn holds(when: &When, sets: Vec<SetDone>) -> bool {
 }
 
 fn reps_planned(reps: Reps) -> PlannedCopy {
-    PlannedCopy { weight: Some(kg(100.0)), reps, optional: false }
+    PlannedCopy { weight: Some(kg(100.0)), reps, rpe: None, optional: false }
 }
 
 fn with_rpe(reps: u32, value: Option<f64>) -> SetDone {
@@ -84,7 +84,7 @@ fn weights_are_compared_as_masses_whatever_their_units() {
 
 #[test]
 fn a_set_without_a_planned_weight_is_never_too_light() {
-    let open = PlannedCopy { weight: None, reps: Reps::Fixed(5), optional: false };
+    let open = PlannedCopy { weight: None, reps: Reps::Fixed(5), rpe: None, optional: false };
     let no_weight = Performed { weight: None, reps: 5, rpe: None };
     assert!(holds(&When::AllSetsDone, vec![work(Some(open), Some(did(20.0, 5)))]));
     assert!(holds(&When::AllSetsDone, vec![work(Some(open), Some(no_weight))]));
@@ -396,7 +396,7 @@ fn a_track_that_asks_takes_the_heaviest_work_set_of_its_first_session() {
     let program = starts();
     let mut state = start(&program, &squat_max(200.0));
     assert_eq!(working_weight(&program, &state, "asked"), None);
-    let open = PlannedCopy { weight: None, reps: Reps::Fixed(5), optional: false };
+    let open = PlannedCopy { weight: None, reps: Reps::Fixed(5), rpe: None, optional: false };
     let sets = vec![
         SetDone { role: Role::Warmup, planned: None, done: Some(did(90.0, 5)) },
         work(Some(open), Some(did(60.0, 5))),
@@ -701,6 +701,7 @@ fn start_gives_every_track_a_stage_and_takes_the_rest_from_the_checkpoint() {
             "t".to_string(),
             TrackAt { weight, stage: stage.map(Into::into) },
         )]),
+        finished: false,
     };
     let state = start(&program, &at(Some(kg(142.5)), Some("6x2")));
     let expected = TrackState { weight: Some(kg(142.5)), stage: "6x2".into(), moved: None };
@@ -902,4 +903,225 @@ fn replay_is_the_fold_of_apply_and_keeps_what_each_event_did() {
     }
     assert_eq!(state, whole.state);
     assert_eq!(replay(&program, &checkpoint, &[]).state, start(&program, &checkpoint));
+}
+
+#[test]
+fn total_reps_done_lets_a_planned_set_make_up_for_another() {
+    let when = When::TotalRepsDone;
+    let sets = |reps: [Option<(f64, u32)>; 3]| -> Vec<SetDone> {
+        let done = |(weight, reps)| did(weight, reps);
+        reps.into_iter().map(|set| work(Some(planned(100.0, 5)), set.map(done))).collect()
+    };
+    let at = |reps: u32| Some((100.0, reps));
+    assert!(holds(&when, sets([at(5), at(5), at(5)])));
+    // 15 reps were planned: 5 + 4 + 6 are 15, 5 + 4 + 5 are not.
+    assert!(holds(&when, sets([at(5), at(4), at(6)])));
+    assert!(!holds(&when, sets([at(5), at(4), at(5)])));
+    assert!(!holds(&when, sets([at(5), at(5), None])));
+    assert!(holds(&when, sets([at(8), at(7), None])));
+    // Reps on a lighter bar are not the reps that were planned.
+    assert!(!holds(&when, sets([at(5), at(5), Some((95.0, 12))])));
+    assert!(holds(&when, sets([at(5), at(5), Some((102.5, 5))])));
+
+    // A set the lifter added makes up for nothing, and nothing planned is never done.
+    let mut with_extra = sets([at(5), at(4), at(5)]);
+    with_extra.push(work(None, Some(did(100.0, 5))));
+    assert!(!holds(&when, with_extra));
+    assert!(!holds(&when, vec![work(None, Some(did(100.0, 50)))]));
+
+    // A set that may be left out is not needed, and counts when it is done.
+    let optional = PlannedCopy { optional: true, ..planned(100.0, 5) };
+    let two = |last: Option<Performed>| {
+        vec![work(Some(planned(100.0, 5)), Some(did(100.0, 4))), work(Some(optional), last)]
+    };
+    assert!(!holds(&when, two(None)));
+    assert!(holds(&when, two(Some(did(100.0, 1)))));
+    // The fewest reps that do what was asked are what is planned: 8 for 8 to 12.
+    let range = reps_planned(Reps::Range { min: 8, max: 12 });
+    assert!(holds(&when, vec![work(Some(range), Some(did(100.0, 8)))]));
+    assert!(!holds(&when, vec![work(Some(range), Some(did(100.0, 7)))]));
+}
+
+#[test]
+fn rpe_as_planned_compares_each_set_with_its_own_target() {
+    let when = When::RpeAsPlanned;
+    let set = |target: Option<f64>, recorded: Option<f64>| {
+        let planned = PlannedCopy { rpe: target.map(rpe), ..planned(100.0, 5) };
+        let done = Performed { rpe: recorded.map(rpe), ..did(100.0, 5) };
+        work(Some(planned), Some(done))
+    };
+    assert!(holds(&when, vec![set(Some(8.0), Some(8.0)), set(Some(7.0), Some(6.5))]));
+    assert!(!holds(&when, vec![set(Some(8.0), Some(8.0)), set(Some(7.0), Some(7.5))]));
+    assert!(!holds(&when, vec![set(Some(8.0), Some(8.5)), set(Some(9.0), Some(8.5))]));
+    // Nothing recorded, or nothing aimed for, says nothing against it.
+    assert!(holds(&when, vec![set(Some(8.0), None), set(None, Some(10.0))]));
+    assert!(holds(
+        &when,
+        vec![work(None, Some(Performed { rpe: Some(rpe(10.0)), ..did(1.0, 1) }))]
+    ));
+    // It says nothing about the reps: that is for another condition to ask.
+    let short = work(
+        Some(PlannedCopy { rpe: Some(rpe(8.0)), ..planned(100.0, 5) }),
+        Some(Performed { rpe: Some(rpe(8.0)), ..did(100.0, 2) }),
+    );
+    assert!(holds(&when, vec![short]));
+    assert!(!holds(&When::All(vec![When::AllSetsDone, When::RpeAsPlanned]), vec![short]));
+}
+
+#[test]
+fn always_holds_for_every_session_and_for_no_skipped_one() {
+    let poor = vec![work(Some(planned(100.0, 5)), Some(did(20.0, 1)))];
+    assert!(holds(&When::Always, poor));
+    assert!(holds(&When::Always, vec![work(None, Some(did(20.0, 1)))]));
+    assert!(!holds(&When::Always, vec![work(Some(planned(100.0, 5)), None)]));
+    assert!(!holds(&When::Always, vec![]));
+}
+
+#[test]
+fn take_lifted_makes_a_share_of_the_heaviest_work_set_the_working_weight() {
+    let warm_up = SetDone { role: Role::Warmup, planned: None, done: Some(did(140.0, 1)) };
+    let test = |weight: Option<Weight>| {
+        work(
+            Some(PlannedCopy { weight: None, ..planned(0.0, 5) }),
+            Some(Performed { weight, reps: 5, rpe: None }),
+        )
+    };
+    let run = |sets: Vec<SetDone>| {
+        let then = vec![Then::TakeLifted(pct(85.0)), Then::GoToStage("6x2".into())];
+        let program = ladder(then);
+        let mut state = start(&program, &Checkpoint::default());
+        apply(&program, &mut state, &workout("w1", day_at(0, 0, 0), vec![(0, sets)]));
+        let effects = apply(&program, &mut state, &Event::Change(Change::SkipDay { day: 9 }));
+        assert_eq!(effects, vec![Effect::Ignored(Ignored::NoSuchDay)]);
+        state.tracks["t"].clone()
+    };
+    // Not the warm-up, not the lighter set: 85% of 110 kg.
+    let after =
+        run(vec![warm_up, test(Some(kg(100.0))), test(Some(kg(110.0))), test(Some(kg(105.0)))]);
+    assert_eq!(after, TrackState { weight: Some(kg(93.5)), stage: "6x2".into(), moved: None });
+    // In the unit that was lifted.
+    assert_eq!(run(vec![test(Some(lbs(225.0)))]).weight, Some(lbs(191.25)));
+    // Nothing with a weight was lifted: the weight stays, the rest of the rule is done.
+    let after = run(vec![test(None)]);
+    assert_eq!(after, TrackState { weight: Some(kg(100.0)), stage: "6x2".into(), moved: None });
+
+    let program = ladder(vec![Then::Add(kg(5.0)), Then::TakeLifted(pct(100.0))]);
+    let mut state = start(&program, &Checkpoint::default());
+    let sets = vec![work(Some(planned(100.0, 3)), Some(did(120.0, 3))); 5];
+    let effects = apply(&program, &mut state, &workout("w1", day_at(0, 0, 0), vec![(0, sets)]));
+    assert_eq!(effects[1..3], [working(100.0, kg(105.0)), working(105.0, kg(120.0))]);
+    assert_eq!(state.tracks["t"].moved, None, "what was lifted is not a step");
+}
+
+/// A day whose slots are judged in three ways: two share the track's stage rules, one
+/// has rules of its own on the same track, one has rules and no track.
+fn slot_rules() -> Program {
+    let stage_rules = vec![rule(When::AllSetsDone, vec![Then::Add(kg(5.0))])];
+    let tracks = vec![track("t", Start::Weight(kg(100.0)), vec![stage("s", "3x5 w", stage_rules)])];
+    let mut paused = slot("pause-squat", None, Some("t"), "2x3 w");
+    paused.rules = vec![
+        rule(When::AnySetMissed, vec![Then::Subtract(kg(10.0))]),
+        rule(When::Always, vec![Then::Add(kg(1.0))]),
+    ];
+    let mut loose = slot("lunge", Some("squat"), None, "3x10 @8");
+    loose.rules = vec![rule(
+        When::AllSetsDone,
+        vec![
+            Then::RaiseMax { lift: "squat".into(), by: kg(2.5) },
+            Then::Add(kg(1.0)),
+            Then::GoToStage("s".into()),
+        ],
+    )];
+    let day = vec![
+        slot("squat", None, Some("t"), ""),
+        paused,
+        loose,
+        slot("front-squat", None, Some("t"), ""),
+    ];
+    let weeks = vec![week(vec![day.clone()]), week(vec![day])];
+    program(vec![own("squat", MaxKind::OneRepMax)], tracks, vec![block(weeks)], AtEnd::Finish)
+}
+
+#[test]
+fn a_slot_with_rules_of_its_own_is_judged_by_them_and_by_itself() {
+    let program = slot_rules();
+    let good = || as_planned(3, 100.0, 5);
+    let lunges = vec![work(Some(planned(40.0, 10)), Some(did(40.0, 10))); 3];
+    let mut state = start(&program, &Checkpoint::default());
+    let slots = vec![(0, good()), (1, as_planned(2, 100.0, 3)), (2, lunges.clone()), (3, good())];
+    let effects = apply(&program, &mut state, &workout("w1", day_at(0, 0, 0), slots));
+    let proposal = Proposal {
+        id: ProposalId::SlotRule { workout: "w1".into(), slot: 2, lift: "squat".into() },
+        lift: "squat".into(),
+        add: kg(2.5),
+    };
+    assert_eq!(
+        effects[..8],
+        [
+            // The two slots without rules of their own, as one session of the track.
+            Effect::Rule { track: "t".into(), stage: "s".into(), rule: 0 },
+            working(100.0, kg(105.0)),
+            // The slot with its own rules: its second rule, on the same track.
+            Effect::SlotRule { slot: 1, rule: 1 },
+            working(105.0, kg(106.0)),
+            // The slot without a track: it can propose, and has nothing else to act on.
+            Effect::SlotRule { slot: 2, rule: 0 },
+            Effect::Proposed(proposal.clone()),
+            Effect::Ignored(Ignored::NoSuchTrack),
+            Effect::Ignored(Ignored::NoSuchTrack),
+        ]
+    );
+    assert_eq!(state.proposals, vec![proposal]);
+    assert_eq!(
+        state.tracks["t"].moved,
+        Some(Moved { from: kg(105.0), by: kg(1.0), heavier: true })
+    );
+
+    // A missed set in the last slot fails the stage's rule for both slots that share it;
+    // a missed set in the slot with its own rules is that slot's matter alone.
+    let short = vec![work(Some(planned(106.0, 5)), Some(did(106.0, 4)))];
+    let missed = vec![work(Some(planned(106.0, 3)), Some(did(106.0, 2)))];
+    let undone = vec![work(Some(planned(40.0, 10)), None)];
+    let slots = vec![(0, as_planned(3, 106.0, 5)), (1, missed), (2, undone), (3, short)];
+    let effects = apply(&program, &mut state, &workout("w2", day_at(0, 1, 0), slots));
+    assert_eq!(effects[..2], [Effect::SlotRule { slot: 1, rule: 0 }, working(106.0, kg(96.0))]);
+    // The skipped lunges are no result, so their rules were not asked.
+    assert_eq!(effects.len(), 4, "{effects:?}");
+    assert_eq!(state.proposals.len(), 1);
+}
+
+#[test]
+fn a_checkpoint_can_start_a_run_that_is_already_over() {
+    let program = two_blocks(AtEnd::Finish);
+    let over = Checkpoint { week: week_at(0, 1, 0), finished: true, ..Checkpoint::default() };
+    let mut state = start(&program, &over);
+    assert!(state.finished);
+    assert_eq!(next_day(&program, &state), None);
+    // Lifting is still judged; the day is no day of the program.
+    let more = workout("w1", day_at(1, 0, 0), vec![(0, as_planned(3, 100.0, 5))]);
+    assert_eq!(apply(&program, &mut state, &more).len(), 2);
+    assert_eq!(state.done_days.len(), 0);
+    change(&program, &mut state, Change::GoTo { block: 0, week: 0 });
+    assert_eq!(next_day(&program, &state), Some(day_at(0, 0, 0)));
+    assert!(!start(&program, &Checkpoint::default()).finished);
+}
+
+#[test]
+fn each_track_is_judged_by_its_own_sets() {
+    let add = || vec![stage("s", "3x5 w", vec![rule(When::AllSetsDone, vec![Then::Add(kg(5.0))])])];
+    let tracks = vec![
+        track("a", Start::Weight(kg(100.0)), add()),
+        track("b", Start::Weight(kg(60.0)), add()),
+    ];
+    let mut own = slot("pause-bench", None, Some("b"), "2x3 w");
+    own.rules = vec![rule(When::AllSetsDone, vec![Then::Add(kg(1.0))])];
+    let day = vec![slot("squat", None, Some("a"), ""), own, slot("bench", None, Some("b"), "")];
+    let program = program(vec![], tracks, vec![block(vec![week(vec![day])])], AtEnd::Repeat);
+    let mut state = start(&program, &Checkpoint::default());
+    // The squat is done, the bench is missed, the paused bench with its own rule is done.
+    let missed = vec![work(Some(planned(60.0, 5)), Some(did(60.0, 3)))];
+    let slots = vec![(0, as_planned(3, 100.0, 5)), (1, as_planned(2, 60.0, 3)), (2, missed)];
+    apply(&program, &mut state, &workout("w1", day_at(0, 0, 0), slots));
+    assert_eq!(weight_of(&state, "a"), Some(105.0));
+    assert_eq!(weight_of(&state, "b"), Some(61.0));
 }

@@ -40,6 +40,9 @@ pub struct Checkpoint {
     /// By track id. A track that is not here starts as its program says.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tracks: BTreeMap<String, TrackAt>,
+    /// The program was already over, as for a 1.x plan that ran past its last week.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub finished: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -95,6 +98,8 @@ pub struct Proposal {
 pub enum ProposalId {
     /// A rule of `track` asked for it after `workout`.
     Rule { workout: String, track: String, lift: String },
+    /// A rule of the slot itself asked for it after `workout`.
+    SlotRule { workout: String, slot: u32, lift: String },
     /// The review at the end of a block.
     Review { round: u32, block: u32, lift: String },
 }
@@ -137,6 +142,9 @@ pub struct PlannedCopy {
     /// `None` when the lifter was to choose.
     pub weight: Option<Weight>,
     pub reps: Reps,
+    /// How hard it was meant to be.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rpe: Option<Rpe>,
     /// A set that may be left out, such as the later ones of "sets until RPE 9".
     pub optional: bool,
 }
@@ -190,6 +198,11 @@ pub enum Effect {
     Rule {
         track: String,
         stage: String,
+        rule: u32,
+    },
+    /// This rule of the slot itself held; what it did follows.
+    SlotRule {
+        slot: u32,
         rule: u32,
     },
     Working {

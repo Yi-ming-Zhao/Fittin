@@ -1,7 +1,7 @@
 //! The fold: a state, one event, the next state.
 
 use fittin_core::{Weight, WorkingLoad};
-use fittin_plan::program::{AtEnd, MaxSource, Program, Role, Then};
+use fittin_plan::program::{AtEnd, MaxSource, Program, Role, Rule, Then};
 use serde::{Deserialize, Serialize};
 
 use super::lookup::{self, working_weight};
@@ -39,7 +39,7 @@ pub fn start(program: &Program, checkpoint: &Checkpoint) -> State {
     State {
         week: checkpoint.week,
         done_days: checkpoint.done_days.clone(),
-        finished: false,
+        finished: checkpoint.finished,
         maxes: checkpoint.maxes.clone(),
         tracks,
         proposals: Vec::new(),
@@ -63,6 +63,14 @@ pub fn replay(program: &Program, checkpoint: &Checkpoint, events: &[Event]) -> R
     Replay { state, log }
 }
 
+/// The work sets that one set of rules looks at.
+struct Session<'a> {
+    track: Option<&'a str>,
+    /// The slot and its rules, when the slot has rules of its own.
+    own: Option<(u32, &'a [Rule])>,
+    sets: Vec<&'a SetDone>,
+}
+
 struct Run<'a> {
     program: &'a Program,
     state: &'a mut State,
@@ -78,75 +86,110 @@ impl Run<'_> {
         let Some(day) = lookup::day(self.program, workout.day) else {
             return self.ignore(Ignored::NoSuchDay);
         };
-        // The work sets of each track, tracks in the order they first come up.
-        let mut by_track: Vec<(&str, Vec<&SetDone>)> = Vec::new();
+        // What is judged together, in the order it first comes up: a slot with rules of
+        // its own by itself, the other slots of a track as one.
+        let mut sessions: Vec<Session> = Vec::new();
         for done in &workout.slots {
             let Some(slot) = day.slots.get(done.slot as usize) else {
                 self.ignore(Ignored::NoSuchSlot);
                 continue;
             };
-            let Some(track) = slot.track.as_deref() else { continue };
+            let track = slot.track.as_deref();
             let work = done.sets.iter().filter(|set| set.role == Role::Work);
-            match by_track.iter_mut().find(|(id, _)| *id == track) {
-                Some((_, sets)) => sets.extend(work),
-                None => by_track.push((track, work.collect())),
+            if !slot.rules.is_empty() {
+                let own = Some((done.slot, slot.rules.as_slice()));
+                sessions.push(Session { track, own, sets: work.collect() });
+            } else if track.is_some() {
+                match sessions.iter_mut().find(|s| s.own.is_none() && s.track == track) {
+                    Some(session) => session.sets.extend(work),
+                    None => sessions.push(Session { track, own: None, sets: work.collect() }),
+                }
             }
         }
-        for (track, sets) in by_track {
-            self.judge(&workout.id, track, &sets);
+        for session in &sessions {
+            self.judge(&workout.id, session);
         }
         if !self.state.finished && workout.day.week == self.state.week {
             self.day_done(workout.day.day);
         }
     }
 
-    /// Lets the rules of the track's stage look at one session. A session without a
-    /// performed work set is no result: nothing moves (audit B7).
-    fn judge(&mut self, workout: &str, track_id: &str, sets: &[&SetDone]) {
+    /// Lets the rules look at one session. A session without a performed work set is no
+    /// result: nothing moves (audit B7).
+    fn judge(&mut self, workout: &str, session: &Session) {
+        let sets = session.sets.as_slice();
         if sets.iter().all(|set| set.done.is_none()) {
             return;
         }
-        let Some(track) = lookup::track(self.program, track_id) else { return };
-        let derived = working_weight(self.program, self.state, track_id);
-        let Some(at) = self.state.tracks.get_mut(track_id) else { return };
-        // From its first session on, a track has a weight of its own: the one the program
-        // gave it, or for a track that asks, the heaviest work set the lifter chose.
-        if at.weight.is_none() {
-            let lifted = sets.iter().filter_map(|set| set.done?.weight).max_by_key(|w| w.mass());
-            at.weight = derived.or(lifted);
-            if let (None, Some(to)) = (derived, lifted) {
-                self.effects.push(Effect::Working { track: track_id.to_string(), from: None, to });
+        let lifted = sets.iter().filter_map(|set| set.done?.weight).max_by_key(|w| w.mass());
+        let mut stage = None;
+        if let Some(id) = session.track {
+            let derived = working_weight(self.program, self.state, id);
+            let Some(at) = self.state.tracks.get_mut(id) else { return };
+            // From its first session on, a track has a weight of its own: the one the
+            // program gave it, or for a track that asks, the heaviest work set the lifter
+            // chose.
+            if at.weight.is_none() {
+                at.weight = derived.or(lifted);
+                if let (None, Some(to)) = (derived, lifted) {
+                    self.effects.push(Effect::Working { track: id.to_string(), from: None, to });
+                }
             }
+            at.moved = None;
+            stage =
+                lookup::track(self.program, id).and_then(|track| lookup::stage(track, &at.stage));
         }
-        at.moved = None;
-        let Some(stage) = lookup::stage(track, &at.stage) else { return };
-        let Some(rule) = stage.rules.iter().position(|rule| holds(&rule.when, sets)) else {
-            return;
+        let rules = match session.own {
+            Some((_, rules)) => rules,
+            None => stage.map_or(&[][..], |stage| stage.rules.as_slice()),
         };
-        self.effects.push(Effect::Rule {
-            track: track_id.to_string(),
-            stage: stage.id.clone(),
-            rule: rule as u32,
+        let Some(rule) = rules.iter().position(|rule| holds(&rule.when, sets)) else { return };
+        self.effects.push(match (session.own, session.track, stage) {
+            (Some((slot, _)), _, _) => Effect::SlotRule { slot, rule: rule as u32 },
+            (None, Some(track), Some(stage)) => Effect::Rule {
+                track: track.to_string(),
+                stage: stage.id.clone(),
+                rule: rule as u32,
+            },
+            // Without rules of its own a session has a track and a stage, or no rule held.
+            (None, _, _) => return,
         });
-        for then in &stage.rules[rule].then {
+        for then in &rules[rule].then {
+            if let Then::RaiseMax { lift, by } = then {
+                let (workout, lift_id) = (workout.to_string(), lift.clone());
+                let id = match (session.own, session.track) {
+                    (Some((slot, _)), _) => ProposalId::SlotRule { workout, slot, lift: lift_id },
+                    (None, track) => ProposalId::Rule {
+                        workout,
+                        track: track.unwrap_or_default().to_string(),
+                        lift: lift_id,
+                    },
+                };
+                self.propose(id, lift, *by);
+                continue;
+            }
+            // Everything else acts on the track.
+            let Some(track) = session.track else {
+                self.ignore(Ignored::NoSuchTrack);
+                continue;
+            };
             match then {
-                Then::Add(by) => self.step(track_id, *by, true),
-                Then::Subtract(by) => self.step(track_id, *by, false),
+                Then::Add(by) => self.step(track, *by, true),
+                Then::Subtract(by) => self.step(track, *by, false),
                 Then::Scale(share) => {
-                    if let Some(from) = self.weight(track_id) {
+                    if let Some(from) = self.weight(track) {
                         let to = share.of(from.mass()).to_weight(from.unit());
-                        self.set_working(track_id, to, None);
+                        self.set_working(track, to, None);
                     }
                 }
-                Then::GoToStage(stage) => self.set_stage(track_id, stage),
-                Then::RaiseMax { lift, by } => {
-                    let id = ProposalId::Rule {
-                        workout: workout.to_string(),
-                        track: track_id.to_string(),
-                        lift: lift.clone(),
-                    };
-                    self.propose(id, lift, *by);
+                Then::TakeLifted(share) => {
+                    if let Some(lifted) = lifted {
+                        let to = share.of(lifted.mass()).to_weight(lifted.unit());
+                        self.set_working(track, to, None);
+                    }
                 }
+                Then::GoToStage(stage) => self.set_stage(track, stage),
+                Then::RaiseMax { .. } => {}
             }
         }
     }
