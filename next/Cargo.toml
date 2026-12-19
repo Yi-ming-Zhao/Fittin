@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/plan", "crates/engine", "crates/store", "crates/api", "crates/ffi", "crates/web"]
+members = ["crates/core", "crates/plan", "crates/engine", "crates/session", "crates/store", "crates/api", "crates/ffi", "crates/web"]
 exclude = ["spikes"]            # throwaway experiments, each with its own lock file
 
 [workspace.package]
@@ -14,6 +14,7 @@ publish = false
 fittin-core = { path = "crates/core" }
 fittin-plan = { path = "crates/plan" }
 fittin-engine = { path = "crates/engine" }
+fittin-session = { path = "crates/session" }
 fittin-store = { path = "crates/store" }
 fittin-api = { path = "crates/api" }
 bincode = "1.3"                # the wire format serde-generate writes Dart code for

@@ -1,0 +1,164 @@
+//! What is stored of a workout.
+
+use fittin_core::Weight;
+use fittin_engine::run::{DayRef, Performed};
+use fittin_plan::program::{Exercise, Role};
+use serde::{Deserialize, Serialize};
+
+use crate::workout::{Entry, Replay, Workout, replay};
+
+/// A workout as it is stored: its start and every command since.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record {
+    pub id: String,
+    pub start: Start,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commands: Vec<Command>,
+}
+
+/// The workout before the first command.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Start {
+    /// Milliseconds since 1970. For a workout entered later, the time it took place.
+    pub at: i64,
+    /// The day of a program it was started from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
+    /// The exercises and sets as they were suggested.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<Entry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Source {
+    /// The run of the program.
+    pub run: String,
+    pub day: DayRef,
+}
+
+/// Changes that happen together and are taken back together.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Command {
+    pub id: String,
+    /// When the lifter did it, in milliseconds since 1970. Shown, never compared.
+    pub at: i64,
+    pub changes: Vec<Change>,
+}
+
+/// What a note is about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum On {
+    Workout,
+    Entry(String),
+    Set(String),
+}
+
+/// One change to a workout. Sets and entries are named by their ids.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Change {
+    /// The set was done like this. For a set that is done already: a correction.
+    Record {
+        set: String,
+        done: Performed,
+    },
+    /// The set was not done after all.
+    Clear {
+        set: String,
+    },
+    /// What the lifter means to do in a set that is not done yet. Only this set changes;
+    /// "the remaining sets too" is a command with one of these for each of them.
+    Aim {
+        set: String,
+        weight: Option<Weight>,
+        reps: Option<u32>,
+    },
+    /// A new set with the id `set`, after the set `after` or as the first one.
+    AddSet {
+        entry: String,
+        set: String,
+        after: Option<String>,
+        role: Role,
+        weight: Option<Weight>,
+        reps: Option<u32>,
+    },
+    RemoveSet {
+        set: String,
+    },
+    /// A new exercise with the id `entry`, after the entry `after` or as the first one.
+    AddEntry {
+        entry: String,
+        after: Option<String>,
+        exercise: Exercise,
+    },
+    RemoveEntry {
+        entry: String,
+    },
+    /// Moves an exercise to after the entry `after`, or to the top.
+    Move {
+        entry: String,
+        after: Option<String>,
+    },
+    /// Another exercise in place of this one, for the sets that are not done yet. They
+    /// keep their reps and lose their weights. When some sets are done already, those
+    /// stay with their exercise and the others move to a new entry with the id `rest`.
+    /// The planned lift is then left as if it had not been trained today.
+    Swap {
+        entry: String,
+        exercise: Exercise,
+        rest: String,
+    },
+    /// Exercises done in turns. `None` takes the entries out of their superset.
+    Superset {
+        entries: Vec<String>,
+        label: Option<String>,
+    },
+    /// The exercise is left out today, or not after all.
+    Skip {
+        entry: String,
+        skipped: bool,
+    },
+    Note {
+        on: On,
+        text: String,
+    },
+    /// Moves the start, for a workout that is entered later.
+    StartedAt {
+        at: i64,
+    },
+    Finish,
+    /// A finished workout is open again.
+    Reopen,
+    /// The workout is put away. It stays in the record and can be restored.
+    Discard,
+    Restore,
+    /// Takes back a whole earlier command of this workout. An undo can be undone.
+    Undo {
+        command: String,
+    },
+}
+
+impl Record {
+    pub fn new(id: impl Into<String>, start: Start) -> Self {
+        Self { id: id.into(), start, commands: Vec::new() }
+    }
+
+    /// Adds a command, unless one with its id is there already. Says whether it was added.
+    pub fn push(&mut self, command: Command) -> bool {
+        let new = self.commands.iter().all(|known| known.id != command.id);
+        if new {
+            self.commands.push(command);
+        }
+        new
+    }
+
+    /// The workout now, and the changes that did nothing.
+    pub fn replay(&self) -> Replay {
+        replay(self)
+    }
+
+    pub fn workout(&self) -> Workout {
+        self.replay().workout
+    }
+}

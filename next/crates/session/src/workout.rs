@@ -1,0 +1,464 @@
+//! The workout a record amounts to.
+
+use std::collections::BTreeSet;
+
+use fittin_core::{Ratio, Weight};
+use fittin_engine::run::{self, Performed, PlannedCopy, SetDone, SlotDone};
+use fittin_plan::program::{Exercise, Role, Text};
+use serde::{Deserialize, Serialize};
+
+use crate::record::{Change, Command, On, Record, Source};
+use crate::{MAX_ENTRIES, MAX_NOTE, MAX_SETS};
+
+/// A workout as the screen shows it. Calculated from a [`Record`], never stored as the
+/// truth.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Workout {
+    pub id: String,
+    pub started_at: i64,
+    pub finished_at: Option<i64>,
+    /// Put away by the lifter; it can be restored.
+    pub discarded_at: Option<i64>,
+    pub source: Option<Source>,
+    pub entries: Vec<Entry>,
+    pub note: String,
+    /// The command an "undo" takes back: the last one that counts and is not itself an
+    /// undo.
+    pub undo: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    Open,
+    Finished,
+    Discarded,
+}
+
+/// An exercise of a workout.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entry {
+    pub id: String,
+    pub exercise: Exercise,
+    /// The place of the planned slot in its day. `None` for an exercise the lifter added
+    /// and after a swap: such an entry moves nothing in the program.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<u32>,
+    /// The exercise that was planned here, when another one was done in its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swapped_from: Option<Exercise>,
+    /// Entries with the same label are done in turns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superset: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rest_seconds: Option<u32>,
+    /// What the program says about the slot.
+    #[serde(default, skip_serializing_if = "Text::is_empty")]
+    pub hint: Text,
+    #[serde(default)]
+    pub skipped: bool,
+    /// The lifter's note.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
+    pub sets: Vec<Set>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Set {
+    pub id: String,
+    pub role: Role,
+    /// What was suggested when the workout started; it never changes, except that a set
+    /// moved to another exercise by a swap loses it. `None` for a set the lifter added.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planned: Option<PlannedCopy>,
+    /// A back-off: this share of the top set of its exercise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back_off: Option<Ratio>,
+    /// What the lifter means to do: the suggestion, until it is changed.
+    #[serde(default)]
+    pub aim: Aim,
+    /// Only what the lifter entered. `None` for a set that is not done.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done: Option<Performed>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub done_at: Option<i64>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Aim {
+    pub weight: Option<Weight>,
+    pub reps: Option<u32>,
+}
+
+/// The workout, and every change that did nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Replay {
+    pub workout: Workout,
+    pub ignored: Vec<Ignored>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ignored {
+    pub command: String,
+    /// The place of the change in its command, from 0.
+    pub change: usize,
+    pub why: Why,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Why {
+    NoSuchSet,
+    NoSuchEntry,
+    /// An undo names a command that is not before it in this workout.
+    NoSuchCommand,
+    /// A new set or entry has an id that is in use.
+    IdTaken,
+    TooMany,
+    TooLong,
+    /// The workout is put away; only restoring it changes it.
+    Discarded,
+    NotDiscarded,
+    NotFinished,
+    AlreadyFinished,
+    /// A swap of an exercise whose sets are all done.
+    NothingLeft,
+}
+
+impl Workout {
+    pub fn status(&self) -> Status {
+        match (self.discarded_at, self.finished_at) {
+            (Some(_), _) => Status::Discarded,
+            (None, Some(_)) => Status::Finished,
+            (None, None) => Status::Open,
+        }
+    }
+
+    pub fn entry(&self, id: &str) -> Option<&Entry> {
+        self.entries.iter().find(|entry| entry.id == id)
+    }
+
+    /// A set and the entry it is in.
+    pub fn set(&self, id: &str) -> Option<(&Entry, &Set)> {
+        self.entries
+            .iter()
+            .find_map(|entry| entry.sets.iter().find(|set| set.id == id).map(|set| (entry, set)))
+    }
+
+    /// The sets after `set` in its exercise that are not done and were suggested exactly
+    /// like it: the ones "change the remaining sets too" is about.
+    pub fn same_plan_after(&self, set: &str) -> Vec<&Set> {
+        let Some((entry, this)) = self.set(set) else { return Vec::new() };
+        let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
+        after
+            .filter(|other| {
+                other.done.is_none()
+                    && (other.role, other.planned, other.back_off)
+                        == (this.role, this.planned, this.back_off)
+            })
+            .collect()
+    }
+
+    /// The back-off sets that take their weight from `set`, with their shares: the sets
+    /// after it that are not done, up to the next work set that is not a back-off.
+    pub fn back_offs_of(&self, set: &str) -> Vec<(&Set, Ratio)> {
+        let Some((entry, this)) = self.set(set) else { return Vec::new() };
+        if this.role != Role::Work || this.back_off.is_some() {
+            return Vec::new();
+        }
+        entry
+            .sets
+            .iter()
+            .skip_while(|other| other.id != set)
+            .skip(1)
+            .take_while(|other| other.role != Role::Work || other.back_off.is_some())
+            .filter(|other| other.done.is_none())
+            .filter_map(|other| Some((other, other.back_off?)))
+            .collect()
+    }
+
+    /// The finished workout for the program engine, when it was started from a program.
+    ///
+    /// Only the planned exercises are in it, each with all its sets, done or not. One
+    /// that was skipped or swapped is left out: the engine then has no result for it.
+    pub fn done(&self) -> Option<run::Workout> {
+        if self.status() != Status::Finished {
+            return None;
+        }
+        let source = self.source.as_ref()?;
+        let slots = self
+            .entries
+            .iter()
+            .filter(|entry| !entry.skipped)
+            .filter_map(|entry| {
+                let sets = entry.sets.iter().map(|set| SetDone {
+                    role: set.role,
+                    planned: set.planned,
+                    done: set.done,
+                });
+                Some(SlotDone { slot: entry.slot?, sets: sets.collect() })
+            })
+            .collect();
+        Some(run::Workout { id: self.id.clone(), day: source.day, slots })
+    }
+
+    fn set_mut(&mut self, id: &str) -> Option<&mut Set> {
+        self.entries.iter_mut().find_map(|entry| entry.sets.iter_mut().find(|set| set.id == id))
+    }
+
+    fn entry_mut(&mut self, id: &str) -> Option<&mut Entry> {
+        self.entries.iter_mut().find(|entry| entry.id == id)
+    }
+
+    fn entry_at(&self, id: &str) -> Option<usize> {
+        self.entries.iter().position(|entry| entry.id == id)
+    }
+
+    /// Where something goes that is to come after `after`: first when there is no
+    /// `after`.
+    fn place_after(&self, after: Option<&str>) -> Result<usize, Why> {
+        match after {
+            None => Ok(0),
+            Some(id) => self.entry_at(id).map(|at| at + 1).ok_or(Why::NoSuchEntry),
+        }
+    }
+
+    fn apply(&mut self, at: i64, change: &Change) -> Result<(), Why> {
+        if self.discarded_at.is_some() && !matches!(change, Change::Restore | Change::Undo { .. }) {
+            return Err(Why::Discarded);
+        }
+        match change {
+            Change::Record { set, done } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                set.done = Some(*done);
+                // A correction keeps the time the set was done.
+                set.done_at.get_or_insert(at);
+            }
+            Change::Clear { set } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                (set.done, set.done_at) = (None, None);
+            }
+            Change::Aim { set, weight, reps } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                set.aim = Aim { weight: *weight, reps: *reps };
+            }
+            Change::AddSet { entry, set, after, role, weight, reps } => {
+                if self.set(set).is_some() {
+                    return Err(Why::IdTaken);
+                }
+                let entry = self.entry_mut(entry).ok_or(Why::NoSuchEntry)?;
+                if entry.sets.len() >= MAX_SETS {
+                    return Err(Why::TooMany);
+                }
+                let place = match after {
+                    None => 0,
+                    Some(after) => {
+                        let found = entry.sets.iter().position(|set| set.id == *after);
+                        found.ok_or(Why::NoSuchSet)? + 1
+                    }
+                };
+                let new = Set {
+                    id: set.clone(),
+                    role: *role,
+                    planned: None,
+                    back_off: None,
+                    aim: Aim { weight: *weight, reps: *reps },
+                    done: None,
+                    done_at: None,
+                    note: String::new(),
+                };
+                entry.sets.insert(place, new);
+            }
+            Change::RemoveSet { set } => {
+                let entry = self
+                    .entries
+                    .iter_mut()
+                    .find(|entry| entry.sets.iter().any(|known| known.id == *set))
+                    .ok_or(Why::NoSuchSet)?;
+                entry.sets.retain(|known| known.id != *set);
+            }
+            Change::AddEntry { entry, after, exercise } => {
+                if self.entry(entry).is_some() {
+                    return Err(Why::IdTaken);
+                }
+                if self.entries.len() >= MAX_ENTRIES {
+                    return Err(Why::TooMany);
+                }
+                let place = self.place_after(after.as_deref())?;
+                self.entries.insert(place, added(entry, exercise.clone()));
+            }
+            Change::RemoveEntry { entry } => {
+                let at = self.entry_at(entry).ok_or(Why::NoSuchEntry)?;
+                self.entries.remove(at);
+            }
+            Change::Move { entry, after } => {
+                let from = self.entry_at(entry).ok_or(Why::NoSuchEntry)?;
+                if after.as_ref() == Some(entry) {
+                    return Err(Why::NoSuchEntry);
+                }
+                // Looked up before anything moves, so a missing `after` changes nothing.
+                self.place_after(after.as_deref())?;
+                let moved = self.entries.remove(from);
+                let to = self.place_after(after.as_deref())?;
+                self.entries.insert(to, moved);
+            }
+            Change::Swap { entry, exercise, rest } => self.swap(entry, exercise, rest)?,
+            Change::Superset { entries, label } => {
+                if label.as_ref().is_some_and(|label| label.chars().count() > 40) {
+                    return Err(Why::TooLong);
+                }
+                if entries.iter().any(|id| self.entry(id).is_none()) {
+                    return Err(Why::NoSuchEntry);
+                }
+                for entry in self.entries.iter_mut().filter(|entry| entries.contains(&entry.id)) {
+                    entry.superset.clone_from(label);
+                }
+            }
+            Change::Skip { entry, skipped } => {
+                self.entry_mut(entry).ok_or(Why::NoSuchEntry)?.skipped = *skipped;
+            }
+            Change::Note { on, text } => {
+                if text.chars().count() > MAX_NOTE {
+                    return Err(Why::TooLong);
+                }
+                let note = match on {
+                    On::Workout => &mut self.note,
+                    On::Entry(id) => &mut self.entry_mut(id).ok_or(Why::NoSuchEntry)?.note,
+                    On::Set(id) => &mut self.set_mut(id).ok_or(Why::NoSuchSet)?.note,
+                };
+                note.clone_from(text);
+            }
+            Change::StartedAt { at } => self.started_at = *at,
+            Change::Finish => {
+                if self.finished_at.is_some() {
+                    return Err(Why::AlreadyFinished);
+                }
+                self.finished_at = Some(at);
+            }
+            Change::Reopen => {
+                self.finished_at.take().ok_or(Why::NotFinished)?;
+            }
+            Change::Discard => self.discarded_at = Some(at),
+            Change::Restore => {
+                self.discarded_at.take().ok_or(Why::NotDiscarded)?;
+            }
+            // Decided before the commands are applied.
+            Change::Undo { .. } => {}
+        }
+        Ok(())
+    }
+
+    /// Another exercise for an entry. The sets that are done stay with the exercise they
+    /// were done with; the others go on with the new one, in a new entry `rest` when both
+    /// kinds are there. Neither entry is the planned slot any more.
+    fn swap(&mut self, entry: &str, exercise: &Exercise, rest: &str) -> Result<(), Why> {
+        let at = self.entry_at(entry).ok_or(Why::NoSuchEntry)?;
+        let sets = &self.entries[at].sets;
+        let any_done = sets.iter().any(|set| set.done.is_some());
+        let any_open = sets.iter().any(|set| set.done.is_none());
+        if any_done && !any_open {
+            return Err(Why::NothingLeft);
+        }
+        let split = any_done;
+        if split && self.entry(rest).is_some() {
+            return Err(Why::IdTaken);
+        }
+        if split && self.entries.len() >= MAX_ENTRIES {
+            return Err(Why::TooMany);
+        }
+        let old = &mut self.entries[at];
+        old.slot = None;
+        let planned = old.swapped_from.clone().unwrap_or_else(|| old.exercise.clone());
+        let unplanned = |mut set: Set| {
+            // The reps still make sense for another exercise; the weights do not.
+            (set.planned, set.back_off, set.aim.weight) = (None, None, None);
+            set
+        };
+        if !split {
+            old.sets = std::mem::take(&mut old.sets).into_iter().map(unplanned).collect();
+            old.exercise = exercise.clone();
+            old.swapped_from = Some(planned);
+            return Ok(());
+        }
+        let (done, open): (Vec<Set>, Vec<Set>) =
+            std::mem::take(&mut old.sets).into_iter().partition(|set| set.done.is_some());
+        old.sets = done;
+        let new = Entry {
+            sets: open.into_iter().map(unplanned).collect(),
+            swapped_from: Some(planned),
+            superset: old.superset.clone(),
+            rest_seconds: old.rest_seconds,
+            ..added(rest, exercise.clone())
+        };
+        self.entries.insert(at + 1, new);
+        Ok(())
+    }
+}
+
+fn added(id: &str, exercise: Exercise) -> Entry {
+    Entry {
+        id: id.to_string(),
+        exercise,
+        slot: None,
+        swapped_from: None,
+        superset: None,
+        rest_seconds: None,
+        hint: Text::default(),
+        skipped: false,
+        note: String::new(),
+        sets: Vec::new(),
+    }
+}
+
+fn undone_by(command: &Command) -> impl Iterator<Item = &str> {
+    command.changes.iter().filter_map(|change| match change {
+        Change::Undo { command } => Some(command.as_str()),
+        _ => None,
+    })
+}
+
+pub(crate) fn replay(record: &Record) -> Replay {
+    let commands = &record.commands;
+    // From the last command back: a command counts unless a later one that counts takes
+    // it back. So undoing an undo brings the first command back.
+    let mut taken_back: BTreeSet<&str> = BTreeSet::new();
+    let mut counts = vec![false; commands.len()];
+    for (index, command) in commands.iter().enumerate().rev() {
+        if taken_back.contains(command.id.as_str()) {
+            continue;
+        }
+        counts[index] = true;
+        let earlier = |id: &str| commands[..index].iter().any(|known| known.id == id);
+        taken_back.extend(undone_by(command).filter(|id| earlier(id)));
+    }
+
+    let mut workout = Workout {
+        id: record.id.clone(),
+        started_at: record.start.at,
+        finished_at: None,
+        discarded_at: None,
+        source: record.start.source.clone(),
+        entries: record.start.entries.clone(),
+        note: String::new(),
+        undo: None,
+    };
+    let mut ignored = Vec::new();
+    for (index, command) in commands.iter().enumerate().filter(|(index, _)| counts[*index]) {
+        for (place, change) in command.changes.iter().enumerate() {
+            let result = match change {
+                Change::Undo { command: target } => {
+                    let earlier = commands[..index].iter().any(|known| known.id == *target);
+                    if earlier { Ok(()) } else { Err(Why::NoSuchCommand) }
+                }
+                change => workout.apply(command.at, change),
+            };
+            if let Err(why) = result {
+                ignored.push(Ignored { command: command.id.clone(), change: place, why });
+            }
+        }
+        if undone_by(command).next().is_none() {
+            workout.undo = Some(command.id.clone());
+        }
+    }
+    Replay { workout, ignored }
+}

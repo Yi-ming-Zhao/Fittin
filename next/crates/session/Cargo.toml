@@ -1,0 +1,20 @@
+[package]
+name = "fittin-session"
+description = "A workout as its own record: what was started, and every command since."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fittin-core.workspace = true
+fittin-plan.workspace = true
+fittin-engine.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

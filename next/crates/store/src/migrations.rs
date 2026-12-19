@@ -18,6 +18,7 @@ pub struct Migration {
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
+    Migration { version: 3, name: "programs, runs and workouts", apply: v3 },
 ];
 
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
@@ -90,6 +91,79 @@ fn v2(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             value         TEXT NOT NULL,
             updated_at_ms INTEGER NOT NULL,
             rev           INTEGER
+        ) STRICT;
+        ",
+    )
+}
+
+fn v3(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- A 2.0 program. Every edit is a new version, so a run keeps the program it was
+        -- started with and old workouts can always be replayed.
+        CREATE TABLE programs (
+            id            TEXT NOT NULL,
+            version       INTEGER NOT NULL,
+            name          TEXT NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_plan::program::Program
+            created_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (id, version)
+        ) STRICT;
+
+        -- One go through a program. Its state is not stored: it is the checkpoint, the
+        -- finished workouts of the run and the changes below, replayed in order.
+        CREATE TABLE runs (
+            id              TEXT PRIMARY KEY,
+            program_id      TEXT NOT NULL,
+            program_version INTEGER NOT NULL,
+            checkpoint      TEXT NOT NULL,          -- fittin_engine::run::Checkpoint
+            started_at_ms   INTEGER NOT NULL,
+            ended_at_ms     INTEGER,
+            active          INTEGER NOT NULL DEFAULT 0,
+            rev             INTEGER,
+            deleted         INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (program_id, program_version) REFERENCES programs(id, version)
+        ) STRICT;
+        CREATE UNIQUE INDEX one_active_run ON runs(active) WHERE active = 1;
+
+        -- What the lifter decided by hand in a run. Rows are only added.
+        CREATE TABLE run_changes (
+            run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+            id     TEXT NOT NULL,                   -- given by the app; a repeat is not added
+            at_ms  INTEGER NOT NULL,
+            doc    TEXT NOT NULL,                   -- fittin_engine::run::Change
+            rev    INTEGER,
+            PRIMARY KEY (run_id, id)
+        ) STRICT;
+
+        -- A workout is its start and its commands. The other columns are copies of what
+        -- the commands amount to, written in the same transaction as each command, for
+        -- lists and for finding the workouts of a run.
+        CREATE TABLE workouts (
+            id              TEXT PRIMARY KEY,
+            start           TEXT NOT NULL,          -- fittin_session::Start, never changed
+            run_id          TEXT,                   -- no foreign key: a workout outlives its run
+            started_at_ms   INTEGER NOT NULL,
+            finished_at_ms  INTEGER,
+            discarded_at_ms INTEGER,
+            rev             INTEGER,
+            deleted         INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE INDEX workouts_by_run ON workouts(run_id, started_at_ms);
+        CREATE INDEX workouts_by_time ON workouts(started_at_ms);
+
+        -- Rows are only added: saving a command is one insert.
+        CREATE TABLE workout_commands (
+            workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+            position   INTEGER NOT NULL,            -- its place in the record, from 0
+            id         TEXT NOT NULL,               -- given by the app; a repeat is not added
+            at_ms      INTEGER NOT NULL,
+            changes    TEXT NOT NULL,               -- [fittin_session::Change]
+            rev        INTEGER,
+            PRIMARY KEY (workout_id, position),
+            UNIQUE (workout_id, id)
         ) STRICT;
         ",
     )
