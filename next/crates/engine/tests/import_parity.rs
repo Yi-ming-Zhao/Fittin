@@ -386,7 +386,8 @@ fn every_built_in_plan_gives_the_1x_loads_except_for_the_intended_differences() 
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(&path, &report).unwrap();
         }
-        let stored = std::fs::read_to_string(&path).unwrap_or_default();
+        // A checkout on Windows may have turned the line ends into "\r\n".
+        let stored = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
         assert!(
             stored == report,
             "{} is out of date; run: FITTIN_WRITE_SNAPSHOTS=1 cargo test -p fittin-engine --test import_parity\n{report}",

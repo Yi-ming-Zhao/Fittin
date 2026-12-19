@@ -174,7 +174,8 @@ fn matches_snapshot(name: &str, converted: &Converted) {
     if std::env::var_os("FITTIN_WRITE_SNAPSHOTS").is_some() {
         std::fs::write(&path, &outline).unwrap();
     }
-    let stored = std::fs::read_to_string(&path).unwrap_or_default();
+    // A checkout on Windows may have turned the line ends into "\r\n".
+    let stored = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
     assert!(
         stored == outline,
         "{} is out of date; run: FITTIN_WRITE_SNAPSHOTS=1 cargo test -p fittin-plan --test from_v1\n{outline}",
