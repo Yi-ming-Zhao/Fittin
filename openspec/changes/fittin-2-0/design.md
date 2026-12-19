@@ -107,6 +107,41 @@ What the converter (`fittin_plan::program::from_v1`) decides beyond the table (2
 
 The comparison is step by step, so differences cannot pile up: for a 1.x state `s` and a session, converting `s` and planning with 2.0 must give the 1.x loads, and applying the session in 2.0 must give the converted result of 1.x, each except for the listed differences.
 
+### Intended differences from 1.x (the list for build step 2)
+
+`next/crates/engine/tests/import_parity.rs` trains each built-in plan in both engines at once: the 1.x port, and 2.0 started from `run::import` of the 1.x state. Three lifters do it: one as written, one with six extra reps on every AMRAP set, one who misses a rep in every third workout. Before each workout every set's weight is compared, and any difference that is not in this list fails the test. The counts are stored in `next/crates/engine/tests/snapshots/import_parity/`.
+
+Differences in the weights (lifter "as written", 2026-12-19):
+
+| Plan | Workouts | Sets compared | Same | Different |
+|---|---|---|---|---|
+| GZCLP (two retest weeks) | 110 | 2,558 | 2,499 | 59: rounding |
+| Jacked & Tan | 24, then finished | 556 | 518 | 38: rounding |
+| Powerbuilding | 48, then finished | 621 | 529 | 3 rounding, 30 lighter chart row, 59 left to the lifter |
+| Five-day split | 110 | 1,848 | 1,848 | 0 |
+| TSA | 32, then finished | 561 | 553 | 8 left to the lifter |
+
+| | 1.x | 2.0 |
+|---|---|---|
+| B9 | Rounds the base weight, then each set; rounds the working weight after every rule | Keeps exact weights and rounds once, at the rack. At most one step apart |
+| Halfway | Exactly between two loads: the heavier | The lighter |
+| B10 | Reps above 12 and RPE below 6.5 are read from the nearest table row (15 reps as if 12) | The chart goes on to 15.5 reps to failure, so 6 reps at RPE 6 are lighter than at 6.5. Past its end (15 reps at RPE 9) the lifter chooses the weight |
+| B1 | After the last week the plan repeats that week forever | The program is finished |
+| B8 | A rule on a lift tied to a training max does nothing | The main lift: a proposal to raise its max. A variation: a max of its own, and a proposal to raise that. Declined in the comparison, so the loads stay comparable |
+| Raising a max | The base weight of an accessory goes up by itself | The same amount, as a proposal the lifter accepts. Accepted in the comparison |
+
+Differences the comparison cannot show, because its lifters do what the app says. Each has its own tests in `next/crates/engine/tests/run_rules.rs`:
+
+| | 1.x | 2.0 |
+|---|---|---|
+| B6 | A success rule ignores the weight that was lifted | Sets count only at the planned weight or more |
+| B7 | A skipped exercise counts as failed | A slot without a performed work set moves nothing |
+| B11 | GZCLP takes the last completed set as the new base, so one heavy set moves the plan | The working weight moves by the rule, from where it was |
+| No rules | The weight of an exercise without rules never changes | Its track follows what was lifted last time |
+| No maxes | Without a training-max profile, the start weight of the exercise is used as if it were the max | The max is missing, and the app asks for it |
+| Order | Workouts are done in the plan's order, or one reordered round | Any day of the week that is not done yet |
+| Empty workout | A workout without exercises is a day | It is left out |
+
 ## D8. Bridge between Flutter and the core
 
 `rust-core-rewrite/design.md` planned `flutter_rust_bridge`. It does not fit what the web storage

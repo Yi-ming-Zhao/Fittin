@@ -29,3 +29,4 @@ block 2 "custom-retest-2", 1 weeks
       row "row" track=row rest=120s
 
 notes
+  rest: the workout has no exercise with a stage and was left out

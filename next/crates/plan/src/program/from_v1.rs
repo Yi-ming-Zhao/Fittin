@@ -45,6 +45,8 @@ pub struct Note {
 pub enum Lost {
     #[error("the exercise has no stages and was left out")]
     NoStages,
+    #[error("the workout has no exercise with a stage and was left out")]
+    EmptyWorkout,
     #[error("drop sets are not converted yet")]
     DropSets,
     #[error("a target RPE that is not a whole or half step from 1 to 10 was moved to one")]
@@ -73,6 +75,13 @@ pub enum Lost {
 /// The id of the only stage of a track that has no ladder.
 pub const ONLY_STAGE: &str = "only";
 
+/// Whether a 1.x workout becomes a day of the program: it has an exercise with a stage.
+/// The days of a week are these workouts in their order, and the slots of a day are the
+/// exercises with a stage in theirs.
+pub fn becomes_day(workout: &v1::Workout) -> bool {
+    workout.exercises.iter().any(|exercise| !exercise.stages.is_empty())
+}
+
 pub fn convert(template: &v1::PlanTemplate) -> Converted {
     let mut convert = Convert {
         template,
@@ -81,6 +90,9 @@ pub fn convert(template: &v1::PlanTemplate) -> Converted {
         main_lifts: 0,
         tracks: Vec::new(),
     };
+    for workout in template.workouts().filter(|workout| !becomes_day(workout)) {
+        convert.note(&workout.id, Lost::EmptyWorkout);
+    }
     let blocks = if template.engine_family == v1::EngineFamily::PeriodizedTm {
         convert.periodized()
     } else {
@@ -268,7 +280,9 @@ impl Convert<'_> {
             .collect();
         let weeks = (0..weeks)
             .map(|week| {
-                let days = template.workouts().zip(&modes).map(|(workout, modes)| {
+                let kept =
+                    template.workouts().zip(&modes).filter(|(workout, _)| becomes_day(workout));
+                let days = kept.map(|(workout, modes)| {
                     let slots =
                         workout.exercises.iter().zip(modes).filter_map(|(exercise, mode)| {
                             // After its last stage an exercise stays on it, as in 1.x.
@@ -356,6 +370,7 @@ impl Convert<'_> {
             template
                 .workouts()
                 .zip(&modes)
+                .filter(|(workout, _)| becomes_day(workout))
                 .map(|(workout, modes)| {
                     let slots =
                         workout.exercises.iter().zip(modes).filter_map(|(exercise, mode)| {
@@ -385,7 +400,8 @@ impl Convert<'_> {
         // from a weight the lifter chooses.
         let weeks = (0..weeks).map(|_| week(normal_days())).collect();
         let mut days = normal_days();
-        for ((workout, modes), day) in template.workouts().zip(&modes).zip(&mut days) {
+        let kept = template.workouts().zip(&modes).filter(|(workout, _)| becomes_day(workout));
+        for ((workout, modes), day) in kept.zip(&mut days) {
             let tested: Vec<Slot> = workout
                 .exercises
                 .iter()

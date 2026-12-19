@@ -463,6 +463,8 @@ fn a_retest_week_needs_a_cycle_length_and_keeps_days_without_a_test() {
     let none = json!({});
     let workouts = || {
         json!([
+            // A workout without exercises is no day: the days after it move up.
+            workout("rest", json!([])),
             workout(
                 "a",
                 json!([
@@ -598,6 +600,8 @@ fn a_periodized_plan_becomes_weeks_of_shares_of_a_max() {
                     ),
                 ])
             ),
+            // A workout without exercises is no day.
+            workout("rest", json!([exercise("nothing", none.clone(), json!([]))])),
             workout(
                 "b",
                 json!([

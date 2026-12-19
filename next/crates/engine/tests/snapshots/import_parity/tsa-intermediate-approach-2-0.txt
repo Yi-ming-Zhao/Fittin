@@ -1,0 +1,19 @@
+tsa-intermediate-approach-2-0
+
+AsPlanned: 32 workouts
+  sets with the same weight: 553
+  sets without a weight in both: 0
+  past the end of the chart: the lifter chooses (B10): 8 sets, first in workout 2, day2-pull_ups set 1: 1.x 30, 2.0 none
+  2.0 is finished after 32 workouts; 1.x goes on in its week 9 with the last week's sets (B1)
+
+Strong: 32 workouts
+  sets with the same weight: 553
+  sets without a weight in both: 0
+  past the end of the chart: the lifter chooses (B10): 8 sets, first in workout 2, day2-pull_ups set 1: 1.x 30, 2.0 none
+  2.0 is finished after 32 workouts; 1.x goes on in its week 9 with the last week's sets (B1)
+
+Misses: 32 workouts
+  sets with the same weight: 553
+  sets without a weight in both: 0
+  past the end of the chart: the lifter chooses (B10): 8 sets, first in workout 2, day2-pull_ups set 1: 1.x 30, 2.0 none
+  2.0 is finished after 32 workouts; 1.x goes on in its week 9 with the last week's sets (B1)

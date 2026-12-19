@@ -9,6 +9,7 @@
 //!   [`Event`] into it; [`replay`] does both for a whole run and keeps what each event did.
 //! * [`plan_day`] turns a state and a day of the program into the sets and weights to
 //!   suggest, each with its explanation.
+//! * [`import`] makes the program and checkpoint of a 1.x plan that is in progress.
 //! * [`differences`] compares two states, for "this is what correcting that old set would
 //!   change", and [`keep`] gives the changes that hold on to the old values.
 //!
@@ -21,6 +22,7 @@
 
 mod day;
 mod diff;
+mod import;
 mod lookup;
 mod replay;
 mod rules;
@@ -28,6 +30,7 @@ mod state;
 
 pub use day::{Gym, Missing, NoRack, PlannedDay, PlannedSet, PlannedSlot, Target, plan_day};
 pub use diff::{Difference, differences, keep};
+pub use import::{Imported, import};
 pub use lookup::{Max, max_of, next_day, working_weight};
 pub use replay::{Replay, apply, replay, start};
 pub use state::{

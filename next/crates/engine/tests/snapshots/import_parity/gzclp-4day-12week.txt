@@ -1,0 +1,19 @@
+gzclp-4day-12week
+
+AsPlanned: 110 workouts
+  sets with the same weight: 2491
+  sets without a weight in both: 8
+  rounded once, not twice (B9): 28 sets, first in workout 56, day4-ohp set 2: 1.x 95, 2.0 92.5
+  halfway between two loads: the lighter one: 31 sets, first in workout 1, day1-barbell-row set 3: 1.x 22.5, 2.0 20
+
+Strong: 110 workouts
+  sets with the same weight: 2482
+  sets without a weight in both: 8
+  rounded once, not twice (B9): 28 sets, first in workout 56, day4-ohp set 2: 1.x 95, 2.0 92.5
+  halfway between two loads: the lighter one: 40 sets, first in workout 1, day1-barbell-row set 3: 1.x 22.5, 2.0 20
+
+Misses: 110 workouts
+  sets with the same weight: 2399
+  sets without a weight in both: 126
+  rounded once, not twice (B9): 28 sets, first in workout 35, day3-deadlift set 1: 1.x 55, 2.0 52.5
+  halfway between two loads: the lighter one: 35 sets, first in workout 1, day1-barbell-row set 3: 1.x 22.5, 2.0 20

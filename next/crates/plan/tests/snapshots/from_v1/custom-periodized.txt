@@ -97,11 +97,12 @@ block 1 "custom-periodized", 4 weeks
       squat "squat" lift=squat-2 rest=120s | 2x5 50% | all sets done and no set harder than planned: propose squat-2 max +2.5 kg
 
 notes
+  rest: the workout has no exercise with a stage and was left out
   pause_squat: its rule adds weight, so it has a max of its own; 1.x took 100% of squat
   leg-press: its rule adds weight, so it has a max of its own; 1.x took 150% of squat
   sled: an intensity or multiplier outside 0 to 10 was left open
-  raise: cable-stack numbers are shown as kilograms
   nothing: the exercise has no stages and was left out
+  raise: cable-stack numbers are shown as kilograms
   squat: its rule adds weight, so it has a max of its own; 1.x took 50% of squat
   lunge, stage w1: the rule action ADD_WEIGHT has no counterpart and was left out
   curl, stage w1: the rule action MULTIPLY_WEIGHT has no counterpart and was left out

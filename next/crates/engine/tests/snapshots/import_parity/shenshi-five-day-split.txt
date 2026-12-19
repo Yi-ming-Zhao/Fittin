@@ -1,0 +1,13 @@
+shenshi-five-day-split
+
+AsPlanned: 110 workouts
+  sets with the same weight: 1584
+  sets without a weight in both: 264
+
+Strong: 110 workouts
+  sets with the same weight: 1584
+  sets without a weight in both: 264
+
+Misses: 110 workouts
+  sets with the same weight: 1584
+  sets without a weight in both: 264

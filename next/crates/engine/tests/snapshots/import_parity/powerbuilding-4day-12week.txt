@@ -1,0 +1,64 @@
+powerbuilding-4day-12week
+
+AsPlanned: 48 workouts
+  sets with the same weight: 529
+  sets without a weight in both: 0
+  halfway between two loads: the lighter one: 3 sets, first in workout 43, day3-high-bar-pin-squat set 1: 1.x 72.5, 2.0 70
+  below RPE 6.5 or above 12 reps: its own chart row (B10): 30 sets, first in workout 9, day1-abdominal-training set 1: 1.x 7.5, 2.0 5
+  past the end of the chart: the lifter chooses (B10): 59 sets, first in workout 5, day1-cable-lateral-raise set 1: 1.x 3, 2.0 none
+  max raised as in 1.x: day1-abdominal-training x3
+  max raised as in 1.x: day1-cable-lateral-raise x3
+  max raised as in 1.x: day2-cable-lateral-raise x3
+  max raised as in 1.x: day2-cable-pressdown x3
+  max raised as in 1.x: day2-chest-supported-row x3
+  max raised as in 1.x: day2-incline-dumbbell-press x3
+  max raised as in 1.x: day3-abdominal-training x3
+  max raised as in 1.x: day3-back-extension x3
+  max raised as in 1.x: day4-barbell-curl x3
+  max raised as in 1.x: day4-cable-lateral-raise x3
+  max raised as in 1.x: day4-seated-dumbbell-press x3
+  max raised as in 1.x: day4-weighted-pull-up x3
+  proposed where 1.x ignored the rule (B8), declined here: day1-romanian-deadlift x3
+  2.0 is finished after 48 workouts; 1.x goes on in its week 13 with the last week's sets (B1)
+
+Strong: 48 workouts
+  sets with the same weight: 529
+  sets without a weight in both: 0
+  halfway between two loads: the lighter one: 3 sets, first in workout 43, day3-high-bar-pin-squat set 1: 1.x 72.5, 2.0 70
+  below RPE 6.5 or above 12 reps: its own chart row (B10): 30 sets, first in workout 9, day1-abdominal-training set 1: 1.x 7.5, 2.0 5
+  past the end of the chart: the lifter chooses (B10): 59 sets, first in workout 5, day1-cable-lateral-raise set 1: 1.x 3, 2.0 none
+  max raised as in 1.x: day1-abdominal-training x3
+  max raised as in 1.x: day1-cable-lateral-raise x3
+  max raised as in 1.x: day2-cable-lateral-raise x3
+  max raised as in 1.x: day2-cable-pressdown x3
+  max raised as in 1.x: day2-chest-supported-row x3
+  max raised as in 1.x: day2-incline-dumbbell-press x3
+  max raised as in 1.x: day3-abdominal-training x3
+  max raised as in 1.x: day3-back-extension x3
+  max raised as in 1.x: day4-barbell-curl x3
+  max raised as in 1.x: day4-cable-lateral-raise x3
+  max raised as in 1.x: day4-seated-dumbbell-press x3
+  max raised as in 1.x: day4-weighted-pull-up x3
+  proposed where 1.x ignored the rule (B8), declined here: day1-romanian-deadlift x3
+  2.0 is finished after 48 workouts; 1.x goes on in its week 13 with the last week's sets (B1)
+
+Misses: 48 workouts
+  sets with the same weight: 530
+  sets without a weight in both: 0
+  halfway between two loads: the lighter one: 3 sets, first in workout 43, day3-high-bar-pin-squat set 1: 1.x 72.5, 2.0 70
+  below RPE 6.5 or above 12 reps: its own chart row (B10): 29 sets, first in workout 9, day1-abdominal-training set 1: 1.x 7.5, 2.0 5
+  past the end of the chart: the lifter chooses (B10): 59 sets, first in workout 5, day1-cable-lateral-raise set 1: 1.x 3, 2.0 none
+  max raised as in 1.x: day1-abdominal-training x2
+  max raised as in 1.x: day1-cable-lateral-raise x2
+  max raised as in 1.x: day2-cable-lateral-raise x3
+  max raised as in 1.x: day2-cable-pressdown x3
+  max raised as in 1.x: day2-chest-supported-row x3
+  max raised as in 1.x: day2-incline-dumbbell-press x3
+  max raised as in 1.x: day3-abdominal-training x1
+  max raised as in 1.x: day3-back-extension x1
+  max raised as in 1.x: day4-barbell-curl x2
+  max raised as in 1.x: day4-cable-lateral-raise x2
+  max raised as in 1.x: day4-seated-dumbbell-press x2
+  max raised as in 1.x: day4-weighted-pull-up x2
+  proposed where 1.x ignored the rule (B8), declined here: day1-romanian-deadlift x2
+  2.0 is finished after 48 workouts; 1.x goes on in its week 13 with the last week's sets (B1)
