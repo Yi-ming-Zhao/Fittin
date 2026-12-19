@@ -21,7 +21,7 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [ ] 2.2b Drop sets and cluster sets in the model and the text form.
 - [x] 2.3 Engine as a pure function of checkpoint, workouts and manual changes (`fittin-engine::run`: `start`, `apply`, `replay`, `plan_day`, `differences`, `keep`).
 - [ ] 2.3b Warm-up sets generated from the first work set and the rack (the program can already write its own with `wu`).
-- [ ] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
+- [x] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
 
 ## 3. Session and storage
 - [ ] 3.1 Session commands and recovery of discarded workouts.
