@@ -4,13 +4,12 @@
 //! [`Core::handle`]. The shells around this crate only move those bytes: `fittin-ffi` on
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
+mod backups;
 mod convert;
 mod home;
 mod place;
 pub mod wire;
 mod workout;
-
-use std::path::Path;
 
 use fittin_core::{Loads, Mass, Rack};
 use fittin_engine::run::Change as RunChange;
@@ -38,20 +37,24 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub struct Core {
     store: Store,
     now: Clock,
+    /// Where the database is, when it is in a file.
+    #[cfg(not(target_family = "wasm"))]
+    files: Option<backups::Files>,
 }
 
 impl Core {
-    pub fn open(path: impl AsRef<Path>, now: Clock) -> Result<Self, Failure> {
-        Self::start(Store::open(path)?, now)
-    }
-
     /// A private database that is gone when the core is dropped.
     pub fn in_memory(now: Clock) -> Result<Self, Failure> {
         Self::start(Store::open_in_memory()?, now)
     }
 
     fn start(store: Store, now: Clock) -> Result<Self, Failure> {
-        let mut core = Self { store, now };
+        let mut core = Self {
+            store,
+            now,
+            #[cfg(not(target_family = "wasm"))]
+            files: None,
+        };
         if core.store.setting(BUILT_IN_PLANS)?.as_deref() != Some(VERSION) {
             let plans =
                 builtin::all().map_err(|error| Failure::Bug { detail: error.to_string() })?;
@@ -153,6 +156,15 @@ impl Core {
                 })
             }
             Request::Exercises { search } => Response::Exercises(self.exercises(&search)?),
+            Request::Backups => Response::Backups(self.backups()?),
+            Request::MakeBackup => {
+                self.make_backup()?;
+                Response::Backups(self.backups()?)
+            }
+            Request::RestoreBackup { name } => {
+                self.restore_backup(&name)?;
+                Response::Home(self.home()?)
+            }
         })
     }
 

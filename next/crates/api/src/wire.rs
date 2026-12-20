@@ -98,6 +98,15 @@ pub enum Request {
     Exercises {
         search: String,
     },
+    /// The backups on this device, newest first. A browser has none.
+    Backups,
+    /// Makes a backup now. Answered with [`Response::Backups`].
+    MakeBackup,
+    /// Puts a backup in the place of the data. What is there now becomes a backup first,
+    /// so this can be taken back. Answered with [`Response::Home`].
+    RestoreBackup {
+        name: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -114,6 +123,7 @@ pub enum Response {
     History(Vec<WorkoutCard>),
     Loaded(Loaded),
     Exercises(Vec<ExerciseName>),
+    Backups(Vec<BackupCard>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -642,6 +652,32 @@ pub struct CardLine {
     pub sets: u32,
     /// The heaviest work set that was done.
     pub best: Option<DoneSet>,
+}
+
+// ---- Backups ----
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct BackupCard {
+    /// To send back with [`Request::RestoreBackup`].
+    pub name: String,
+    /// When it was made.
+    pub at: f64,
+    pub why: BackupWhy,
+    /// The schema of the data in it.
+    pub schema: u32,
+    pub bytes: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackupWhy {
+    /// The daily one.
+    Daily,
+    /// The lifter asked for it.
+    Asked,
+    /// The app was about to update the database.
+    BeforeUpdate,
+    /// Another backup was about to be restored.
+    BeforeRestore,
 }
 
 pub fn encode<T: Serialize>(value: &T) -> Vec<u8> {

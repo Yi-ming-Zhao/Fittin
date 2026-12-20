@@ -87,3 +87,31 @@ fn a_day_of_gzclp_from_start_to_what_the_program_does_next() {
     let Response::Day(next) = core.answer(Request::Day { day: 1 }) else { panic!() };
     println!("{:#?}", (&finished.effects, &next.slots[0]));
 }
+
+#[test]
+fn opening_the_app_makes_the_daily_backup_and_a_restore_can_be_taken_back() {
+    use fittin_api::wire::BackupWhy;
+    let dir = std::env::temp_dir().join(format!("fittin-api-backups-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut core = Core::open(dir.join("fittin.db"), now).unwrap();
+    let Response::Backups(first) = core.answer(Request::Backups) else { panic!() };
+    assert_eq!(first.iter().map(|backup| backup.why).collect::<Vec<_>>(), [BackupWhy::Daily]);
+
+    // Pounds after the backup; the restore brings kilograms back, and keeps the pounds.
+    core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
+    let restore = Request::RestoreBackup { name: first[0].name.clone() };
+    let Response::Home(home) = core.answer(restore) else { panic!() };
+    assert_eq!(home.settings.unit, WeightUnit::Kg);
+    let Response::Backups(after) = core.answer(Request::Backups) else { panic!() };
+    assert_eq!(after.len(), 2);
+    assert!(after.iter().any(|backup| backup.why == BackupWhy::BeforeRestore));
+
+    // A second opening on the same day makes no second daily backup.
+    drop(core);
+    let mut core = Core::open(dir.join("fittin.db"), now).unwrap();
+    let Response::Backups(again) = core.answer(Request::Backups) else { panic!() };
+    assert_eq!(again.len(), 2);
+    let missing = Request::RestoreBackup { name: "nothing.db".into() };
+    assert!(matches!(core.answer(missing), Response::Failed(_)));
+}

@@ -163,6 +163,18 @@ class TraitHelpers {
     }
   }
 
+  static void serializeVectorBackupCard(List<BackupCard> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<BackupCard> deserializeVectorBackupCard(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => BackupCard.deserialize(deserializer));
+  }
+
   static void serializeVectorCardLine(List<CardLine> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {

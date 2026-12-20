@@ -11,6 +11,8 @@ export '../serde/serde.dart';
 
 part 'trait_helpers.dart';
 part 'about.dart';
+part 'backup_card.dart';
+part 'backup_why.dart';
 part 'bar_load.dart';
 part 'card_line.dart';
 part 'change.dart';
