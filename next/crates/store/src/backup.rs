@@ -152,8 +152,8 @@ mod files {
     use std::fs::{self, File};
     use std::path::{Path, PathBuf};
 
-    use rusqlite::Connection;
     use rusqlite::backup::StepResult;
+    use rusqlite::{Connection, OpenFlags};
 
     use super::{Why, expired, inspect, snapshot};
     use crate::migrations::LATEST;
@@ -339,8 +339,7 @@ mod files {
             // first, so the database only ever receives data it can use as it is.
             let work = self.dir.join(RESTORE_WORK);
             remove_work(&work);
-            fs::copy(backup, &work)?;
-            let result = pour(&work, store);
+            let result = pour(backup, &work, store);
             remove_work(&work);
             result
         }
@@ -355,16 +354,33 @@ mod files {
         }
     }
 
-    /// Brings the database file `work` to today's schema, then replaces everything in
-    /// `store` with it.
-    fn pour(work: &Path, store: &mut Store) -> Result<()> {
+    /// Copies `backup` to `work`, brings the copy to today's schema, then replaces
+    /// everything in `store` with it.
+    fn pour(backup: &Path, work: &Path, store: &mut Store) -> Result<()> {
+        // Copied by SQLite, not as a file: rows that are still in a `-wal` next to the
+        // backup come along, as `inspect` counted them.
+        snapshot(&Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY)?, work)?;
         let mut from = Connection::open(work)?;
         from.pragma_update(None, "foreign_keys", "ON")?;
         crate::migrations::migrate(&mut from)?;
-        let copy = rusqlite::backup::Backup::new(&from, &mut store.conn)?;
+        // A database in WAL mode only takes pages of its own size.
+        let page_size = |conn: &Connection| -> rusqlite::Result<i64> {
+            conn.pragma_query_value(None, "page_size", |r| r.get(0))
+        };
+        let wanted = page_size(&store.conn)?;
+        if page_size(&from)? != wanted {
+            from.pragma_update(None, "page_size", wanted)?;
+            from.execute_batch("VACUUM")?;
+        }
         // All pages in one step: one transaction, which is undone when the step fails.
-        match copy.step(-1)? {
-            StepResult::Done => Ok(()),
+        let step = rusqlite::backup::Backup::new(&from, &mut store.conn)?.step(-1)?;
+        match step {
+            StepResult::Done => {
+                // The commit of a backup does not run SQLite's automatic checkpoint.
+                // Without one, every restore adds the whole database to the WAL.
+                let _ = store.conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
+                Ok(())
+            }
             // Something else is writing to the database right now.
             _ => Err(rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
