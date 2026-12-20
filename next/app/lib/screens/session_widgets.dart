@@ -887,7 +887,7 @@ class SetPanel extends StatelessWidget {
           ),
         ),
         if (showWeight)
-          _ValueRow(
+          ValueRow(
             key: const Key('weight-row'),
             compact: compact,
             value: weight == null ? null : number(weight.value),
@@ -904,7 +904,7 @@ class SetPanel extends StatelessWidget {
                 : () => state.stepWeight(set.id, const PickHeavier()),
             onType: () => state.typeWeight(set.id),
           ),
-        _ValueRow(
+        ValueRow(
           key: const Key('reps-row'),
           compact: compact,
           value: reps?.toString(),
@@ -960,7 +960,7 @@ class SetPanel extends StatelessWidget {
             ),
           )
         else
-          _RpeChips(compact: compact, value: rpe, onTap: (value) => state.chooseRpe(set.id, value)),
+          RpeChips(compact: compact, value: rpe, onTap: (value) => state.chooseRpe(set.id, value)),
         SizedBox(height: compact ? 8 : 10),
         if (done != null)
           BigButton(
@@ -984,8 +984,8 @@ class SetPanel extends StatelessWidget {
   }
 }
 
-class _ValueRow extends StatelessWidget {
-  const _ValueRow({
+class ValueRow extends StatelessWidget {
+  const ValueRow({
     super.key,
     required this.compact,
     required this.value,
@@ -1105,8 +1105,8 @@ class _ValueRow extends StatelessWidget {
   }
 }
 
-class _RpeChips extends StatelessWidget {
-  const _RpeChips({required this.compact, required this.value, required this.onTap});
+class RpeChips extends StatelessWidget {
+  const RpeChips({super.key, required this.compact, required this.value, required this.onTap});
 
   final bool compact;
   final double? value;

@@ -65,7 +65,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               padding: const EdgeInsets.all(32),
               child: Center(child: Muted(s.t('noHistory'), size: 15)),
             ),
-          for (final card in _cards) WorkoutRow(card: card, onTap: () => _open(card)),
+          for (final card in _cards)
+            WorkoutRow(key: Key('workout-${card.id}'), card: card, onTap: () => _open(card)),
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(16),

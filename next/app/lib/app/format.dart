@@ -248,7 +248,27 @@ double sideTotal(Plates plates) =>
 
 // ---- Maxes and what the program did ----
 
-String kindText(Strings s, MaxKind kind) => kind is MaxKindOneRepMax ? s.t('oneRm') : s.t('tm');
+/// The strings of a kind of max: its name in a sentence, and its help.
+String kindKey(MaxKind kind) => switch (kind) {
+  MaxKindTrainingMax() => 'tm',
+  MaxKindOneRepMax() => 'oneRm',
+  MaxKindFiveRepMax() => 'fiveRm',
+  // The generated classes are not sealed, so a new kind lands here: test/kinds_test.dart
+  // fails until it has words of its own.
+  _ => 'maxOther',
+};
+
+String backupWhyKey(BackupWhy why) => switch (why) {
+  BackupWhyDaily() => 'bkDaily',
+  BackupWhyAsked() => 'bkAsked',
+  BackupWhyBeforeUpdate() => 'bkUpdate',
+  BackupWhyBeforeRestore() => 'bkRestore',
+  _ => 'backups',
+};
+
+String kindText(Strings s, MaxKind kind) => s.t(kindKey(kind));
+
+String kindHelp(Strings s, MaxKind kind) => s.t('${kindKey(kind)}Help');
 
 /// "Raise the bench training max by 2.5 kg?"
 String proposalQuestion(Strings s, ProposalView proposal) {
@@ -288,9 +308,13 @@ String? effectText(Strings s, Effect effect) => switch (effect) {
   }),
   EffectMax(:final name, :final kind, :final from, :final to) =>
     from == null
-        ? s.t('eMaxFirst', {'name': name, 'kind': kindText(s, kind), 'to': weightText(to)})
+        ? s.t('eMaxFirst', {
+            'name': liftName(name),
+            'kind': kindText(s, kind),
+            'to': weightText(to),
+          })
         : s.t('eMax', {
-            'name': name,
+            'name': liftName(name),
             'kind': kindText(s, kind),
             'from': weightText(from),
             'to': weightText(to),
@@ -307,6 +331,55 @@ bool effectUp(Effect effect) => switch (effect) {
   EffectStage() => true,
   _ => false,
 };
+
+/// "week 2", or "block 2, week 1" when the block differs too.
+String placeText(Strings s, PlaceView place, {required bool withBlock}) => withBlock
+    ? s.t('placeBlockWeek', {'b': place.block + 1, 'w': place.week + 1})
+    : s.t('placeWeek', {'w': place.week + 1});
+
+/// One line of "This would change" for a correction of a finished workout.
+String differenceText(Strings s, Difference difference) => switch (difference) {
+  DifferenceWorking(:final name, :final from, :final to) => s.t('dWorking', {
+    'name': name,
+    'from': from == null ? s.t('dOpen') : weightText(from),
+    'to': to == null ? s.t('dOpen') : weightText(to),
+  }),
+  DifferenceStage(:final name, :final from, :final to) => s.t('dStage', {
+    'name': name,
+    'from': from,
+    'to': to,
+  }),
+  DifferenceMax(:final name, :final kind, :final from, :final to) => s.t('dMax', {
+    'name': liftName(name),
+    'kind': kindText(s, kind),
+    'from': from == null ? s.t('dNone') : weightText(from),
+    'to': to == null ? s.t('dNone') : weightText(to),
+  }),
+  DifferencePlace(:final from, :final to) => _placeDifference(s, from, to),
+  DifferenceAsked(:final value) => s.t('dAsked', {'q': proposalQuestion(s, value)}),
+  DifferenceNotAsked(:final value) => s.t('dNotAsked', {'q': proposalQuestion(s, value)}),
+  _ => s.t('dOther'),
+};
+
+String _placeDifference(Strings s, PlaceView from, PlaceView to) {
+  if (from.finished != to.finished) return s.t(to.finished ? 'dOver' : 'dNotOver');
+  final sameWeek = from.round == to.round && from.block == to.block && from.week == to.week;
+  if (sameWeek) {
+    String days(List<int> done) =>
+        done.isEmpty ? s.t('dNone') : (done.toList()..sort()).map((d) => '${d + 1}').join(', ');
+    return s.t('dDays', {'from': days(from.doneDays), 'to': days(to.doneDays)});
+  }
+  final withBlock = from.block != to.block || from.round != to.round;
+  final earlier = to.round != from.round
+      ? to.round < from.round
+      : to.block != from.block
+      ? to.block < from.block
+      : to.week < from.week;
+  return s.t(earlier ? 'dBack' : 'dOn', {
+    'to': placeText(s, to, withBlock: withBlock),
+    'now': placeText(s, from, withBlock: withBlock),
+  });
+}
 
 String failureText(Strings s, Failure failure) => switch (failure) {
   FailureStorage() => s.t('errStorage'),

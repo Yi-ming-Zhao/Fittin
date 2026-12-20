@@ -30,7 +30,8 @@ void main() {
     var core = Core(openCoreChannel(databasePath: database));
     final about = await core.about();
     expect(about.plans, hasLength(5));
-    expect(about.schema, 2);
+    // The schema grows with each migration of the store; a fresh database has the newest.
+    expect(about.schema, greaterThanOrEqualTo(3));
     expect((await core.settings()).unit, const WeightUnitKg());
     expect((await core.setUnit(const WeightUnitLbs())).unit, const WeightUnitLbs());
     await core.close();

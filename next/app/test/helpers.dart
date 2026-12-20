@@ -3,6 +3,8 @@
 import 'dart:io';
 
 import 'package:fittin/app/app.dart';
+import 'package:fittin/app/format.dart';
+import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
@@ -133,7 +135,60 @@ class Harness {
   }
 
   String t(String key, [Map<String, Object?> values = const {}]) => state.s.t(key, values);
+
+  /// Starts GZCLP with every max at [max] kg, through the core, and shows Today.
+  Future<Home> startProgram({double max = 100}) async {
+    final home = await tester.runAsync(() async {
+      final programs = await core.programs();
+      final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
+      final setup = await core.setup(gzclp.id);
+      return core.startRun(
+        id: newId(),
+        program: gzclp.id,
+        maxes: [
+          for (final lift in setup.maxes)
+            LiftMax(
+              lift: lift.lift,
+              max: Weight(value: max, unit: const WeightUnitKg()),
+            ),
+        ],
+      );
+    });
+    state.showHome(home!);
+    await settle();
+    return home;
+  }
+
+  /// The next day of the program, every set done as aimed, finished: through the core.
+  Future<WorkoutView> finishDay() async {
+    final view = await tester.runAsync(() async {
+      final run = (await core.home()).run!;
+      final workout = await core.startWorkout(id: newId(), day: run.nextDay ?? 0);
+      final changes = <Change>[
+        for (final entry in workout.entries)
+          for (final set in entry.sets)
+            ChangeRecord(
+              set: set.id,
+              done: DoneSet(
+                weight: set.aimWeight ?? (needsWeightless(entry) ? null : kg(20)),
+                reps: set.aimReps ?? minReps(set.planned?.reps) ?? 5,
+              ),
+            ),
+        const ChangeFinish(),
+      ];
+      return core.command(workout: workout.id, id: newId(), changes: changes);
+    });
+    await tester.runAsync(state.refreshHome);
+    await settle();
+    return view!;
+  }
 }
+
+Weight kg(double value) => Weight(value: value, unit: const WeightUnitKg());
+
+/// An exercise that never had a weight: done without one.
+bool needsWeightless(EntryView entry) =>
+    entry.sets.every((set) => set.aimWeight == null && set.planned?.target is! TargetLoad);
 
 /// Every text on screen, for messages when a test fails.
 String screenText() => find

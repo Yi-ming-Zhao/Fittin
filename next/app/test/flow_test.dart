@@ -3,6 +3,7 @@
 @TestOn('vm')
 library;
 
+import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,7 @@ void main() {
     expect(find.text(app.t('yourMaxes')), findsOneWidget, reason: screenText());
     final setup = await tester.runAsync(() => app.core.setup(gzclp.id));
     for (final max in setup!.maxes) {
-      await app.tapText(max.name);
+      await app.tapText(liftName(max.name));
       await app.pad('100');
     }
     expect(find.text('100 kg'), findsNWidgets(setup.maxes.length));

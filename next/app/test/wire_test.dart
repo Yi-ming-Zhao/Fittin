@@ -89,6 +89,7 @@ void main() {
       () => Response.bincodeDeserialize(settings.sublist(0, settings.length - 1)),
       throwsA(anything),
     );
-    expect(() => Response.bincodeDeserialize(unhex('09000000')), throwsException);
+    // Far past the last kind, so that new kinds do not make this one known.
+    expect(() => Response.bincodeDeserialize(unhex('ff000000')), throwsException);
   });
 }

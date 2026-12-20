@@ -138,6 +138,31 @@ class Core {
   Future<List<ExerciseName>> exercises(String search) async =>
       (await _expect<ResponseExercises>(RequestExercises(search: search))).value;
 
+  /// What these changes to a finished workout would change in the program, making none.
+  Future<List<Difference>> preview({
+    required String workout,
+    required List<Change> changes,
+  }) async =>
+      (await _expect<ResponsePreview>(RequestPreview(workout: workout, changes: changes))).value;
+
+  /// Like [command], and the program keeps the loads it has now.
+  Future<WorkoutView> commandKeeping({
+    required String workout,
+    required String id,
+    required List<Change> changes,
+  }) async => (await _expect<ResponseWorkout>(
+    RequestCommandKeeping(workout: workout, id: id, changes: changes),
+  )).value;
+
+  Future<List<BackupCard>> backups() async =>
+      (await _expect<ResponseBackups>(const RequestBackups())).value;
+
+  Future<List<BackupCard>> makeBackup() async =>
+      (await _expect<ResponseBackups>(const RequestMakeBackup())).value;
+
+  Future<Home> restoreBackup(String name) async =>
+      (await _expect<ResponseHome>(RequestRestoreBackup(name: name))).value;
+
   Future<void> close() => _channel.close();
 
   Future<T> _expect<T extends Response>(Request request) async {

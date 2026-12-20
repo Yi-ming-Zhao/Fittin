@@ -1,9 +1,11 @@
-/// Unit, language, theme, about, and ending the program.
+/// Unit, language, theme, backups, about, and ending the program.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app/format.dart';
 import '../app/state.dart';
+import '../app/theme.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 
@@ -20,6 +22,10 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   About? _about;
 
+  /// Null on the web, where the data lives in the browser and the core keeps no backups.
+  List<BackupCard>? _backups;
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +36,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final app = context.appRead;
     final about = await app.attempt(app.core.about);
     if (about != null && mounted) setState(() => _about = about);
+    if (app.device.isWeb) return;
+    final backups = await app.attempt(app.core.backups);
+    if (backups != null && mounted) setState(() => _backups = backups);
+  }
+
+  Future<void> _makeBackup() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final app = context.appRead;
+    final backups = await app.attempt(app.core.makeBackup);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (backups != null) _backups = backups;
+    });
+    if (backups != null) app.say(app.s.t('backupMade'));
+  }
+
+  Future<void> _restore(BackupCard backup) async {
+    final app = context.appRead;
+    final s = app.s;
+    final yes = await confirm(
+      context,
+      title: s.t('restoreQ'),
+      body: s.t('restoreBody', {'when': '${dateText(s, backup.at)} ${timeText(backup.at)}'}),
+      yes: s.t('restoreIt'),
+      no: s.t('cancel'),
+    );
+    if (!yes || !mounted) return;
+    final home = await app.attempt(() => app.core.restoreBackup(backup.name));
+    if (home == null) return;
+    await app.reloadAll(home);
+    app.say(app.s.t('backupRestored'));
   }
 
   Future<void> _endProgram(RunView run) async {
@@ -123,6 +162,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
+          if (_backups case final backups?)
+            Panel(
+              key: const Key('backups'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Heading(s.t('backups')),
+                  Muted(s.t('backupsSub')),
+                  const SizedBox(height: 6),
+                  if (backups.isEmpty) Muted(s.t('noBackups')),
+                  for (final backup in backups)
+                    _BackupRow(
+                      key: Key('backup-${backup.name}'),
+                      backup: backup,
+                      onRestore: () => _restore(backup),
+                    ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    key: const Key('make-backup'),
+                    onPressed: _busy ? null : _makeBackup,
+                    child: Text(s.t('makeBackup')),
+                  ),
+                ],
+              ),
+            ),
           Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,6 +205,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackupRow extends StatelessWidget {
+  const _BackupRow({super.key, required this.backup, required this.onRestore});
+
+  final BackupCard backup;
+  final VoidCallback onRestore;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final p = context.palette;
+    final why = s.t(backupWhyKey(backup.why));
+    final kb = backup.bytes / 1024;
+    final size = kb < 1024
+        ? s.t('sizeKb', {'n': kb.ceil()})
+        : s.t('sizeMb', {'n': number1(kb / 1024)});
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${dateText(s, backup.at)} · ${timeText(backup.at)}',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: p.tx, fontFeatures: tabular),
+                ),
+                Muted('$why · $size', size: 12.5),
+              ],
+            ),
+          ),
+          TextButton(onPressed: onRestore, child: Text(s.t('restore'))),
         ],
       ),
     );

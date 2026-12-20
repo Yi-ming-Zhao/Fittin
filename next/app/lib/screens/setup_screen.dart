@@ -47,7 +47,7 @@ class _SetupScreenState extends State<SetupScreen> {
       context,
       kind: PadKind.weight,
       title: s.t('setMaxTitle', {'name': liftName(max.name), 'kind': kindText(s, max.kind)}),
-      message: s.t(max.kind is MaxKindOneRepMax ? 'oneRmHelp' : 'tmHelp'),
+      message: kindHelp(s, max.kind),
       value: now?.value,
       unit: unitText(app.unit),
       allowBlank: true,
@@ -87,9 +87,8 @@ class _SetupScreenState extends State<SetupScreen> {
     final s = context.s;
     final p = context.palette;
     final setup = _setup;
-    final kinds = {
-      for (final max in setup?.maxes ?? const <MaxView>[]) max.kind is MaxKindOneRepMax,
-    };
+    // One help line for each kind of max the program asks for.
+    final helps = {for (final max in setup?.maxes ?? const <MaxView>[]) kindHelp(s, max.kind)};
     return Screen(
       title: setup == null ? '' : s.t('setupTitle', {'name': setup.program.name}),
       body: setup == null
@@ -108,8 +107,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         for (final max in setup.maxes)
                           _MaxRow(max: max, value: _entered[max.lift], onTap: () => _enter(max)),
                         const SizedBox(height: 8),
-                        if (kinds.contains(false)) Muted(s.t('tmHelp')),
-                        if (kinds.contains(true)) Muted(s.t('oneRmHelp')),
+                        for (final help in helps) Muted(help),
                         const SizedBox(height: 4),
                         Text(s.t('maxBlank'), style: TextStyle(fontSize: 13.5, color: p.tx3)),
                       ],

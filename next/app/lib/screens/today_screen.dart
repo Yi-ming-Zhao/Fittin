@@ -155,14 +155,11 @@ class _WeekCard extends StatelessWidget {
       _ => null,
     };
     final where = run.blocks > 1
-        ? s.t('blockWeek', {
-            'b': run.block + 1,
-            'nb': run.blocks,
-            'w': run.week + 1,
-            'nw': run.weeks,
-          })
+        ? s.t('blockWeek', {'b': run.block + 1, 'nb': run.blocks, 'w': run.week + 1})
         : s.t('weekOf', {'n': run.week + 1, 'total': run.weeks});
+    // The weeks of the block, not of the program: the program card counts them all.
     final names = [
+      if (run.blocks > 1) s.t('blockWeeks', {'n': run.weeks}),
       if (run.blockName.isNotEmpty && run.blocks > 1) run.blockName,
       if (run.weekName.isNotEmpty) run.weekName,
       if (run.round > 0) s.t('round', {'n': run.round + 1}),
@@ -321,7 +318,7 @@ class _MaxesCard extends StatelessWidget {
       context,
       kind: PadKind.weight,
       title: s.t('setMaxTitle', {'name': liftName(max.name), 'kind': kindText(s, max.kind)}),
-      message: s.t(max.kind is MaxKindOneRepMax ? 'oneRmHelp' : 'tmHelp'),
+      message: kindHelp(s, max.kind),
       value: max.max?.value,
       unit: unitText(max.max?.unit ?? app.unit),
     );

@@ -1,6 +1,8 @@
 /// A finished workout as it was recorded, with what the program did with it.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
@@ -9,6 +11,7 @@ import '../app/state.dart';
 import '../app/theme.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
+import 'correct_sheet.dart';
 import 'session_logic.dart';
 import 'session_screen.dart';
 import 'shared.dart';
@@ -51,6 +54,18 @@ class RecordScreenState extends State<RecordScreen> {
         builder: (_) => SessionScreen(workoutId: opened.id, initial: opened),
       ),
     );
+  }
+
+  /// A set of a finished workout is corrected through a preview; nothing opens again.
+  Future<void> correct(EntryView entry, SetView set) async {
+    final view = this.view;
+    if (view == null || view.status is! StatusFinished) return;
+    final app = context.appRead;
+    final corrected = await showCorrect(context, view: view, entry: entry, set: set);
+    if (corrected == null || !mounted) return;
+    setState(() => this.view = corrected);
+    app.say(app.s.t('corrected'));
+    unawaited(app.refreshHome());
   }
 
   void _menu() {
@@ -105,7 +120,16 @@ class RecordScreenState extends State<RecordScreen> {
       ],
       body: Scroll(
         children: [
-          for (final entry in view.entries) _EntryRecord(entry: entry),
+          if (view.status is StatusFinished)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Muted(s.t('tapToCorrect')),
+            ),
+          for (final entry in view.entries)
+            _EntryRecord(
+              entry: entry,
+              onTap: view.status is StatusFinished ? (set) => correct(entry, set) : null,
+            ),
           if (view.note.isNotEmpty) Panel(child: Text(view.note)),
           WorkoutOutcome(view: view, title: s.t('effectsTitle'), openOnly: true),
         ],
@@ -115,9 +139,10 @@ class RecordScreenState extends State<RecordScreen> {
 }
 
 class _EntryRecord extends StatelessWidget {
-  const _EntryRecord({required this.entry});
+  const _EntryRecord({required this.entry, this.onTap});
 
   final EntryView entry;
+  final void Function(SetView set)? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -144,50 +169,69 @@ class _EntryRecord extends StatelessWidget {
           if (entry.note.isNotEmpty) Muted('✎ ${entry.note}'),
           const SizedBox(height: 6),
           for (final set in entry.sets)
-            Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              margin: const EdgeInsets.only(bottom: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(12)),
-              child: Opacity(
-                opacity: set.done == null ? 0.6 : 1,
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 68,
-                      child: Text(
-                        kindWord(s, kindOf(entry, set)),
-                        style: TextStyle(fontSize: 13, color: p.tx2, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Material(
+                color: p.bg,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  key: Key('set-${set.id}'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: onTap == null ? null : () => onTap!(set),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Opacity(
+                      opacity: set.done == null ? 0.6 : 1,
+                      child: Row(
                         children: [
-                          Text(
-                            set.done == null
-                                ? aimText(s, set)
-                                : doneText(s, set.done!, timed: isTimed(set)),
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: set.done == null ? FontWeight.w500 : FontWeight.w700,
-                              fontFeatures: tabular,
+                          SizedBox(
+                            width: 68,
+                            child: Text(
+                              kindWord(s, kindOf(entry, set)),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: p.tx2,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                          if (set.note.isNotEmpty) Muted('✎ ${set.note}', size: 12.5),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  set.done == null
+                                      ? aimText(s, set)
+                                      : doneText(s, set.done!, timed: isTimed(set)),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: set.done == null
+                                        ? FontWeight.w500
+                                        : FontWeight.w700,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                                if (set.note.isNotEmpty) Muted('✎ ${set.note}', size: 12.5),
+                              ],
+                            ),
+                          ),
+                          if (set.done == null)
+                            Muted(s.t('leftOut'), size: 13)
+                          else if (missed(set))
+                            Muted(
+                              s.t('repsOf', {
+                                'n': set.done!.reps,
+                                'of': minReps(set.planned?.reps),
+                              }),
+                              size: 13,
+                            )
+                          else
+                            Icon(Icons.check_rounded, color: p.acTx, size: 22),
                         ],
                       ),
                     ),
-                    if (set.done == null)
-                      Muted(s.t('leftOut'), size: 13)
-                    else if (missed(set))
-                      Muted(
-                        s.t('repsOf', {'n': set.done!.reps, 'of': minReps(set.planned?.reps)}),
-                        size: 13,
-                      )
-                    else
-                      Icon(Icons.check_rounded, color: p.acTx, size: 22),
-                  ],
+                  ),
                 ),
               ),
             ),

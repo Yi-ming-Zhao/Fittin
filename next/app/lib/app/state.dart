@@ -116,6 +116,25 @@ class AppState extends ChangeNotifier {
     if (home != null) showHome(home);
   }
 
+  /// After a backup was restored: every screen starts again from the first, the settings
+  /// and names are read again in the app's language, and a rest timer of a workout that may
+  /// no longer be there is stopped.
+  Future<void> reloadAll(Home restored) async {
+    stopRest();
+    navigator.currentState?.popUntil((route) => route.isFirst);
+    showHome(restored);
+    final settings = await attempt(core.settings);
+    if (settings == null) return;
+    this.settings = settings;
+    final chosen = device.prefs['language'];
+    final wanted = chosen == 'en' || chosen == 'zh' ? chosen as String : deviceLanguage;
+    if (settings.language != wanted) {
+      final changed = await attempt(() => core.setLanguage(wanted));
+      if (changed != null) this.settings = changed;
+    }
+    await refreshHome();
+  }
+
   /// Runs [action] and returns its result, or null when it failed. A failure is shown
   /// once, here: as a message with "Try again" when the core refused, or as a screen over
   /// everything when the core cannot be reached. Trying again sends the same request with
