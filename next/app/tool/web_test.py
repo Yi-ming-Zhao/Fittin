@@ -1,16 +1,20 @@
 """Runs the built web app in a browser: the screens, the bridge, the core in its worker and
 the database in the browser's private file system.
 
-Build first:  tool/build_web_core.sh && flutter build web --release
-Run:          python3 tool/web_test.py [chromium|firefox|webkit]     (prints a JSON report)
+Build first:  tool/build_web_core.sh && flutter build web --release [--base-href /some/path/]
+Run:          python3 tool/web_test.py [chromium|firefox|webkit] [--url URL] [--shots DIR]
+              (prints a JSON report)
+
+The build is served under the path of its <base href>, so a build for a sub-path is tested
+where it will live. With --url the test uses that site instead (for a published build).
 """
 
+import argparse
 import functools
 import http.server
 import json
 import pathlib
 import re
-import sys
 import tempfile
 import threading
 import time
@@ -19,78 +23,181 @@ from playwright.sync_api import expect, sync_playwright
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "build" / "web"
 TIMEOUT_MS = 60_000
+PHONE = {"width": 390, "height": 844}
+
+
+def base_href(site):
+    found = re.search(r'<base href="([^"]*)"', (site / "index.html").read_text())
+    return found.group(1) if found else "/"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    """Serves the build under `prefix`, like the site it is made for."""
+
+    prefix = "/"
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".wasm": "application/wasm",
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+    }
+
+    def translate_path(self, path):
+        if not path.startswith(self.prefix):
+            return str(SITE / "__missing__")
+        return super().translate_path("/" + path[len(self.prefix):])
+
     def log_message(self, *args):
         pass
+
+
+def serve():
+    prefix = base_href(SITE)
+    handler = type("Prefixed", (Handler,), {"prefix": prefix})
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 0), functools.partial(handler, directory=str(SITE))
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}{prefix}"
 
 
 def open_app(context, url, problems):
     page = context.new_page()
     page.on("pageerror", lambda error: problems.append(f"page error: {error}"))
+    page.on(
+        "console",
+        lambda message: problems.append(f"console {message.type}: {message.text}")
+        if message.type == "error"
+        else None,
+    )
     started = time.monotonic()
     page.goto(url)
     return page, started
 
 
-def main(browser="chromium"):
-    assert (SITE / "core" / "worker.js").exists(), "build the core and the app first"
-    handler = functools.partial(Handler, directory=str(SITE))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/"
-    report, problems = {"browser": browser}, []
+def button(page, name):
+    return page.get_by_role("button", name=name, exact=True)
+
+
+def heading(page, start):
+    """The bar of a screen: its title and subtitle are one heading."""
+    return page.get_by_role("heading", name=re.compile("^" + re.escape(start)))
+
+
+def type_on_pad(page, digits):
+    for digit in digits:
+        button(page, digit).click()
+    button(page, "Set").click()
+
+
+def shot(page, shots, name):
+    if shots:
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(pathlib.Path(shots) / f"{name}.png"))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("browser", nargs="?", default="chromium")
+    parser.add_argument("--url", help="test this site instead of the local build")
+    parser.add_argument("--shots", help="save a screenshot of each step here")
+    args = parser.parse_args()
+    if args.shots:
+        pathlib.Path(args.shots).mkdir(parents=True, exist_ok=True)
+
+    server = None
+    if args.url:
+        url = args.url
+    else:
+        assert (SITE / "core" / "worker.js").exists(), "build the core and the app first"
+        server, url = serve()
+    report, problems = {"browser": args.browser, "url": url}, []
 
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as profile:
         expect.set_options(timeout=TIMEOUT_MS)
+        launch = functools.partial(
+            getattr(playwright, args.browser).launch_persistent_context,
+            profile,
+            headless=True,
+            viewport=PHONE,
+            locale="en-US",
+        )
 
-        # First visit: an empty browser profile.
-        context = getattr(playwright, browser).launch_persistent_context(profile, headless=True)
+        # First visit: an empty browser profile, so no program runs yet.
+        context = launch()
         report["version"] = context.browser.version if context.browser else "unknown"
         page, started = open_app(context, url, problems)
-        expect(page.get_by_text(re.compile(r"^Core \d+\.\d+\.\d+, database schema 2$"))).to_be_visible()
+        expect(heading(page, "Choose a program")).to_be_visible()
         report["first start, seconds"] = round(time.monotonic() - started, 2)
-        expect(page.get_by_text("5 plans in the database")).to_be_visible()
-        expect(page.get_by_text("Load 102.5 kg")).to_be_visible()
-        expect(page.get_by_text("Each side: 1 × 25 kg + 1 × 15 kg + 1 × 1.25 kg")).to_be_visible()
+        shot(page, args.shots, "1-programs")
 
-        # A choice goes through the bridge into the database, and the answer comes back.
-        page.get_by_text("lb", exact=True).click()
-        expect(page.get_by_text("Load 100 lb")).to_be_visible()
-        expect(page.get_by_text("Each side: 1 × 25 lb + 1 × 2.5 lb")).to_be_visible()
+        # A program, with every max entered on the number pad.
+        page.get_by_role("button", name=re.compile("^GZCLP")).first.click()
+        expect(button(page, "Start the program")).to_be_visible()
+        blank = page.get_by_role("button", name=re.compile("Not entered"))
+        expect(blank.first).to_be_visible()
+        maxes = 0
+        while blank.count() > 0 and maxes < 8:
+            blank.first.click()
+            type_on_pad(page, "100")
+            maxes += 1
+            page.wait_for_timeout(300)
+        expect(blank).to_have_count(0)
+        report["maxes entered"] = maxes
+        shot(page, args.shots, "2-setup")
+        button(page, "Start the program").click()
+
+        # Today, then the first day.
+        expect(heading(page, "Today")).to_be_visible()
+        expect(page.get_by_text(re.compile(r"\d kg")).first).to_be_visible()
+        shot(page, args.shots, "3-today")
+        button(page, re.compile(r"^Start ")).click()
+
+        # The first set is recorded as aimed; the panel moves on to the next one.
+        aim = page.get_by_text(re.compile(r" · aim "))
+        expect(aim).to_be_visible()
+        first = aim.inner_text()
+        shot(page, args.shots, "4-session")
+        button(page, "Done").click()
+        expect(page.get_by_text("Rest", exact=True)).to_be_visible()
+        expect(page.get_by_text(first, exact=True)).to_have_count(0)
+        expect(aim).to_be_visible()
+        second = aim.inner_text()
+        report["sets"] = [first, second]
+        shot(page, args.shots, "5-done")
 
         # A second tab cannot have the database, and says so instead of showing nothing.
-        second, _ = open_app(context, url, problems)
-        expect(second.get_by_text(re.compile(r"^The core is not available: storage"))).to_be_visible()
-        report["second tab"] = second.get_by_text(re.compile(r"^The core is not available")).inner_text()
-        second.close()
-        # The first tab still has it and still answers.
-        page.get_by_text("kg", exact=True).click()
-        expect(page.get_by_text("Load 102.5 kg")).to_be_visible()
-        page.get_by_text("lb", exact=True).click()
-        expect(page.get_by_text("Load 100 lb")).to_be_visible()
+        other, _ = open_app(context, url, problems)
+        expect(other.get_by_text("Fittin is open in another tab", exact=True)).to_be_visible()
+        report["second tab"] = "says it is open in another tab"
+        shot(other, args.shots, "6-second-tab")
+        other.close()
 
-        # Reloading the page keeps the choice.
+        # Reloading the page keeps the set: the workout goes on at the second set.
         page.reload()
-        expect(page.get_by_text("Load 100 lb")).to_be_visible()
+        button(page, "Continue workout").click()
+        expect(page.get_by_text(second, exact=True)).to_be_visible()
+        expect(page.get_by_text("Rest", exact=True)).to_be_visible()
         context.close()
 
         # So does closing the browser.
-        context = getattr(playwright, browser).launch_persistent_context(profile, headless=True)
+        context = launch()
         page, started = open_app(context, url, problems)
-        expect(page.get_by_text("Load 100 lb")).to_be_visible()
+        button(page, "Continue workout").click()
+        expect(page.get_by_text(second, exact=True)).to_be_visible()
         report["start after browser restart, seconds"] = round(time.monotonic() - started, 2)
-        expect(page.get_by_text("5 plans in the database")).to_be_visible()
         context.close()
 
-    server.shutdown()
-    core = SITE / "core" / "fittin_web_bg.wasm"
-    report["core size, MB"] = round(core.stat().st_size / 1e6, 2)
+    if server:
+        server.shutdown()
+        core = SITE / "core" / "fittin_web_bg.wasm"
+        report["core size, MB"] = round(core.stat().st_size / 1e6, 2)
+    # The second tab's worker reports why it could not start; that is expected.
+    problems = [p for p in problems if "another tab" not in p and "storage" not in p.lower()]
     report["page errors"] = problems
     print(json.dumps(report, indent=2, ensure_ascii=False))
     assert not problems, problems
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:2])
+    main()

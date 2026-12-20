@@ -20,6 +20,14 @@ String number1(double value) {
 
 bool isKg(WeightUnit unit) => unit is WeightUnitKg;
 
+/// A name the core sends as an id ("overhead_press") reads as "Overhead press". Other
+/// names are kept as they are.
+String liftName(String name) {
+  if (!RegExp(r'^[a-z0-9_]+$').hasMatch(name)) return name;
+  final words = name.replaceAll('_', ' ').trim();
+  return words.isEmpty ? name : words[0].toUpperCase() + words.substring(1);
+}
+
 String unitText(WeightUnit unit) => isKg(unit) ? 'kg' : 'lb';
 
 /// "102.5 kg", with a space that does not break.
@@ -246,7 +254,7 @@ String kindText(Strings s, MaxKind kind) => kind is MaxKindOneRepMax ? s.t('oneR
 String proposalQuestion(Strings s, ProposalView proposal) {
   final up = proposal.add.value >= 0;
   return s.t(up ? 'propQUp' : 'propQDown', {
-    'lift': proposal.lift,
+    'lift': liftName(proposal.lift),
     'kind': kindText(s, proposal.kind),
     'd': weightText(Weight(value: proposal.add.value.abs(), unit: proposal.add.unit)),
   });

@@ -46,7 +46,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final result = await showPad(
       context,
       kind: PadKind.weight,
-      title: s.t('setMaxTitle', {'name': max.name, 'kind': kindText(s, max.kind)}),
+      title: s.t('setMaxTitle', {'name': liftName(max.name), 'kind': kindText(s, max.kind)}),
       message: s.t(max.kind is MaxKindOneRepMax ? 'oneRmHelp' : 'tmHelp'),
       value: now?.value,
       unit: unitText(app.unit),
@@ -139,42 +139,37 @@ class _MaxRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: '${max.name} ${kindText(s, max.kind)}',
-      excludeSemantics: false,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      max.name,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    Muted(kindText(s, max.kind), size: 12.5),
-                  ],
-                ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    liftName(max.name),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                  Muted(kindText(s, max.kind), size: 12.5),
+                ],
               ),
-              Text(
-                value == null ? s.t('notEntered') : weightText(value!),
-                style: TextStyle(
-                  fontSize: value == null ? 15 : 22,
-                  fontWeight: FontWeight.w700,
-                  color: value == null ? p.acTx : p.tx,
-                  fontFeatures: tabular,
-                ),
+            ),
+            Text(
+              value == null ? s.t('notEntered') : weightText(value!),
+              style: TextStyle(
+                fontSize: value == null ? 15 : 22,
+                fontWeight: FontWeight.w700,
+                color: value == null ? p.acTx : p.tx,
+                fontFeatures: tabular,
               ),
-              Icon(Icons.chevron_right_rounded, color: p.tx3),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: p.tx3),
+          ],
         ),
       ),
     );

@@ -320,7 +320,7 @@ class _MaxesCard extends StatelessWidget {
     final result = await showPad(
       context,
       kind: PadKind.weight,
-      title: s.t('setMaxTitle', {'name': max.name, 'kind': kindText(s, max.kind)}),
+      title: s.t('setMaxTitle', {'name': liftName(max.name), 'kind': kindText(s, max.kind)}),
       message: s.t(max.kind is MaxKindOneRepMax ? 'oneRmHelp' : 'tmHelp'),
       value: max.max?.value,
       unit: unitText(max.max?.unit ?? app.unit),
@@ -355,7 +355,7 @@ class _MaxesCard extends StatelessWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: max.name,
+                              text: liftName(max.name),
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
                             TextSpan(
