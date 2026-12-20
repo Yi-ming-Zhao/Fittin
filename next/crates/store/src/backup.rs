@@ -300,13 +300,15 @@ mod files {
             if found < 1 {
                 return Err(StoreError::Damaged("not a Fittin database".to_string()));
             }
+            // Copied before the copy of what is there now is made: in the same millisecond
+            // that copy has the name of a backup made before a restore, and may be this one.
+            let part = side_file(live, ".part");
+            fs::copy(backup, &part)?;
+            sync(&part)?;
             self.make(&store, now_ms, Why::BeforeRestore)?;
             // Closing writes everything into the one file and removes the side files.
             store.conn.close().map_err(|(_, error)| error)?;
 
-            let part = side_file(live, ".part");
-            fs::copy(backup, &part)?;
-            sync(&part)?;
             // Side files of the old data must not meet the new data.
             for suffix in ["-wal", "-shm", "-journal"] {
                 let side = side_file(live, suffix);

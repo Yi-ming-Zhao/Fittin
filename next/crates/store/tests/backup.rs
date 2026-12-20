@@ -35,4 +35,13 @@ fn a_backup_is_put_back_and_the_data_from_before_is_kept_too() {
     );
     let store = backups.restore(store, &live, &all[0].path, 3_000).unwrap();
     assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
+
+    // Put back in the same millisecond, the backup has the name of the copy made before
+    // the restore. The data of the backup still comes back, and what was there is kept.
+    let newest = backups.list().unwrap()[0].clone();
+    assert_eq!((newest.at_ms, newest.why), (3_000, Why::BeforeRestore));
+    let store = backups.restore(store, &live, &newest.path, 3_000).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
+    let store = backups.restore(store, &live, &newest.path, 4_000).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
 }
