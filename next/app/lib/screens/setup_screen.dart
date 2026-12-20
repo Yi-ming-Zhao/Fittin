@@ -35,7 +35,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Future<void> _load() async {
     final app = context.appRead;
-    final setup = await app.attempt(() => app.core.setup(widget.program));
+    final setup = await app.attempt(() => app.core.setup(widget.program), retry: again(_load));
     if (setup != null && mounted) setState(() => _setup = setup);
   }
 
@@ -74,6 +74,7 @@ class _SetupScreenState extends State<SetupScreen> {
     ];
     final home = await app.attempt(
       () => app.core.startRun(id: _runId, program: widget.program, maxes: maxes),
+      retry: again(_start),
     );
     if (!mounted) return;
     setState(() => _starting = false);

@@ -24,6 +24,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   final _cards = <WorkoutCard>[];
   bool _loading = true;
   bool _more = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -35,10 +36,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final app = context.appRead;
     setState(() => _loading = true);
     final before = reset || _cards.isEmpty ? null : _cards.last.startedAt;
-    final page = await app.attempt(() => app.core.history(before: before, limit: pageSize));
+    final page = await app.attempt(
+      () => app.core.history(before: before, limit: pageSize),
+      retry: again(() => _load(reset: reset)),
+    );
     if (!mounted) return;
     setState(() {
       _loading = false;
+      _failed = page == null;
       if (page == null) return;
       if (reset) _cards.clear();
       _cards.addAll(page);
@@ -60,7 +65,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       subtitle: Text(s.t('historySub')),
       body: Scroll(
         children: [
-          if (!_loading && _cards.isEmpty)
+          if (!_loading && _failed)
+            Center(
+              child: TextButton(
+                onPressed: () => _load(reset: _cards.isEmpty),
+                child: Text(s.t('retry')),
+              ),
+            )
+          else if (!_loading && _cards.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Center(child: Muted(s.t('noHistory'), size: 15)),

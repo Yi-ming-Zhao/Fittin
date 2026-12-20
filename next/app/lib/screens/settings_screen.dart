@@ -34,10 +34,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final app = context.appRead;
-    final about = await app.attempt(app.core.about);
+    final about = await app.attempt(app.core.about, retry: again(_load));
     if (about != null && mounted) setState(() => _about = about);
     if (app.device.isWeb) return;
-    final backups = await app.attempt(app.core.backups);
+    final backups = await app.attempt(app.core.backups, retry: again(_load));
     if (backups != null && mounted) setState(() => _backups = backups);
   }
 
@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     final app = context.appRead;
-    final backups = await app.attempt(app.core.makeBackup);
+    final backups = await app.attempt(app.core.makeBackup, retry: again(_makeBackup));
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -65,7 +65,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       no: s.t('cancel'),
     );
     if (!yes || !mounted) return;
-    final home = await app.attempt(() => app.core.restoreBackup(backup.name));
+    final home = await app.attempt(
+      () => app.core.restoreBackup(backup.name),
+      retry: again(() => _restore(backup)),
+    );
     if (home == null) return;
     await app.reloadAll(home);
     app.say(app.s.t('backupRestored'));
@@ -82,7 +85,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       no: s.t('cancel'),
     );
     if (!yes) return;
-    final home = await app.attempt(() => app.core.endRun(run.id));
+    final home = await app.attempt(
+      () => app.core.endRun(run.id),
+      retry: again(() => _endProgram(run)),
+    );
     if (home == null) return;
     app.showHome(home);
     if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);

@@ -107,10 +107,15 @@ class _CorrectSetState extends State<CorrectSet> {
     final asked = ++_asked;
     final app = context.appRead;
     unawaited(
-      app.attempt(() => app.core.preview(workout: widget.view.id, changes: changes)).then((found) {
-        if (!mounted || asked != _asked || found == null) return;
-        setState(() => differences = found);
-      }),
+      app
+          .attempt(
+            () => app.core.preview(workout: widget.view.id, changes: changes),
+            retry: again(_changed),
+          )
+          .then((found) {
+            if (!mounted || asked != _asked || found == null) return;
+            setState(() => differences = found);
+          }),
     );
   }
 
@@ -190,6 +195,7 @@ class _CorrectSetState extends State<CorrectSet> {
       () => keep
           ? app.core.commandKeeping(workout: workout, id: commandId, changes: changes)
           : app.core.command(workout: workout, id: commandId, changes: changes),
+      retry: again(() => _apply(keep: keep)),
     );
     if (!mounted) return;
     setState(() => applying = false);

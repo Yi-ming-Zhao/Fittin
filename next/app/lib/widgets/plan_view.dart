@@ -109,6 +109,7 @@ class _RunLine extends StatelessWidget {
     final style = TextStyle(fontSize: 14.5, color: p.tx, fontFeatures: tabular);
     final Widget weight = switch (target) {
       TargetLoad(:final value) => InkWell(
+        key: const Key('why-link'),
         onTap: () => showWhy(context, exercise: exercise, setLabel: head, planned: set),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),

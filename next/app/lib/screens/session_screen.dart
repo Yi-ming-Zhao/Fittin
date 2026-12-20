@@ -72,7 +72,7 @@ class SessionState extends State<SessionScreen> {
   }
 
   Future<void> _load() async {
-    final loaded = await app.attempt(() => app.core.workout(widget.workoutId));
+    final loaded = await app.attempt(() => app.core.workout(widget.workoutId), retry: again(_load));
     if (loaded != null && mounted) setState(() => view = loaded);
   }
 
@@ -144,11 +144,7 @@ class SessionState extends State<SessionScreen> {
         if (view == null || !mounted) return done.complete(null);
         final changes = await build(view);
         if (changes == null || changes.isEmpty || !mounted) return done.complete(null);
-        final id = newId();
-        final next = await app.attempt(
-          () => app.core.command(workout: view.id, id: id, changes: changes),
-        );
-        if (next != null && mounted) setState(() => this.view = next);
+        final next = await _command(view.id, newId(), changes);
         done.complete(next);
       } on Object catch (error, stack) {
         FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
@@ -156,6 +152,17 @@ class SessionState extends State<SessionScreen> {
       }
     });
     return done.future;
+  }
+
+  /// One command. Trying again after a failure sends it once more with the same id, after
+  /// whatever was sent since.
+  Future<WorkoutView?> _command(String workout, String id, List<Change> changes) async {
+    final next = await app.attempt(
+      () => app.core.command(workout: workout, id: id, changes: changes),
+      retry: again(() => _queue = _queue.then((_) => _command(workout, id, changes))),
+    );
+    if (next != null && mounted) setState(() => view = next);
+    return next;
   }
 
   // ---- The current set ----

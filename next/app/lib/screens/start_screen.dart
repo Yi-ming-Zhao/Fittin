@@ -34,7 +34,7 @@ class _StartScreenState extends State<StartScreen> {
 
   Future<void> _load() async {
     final app = context.appRead;
-    final programs = await app.attempt(app.core.programs);
+    final programs = await app.attempt(app.core.programs, retry: again(_load));
     if (programs != null && mounted) setState(() => _programs = programs);
   }
 

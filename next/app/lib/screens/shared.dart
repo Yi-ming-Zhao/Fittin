@@ -35,14 +35,20 @@ Future<void> openSession(BuildContext context, {required String id, WorkoutView?
 class WorkoutStarter {
   bool _busy = false;
 
-  Future<void> start(BuildContext context, {int? day}) async {
+  /// [id] is given when trying again, so the core starts one workout.
+  Future<void> start(BuildContext context, {int? day, String? id}) async {
     if (_busy) return;
     _busy = true;
     try {
       final app = context.appRead;
-      final id = newId();
-      final view = await app.attempt(() => app.core.startWorkout(id: id, day: day));
-      if (view != null && context.mounted) await openSession(context, id: id, view: view);
+      final made = id ?? newId();
+      final view = await app.attempt(
+        () => app.core.startWorkout(id: made, day: day),
+        retry: () {
+          if (context.mounted) start(context, day: day, id: made);
+        },
+      );
+      if (view != null && context.mounted) await openSession(context, id: made, view: view);
     } finally {
       _busy = false;
     }
@@ -110,6 +116,7 @@ class _ProposalCardState extends State<ProposalCard> {
     final app = context.appRead;
     final home = await app.attempt(
       () => app.core.decide(id: _id, proposal: widget.proposal.key, accept: accept),
+      retry: again(() => _decide(accept)),
     );
     if (home == null) return;
     if (mounted) setState(() => _answer = accept);

@@ -53,7 +53,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final day = _selected;
     if (day == null || _days.containsKey(day)) return;
     final app = context.appRead;
-    final planned = await app.attempt(() => app.core.day(day));
+    final planned = await app.attempt(() => app.core.day(day), retry: again(_loadDay));
     if (planned != null && mounted) setState(() => _days[day] = planned);
   }
 
@@ -326,8 +326,15 @@ class _MaxesCard extends StatelessWidget {
     if (value == null || value <= 0) return;
     final id = newId();
     final weight = Weight(value: value, unit: max.max?.unit ?? app.unit);
-    final home = await app.attempt(() => app.core.setMax(id: id, lift: max.lift, max: weight));
-    if (home != null) app.showHome(home);
+    Future<void> send() async {
+      final home = await app.attempt(
+        () => app.core.setMax(id: id, lift: max.lift, max: weight),
+        retry: send,
+      );
+      if (home != null) app.showHome(home);
+    }
+
+    await send();
   }
 
   @override

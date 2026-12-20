@@ -56,12 +56,14 @@ class Harness {
     String language = 'en',
     Size size = const Size(390, 844),
     CoreChannel? channel,
+    CoreChannel Function(CoreChannel real)? wrap,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     final folder = Directory.systemTemp.createTempSync('fittin-app-');
-    final core = Core(channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db'));
+    final real = channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db');
+    final core = Core(wrap == null ? real : wrap(real));
     final device = TestDevice();
     final state = AppState(core: core, device: device, deviceLanguage: language);
     final harness = Harness._(tester, folder, core, state, device);
@@ -112,11 +114,17 @@ class Harness {
     if (finder.evaluate().isNotEmpty) return;
     final lists = find.byType(Scrollable);
     for (final list in [for (var i = 0; i < lists.evaluate().length; i++) lists.at(i)]) {
-      try {
-        await tester.scrollUntilVisible(finder, 200, scrollable: list, maxScrolls: 60);
-        return;
-      } on Object {
-        // Not in this list.
+      for (final delta in [200.0, -200.0]) {
+        try {
+          await tester.scrollUntilVisible(finder, delta, scrollable: list, maxScrolls: 60);
+          // Let the list come to rest, so it does not move on after it is found.
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          return;
+        } on Object {
+          // Not this way in this list.
+        }
       }
     }
   }

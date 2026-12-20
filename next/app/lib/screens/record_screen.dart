@@ -37,16 +37,18 @@ class RecordScreenState extends State<RecordScreen> {
 
   Future<void> _load() async {
     final app = context.appRead;
-    final loaded = await app.attempt(() => app.core.workout(widget.workoutId));
+    final loaded = await app.attempt(() => app.core.workout(widget.workoutId), retry: again(_load));
     if (loaded != null && mounted) setState(() => view = loaded);
   }
 
   /// Opens the workout again, so it can be trained on; it counts again once finished.
-  Future<void> continueIt() async {
+  /// [id] is given when trying again, so the core opens it once.
+  Future<void> continueIt({String? id}) async {
     final app = context.appRead;
-    final id = newId();
+    final made = id ?? newId();
     final opened = await app.attempt(
-      () => app.core.command(workout: widget.workoutId, id: id, changes: const [ChangeReopen()]),
+      () => app.core.command(workout: widget.workoutId, id: made, changes: const [ChangeReopen()]),
+      retry: again(() => continueIt(id: made)),
     );
     if (opened == null || !mounted) return;
     await Navigator.of(context).pushReplacement(

@@ -30,15 +30,17 @@ class _DiscardedScreenState extends State<DiscardedScreen> {
 
   Future<void> _load() async {
     final app = context.appRead;
-    final cards = await app.attempt(app.core.discarded);
+    final cards = await app.attempt(app.core.discarded, retry: again(_load));
     if (cards != null && mounted) setState(() => _cards = cards);
   }
 
-  Future<void> _restore(WorkoutCard card) async {
+  /// [id] is given when trying again, so the core restores once.
+  Future<void> _restore(WorkoutCard card, {String? id}) async {
     final app = context.appRead;
-    final id = newId();
+    final command = id ?? newId();
     final back = await app.attempt(
-      () => app.core.command(workout: card.id, id: id, changes: const [ChangeRestore()]),
+      () => app.core.command(workout: card.id, id: command, changes: const [ChangeRestore()]),
+      retry: again(() => _restore(card, id: command)),
     );
     if (back == null || !mounted) return;
     app.say(app.s.t('restored'));

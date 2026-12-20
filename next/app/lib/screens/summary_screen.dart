@@ -26,18 +26,20 @@ class _SummaryScreenState extends State<SummaryScreen> {
   bool _undoing = false;
 
   /// Finish was one tap without a question, so it can be taken back here.
-  Future<void> _undo() async {
+  /// [id] is given when trying again, so the core undoes once.
+  Future<void> _undo({String? id}) async {
     final command = widget.view.undo;
     if (command == null || _undoing) return;
     _undoing = true;
     final app = context.appRead;
-    final id = newId();
+    final made = id ?? newId();
     final back = await app.attempt(
       () => app.core.command(
         workout: widget.view.id,
-        id: id,
+        id: made,
         changes: [ChangeUndo(command: command)],
       ),
+      retry: again(() => _undo(id: made)),
     );
     _undoing = false;
     if (back == null || !mounted) return;

@@ -112,7 +112,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> refreshHome() async {
-    final home = await attempt(core.home);
+    final home = await attempt(core.home, retry: refreshHome);
     if (home != null) showHome(home);
   }
 
@@ -123,7 +123,7 @@ class AppState extends ChangeNotifier {
     stopRest();
     navigator.currentState?.popUntil((route) => route.isFirst);
     showHome(restored);
-    final settings = await attempt(core.settings);
+    final settings = await attempt(core.settings, retry: () => reloadAll(restored));
     if (settings == null) return;
     this.settings = settings;
     final chosen = device.prefs['language'];
@@ -136,10 +136,11 @@ class AppState extends ChangeNotifier {
   }
 
   /// Runs [action] and returns its result, or null when it failed. A failure is shown
-  /// once, here: as a message with "Try again" when the core refused, or as a screen over
-  /// everything when the core cannot be reached. Trying again sends the same request with
-  /// the same ids, which the core does at most once.
-  Future<T?> attempt<T>(Future<T> Function() action) async {
+  /// once, here: as a message when the core refused, or as a screen over everything when
+  /// the core cannot be reached. The message offers "Try again" when the caller says how:
+  /// [retry] does the caller's whole step again (asking, and showing the answer), with the
+  /// same ids, which the core does at most once.
+  Future<T?> attempt<T>(Future<T> Function() action, {VoidCallback? retry}) async {
     try {
       return await action();
     } on CoreUnavailable catch (error) {
@@ -148,12 +149,8 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     } on CoreFailed catch (error) {
       debugPrint('core failed: ${error.failure}');
-      final retry = error.failure is! FailureBadRequest;
-      say(
-        failureText(s, error.failure),
-        action: retry ? s.t('retry') : null,
-        onAction: retry ? () => attempt(action) : null,
-      );
+      final again = error.failure is FailureBadRequest ? null : retry;
+      say(failureText(s, error.failure), action: s.t('retry'), onAction: again);
     }
     return null;
   }
@@ -175,7 +172,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setLanguage(String language) async {
-    final settings = await attempt(() => core.setLanguage(language));
+    final settings = await attempt(
+      () => core.setLanguage(language),
+      retry: () => setLanguage(language),
+    );
     if (settings == null) return;
     device.prefs['language'] = language;
     device.savePrefs();
@@ -186,7 +186,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setUnit(WeightUnit unit) async {
-    final settings = await attempt(() => core.setUnit(unit));
+    final settings = await attempt(() => core.setUnit(unit), retry: () => setUnit(unit));
     if (settings == null) return;
     this.settings = settings;
     notifyListeners();
@@ -234,6 +234,13 @@ class AppState extends ChangeNotifier {
     device.savePrefs();
     notifyListeners();
   }
+}
+
+extension Again on State {
+  /// [step] for "Try again": done only while this screen is still shown.
+  VoidCallback again(void Function() step) => () {
+    if (mounted) step();
+  };
 }
 
 /// Puts the [AppState] above every screen.
