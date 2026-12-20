@@ -41,7 +41,9 @@ void main() {
     'response about-empty': const ResponseAbout(
       value: About(version: '', schema: 0, plans: []),
     ),
-    'response settings': const ResponseSettings(value: Settings(unit: WeightUnitLbs())),
+    'response settings': const ResponseSettings(
+      value: Settings(unit: WeightUnitLbs(), language: 'en'),
+    ),
     'response bar-load': ResponseBarLoad(
       value: BarLoad(
         wanted: kg(101.3),

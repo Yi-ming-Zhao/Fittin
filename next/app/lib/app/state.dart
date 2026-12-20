@@ -1,0 +1,237 @@
+/// What the whole app shares: the core, the settings, the first screen's data, the rest
+/// timer, and one place where failures are shown.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../bridge/core.dart';
+import '../platform/platform.dart';
+import 'format.dart';
+import 'strings.dart';
+
+enum Phase { starting, ready, unavailable }
+
+/// A rest between sets. Its end is a time, so it goes on while the screen is left, and
+/// it is kept in the prefs, so it survives a reload.
+@immutable
+class RestTimer {
+  const RestTimer({required this.workout, required this.end, required this.seconds, this.set});
+
+  final String workout;
+
+  /// The set whose end started it: undoing that set ends the rest too.
+  final String? set;
+
+  /// Milliseconds since 1970.
+  final double end;
+
+  /// How long it was meant to be, for the bar.
+  final int seconds;
+
+  Map<String, Object?> toJson() => {
+    'workout': workout,
+    'end': end,
+    'seconds': seconds,
+    if (set != null) 'set': set,
+  };
+
+  static RestTimer? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final workout = json['workout'], end = json['end'], seconds = json['seconds'];
+    if (workout is! String || end is! num || seconds is! num) return null;
+    final set = json['set'];
+    return RestTimer(
+      workout: workout,
+      end: end.toDouble(),
+      seconds: seconds.toInt(),
+      set: set is String ? set : null,
+    );
+  }
+}
+
+class AppState extends ChangeNotifier {
+  AppState({required this.core, required this.device, required this.deviceLanguage});
+
+  final Core core;
+  final Device device;
+
+  /// `en` or `zh`: what the device prefers, used until the lifter chooses.
+  final String deviceLanguage;
+
+  final messenger = GlobalKey<ScaffoldMessengerState>();
+  final navigator = GlobalKey<NavigatorState>();
+
+  Phase phase = Phase.starting;
+  String? unavailableDetail;
+  Settings? settings;
+  Home? home;
+
+  /// Grows each time Home is read again, so screens that show it reload what they made
+  /// from it.
+  int homeVersion = 0;
+
+  String get language => settings?.language ?? deviceLanguage;
+  Strings get s => Strings(language);
+  WeightUnit get unit => settings?.unit ?? const WeightUnitKg();
+  bool get dark => device.prefs['theme'] != 'light';
+
+  RestTimer? get rest => RestTimer.fromJson(device.prefs['rest']);
+
+  /// Opens the core: the settings, the language, the first screen.
+  Future<void> start() async {
+    try {
+      var settings = await core.settings();
+      final chosen = device.prefs['language'];
+      final wanted = chosen is String && (chosen == 'en' || chosen == 'zh')
+          ? chosen
+          : deviceLanguage;
+      if (settings.language != wanted) settings = await core.setLanguage(wanted);
+      this.settings = settings;
+      _setHome(await core.home());
+      phase = Phase.ready;
+    } on CoreUnavailable catch (error) {
+      phase = Phase.unavailable;
+      unavailableDetail = error.detail;
+    } on CoreFailed catch (error) {
+      phase = Phase.unavailable;
+      unavailableDetail = '${error.failure}';
+    }
+    notifyListeners();
+  }
+
+  void _setHome(Home home) {
+    this.home = home;
+    settings = home.settings;
+    homeVersion++;
+  }
+
+  /// Shows a new Home from an answer of the core.
+  void showHome(Home home) {
+    _setHome(home);
+    notifyListeners();
+  }
+
+  Future<void> refreshHome() async {
+    final home = await attempt(core.home);
+    if (home != null) showHome(home);
+  }
+
+  /// Runs [action] and returns its result, or null when it failed. A failure is shown
+  /// once, here: as a message with "Try again" when the core refused, or as a screen over
+  /// everything when the core cannot be reached. Trying again sends the same request with
+  /// the same ids, which the core does at most once.
+  Future<T?> attempt<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on CoreUnavailable catch (error) {
+      phase = Phase.unavailable;
+      unavailableDetail = error.detail;
+      notifyListeners();
+    } on CoreFailed catch (error) {
+      debugPrint('core failed: ${error.failure}');
+      final retry = error.failure is! FailureBadRequest;
+      say(
+        failureText(s, error.failure),
+        action: retry ? s.t('retry') : null,
+        onAction: retry ? () => attempt(action) : null,
+      );
+    }
+    return null;
+  }
+
+  void say(String text, {String? action, VoidCallback? onAction}) {
+    final messenger = this.messenger.currentState;
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 4),
+          action: action == null || onAction == null
+              ? null
+              : SnackBarAction(label: action, onPressed: onAction),
+        ),
+      );
+  }
+
+  Future<void> setLanguage(String language) async {
+    final settings = await attempt(() => core.setLanguage(language));
+    if (settings == null) return;
+    device.prefs['language'] = language;
+    device.savePrefs();
+    this.settings = settings;
+    notifyListeners();
+    // Names come from the core in the language, so the first screen is read again.
+    await refreshHome();
+  }
+
+  Future<void> setUnit(WeightUnit unit) async {
+    final settings = await attempt(() => core.setUnit(unit));
+    if (settings == null) return;
+    this.settings = settings;
+    notifyListeners();
+    await refreshHome();
+  }
+
+  void setDark(bool dark) {
+    device.prefs['theme'] = dark ? 'dark' : 'light';
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  void startRest(String workout, int seconds, {String? set}) {
+    final end = DateTime.now().millisecondsSinceEpoch + seconds * 1000.0;
+    device.prefs['rest'] = RestTimer(
+      workout: workout,
+      end: end,
+      seconds: seconds,
+      set: set,
+    ).toJson();
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  void addRest(int seconds) {
+    final rest = this.rest;
+    if (rest == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch.toDouble();
+    final end = (rest.end > now ? rest.end : now) + seconds * 1000;
+    final total = rest.seconds > ((end - now) / 1000).ceil()
+        ? rest.seconds
+        : ((end - now) / 1000).ceil();
+    device.prefs['rest'] = RestTimer(
+      workout: rest.workout,
+      end: end,
+      seconds: total,
+      set: rest.set,
+    ).toJson();
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  void stopRest() {
+    if (device.prefs.remove('rest') == null) return;
+    device.savePrefs();
+    notifyListeners();
+  }
+}
+
+/// Puts the [AppState] above every screen.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child})
+    : super(notifier: state);
+
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Without listening: for callbacks.
+  static AppState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
+
+extension AppOf on BuildContext {
+  AppState get app => AppScope.of(this);
+  AppState get appRead => AppScope.read(this);
+  Strings get s => AppScope.of(this).s;
+}

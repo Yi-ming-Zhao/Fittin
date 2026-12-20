@@ -41,12 +41,21 @@ class Core {
 
   final CoreChannel _channel;
 
+  /// Requests sent and not yet answered. Tests wait for it to be 0.
+  int get pending => _pending;
+  int _pending = 0;
+
   /// Sends [request]. A failure answer is thrown as [CoreFailed].
   Future<Response> ask(Request request) async {
-    final bytes = await _channel.send(request.bincodeSerialize());
-    final response = Response.bincodeDeserialize(bytes);
-    if (response is ResponseFailed) throw CoreFailed(response.value);
-    return response;
+    _pending++;
+    try {
+      final bytes = await _channel.send(request.bincodeSerialize());
+      final response = Response.bincodeDeserialize(bytes);
+      if (response is ResponseFailed) throw CoreFailed(response.value);
+      return response;
+    } finally {
+      _pending--;
+    }
   }
 
   Future<About> about() async => (await _expect<ResponseAbout>(const RequestAbout())).value;
@@ -57,8 +66,77 @@ class Core {
   Future<Settings> setUnit(WeightUnit unit) async =>
       (await _expect<ResponseSettings>(RequestSetUnit(unit: unit))).value;
 
+  /// `en` or `zh`: the language of the names the core sends from now on.
+  Future<Settings> setLanguage(String language) async =>
+      (await _expect<ResponseSettings>(RequestSetLanguage(language: language))).value;
+
   Future<BarLoad> loadBar(Weight wanted) async =>
       (await _expect<ResponseBarLoad>(RequestLoadBar(wanted: wanted))).value;
+
+  Future<Home> home() async => (await _expect<ResponseHome>(const RequestHome())).value;
+
+  Future<List<ProgramCard>> programs() async =>
+      (await _expect<ResponsePrograms>(const RequestPrograms())).value;
+
+  Future<Setup> setup(String program) async =>
+      (await _expect<ResponseSetup>(RequestSetup(program: program))).value;
+
+  /// [id] is made by the app, so asking twice starts one run.
+  Future<Home> startRun({
+    required String id,
+    required String program,
+    required List<LiftMax> maxes,
+  }) async =>
+      (await _expect<ResponseHome>(RequestStartRun(id: id, program: program, maxes: maxes))).value;
+
+  Future<Home> endRun(String run) async =>
+      (await _expect<ResponseHome>(RequestEndRun(run: run))).value;
+
+  Future<PlannedDay> day(int day) async => (await _expect<ResponseDay>(RequestDay(day: day))).value;
+
+  /// A day of the current week, or an empty workout when [day] is null.
+  Future<WorkoutView> startWorkout({required String id, int? day}) async =>
+      (await _expect<ResponseWorkout>(RequestStartWorkout(id: id, day: day))).value;
+
+  Future<WorkoutView> workout(String id) async =>
+      (await _expect<ResponseWorkout>(RequestWorkout(id: id))).value;
+
+  /// Changes done and undone together. [id] is made by the app, so sending the same
+  /// command twice does it once.
+  Future<WorkoutView> command({
+    required String workout,
+    required String id,
+    required List<Change> changes,
+  }) async =>
+      (await _expect<ResponseWorkout>(RequestCommand(workout: workout, id: id, changes: changes)))
+          .value;
+
+  /// Finished workouts, newest first, started before [before].
+  Future<List<WorkoutCard>> history({double? before, int limit = 30}) async =>
+      (await _expect<ResponseHistory>(RequestHistory(before: before, limit: limit))).value;
+
+  Future<List<WorkoutCard>> discarded() async =>
+      (await _expect<ResponseHistory>(const RequestDiscarded())).value;
+
+  Future<Home> decide({required String id, required String proposal, required bool accept}) async =>
+      (await _expect<ResponseHome>(RequestDecide(id: id, proposal: proposal, accept: accept)))
+          .value;
+
+  Future<Home> setMax({required String id, required String lift, required Weight max}) async =>
+      (await _expect<ResponseHome>(RequestSetMax(id: id, lift: lift, max: max))).value;
+
+  /// The weight the gym can make for [exercise]: the nearest, or the next heavier or
+  /// lighter one.
+  Future<Loaded> load({
+    required String exercise,
+    required Weight wanted,
+    required Pick pick,
+  }) async =>
+      (await _expect<ResponseLoaded>(RequestLoad(exercise: exercise, wanted: wanted, pick: pick)))
+          .value;
+
+  Future<List<ExerciseName>> exercises(String search) async =>
+      (await _expect<ResponseExercises>(RequestExercises(search: search))).value;
 
   Future<void> close() => _channel.close();
 
