@@ -1,6 +1,6 @@
 //! The rack must find the same load as trying every combination of plates.
 
-use fittin_core::{Loaded, Mass, Pick, PlateStock, Rack, RackError, Weight, WeightUnit};
+use fittin_core::{Loaded, Mass, Pick, PlateStock, Rack, RackError, Sides, Weight, WeightUnit};
 
 fn kg(value: f64) -> Weight {
     Weight::kg(value).unwrap()
@@ -13,6 +13,12 @@ fn lb(value: f64) -> Weight {
 fn rack(bar: Weight, collar: Weight, plates: &[(Weight, u32)]) -> Rack {
     let plates = plates.iter().map(|&(plate, pairs)| PlateStock { plate, pairs }).collect();
     Rack::new(bar, collar, plates).unwrap()
+}
+
+/// A dip belt, a landmine, a loading pin: all plates in one place.
+fn one_sided(bar: Weight, collar: Weight, plates: &[(Weight, u32)]) -> Rack {
+    let plates = plates.iter().map(|&(plate, pairs)| PlateStock { plate, pairs }).collect();
+    Rack::with_sides(Sides::One, bar, collar, plates).unwrap()
 }
 
 fn text(loaded: &Loaded) -> String {
@@ -32,15 +38,30 @@ impl Random {
     }
 }
 
-/// Every load of a rack by plain enumeration: (total, plates per side).
+/// How many places take plates, and how many plates of a size fit on one of them.
+fn places(rack: &Rack, pairs: u32) -> (i64, u32) {
+    match rack.sides() {
+        // One plate of each pair on each side.
+        Sides::Both => (2, pairs),
+        // Both plates of each pair on the only place.
+        Sides::One => (1, 2 * pairs),
+    }
+}
+
+/// Every load of a rack by plain enumeration: (total, plates per side). Of two ways to
+/// make the same total, only the one with fewer plates is kept.
 fn every_load(rack: &Rack) -> Vec<(Mass, u32)> {
-    let mut loads = vec![(rack.empty(), 0)];
+    let (sides, _) = places(rack, 0);
+    let empty = rack.bar().mass() + rack.collar_each().mass() * sides;
+    let mut loads = vec![(empty, 0)];
     for stock in rack.plates() {
         let before = loads.clone();
-        for used in 1..=stock.pairs {
-            let added = stock.plate.mass() * (2 * i64::from(used));
+        for used in 1..=places(rack, stock.pairs).1 {
+            let added = stock.plate.mass() * (sides * i64::from(used));
             loads.extend(before.iter().map(|&(total, plates)| (total + added, plates + used)));
         }
+        loads.sort();
+        loads.dedup_by_key(|(total, _)| *total);
     }
     loads
 }
@@ -62,7 +83,8 @@ fn agrees_with_trying_every_combination() {
     let sizes_kg = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 2.0, 1.5, 1.25, 1.0, 0.5, 0.25];
     let sizes_lb = [55.0, 45.0, 35.0, 25.0, 10.0, 5.0, 2.5, 1.25, 1.0];
     let mut checked = 0;
-    for _ in 0..60 {
+    let mut one_sided_checked = 0;
+    for round in 0..90 {
         let mut plates = Vec::new();
         for size in sizes_kg {
             if random.below(3) == 0 {
@@ -74,9 +96,15 @@ fn agrees_with_trying_every_combination() {
                 plates.push((lb(size), 1 + random.below(3) as u32));
             }
         }
-        let bar = if random.below(2) == 0 { kg(20.0) } else { lb(45.0) };
+        // A bar, or a machine where only the plates count.
+        let bar = [kg(20.0), lb(45.0), kg(0.0), lb(0.0)][random.below(4) as usize];
         let collar = [kg(0.0), kg(2.5), lb(0.5)][random.below(3) as usize];
-        let rack = rack(bar, collar, &plates);
+        // Every third rack has one place for all plates.
+        let rack = if round % 3 == 2 {
+            one_sided(bar, collar, &plates)
+        } else {
+            rack(bar, collar, &plates)
+        };
         let loads = every_load(&rack);
         for _ in 0..30 {
             // Half the time ask for a load that exists, to hit the ties and the edges.
@@ -96,20 +124,62 @@ fn agrees_with_trying_every_combination() {
                 );
                 if let Some(loaded) = found {
                     // The plates shown are in stock and add up to the total shown.
-                    let mut total = rack.empty();
+                    let mut total = loads[0].0;
                     for (plate, count) in &loaded.per_side {
                         let stock = rack.plates().iter().find(|s| s.plate == *plate).unwrap();
-                        assert!(*count >= 1 && *count <= stock.pairs, "{}", text(&loaded));
-                        total = total + plate.mass() * (2 * i64::from(*count));
+                        let (sides, most) = places(&rack, stock.pairs);
+                        assert!(*count >= 1 && *count <= most, "{}", text(&loaded));
+                        total = total + plate.mass() * (sides * i64::from(*count));
                     }
                     assert_eq!(total, loaded.total, "{}", text(&loaded));
                     assert!(loaded.per_side.windows(2).all(|w| w[0].0.mass() > w[1].0.mass()));
+                    // Said in the unit of the bar, even when the bar weighs nothing.
+                    assert_eq!(loaded.unit, bar.unit());
+                    assert_eq!(loaded.weight(), loaded.total.to_weight(bar.unit()));
                     checked += 1;
+                    if rack.sides() == Sides::One {
+                        one_sided_checked += 1;
+                    }
                 }
             }
         }
     }
-    assert!(checked > 4_500, "only {checked} loads were checked");
+    assert!(checked > 6_500, "only {checked} loads were checked");
+    assert!(one_sided_checked > 2_000, "only {one_sided_checked} one-sided loads were checked");
+}
+
+#[test]
+fn one_place_for_all_plates_uses_both_plates_of_a_pair() {
+    // A dip belt that weighs nothing: one pair of 20s, one of 10s, one of 5s.
+    let belt = one_sided(kg(0.0), kg(0.0), &[(kg(20.0), 1), (kg(10.0), 1), (kg(5.0), 1)]);
+    assert_eq!((belt.sides(), belt.empty()), (Sides::One, Mass::ZERO));
+    // 45 kg is two 20s and a 5: impossible on a bar with the same plates.
+    assert_eq!(text(&belt.nearest(kg(45.0).mass())), "45 kg = 2 x 20 kg + 1 x 5 kg");
+    assert_eq!(belt.nearest(kg(45.0).mass()).plates_per_side(), 3);
+    let bar = rack(kg(0.0), kg(0.0), &[(kg(20.0), 1), (kg(10.0), 1), (kg(5.0), 1)]);
+    assert_eq!(text(&bar.nearest(kg(45.0).mass())), "40 kg = 1 x 20 kg");
+    // Every 5 kg up to all six plates, then nothing heavier.
+    for step in 0..=14 {
+        let wanted = kg(5.0 * f64::from(step)).mass();
+        assert_eq!(belt.nearest(wanted).total, wanted);
+    }
+    assert_eq!(belt.nearest(kg(100.0).mass()).total, kg(70.0).mass());
+    assert_eq!(belt.load(kg(70.0).mass(), Pick::Heavier), None);
+    // Nothing on the belt is the lightest load, and nothing is lighter.
+    assert_eq!(text(&belt.nearest(kg(2.4).mass())), "0 kg = ");
+    assert_eq!(belt.load(Mass::ZERO, Pick::Lighter), None);
+    assert_eq!(belt.load(Mass::ZERO, Pick::Heavier).unwrap().total, kg(5.0).mass());
+
+    // A landmine: a 20 kg bar with one collar of 2.5 kg.
+    let landmine = one_sided(kg(20.0), kg(2.5), &[(kg(10.0), 2), (kg(2.5), 2)]);
+    assert_eq!(landmine.empty(), kg(22.5).mass());
+    assert_eq!(text(&landmine.nearest(kg(50.0).mass())), "50 kg = 2 x 10 kg + 3 x 2.5 kg");
+    assert_eq!(text(&landmine.nearest(kg(80.0).mass())), "72.5 kg = 4 x 10 kg + 4 x 2.5 kg");
+    // Exactly between 25 and 27.5: the lighter one.
+    assert_eq!(landmine.nearest(kg(26.25).mass()).total, kg(25.0).mass());
+    // The same plates loaded the other way are another rack.
+    assert_ne!(landmine, rack(kg(20.0), kg(2.5), &[(kg(10.0), 2), (kg(2.5), 2)]));
+    assert_eq!(landmine, landmine.clone());
 }
 
 #[test]
@@ -231,7 +301,8 @@ fn bad_racks_are_refused() {
         list.iter().map(|&(plate, pairs)| PlateStock { plate, pairs }).collect()
     };
     let new = |bar, list: &[(Weight, u32)]| Rack::new(bar, kg(0.0), plates(list)).map(|_| ());
-    assert_eq!(new(kg(0.0), &[]), Err(RackError::NoBar));
+    // What carries the plates may weigh nothing: a machine where only the plates count.
+    assert_eq!(new(kg(0.0), &[]), Ok(()));
     assert_eq!(new(kg(20.0), &[(kg(0.0), 1)]), Err(RackError::WeightlessPlate));
     assert_eq!(new(kg(20.0), &[(kg(5.0), 1), (kg(5.0), 2)]), Err(RackError::DuplicatePlate));
     assert_eq!(new(kg(20.0), &[(kg(5.0), 61)]), Err(RackError::TooManyPlates));
@@ -262,6 +333,37 @@ fn bad_racks_are_refused() {
     let rack = Rack::new(kg(20.0), kg(0.0), plates(&[(kg(5.0), 0), (kg(10.0), 2)])).unwrap();
     assert_eq!(rack.plates(), &[PlateStock { plate: kg(10.0), pairs: 2 }]);
     assert_eq!((rack.bar(), rack.collar_each()), (kg(20.0), kg(0.0)));
+    assert_eq!(rack.sides(), Sides::Both);
+}
+
+#[test]
+fn bad_one_sided_racks_are_refused_by_the_same_rules() {
+    let plates = |list: &[(Weight, u32)]| {
+        list.iter().map(|&(plate, pairs)| PlateStock { plate, pairs }).collect()
+    };
+    let new = |sides, list: &[(Weight, u32)]| {
+        Rack::with_sides(sides, kg(0.0), kg(0.0), plates(list)).map(|_| ())
+    };
+    assert_eq!(new(Sides::One, &[]), Ok(()));
+    assert_eq!(new(Sides::One, &[(kg(0.0), 1)]), Err(RackError::WeightlessPlate));
+    assert_eq!(new(Sides::One, &[(kg(5.0), 1), (kg(5.0), 1)]), Err(RackError::DuplicatePlate));
+    assert_eq!(new(Sides::One, &[(kg(5.0), 60)]), Ok(()));
+    assert_eq!(new(Sides::One, &[(kg(5.0), 61)]), Err(RackError::TooManyPlates));
+    // Both plates of a pair go in one place, so there are more totals to list. Plates 1, 3
+    // and 5 by weight are one half; no two ways of using them make the same total. On a bar
+    // that is 8 x 61 x 61 totals, in one place 15 x 121 x 121: too many.
+    let spread = |heaviest| {
+        [(kg(1000.0), heaviest), (kg(100.0), 1), (kg(5.0), 60), (kg(1.0), 1), (kg(0.01), 60)]
+    };
+    assert_eq!(new(Sides::Both, &spread(7)), Ok(()));
+    assert_eq!(new(Sides::One, &spread(6)), Ok(()));
+    assert_eq!(new(Sides::One, &spread(7)), Err(RackError::TooManyPlates));
+    let rack = Rack::with_sides(Sides::One, kg(5.0), lb(1.0), plates(&[(kg(10.0), 2)])).unwrap();
+    assert_eq!((rack.sides(), rack.bar(), rack.collar_each()), (Sides::One, kg(5.0), lb(1.0)));
+    // One collar.
+    assert_eq!(rack.empty(), kg(5.0).mass() + lb(1.0).mass());
+    assert_eq!((Sides::Both.count(), Sides::One.count()), (2, 1));
+    assert_eq!(Sides::default(), Sides::Both);
 }
 
 #[test]
@@ -276,6 +378,32 @@ fn json_round_trip_and_validation() {
     assert_eq!(back, mixed);
     assert_eq!(back.nearest(kg(100.0).mass()), mixed.nearest(kg(100.0).mass()));
     assert_ne!(mixed, Rack::standard_kg());
-    let error = serde_json::from_str::<Rack>(&json.replace("20.0", "0.0")).unwrap_err();
-    assert!(error.to_string().contains("the bar must weigh something"), "{error}");
+    // A bar that weighs nothing is fine now; a plate that weighs nothing is not.
+    let weightless: Rack = serde_json::from_str(&json.replace("20.0", "0.0")).unwrap();
+    assert_eq!(weightless.bar(), kg(0.0));
+    let error = serde_json::from_str::<Rack>(&json.replace("45.0", "0.0")).unwrap_err();
+    assert!(error.to_string().contains("a plate must weigh something"), "{error}");
+    // Old racks have no `sides`: they are bars.
+    assert_eq!(serde_json::from_str::<Rack>(&json).unwrap().sides(), Sides::Both);
+}
+
+#[test]
+fn json_of_a_one_sided_rack_says_so() {
+    // Stored heaviest first: 45 lb is 20.4 kg.
+    let belt = one_sided(kg(0.0), kg(0.0), &[(kg(20.0), 1), (lb(45.0), 2)]);
+    let json = serde_json::to_string(&belt).unwrap();
+    assert_eq!(
+        json,
+        r#"{"bar":{"value":0.0,"unit":"kg"},"collarEach":{"value":0.0,"unit":"kg"},"sides":"one","plates":[{"plate":{"value":45.0,"unit":"lbs"},"pairs":2},{"plate":{"value":20.0,"unit":"kg"},"pairs":1}]}"#
+    );
+    let back: Rack = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, belt);
+    assert_eq!(back.sides(), Sides::One);
+    assert_eq!(back.nearest(kg(100.0).mass()), belt.nearest(kg(100.0).mass()));
+    // Written out, `both` is also understood.
+    let both: Rack = serde_json::from_str(&json.replace(r#""one""#, r#""both""#)).unwrap();
+    assert_eq!(both.sides(), Sides::Both);
+    assert_ne!(both, belt);
+    let error = serde_json::from_str::<Rack>(&json.replace(r#""one""#, r#""two""#)).unwrap_err();
+    assert!(error.to_string().contains("unknown variant `two`"), "{error}");
 }

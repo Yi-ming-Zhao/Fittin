@@ -6,7 +6,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::*;
-use fittin_core::{OneRepMax, Rack, Ratio, TrainingMax, Weight, Why, WorkingLoad};
+use fittin_core::{Listed, Loads, OneRepMax, Rack, Ratio, TrainingMax, Weight, Why, WorkingLoad};
 use fittin_engine::run::{
     Change, Checkpoint, DayRef, Difference, Effect, Event, Gym, Max, Missing, NoRack, Performed,
     PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences, keep,
@@ -18,8 +18,8 @@ use fittin_plan::program::{AtEnd, MaxChange, MaxKind, Program, Reps, Role, Start
 struct Except(Rack, &'static [&'static str]);
 
 impl Gym for Except {
-    fn rack(&self, exercise: &str) -> Option<&Rack> {
-        (!self.1.contains(&exercise)).then_some(&self.0)
+    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
+        (!self.1.contains(&exercise)).then_some(&self.0 as &dyn Loads)
     }
 }
 
@@ -225,6 +225,69 @@ fn the_top_set_is_the_heaviest_work_set_before_that_is_not_a_back_off() {
     assert_eq!(back_off.total(), kg(92.5));
     // Without a rack it follows the 225 lb, in pounds.
     assert_eq!(exact.slots[1].sets[1].target.weight(), Some(lbs(202.5)));
+}
+
+/// A rack for the squat, dumbbells for the press, nothing known for anything else.
+struct Mixed {
+    rack: Rack,
+    dumbbells: Listed,
+}
+
+impl Gym for Mixed {
+    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
+        match exercise {
+            "squat" => Some(&self.rack),
+            "dumbbell-press" => Some(&self.dumbbells),
+            _ => None,
+        }
+    }
+}
+
+#[test]
+fn each_exercise_is_rounded_with_what_it_is_loaded_with_in_the_gym() {
+    let day = vec![
+        slot("squat", None, None, "1x5 101kg, 1x5 -10%"),
+        slot("dumbbell-press", None, None, "1x10 23kg, 1x10 -10%"),
+        slot("plank", None, None, "1x1 21.3kg"),
+    ];
+    let program = program(vec![], vec![], vec![block(vec![week(vec![day])])], AtEnd::Finish);
+    let state = start(&program, &Checkpoint::default());
+    let dumbbells = Listed::range(kg(2.5), kg(50.0), kg(2.5)).unwrap();
+    let gym = Mixed { rack: Rack::standard_kg(), dumbbells: dumbbells.clone() };
+    let plan = plan_day(&program, &state, day_at(0, 0, 0), &gym).unwrap();
+
+    // The squat: a load of the rack, and the back-off follows the bar.
+    let Target::Loaded(squat) = &plan.slots[0].sets[0].target else { panic!() };
+    assert_eq!(squat.total(), kg(100.0));
+    assert_eq!(squat.loaded.per_side, [(kg(25.0), 1), (kg(15.0), 1)]);
+    assert_eq!(squat.to_string(), "101 kg, loaded as 100 kg");
+    let Target::Loaded(back_off) = &plan.slots[0].sets[1].target else { panic!() };
+    assert_eq!(back_off.load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(100.0) });
+    assert_eq!(back_off.total(), kg(90.0));
+
+    // The press: one of the dumbbells, no plates, and the back-off follows the dumbbell.
+    let Target::Loaded(press) = &plan.slots[1].sets[0].target else { panic!() };
+    assert_eq!((press.total(), press.loaded.per_side.clone()), (kg(22.5), vec![]));
+    assert!(dumbbells.weights().contains(&press.total()));
+    assert_eq!(press.to_string(), "23 kg, loaded as 22.5 kg");
+    let Target::Loaded(back_off) = &plan.slots[1].sets[1].target else { panic!() };
+    assert_eq!(back_off.load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(22.5) });
+    // 90% of 22.5 kg is 20.25 kg: the 20 kg dumbbells.
+    assert_eq!(back_off.total(), kg(20.0));
+    assert_eq!(back_off.load.on(&dumbbells), back_off.clone());
+
+    // The plank: nothing known, so exactly what the program says.
+    let plank = WorkingLoad::fixed(kg(21.3));
+    assert_eq!(targets(&plan.slots[2].sets), vec![Target::Exact(plank)]);
+    assert_eq!(plan.slots[2].sets[0].target.weight(), Some(kg(21.3)));
+
+    // On one rack for everything the press is a bar load instead: 20 + 2 x 1.25 kg.
+    let on_rack = plan_day(&program, &state, day_at(0, 0, 0), &Rack::standard_kg()).unwrap();
+    assert_eq!(on_rack.slots[1].sets[0].target.weight(), Some(kg(22.5)));
+    assert_eq!(on_rack.slots[1].sets[1].target.weight(), Some(kg(20.0)));
+    let Target::Loaded(bar) = &on_rack.slots[1].sets[0].target else { panic!() };
+    assert_eq!(bar.loaded.per_side, [(kg(1.25), 1)]);
+    assert_eq!(on_rack.slots[2].sets[0].target.weight(), Some(kg(22.5)));
 }
 
 #[test]

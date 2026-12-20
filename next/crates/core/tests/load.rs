@@ -2,8 +2,8 @@
 
 use fittin_core::load::chart;
 use fittin_core::{
-    Mass, OneRepMax, OutsideChart, Rack, Ratio, Rpe, TrainingMax, Weight, WeightUnit, Why,
-    WorkingLoad, rpe_load_fraction,
+    Listed, Mass, OneRepMax, OutsideChart, PlateStock, Rack, Ratio, Rpe, Sides, Steps, TrainingMax,
+    Weight, WeightUnit, Why, WorkingLoad, rpe_load_fraction,
 };
 
 fn kg(value: f64) -> Weight {
@@ -300,6 +300,69 @@ fn a_share_of_the_working_weight_says_which_weight_it_comes_from() {
     let odd = WorkingLoad::percent_of_working(lbs(226.0), Ratio::ONE);
     assert_eq!(odd.unit(), WeightUnit::Lbs);
     assert_eq!(odd.on(&Rack::standard_lb()).to_string(), "226 lb working weight, loaded as 225 lb");
+}
+
+#[test]
+fn a_load_is_rounded_once_to_a_dumbbell_or_a_step_of_the_stack() {
+    let dumbbells = Listed::range(kg(2.5), kg(50.0), kg(2.5)).unwrap();
+    let press = TrainingMax::new(kg(30.0)).percent(pct(75.0));
+    let suggestion = press.on(&dumbbells);
+    assert_eq!(suggestion.load.exact(), kg(22.5).mass());
+    assert_eq!((suggestion.total(), suggestion.loaded.unit), (kg(22.5), WeightUnit::Kg));
+    assert_eq!(suggestion.rounding(), Mass::ZERO);
+    assert_eq!(suggestion.loaded.per_side, []);
+    assert_eq!(suggestion.to_string(), "75% of 30 kg training max = 22.5 kg");
+
+    let suggestion = WorkingLoad::fixed(kg(23.0)).on(&dumbbells);
+    assert_eq!(suggestion.total(), kg(22.5));
+    assert_eq!(suggestion.rounding(), Mass::ZERO - kg(0.5).mass());
+    assert_eq!(suggestion.to_string(), "23 kg, loaded as 22.5 kg");
+
+    // Pound dumbbells for a kilogram load: said in pounds, the unit of the dumbbell.
+    let pounds = Listed::range(lbs(5.0), lbs(100.0), lbs(5.0)).unwrap();
+    let suggestion = WorkingLoad::fixed(kg(10.0)).on(&pounds);
+    assert_eq!((suggestion.total(), suggestion.loaded.unit), (lbs(20.0), WeightUnit::Lbs));
+    assert_eq!(suggestion.rounding(), lbs(20.0).mass() - kg(10.0).mass());
+    assert_eq!(suggestion.to_string(), "10 kg, loaded as 20 lb");
+    // A mixed row: each in its own unit. 25 lb is the nearest to 11.3 kg.
+    let mixed = Listed::new(vec![kg(10.0), lbs(25.0), kg(12.5)]).unwrap();
+    assert_eq!(WorkingLoad::fixed(kg(11.3)).on(&mixed).to_string(), "11.3 kg, loaded as 25 lb");
+    assert_eq!(WorkingLoad::fixed(kg(12.5)).on(&mixed).to_string(), "12.5 kg");
+    assert_eq!(WorkingLoad::fixed(lbs(25.0)).on(&mixed).to_string(), "25 lb");
+
+    // A weight stack in steps of 5 lb.
+    let stack = Steps::new(lbs(5.0)).unwrap();
+    let suggestion = WorkingLoad::percent_of_working(lbs(100.0), pct(72.0)).on(&stack);
+    assert_eq!(suggestion.load.exact(), lbs(72.0).mass());
+    assert_eq!((suggestion.total(), suggestion.loaded.unit), (lbs(70.0), WeightUnit::Lbs));
+    assert_eq!(suggestion.rounding(), Mass::ZERO - lbs(2.0).mass());
+    assert_eq!(suggestion.to_string(), "72% of the 100 lb working weight = 72 lb, loaded as 70 lb");
+    assert_eq!(WorkingLoad::fixed(lbs(85.0)).on(&stack).to_string(), "85 lb");
+    // In kilograms the stack is said in pounds: 40 kg is 88.185 lb.
+    let suggestion = WorkingLoad::fixed(kg(40.0)).on(&stack);
+    assert_eq!(suggestion.total(), lbs(90.0));
+    assert_eq!(suggestion.to_string(), "40 kg, loaded as 90 lb");
+    // Nothing is nothing in both units, and it is still said how it is loaded.
+    let nothing = WorkingLoad::fixed(kg(0.0)).on(&stack);
+    assert_eq!((nothing.total(), nothing.rounding()), (lbs(0.0), Mass::ZERO));
+    assert_eq!(nothing.to_string(), "0 kg, loaded as 0 lb");
+}
+
+#[test]
+fn a_machine_that_counts_only_the_plates_says_the_load_in_the_unit_of_its_base() {
+    // A plate-loaded machine entered as 0 kg, with pound plates: exact, but in kilograms.
+    let plates = vec![PlateStock { plate: lbs(45.0), pairs: 4 }];
+    let machine = Rack::new(kg(0.0), kg(0.0), plates.clone()).unwrap();
+    let suggestion = WorkingLoad::fixed(lbs(180.0)).on(&machine);
+    assert_eq!(suggestion.rounding(), Mass::ZERO);
+    assert_eq!((suggestion.total(), suggestion.loaded.unit), (kg(81.647), WeightUnit::Kg));
+    assert_eq!(suggestion.to_string(), "180 lb, loaded as 81.647 kg");
+    // A loading pin with the same plates: one place, so 45 lb steps.
+    let pin = Rack::with_sides(Sides::One, lbs(0.0), lbs(0.0), plates).unwrap();
+    let suggestion = WorkingLoad::fixed(lbs(140.0)).on(&pin);
+    assert_eq!(suggestion.total(), lbs(135.0));
+    assert_eq!(suggestion.loaded.per_side, [(lbs(45.0), 3)]);
+    assert_eq!(suggestion.to_string(), "140 lb, loaded as 135 lb");
 }
 
 /// Small, fast and repeatable.

@@ -1,20 +1,21 @@
 //! From a state and a day of the program to the sets to suggest (design D4).
 
-use fittin_core::{Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
+use fittin_core::{Loads, Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
 use fittin_plan::program::{Load, Program, Reps, Role, SetGroup, Sets, Slot};
 
 use super::lookup::{self, Max, max_of, working_weight};
 use super::state::{DayRef, PlannedCopy, State};
 
-/// Where the lifter trains: which bar and plates an exercise is loaded with.
+/// Where the lifter trains: what an exercise is loaded with there.
 pub trait Gym {
-    /// `None` for an exercise that is not loaded with plates; its weights are not rounded.
-    fn rack(&self, exercise: &str) -> Option<&Rack>;
+    /// A rack, a row of dumbbells, a weight stack. `None` for an exercise whose weights
+    /// are not rounded.
+    fn equipment(&self, exercise: &str) -> Option<&dyn Loads>;
 }
 
 /// One rack for every exercise.
 impl Gym for Rack {
-    fn rack(&self, _exercise: &str) -> Option<&Rack> {
+    fn equipment(&self, _exercise: &str) -> Option<&dyn Loads> {
         Some(self)
     }
 }
@@ -24,7 +25,7 @@ impl Gym for Rack {
 pub struct NoRack;
 
 impl Gym for NoRack {
-    fn rack(&self, _exercise: &str) -> Option<&Rack> {
+    fn equipment(&self, _exercise: &str) -> Option<&dyn Loads> {
         None
     }
 }
@@ -75,7 +76,7 @@ pub enum Target {
     Open,
     /// The program asks for a weight, and something it rests on is not known yet.
     Missing(Missing),
-    /// A weight for an exercise without a rack, not rounded.
+    /// A weight for an exercise that nothing is known to make here, not rounded.
     Exact(WorkingLoad),
     /// A weight and the way to load it.
     Loaded(Suggestion),
@@ -141,8 +142,8 @@ fn plan_slot(
         let target = match load(program, state, slot, group, &sets) {
             Ok(None) => Target::Open,
             Err(missing) => Target::Missing(missing),
-            Ok(Some(load)) => match gym.rack(&slot.exercise.id) {
-                Some(rack) => Target::Loaded(load.on(rack)),
+            Ok(Some(load)) => match gym.equipment(&slot.exercise.id) {
+                Some(equipment) => Target::Loaded(load.on(equipment)),
                 None => Target::Exact(load),
             },
         };

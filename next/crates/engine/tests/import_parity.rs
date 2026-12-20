@@ -18,7 +18,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use fittin_core::rack::{PlateStock, Rack};
-use fittin_core::{Weight, round_to_increment};
+use fittin_core::{Loads, Weight, round_to_increment};
 use fittin_engine::run::{
     Change, Event, Gym, Imported, Performed, PlannedDay, SetDone, SlotDone, State, Target, Workout,
     apply, import, next_day, plan_day, start,
@@ -81,8 +81,8 @@ impl Steps {
 }
 
 impl Gym for Steps {
-    fn rack(&self, exercise: &str) -> Option<&Rack> {
-        self.0.get(exercise)
+    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
+        self.0.get(exercise).map(|rack| rack as &dyn Loads)
     }
 }
 
