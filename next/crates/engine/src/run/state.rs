@@ -25,6 +25,17 @@ pub struct DayRef {
     pub day: u32,
 }
 
+/// Where a run is in its program.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Place {
+    pub week: WeekRef,
+    /// The days of that week that are done.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub done_days: BTreeSet<u32>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub finished: bool,
+}
+
 /// Where a run starts. A new run starts at the first week with the maxes the lifter
 /// entered; a 1.x plan in progress starts from the state it had on the day of the upgrade.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -66,6 +77,12 @@ pub struct State {
     pub tracks: BTreeMap<String, TrackState>,
     /// Changes of a max that wait for the lifter's yes or no.
     pub proposals: Vec<Proposal>,
+}
+
+impl State {
+    pub fn place(&self) -> Place {
+        Place { week: self.week, done_days: self.done_days.clone(), finished: self.finished }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +201,9 @@ pub enum Change {
     SkipDay {
         day: u32,
     },
+    /// Be exactly here. For holding on to a place that a correction of the past would
+    /// move; the lifter moves on with `GoTo` and `SkipDay`.
+    Place(Place),
     Decide {
         proposal: ProposalId,
         accept: bool,
@@ -226,6 +246,11 @@ pub enum Effect {
     Week {
         from: WeekRef,
         to: WeekRef,
+    },
+    /// The place was set by hand.
+    Placed {
+        from: Place,
+        to: Place,
     },
     Finished,
     Ignored(Ignored),

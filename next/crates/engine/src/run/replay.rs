@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use super::lookup::{self, working_weight};
 use super::rules::holds;
 use super::state::{
-    Change, Checkpoint, DayRef, Effect, Event, Ignored, Moved, Proposal, ProposalId, SetDone,
-    State, TrackState, WeekRef, Workout,
+    Change, Checkpoint, DayRef, Effect, Event, Ignored, Moved, Place, Proposal, ProposalId,
+    SetDone, State, TrackState, WeekRef, Workout,
 };
 
 /// A state together with what each event did: `log[i]` belongs to the event `i`.
@@ -312,6 +312,19 @@ impl Run<'_> {
                 } else if !self.day_done(*day) {
                     self.ignore(Ignored::NoSuchDay);
                 }
+            }
+            Change::Place(place) => {
+                let Some(week) = lookup::week(self.program, place.week) else {
+                    return self.ignore(Ignored::NoSuchWeek);
+                };
+                let from = self.state.place();
+                let days = week.days.len() as u32;
+                let done_days = place.done_days.iter().copied().filter(|day| *day < days);
+                let to = Place { done_days: done_days.collect(), ..place.clone() };
+                self.state.week = to.week;
+                self.state.done_days.clone_from(&to.done_days);
+                self.state.finished = to.finished;
+                self.effects.push(Effect::Placed { from, to });
             }
             Change::Decide { proposal, accept } => {
                 let waiting = &mut self.state.proposals;
