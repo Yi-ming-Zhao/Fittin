@@ -9,8 +9,8 @@ use common::*;
 use fittin_core::{OneRepMax, Rack, Ratio, TrainingMax, Weight, Why, WorkingLoad};
 use fittin_engine::run::{
     Change, Checkpoint, DayRef, Difference, Effect, Event, Gym, Max, Missing, NoRack, Performed,
-    PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences, keep,
-    max_of, next_day, plan_day, replay, start, working_weight,
+    Place, PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences,
+    keep, max_of, next_day, plan_day, replay, start, working_weight,
 };
 use fittin_plan::program::{AtEnd, MaxChange, MaxKind, Program, Reps, Role, Start, Then, When};
 
@@ -847,6 +847,7 @@ fn any_event(random: &mut Random, number: usize, proposals: &[ProposalId]) -> Ev
 fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from() {
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
     let (mut moved, mut ignored, mut proposed, mut planned) = (0, 0, 0, 0);
+    let mut places = (0, 0, 0);
     for _ in 0..400 {
         let program = any_program(&mut random);
         let mut checkpoint = Checkpoint {
@@ -904,12 +905,41 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
         for change in keep(&found) {
             apply(&program, &mut state, &Event::Change(change));
         }
+        // The checkpoint was not checked: its week may not be in the program, and its done
+        // days may not be in its week. Such a place cannot be taken again.
+        let days = program
+            .blocks
+            .get(first.week.block as usize)
+            .and_then(|block| block.weeks.get(first.week.week as usize))
+            .map(|week| week.days.len() as u32);
+        let impossible = |days: u32| first.done_days.iter().any(|day| *day >= days);
+        let moved_away = found.iter().any(|found| matches!(found, Difference::Place { .. }));
+        match (moved_away, days) {
+            (false, _) => assert_eq!(state.place(), first.place()),
+            (true, Some(days)) => {
+                let done_days = first.done_days.iter().copied().filter(|day| *day < days);
+                let place = Place { done_days: done_days.collect(), ..first.place() };
+                assert_eq!(state.place(), place);
+                if impossible(days) {
+                    places.0 += 1;
+                } else {
+                    places.1 += 1;
+                }
+            }
+            (true, None) => places.2 += 1,
+        }
         for left in differences(&program, &first, &state) {
             match left {
                 Difference::Max { from, .. } | Difference::Working { from, .. } => {
                     assert_eq!(from, None)
                 }
+                Difference::Place { from, .. } => {
+                    assert_eq!(from, first.place());
+                    assert!(days.is_none_or(impossible), "{from:?}");
+                }
                 Difference::Stage { .. } => panic!("{left:?}"),
+                // A question is asked by what was lifted, and cannot be kept or taken back.
+                Difference::Asked(_) | Difference::NotAsked(_) => {}
             }
         }
     }
@@ -918,4 +948,6 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
         moved > 300 && ignored > 500 && proposed > 50 && planned > 5_000,
         "{moved} {ignored} {proposed} {planned}"
     );
+    // (with impossible days, possible, in no week of the program)
+    assert!(places.0 > 50 && places.1 > 60 && places.2 > 2, "{places:?}");
 }
