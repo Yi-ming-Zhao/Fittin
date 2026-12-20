@@ -49,4 +49,7 @@ class _NativeDevice implements Device {
 
   @override
   bool get isWeb => false;
+
+  @override
+  void reload() {}
 }

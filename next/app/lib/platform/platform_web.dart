@@ -103,4 +103,7 @@ class _WebDevice implements Device {
 
   @override
   bool get isWeb => true;
+
+  @override
+  void reload() => web.window.location.reload();
 }

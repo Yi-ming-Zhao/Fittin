@@ -20,6 +20,10 @@ abstract interface class Device {
 
   /// The core is in a browser, where a second tab cannot have the database.
   bool get isWeb;
+
+  /// Loads the page again, in a browser: after the other tab was closed. Does nothing on a
+  /// phone.
+  void reload();
 }
 
 /// Loads the prefs. [folder] is where a phone keeps them; a browser ignores it.

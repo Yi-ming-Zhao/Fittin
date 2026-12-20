@@ -36,6 +36,11 @@ class TestDevice implements Device {
 
   @override
   bool isWeb = false;
+
+  int reloads = 0;
+
+  @override
+  void reload() => reloads++;
 }
 
 /// The phone sizes every screen is tested at.

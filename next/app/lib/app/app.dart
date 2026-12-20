@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../screens/start_screen.dart';
+import '../widgets/common.dart';
 import '../screens/today_screen.dart';
 import 'state.dart';
 import 'theme.dart';
@@ -122,6 +123,15 @@ class UnavailableScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(app.unavailableDetail ?? '', style: TextStyle(fontSize: 12, color: p.tx3)),
+                if (web) ...[
+                  const SizedBox(height: 16),
+                  BigButton(
+                    key: const Key('reload'),
+                    icon: Icons.refresh_rounded,
+                    label: s.t('reload'),
+                    onPressed: app.device.reload,
+                  ),
+                ],
               ],
             ),
           ),

@@ -161,6 +161,12 @@ void main() {
       await app.settle();
       expect(find.byKey(const Key('unavailable')), findsOneWidget);
       expect(find.text(app.t(web ? 'errTabTitle' : 'errOpenTitle')), findsOneWidget);
+      // In a browser the tab can be loaded again once the other tab is closed.
+      expect(find.byKey(const Key('reload')), web ? findsOneWidget : findsNothing);
+      if (web) {
+        await app.tap(find.byKey(const Key('reload')));
+        expect(app.device.reloads, 1);
+      }
     });
   }
 
