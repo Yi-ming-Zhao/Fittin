@@ -1,0 +1,26 @@
+/// What differs between a browser and a phone, behind one door: where the app's own small
+/// settings live (theme, the chosen language, the rest timer), sound, vibration and
+/// keeping the screen on.
+library;
+
+import 'platform_native.dart' if (dart.library.js_interop) 'platform_web.dart' as impl;
+
+abstract interface class Device {
+  /// Settings of the app itself, not of the training: they are not in the core.
+  Map<String, Object?> get prefs;
+  void savePrefs();
+
+  /// Called on a tap, so a browser lets the page make sound later.
+  void unlockSound();
+  void beep();
+  void vibrate();
+
+  /// Keeps the screen on while a workout is open, where the platform allows it.
+  void keepAwake(bool on);
+
+  /// The core is in a browser, where a second tab cannot have the database.
+  bool get isWeb;
+}
+
+/// Loads the prefs. [folder] is where a phone keeps them; a browser ignores it.
+Future<Device> openDevice(String? folder) => impl.openDevice(folder);

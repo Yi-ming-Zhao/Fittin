@@ -57,10 +57,10 @@ fn lifts(kind: MaxKind, ids: &[&str]) -> Vec<(String, MaxKind)> {
 
 #[test]
 fn setup_asks_for_exactly_the_lifts_with_a_max_of_their_own() {
-    use MaxKind::{OneRepMax, TrainingMax};
+    use MaxKind::{FiveRepMax, OneRepMax, TrainingMax};
     let mut core = core();
     let main = ["squat", "bench", "deadlift", "overhead_press"];
-    assert_eq!(asked(&mut core, GZCLP), lifts(TrainingMax, &main));
+    assert_eq!(asked(&mut core, GZCLP), lifts(FiveRepMax, &main));
     // Its other 15 lifts are shares of these four.
     assert_eq!(asked(&mut core, JACKED), lifts(TrainingMax, &main));
     assert_eq!(asked(&mut core, SHENSHI), []);
@@ -123,7 +123,7 @@ fn a_run_with_a_wrong_part_starts_nothing() {
         &MaxView {
             lift: "squat".into(),
             name: squat.name.clone(),
-            kind: MaxKind::TrainingMax,
+            kind: MaxKind::FiveRepMax,
             max: Some(kg(100.0))
         }
     );

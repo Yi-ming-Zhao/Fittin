@@ -7,6 +7,7 @@ import 'package:fittin/bridge/core.dart';
 /// enough for screens.
 class FakeChannel implements CoreChannel {
   WeightUnit unit = const WeightUnitKg();
+  String language = 'en';
   final asked = <Request>[];
 
   /// Set to make every request fail the way an unreachable core does.
@@ -23,8 +24,15 @@ class FakeChannel implements CoreChannel {
         ],
       ),
     ),
-    RequestSettings() => ResponseSettings(value: Settings(unit: unit)),
-    RequestSetUnit(unit: final chosen) => ResponseSettings(value: Settings(unit: unit = chosen)),
+    RequestSettings() => ResponseSettings(
+      value: Settings(unit: unit, language: language),
+    ),
+    RequestSetUnit(unit: final chosen) => ResponseSettings(
+      value: Settings(unit: unit = chosen, language: language),
+    ),
+    RequestSetLanguage(language: final chosen) => ResponseSettings(
+      value: Settings(unit: unit, language: language = chosen),
+    ),
     RequestLoadBar(:final wanted) => _load(wanted),
     _ => throw StateError('the fake does not know ${request.runtimeType}'),
   };

@@ -96,6 +96,7 @@ pub(crate) fn max_kind(kind: plan::MaxKind) -> MaxKind {
     match kind {
         plan::MaxKind::TrainingMax => MaxKind::TrainingMax,
         plan::MaxKind::OneRepMax => MaxKind::OneRepMax,
+        plan::MaxKind::FiveRepMax => MaxKind::FiveRepMax,
     }
 }
 

@@ -243,6 +243,8 @@ impl Convert<'_> {
             if self.lifts.iter().all(|lift| lift.id != *key) {
                 let kind = if one_rep.contains(key.as_str()) {
                     MaxKind::OneRepMax
+                } else if template.engine_config.uses_five_rep_max() {
+                    MaxKind::FiveRepMax
                 } else {
                     MaxKind::TrainingMax
                 };

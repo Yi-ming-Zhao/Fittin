@@ -1,0 +1,202 @@
+// Runs the app in widget tests on the real Rust core (built by hook/build.dart for this
+// machine), with a database in a new folder for each test.
+import 'dart:io';
+
+import 'package:fittin/app/app.dart';
+import 'package:fittin/app/format.dart';
+import 'package:fittin/app/ids.dart';
+import 'package:fittin/app/state.dart';
+import 'package:fittin/bridge/channel.dart';
+import 'package:fittin/bridge/core.dart';
+import 'package:fittin/platform/platform.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Prefs in memory, and a record of beeps.
+class TestDevice implements Device {
+  @override
+  final Map<String, Object?> prefs = {};
+  int beeps = 0;
+  bool awake = false;
+
+  @override
+  void savePrefs() {}
+
+  @override
+  void unlockSound() {}
+
+  @override
+  void beep() => beeps++;
+
+  @override
+  void vibrate() {}
+
+  @override
+  void keepAwake(bool on) => awake = on;
+
+  @override
+  bool isWeb = false;
+}
+
+/// The phone sizes every screen is tested at.
+const phones = {'320x640': Size(320, 640), '390x844': Size(390, 844)};
+
+class Harness {
+  Harness._(this.tester, this.folder, this.core, this.state, this.device);
+
+  final WidgetTester tester;
+  final Directory folder;
+  final Core core;
+  final AppState state;
+  final TestDevice device;
+
+  /// The app on a fresh database, with the device in [language], at [size].
+  static Future<Harness> start(
+    WidgetTester tester, {
+    String language = 'en',
+    Size size = const Size(390, 844),
+    CoreChannel? channel,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    addTearDown(tester.view.reset);
+    final folder = Directory.systemTemp.createTempSync('fittin-app-');
+    final core = Core(channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db'));
+    final device = TestDevice();
+    final state = AppState(core: core, device: device, deviceLanguage: language);
+    final harness = Harness._(tester, folder, core, state, device);
+    addTearDown(harness._close);
+    await tester.pumpWidget(FittinApp(state: state));
+    await harness.settle();
+    return harness;
+  }
+
+  Future<void> _close() async {
+    await tester.runAsync(() async {
+      await core.close();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    folder.deleteSync(recursive: true);
+  }
+
+  /// Lets the core answer everything asked, and the screens draw what it said.
+  Future<void> settle({Duration frames = const Duration(milliseconds: 400)}) async {
+    var quiet = 0;
+    for (var i = 0; i < 2000 && quiet < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1)));
+      await tester.pump(const Duration(milliseconds: 16));
+      quiet = core.pending == 0 ? quiet + 1 : 0;
+    }
+    expect(core.pending, 0, reason: 'the core never answered');
+    // Routes and sheets move in.
+    for (var t = Duration.zero; t < frames; t += const Duration(milliseconds: 100)) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> tap(Finder finder) async {
+    await show(finder);
+    await tester.ensureVisible(finder);
+    await tester.pump();
+    await tester.tap(finder);
+    await settle();
+  }
+
+  Future<void> tapText(String text) async {
+    await show(find.text(text));
+    await tap(find.text(text).last);
+  }
+
+  /// Scrolls the screen's list until [finder] is built, when it is not yet.
+  Future<void> show(Finder finder) async {
+    if (finder.evaluate().isNotEmpty) return;
+    final lists = find.byType(Scrollable);
+    for (final list in [for (var i = 0; i < lists.evaluate().length; i++) lists.at(i)]) {
+      try {
+        await tester.scrollUntilVisible(finder, 200, scrollable: list, maxScrolls: 60);
+        return;
+      } on Object {
+        // Not in this list.
+      }
+    }
+  }
+
+  /// Types [digits] on the number pad and confirms.
+  Future<void> pad(String digits) async {
+    for (final key in digits.split('')) {
+      await tester.tap(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text(key)).last,
+      );
+      await tester.pump();
+    }
+    await tap(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text(state.s.t('set'))).last,
+    );
+  }
+
+  String t(String key, [Map<String, Object?> values = const {}]) => state.s.t(key, values);
+
+  /// Starts GZCLP with every max at [max] kg, through the core, and shows Today.
+  Future<Home> startProgram({double max = 100}) async {
+    final home = await tester.runAsync(() async {
+      final programs = await core.programs();
+      final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
+      final setup = await core.setup(gzclp.id);
+      return core.startRun(
+        id: newId(),
+        program: gzclp.id,
+        maxes: [
+          for (final lift in setup.maxes)
+            LiftMax(
+              lift: lift.lift,
+              max: Weight(value: max, unit: const WeightUnitKg()),
+            ),
+        ],
+      );
+    });
+    state.showHome(home!);
+    await settle();
+    return home;
+  }
+
+  /// The next day of the program, every set done as aimed, finished: through the core.
+  Future<WorkoutView> finishDay() async {
+    final view = await tester.runAsync(() async {
+      final run = (await core.home()).run!;
+      final workout = await core.startWorkout(id: newId(), day: run.nextDay ?? 0);
+      final changes = <Change>[
+        for (final entry in workout.entries)
+          for (final set in entry.sets)
+            ChangeRecord(
+              set: set.id,
+              done: DoneSet(
+                weight: set.aimWeight ?? (needsWeightless(entry) ? null : kg(20)),
+                reps: set.aimReps ?? minReps(set.planned?.reps) ?? 5,
+              ),
+            ),
+        const ChangeFinish(),
+      ];
+      return core.command(workout: workout.id, id: newId(), changes: changes);
+    });
+    await tester.runAsync(state.refreshHome);
+    await settle();
+    return view!;
+  }
+}
+
+Weight kg(double value) => Weight(value: value, unit: const WeightUnitKg());
+
+/// An exercise that never had a weight: done without one.
+bool needsWeightless(EntryView entry) =>
+    entry.sets.every((set) => set.aimWeight == null && set.planned?.target is! TargetLoad);
+
+/// Every text on screen, for messages when a test fails.
+String screenText() => find
+    .byType(Text)
+    .evaluate()
+    .map(
+      (element) =>
+          (element.widget as Text).data ?? (element.widget as Text).textSpan?.toPlainText(),
+    )
+    .whereType<String>()
+    .join(' | ');

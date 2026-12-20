@@ -36,12 +36,21 @@ impl Inspection {
 /// Reads a database file without changing it. Fails with [`StoreError::Damaged`] when the
 /// file is not a whole database.
 pub fn inspect(path: impl AsRef<Path>) -> Result<Inspection> {
+    let path = path.as_ref();
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let damaged = |error: rusqlite::Error| StoreError::Damaged(error.to_string());
     let check: String =
         conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0)).map_err(damaged)?;
     if check != "ok" {
         return Err(StoreError::Damaged(check));
+    }
+    // SQLite takes an empty file for an empty database and reads a missing end as zeros.
+    // A whole copy has at least one page, and every page it counts.
+    let pages: u32 = conn.pragma_query_value(None, "page_count", |r| r.get(0))?;
+    let page_size: u32 = conn.pragma_query_value(None, "page_size", |r| r.get(0))?;
+    let bytes = std::fs::metadata(path)?.len();
+    if pages == 0 || bytes < u64::from(pages) * u64::from(page_size) {
+        return Err(StoreError::Damaged(format!("{bytes} bytes cannot hold {pages} pages")));
     }
     let schema = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     let mut tables = conn.prepare(
@@ -94,15 +103,19 @@ const SAFETY_DAYS: i64 = 90;
 /// newest of each week up to 8 weeks, then the newest of each 30 days up to a year. The
 /// ones from before an update or a restore stay for 90 days. The newest backup of all
 /// always stays, and so does one with a time in the future, whatever the clock did.
+///
+/// Days, weeks and 30 days are counted from 1970 (UTC), not from now, so they do not move
+/// with the clock. Counted from now, each new day would push the one before it out of its
+/// week, and with a prune every day no backup would ever be older than a week.
 pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
     let newest = backups.iter().map(|&(at, _)| at).max();
     // The period a regular backup belongs to; one backup is kept for each.
     let period = |at: i64| {
-        let age_days = (now_ms - at).div_euclid(DAY_MS);
-        match age_days {
-            ..7 => Some((0, age_days)),
-            7..56 => Some((1, age_days / 7)),
-            56..360 => Some((2, age_days / 30)),
+        let day = at.div_euclid(DAY_MS);
+        match now_ms.saturating_sub(at).div_euclid(DAY_MS) {
+            ..7 => Some((0, day)),
+            7..56 => Some((1, day.div_euclid(7))),
+            56..360 => Some((2, day.div_euclid(30))),
             _ => None,
         }
     };
@@ -122,7 +135,9 @@ pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
                     Why::Daily | Why::Asked => {
                         period(at).is_some_and(|period| kept.get(&period) == Some(&at))
                     }
-                    Why::BeforeUpdate | Why::BeforeRestore => now_ms - at < SAFETY_DAYS * DAY_MS,
+                    Why::BeforeUpdate | Why::BeforeRestore => {
+                        now_ms.saturating_sub(at) < SAFETY_DAYS * DAY_MS
+                    }
                 };
             !stays
         })
@@ -138,6 +153,7 @@ mod files {
     use std::path::{Path, PathBuf};
 
     use rusqlite::Connection;
+    use rusqlite::backup::StepResult;
 
     use super::{Why, expired, inspect, snapshot};
     use crate::migrations::LATEST;
@@ -215,7 +231,8 @@ mod files {
             &self.dir
         }
 
-        /// Copies the database as it is now into the folder.
+        /// Copies the database as it is now into the folder. Fails when the folder has a
+        /// backup of the same time, schema and reason already.
         pub fn make(&self, store: &Store, now_ms: i64, why: Why) -> Result<Backup> {
             self.make_from(&store.conn, now_ms, why)
         }
@@ -224,9 +241,21 @@ mod files {
             fs::create_dir_all(&self.dir)?;
             let schema: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
             let path = self.dir.join(name(now_ms, schema, why));
+            if path.exists() {
+                // A copy never takes the place of another one.
+                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+            }
+            // Left by copies that were cut off, with the journal SQLite keeps while it writes.
+            for entry in fs::read_dir(&self.dir)?.flatten() {
+                let file = entry.file_name();
+                let stem = file.to_str().and_then(|file| {
+                    file.strip_suffix(".part").or_else(|| file.strip_suffix(".part-journal"))
+                });
+                if stem.is_some_and(|stem| parse(&format!("{stem}.db")).is_some()) {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
             let part = path.with_extension("part");
-            // Left by a copy that was cut off.
-            let _ = fs::remove_file(&part);
             snapshot(conn, &part)?;
             inspect(&part)?;
             sync(&part)?;
@@ -261,7 +290,7 @@ mod files {
         pub fn due(&self, now_ms: i64) -> Result<bool> {
             let recent = |backup: &Backup| {
                 matches!(backup.why, Why::Daily | Why::Asked)
-                    && (0..DUE_AFTER_MS).contains(&(now_ms - backup.at_ms))
+                    && (0..DUE_AFTER_MS).contains(&now_ms.saturating_sub(backup.at_ms))
             };
             Ok(!self.list()?.iter().any(recent))
         }
@@ -280,19 +309,23 @@ mod files {
             Ok(deleted)
         }
 
-        /// Puts the data of `backup` in the place of the database at `live`, and opens it.
+        /// Puts the data of `backup` into the database of `store`.
         ///
-        /// What `store` holds now is first copied into the folder, so the restore can be
+        /// What the store holds now is first copied into the folder, so the restore can be
         /// taken back. A backup that is damaged, or from a newer app, is refused before
         /// anything is touched.
+        ///
+        /// The new data arrives in one transaction of the open database: no file is
+        /// swapped and the store is never closed. So a restore that fails, or is cut off
+        /// at any moment, leaves the old data whole, and whatever else has the file open
+        /// sees the old data or the new, never a mix.
         pub fn restore(
             &self,
-            store: Store,
-            live: impl AsRef<Path>,
+            store: &mut Store,
             backup: impl AsRef<Path>,
             now_ms: i64,
-        ) -> Result<Store> {
-            let (live, backup) = (live.as_ref(), backup.as_ref());
+        ) -> Result<()> {
+            let backup = backup.as_ref();
             let found = inspect(backup)?.schema;
             if found > LATEST {
                 return Err(StoreError::NewerSchema { found, supported: LATEST });
@@ -300,31 +333,48 @@ mod files {
             if found < 1 {
                 return Err(StoreError::Damaged("not a Fittin database".to_string()));
             }
-            // Copied before the copy of what is there now is made: in the same millisecond
-            // that copy has the name of a backup made before a restore, and may be this one.
-            let part = side_file(live, ".part");
-            fs::copy(backup, &part)?;
-            sync(&part)?;
-            self.make(&store, now_ms, Why::BeforeRestore)?;
-            // Closing writes everything into the one file and removes the side files.
-            store.conn.close().map_err(|(_, error)| error)?;
+            self.make(store, now_ms, Why::BeforeRestore)?;
 
-            // Side files of the old data must not meet the new data.
-            for suffix in ["-wal", "-shm", "-journal"] {
-                let side = side_file(live, suffix);
-                if side.exists() {
-                    fs::remove_file(side)?;
-                }
-            }
-            fs::rename(&part, live)?;
-            if let Some(dir) = live.parent() {
-                sync_dir(dir);
-            }
-            Store::open(live)
+            // The backup stays as it was made. A copy of it is brought to today's schema
+            // first, so the database only ever receives data it can use as it is.
+            let work = self.dir.join(RESTORE_WORK);
+            remove_work(&work);
+            fs::copy(backup, &work)?;
+            let result = pour(&work, store);
+            remove_work(&work);
+            result
         }
     }
 
-    /// `app.db` → `app.db-wal`: the name of the database with something added.
+    /// The copy of a backup that a restore works on, in the backups folder.
+    const RESTORE_WORK: &str = "restore.part";
+
+    fn remove_work(work: &Path) {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            let _ = fs::remove_file(side_file(work, suffix));
+        }
+    }
+
+    /// Brings the database file `work` to today's schema, then replaces everything in
+    /// `store` with it.
+    fn pour(work: &Path, store: &mut Store) -> Result<()> {
+        let mut from = Connection::open(work)?;
+        from.pragma_update(None, "foreign_keys", "ON")?;
+        crate::migrations::migrate(&mut from)?;
+        let copy = rusqlite::backup::Backup::new(&from, &mut store.conn)?;
+        // All pages in one step: one transaction, which is undone when the step fails.
+        match copy.step(-1)? {
+            StepResult::Done => Ok(()),
+            // Something else is writing to the database right now.
+            _ => Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+                Some("the database is in use, nothing was restored".to_string()),
+            )
+            .into()),
+        }
+    }
+
+    /// `restore.part` → `restore.part-journal`: the name of a file with something added.
     fn side_file(live: &Path, suffix: &str) -> PathBuf {
         let mut name = live.as_os_str().to_os_string();
         name.push(suffix);

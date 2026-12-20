@@ -93,19 +93,8 @@ mod files {
             let Some(backup) = all.iter().find(named) else {
                 return Err(bad(format!("there is no backup {name}")));
             };
-            // The store is handed over to be closed; until the new one is open, an empty
-            // one stands in its place.
-            let store = std::mem::replace(&mut self.store, Store::open_in_memory()?);
             let now = self.now_ms();
-            match files.backups.restore(store, &files.live, &backup.path, now) {
-                Ok(store) => self.store = store,
-                Err(error) => {
-                    // Nothing was put back, or the file is as the restore left it: open
-                    // what is there.
-                    self.store = Store::open(&files.live)?;
-                    return Err(error.into());
-                }
-            }
+            files.backups.restore(&mut self.store, &backup.path, now)?;
             Ok(())
         }
     }

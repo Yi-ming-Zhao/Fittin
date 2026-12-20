@@ -5,7 +5,9 @@ mod common;
 
 use common::*;
 use fittin_api::Core;
-use fittin_api::wire::{BackupCard, BackupWhy, Change, DoneSet, Request, Response, WeightUnit};
+use fittin_api::wire::{
+    BackupCard, BackupWhy, Change, DoneSet, Failure, Request, Response, WeightUnit,
+};
 
 fn backups(core: &mut Core) -> Vec<BackupCard> {
     match core.answer(Request::Backups) {
@@ -131,10 +133,21 @@ fn a_restore_brings_back_the_run_and_the_workouts_and_can_be_taken_back() {
     assert_eq!((home(&mut core), workout(&mut core, "w1"), history(&mut core, None, 10)), then);
     let listed = backups(&mut core);
     assert_eq!(whys(&listed), [BackupWhy::BeforeRestore, BackupWhy::Asked, BackupWhy::Daily]);
-    // And back again: the data from before the restore.
+    // And back again: the data from before the restore. In the same millisecond the copy
+    // made before this restore would have the name of the one put back, so it fails, and
+    // nothing is lost.
     let undo = listed[0].name.clone();
+    match core.answer(Request::RestoreBackup { name: undo.clone() }) {
+        Response::Failed(Failure::Storage { detail }) => assert!(!detail.is_empty()),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!((home(&mut core), workout(&mut core, "w1"), history(&mut core, None, 10)), then);
+    assert_eq!(backups(&mut core), listed);
+    wait(1.0);
     assert!(matches!(core.answer(Request::RestoreBackup { name: undo }), Response::Home(_)));
     assert_eq!((home(&mut core), workout(&mut core, "w1"), history(&mut core, None, 10)), now);
+    let whys_now = whys(&backups(&mut core));
+    assert_eq!(whys_now[..2], [BackupWhy::BeforeRestore, BackupWhy::BeforeRestore]);
     // A restored database is the one in the file.
     drop(core);
     let mut core = open(&dir);
@@ -157,7 +170,7 @@ fn a_restore_that_fails_leaves_the_data_as_it_was() {
     let damaged = "fittin-0000000000000001-v3-asked.db";
     std::fs::write(dir.file("backups").join(damaged), b"not a database at all").unwrap();
     match core.answer(Request::RestoreBackup { name: damaged.into() }) {
-        Response::Failed(fittin_api::Failure::Storage { detail }) => assert!(!detail.is_empty()),
+        Response::Failed(Failure::Storage { detail }) => assert!(!detail.is_empty()),
         other => panic!("{other:?}"),
     }
     assert_eq!((home(&mut core), workout(&mut core, "w1")), before);

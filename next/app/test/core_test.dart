@@ -52,7 +52,13 @@ void main() {
   });
 
   test('an answer of the wrong kind is an error, not a wrong value', () async {
-    final core = Core(_Scripted(const ResponseSettings(value: Settings(unit: WeightUnitKg()))));
+    final core = Core(
+      _Scripted(
+        const ResponseSettings(
+          value: Settings(unit: WeightUnitKg(), language: 'en'),
+        ),
+      ),
+    );
     expect((await core.settings()).unit, const WeightUnitKg());
     await expectLater(core.about(), throwsStateError);
   });

@@ -83,6 +83,9 @@ pub enum MaxSource {
 pub enum MaxKind {
     TrainingMax,
     OneRepMax,
+    /// The most the lifter can do for five reps. A program that starts from it must ask
+    /// for this number by its name: a one-rep max in its place makes every set too heavy.
+    FiveRepMax,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
