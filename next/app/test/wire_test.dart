@@ -21,8 +21,9 @@ void main() {
         ),
   };
 
-  // What each line of the file must decode to. A value Rust adds without a line here fails
-  // the first test, so the two lists cannot drift apart.
+  // What some lines of the file must decode to, written out by hand. Every other line must
+  // come back as the same bytes after Dart read it and wrote it again (the Rust test makes
+  // sure the file holds every kind of every enum of the wire).
   final expected = <String, Object>{
     'request about': const RequestAbout(),
     'request settings': const RequestSettings(),
@@ -60,10 +61,19 @@ void main() {
     'response bug': const ResponseFailed(value: FailureBug(detail: '')),
   };
 
-  test('every value Rust wrote has an expectation here, and the other way round', () {
-    expect(vectors.keys.toSet(), expected.keys.toSet());
-    expect(vectors.length, greaterThanOrEqualTo(11));
+  test('every value written out here is in the file Rust wrote', () {
+    expect(vectors.keys.toSet().containsAll(expected.keys), isTrue);
+    expect(vectors.length, greaterThan(expected.length));
   });
+
+  for (final MapEntry(key: name, value: bytes) in vectors.entries) {
+    test('$name: Dart writes again the bytes it read', () {
+      final encoded = name.startsWith('request ')
+          ? Request.bincodeDeserialize(bytes).bincodeSerialize()
+          : Response.bincodeDeserialize(bytes).bincodeSerialize();
+      expect(encoded, bytes);
+    });
+  }
 
   for (final MapEntry(key: name, value: value) in expected.entries) {
     test('$name: Dart reads what Rust wrote and writes the same bytes', () {

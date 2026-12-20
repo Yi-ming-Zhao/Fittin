@@ -75,6 +75,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final Widget? bottom;
     if (home.open.isNotEmpty) {
       bottom = BigButton(
+        key: const Key('continue-workout'),
         label: s.t('continueWorkout'),
         icon: Icons.play_arrow_rounded,
         onPressed: () => openSession(context, id: home.open.first.id),

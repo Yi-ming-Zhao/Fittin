@@ -469,6 +469,7 @@ class SetRow extends StatelessWidget {
           side: BorderSide(color: isCurrent ? p.ac : Colors.transparent, width: 1.5),
         ),
         child: InkWell(
+          key: Key('set-row-${set.id}'),
           borderRadius: BorderRadius.circular(12),
           onTap: leftOut ? null : () => state.pick(set.id),
           child: TweenAnimationBuilder<double>(
@@ -1316,12 +1317,36 @@ void showSetMenu(BuildContext context, SessionState state, String setId) {
 
 /// A note typed by the lifter. Null when the sheet is closed.
 Future<String?> askNote(BuildContext context, {required String title, required String text}) {
-  final s = context.appRead.s;
-  final controller = TextEditingController(text: text);
   return showSheet<String>(
     context,
     title: title,
-    builder: (sheet) => Column(
+    builder: (sheet) => _NoteSheet(text: text),
+  );
+}
+
+/// Owns its text, so the text lives as long as the sheet, closing animation included.
+class _NoteSheet extends StatefulWidget {
+  const _NoteSheet({required this.text});
+
+  final String text;
+
+  @override
+  State<_NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<_NoteSheet> {
+  late final controller = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1336,11 +1361,11 @@ Future<String?> askNote(BuildContext context, {required String title, required S
         const SizedBox(height: 6),
         BigButton(
           label: s.t('saveNote'),
-          onPressed: () => Navigator.of(sheet).pop(controller.text.trim()),
+          onPressed: () => Navigator.of(context).pop(controller.text.trim()),
         ),
       ],
-    ),
-  ).whenComplete(controller.dispose);
+    );
+  }
 }
 
 /// An exercise from the core's list, or a new one by the name typed.
