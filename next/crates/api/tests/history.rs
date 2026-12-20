@@ -200,7 +200,7 @@ fn exercises_are_found_by_a_part_of_their_name_once_each() {
     send(&mut core, "w", "c1", vec![add]);
     assert_eq!(exercises(&mut core, "zercher"), []);
     send(&mut core, "w", "c2", vec![Change::Finish]);
-    assert_eq!(exercises(&mut core, "zercher"), [carry.clone()]);
+    assert_eq!(exercises(&mut core, "zercher"), std::slice::from_ref(&carry));
     assert_eq!(exercises(&mut core, "carry"), [carry]);
     // A name the lifter gave an exercise of a program does not make it twice.
     start_workout(&mut core, "w2", None);

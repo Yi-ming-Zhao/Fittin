@@ -430,7 +430,10 @@ fn workout_view() -> wire::WorkoutView {
     }
 }
 
-fn vectors_and_values() -> (Vec<(&'static str, Request)>, Vec<(&'static str, Response)>) {
+/// Values with the names the Dart test knows them by.
+type Vectors<T> = Vec<(&'static str, T)>;
+
+fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     use wire::{
         BackupCard, BackupWhy, Difference, Home, Loaded, PlaceView, ProgramCard, Setup, Status,
         WeekKind,

@@ -145,7 +145,7 @@ fn a_question_about_a_max_waits_for_the_lifters_answer() {
     let w1 = send(&mut core, "w1", "c1", changes);
     let single = question(SINGLE, "Squat", 2.5, 150.0);
     assert_eq!(w1.effects, [Effect::Asked(single.clone())]);
-    assert_eq!(run(&mut core).proposals, [single.clone()]);
+    assert_eq!(run(&mut core).proposals, std::slice::from_ref(&single));
 
     let w2 = train(&mut core, "w2", 1);
     let (squat, bench) =
