@@ -36,12 +36,21 @@ impl Inspection {
 /// Reads a database file without changing it. Fails with [`StoreError::Damaged`] when the
 /// file is not a whole database.
 pub fn inspect(path: impl AsRef<Path>) -> Result<Inspection> {
+    let path = path.as_ref();
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let damaged = |error: rusqlite::Error| StoreError::Damaged(error.to_string());
     let check: String =
         conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0)).map_err(damaged)?;
     if check != "ok" {
         return Err(StoreError::Damaged(check));
+    }
+    // SQLite takes an empty file for an empty database and reads a missing end as zeros.
+    // A whole copy has at least one page, and every page it counts.
+    let pages: u32 = conn.pragma_query_value(None, "page_count", |r| r.get(0))?;
+    let page_size: u32 = conn.pragma_query_value(None, "page_size", |r| r.get(0))?;
+    let bytes = std::fs::metadata(path)?.len();
+    if pages == 0 || bytes < u64::from(pages) * u64::from(page_size) {
+        return Err(StoreError::Damaged(format!("{bytes} bytes cannot hold {pages} pages")));
     }
     let schema = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     let mut tables = conn.prepare(
@@ -94,15 +103,19 @@ const SAFETY_DAYS: i64 = 90;
 /// newest of each week up to 8 weeks, then the newest of each 30 days up to a year. The
 /// ones from before an update or a restore stay for 90 days. The newest backup of all
 /// always stays, and so does one with a time in the future, whatever the clock did.
+///
+/// Days, weeks and 30 days are counted from 1970 (UTC), not from now, so they do not move
+/// with the clock. Counted from now, each new day would push the one before it out of its
+/// week, and with a prune every day no backup would ever be older than a week.
 pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
     let newest = backups.iter().map(|&(at, _)| at).max();
     // The period a regular backup belongs to; one backup is kept for each.
     let period = |at: i64| {
-        let age_days = (now_ms - at).div_euclid(DAY_MS);
-        match age_days {
-            ..7 => Some((0, age_days)),
-            7..56 => Some((1, age_days / 7)),
-            56..360 => Some((2, age_days / 30)),
+        let day = at.div_euclid(DAY_MS);
+        match now_ms.saturating_sub(at).div_euclid(DAY_MS) {
+            ..7 => Some((0, day)),
+            7..56 => Some((1, day.div_euclid(7))),
+            56..360 => Some((2, day.div_euclid(30))),
             _ => None,
         }
     };
@@ -122,7 +135,9 @@ pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
                     Why::Daily | Why::Asked => {
                         period(at).is_some_and(|period| kept.get(&period) == Some(&at))
                     }
-                    Why::BeforeUpdate | Why::BeforeRestore => now_ms - at < SAFETY_DAYS * DAY_MS,
+                    Why::BeforeUpdate | Why::BeforeRestore => {
+                        now_ms.saturating_sub(at) < SAFETY_DAYS * DAY_MS
+                    }
                 };
             !stays
         })
@@ -215,7 +230,8 @@ mod files {
             &self.dir
         }
 
-        /// Copies the database as it is now into the folder.
+        /// Copies the database as it is now into the folder. Fails when the folder has a
+        /// backup of the same time, schema and reason already.
         pub fn make(&self, store: &Store, now_ms: i64, why: Why) -> Result<Backup> {
             self.make_from(&store.conn, now_ms, why)
         }
@@ -224,9 +240,21 @@ mod files {
             fs::create_dir_all(&self.dir)?;
             let schema: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
             let path = self.dir.join(name(now_ms, schema, why));
+            if path.exists() {
+                // A copy never takes the place of another one.
+                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+            }
+            // Left by copies that were cut off, with the journal SQLite keeps while it writes.
+            for entry in fs::read_dir(&self.dir)?.flatten() {
+                let file = entry.file_name();
+                let stem = file.to_str().and_then(|file| {
+                    file.strip_suffix(".part").or_else(|| file.strip_suffix(".part-journal"))
+                });
+                if stem.is_some_and(|stem| parse(&format!("{stem}.db")).is_some()) {
+                    let _ = fs::remove_file(entry.path());
+                }
+            }
             let part = path.with_extension("part");
-            // Left by a copy that was cut off.
-            let _ = fs::remove_file(&part);
             snapshot(conn, &part)?;
             inspect(&part)?;
             sync(&part)?;
@@ -261,7 +289,7 @@ mod files {
         pub fn due(&self, now_ms: i64) -> Result<bool> {
             let recent = |backup: &Backup| {
                 matches!(backup.why, Why::Daily | Why::Asked)
-                    && (0..DUE_AFTER_MS).contains(&(now_ms - backup.at_ms))
+                    && (0..DUE_AFTER_MS).contains(&now_ms.saturating_sub(backup.at_ms))
             };
             Ok(!self.list()?.iter().any(recent))
         }
