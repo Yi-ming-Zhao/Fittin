@@ -212,7 +212,7 @@ jobs:
           cargo test -p fittin-plan --locked --test validation_parity -- --nocapture
 
   mutants:
-    name: Mutation testing (${{ matrix.shard }}/4)
+    name: Mutation testing (${{ matrix.shard }}/8)
     # Waits for the goldens only. It does not wait for the test job: cargo-mutants runs the
     # unchanged tests first and stops if they fail, and a macOS runner that never starts
     # must not skip this job.
@@ -220,9 +220,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
@@ -274,10 +274,10 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           status=0
-          cargo mutants --in-place --cap-lints=true --shard "$SHARD/4" \
+          cargo mutants --in-place --cap-lints=true --shard "$SHARD/8" \
             --in-diff "$RUNNER_TEMP/mutants.diff" || status=$?
           {
-            echo "### Mutation testing, shard $SHARD of 4"
+            echo "### Mutation testing, shard $SHARD of 8"
             for kind in caught missed timeout unviable; do
               echo "- $kind: $(cat "mutants.out/$kind.txt" 2>/dev/null | wc -l)"
             done
