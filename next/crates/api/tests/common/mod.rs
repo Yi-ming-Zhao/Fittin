@@ -216,16 +216,19 @@ pub fn as_planned(view: &WorkoutView) -> Vec<Change> {
         .collect()
 }
 
-/// Starts workout `id` from `day`, does every set as planned and finishes it.
+/// A day later, starts workout `id` from `day`, does every set as planned and finishes
+/// it. Workouts that start at the same time count in the order of their ids.
 pub fn train(core: &mut Core, id: &str, day: u32) -> WorkoutView {
+    wait(DAY);
     let started = start_workout(core, id, Some(day));
     let mut changes = as_planned(&started);
     changes.push(Change::Finish);
     send(core, id, &format!("{id}-done"), changes)
 }
 
-/// Starts workout `id` from `day` and finishes it without a set done.
+/// A day later, starts workout `id` from `day` and finishes it without a set done.
 pub fn skip(core: &mut Core, id: &str, day: u32) -> WorkoutView {
+    wait(DAY);
     start_workout(core, id, Some(day));
     send(core, id, &format!("{id}-done"), vec![Change::Finish])
 }
