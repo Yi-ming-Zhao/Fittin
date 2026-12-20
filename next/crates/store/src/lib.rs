@@ -7,9 +7,11 @@
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
 //!   start plus its commands, a run is its checkpoint plus its events. Writing is adding a
 //!   row, so there is no moment at which a kill leaves half a workout.
+//! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
+pub mod backup;
 pub mod migrations;
 pub mod plans;
 pub mod programs;
@@ -30,6 +32,13 @@ pub enum StoreError {
     /// The file was written by a newer app version. Opening it could lose data.
     #[error("database schema {found} is newer than this app supports ({supported})")]
     NewerSchema { found: i64, supported: i64 },
+    /// The file is not a whole database.
+    #[error("the database file is damaged: {0}")]
+    Damaged(String),
+    #[error("file error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("the path of a database must be valid UTF-8")]
+    Path,
 }
 
 pub type Result<T> = std::result::Result<T, StoreError>;
@@ -42,16 +51,18 @@ pub struct Store {
 impl Store {
     /// Opens (or creates) the database file and brings its schema up to date.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
+        Self::init(Self::connect(path)?)
+    }
+
+    fn connect(path: impl AsRef<Path>) -> Result<Connection> {
         let conn = Connection::open(path)?;
-        if cfg!(target_family = "wasm") {
-            // Browser storage has no shared memory, so no WAL. One worker owns the file.
-            conn.pragma_update(None, "journal_mode", "TRUNCATE")?;
-            conn.pragma_update(None, "synchronous", "FULL")?;
-        } else {
-            conn.pragma_update(None, "journal_mode", "WAL")?;
-            conn.pragma_update(None, "synchronous", "NORMAL")?;
-        }
-        Self::init(conn)
+        // Browser storage has no shared memory, so no WAL. One worker owns the file.
+        let journal = if cfg!(target_family = "wasm") { "TRUNCATE" } else { "WAL" };
+        conn.pragma_update(None, "journal_mode", journal)?;
+        // Every command is on the disk before it is answered: a set that the app showed
+        // as saved survives a dead battery. It costs one sync for each tap.
+        conn.pragma_update(None, "synchronous", "FULL")?;
+        Ok(conn)
     }
 
     /// A private in-memory database, for tests and previews.

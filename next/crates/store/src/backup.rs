@@ -1,0 +1,348 @@
+//! Copies of the whole database, so that a mistake, a bad update or a broken file never
+//! costs the lifter their training.
+//!
+//! * [`Store::snapshot_to`] writes a complete, consistent copy while the app goes on.
+//! * [`inspect`] reads a copy without changing it: is it whole, which schema, how many rows.
+//! * [`Backups`] keeps the copies of one device in a folder: one a day ([`Backups::due`]),
+//!   one before every schema update ([`Store::open_keeping_a_copy`]) and one before every
+//!   restore, so a restore can itself be taken back. [`expired`] thins them out with time.
+//!
+//! A copy is first written under another name, checked, and only then given its name, so a
+//! file with the name of a backup is always a whole one.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use rusqlite::{Connection, OpenFlags};
+
+use crate::migrations::LATEST;
+use crate::{Result, Store, StoreError};
+
+/// What a database file holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Inspection {
+    pub schema: i64,
+    /// Rows of every table, by table name.
+    pub rows: BTreeMap<String, i64>,
+}
+
+impl Inspection {
+    /// Whether this app can open the file: it has a schema, and not a newer one.
+    pub fn can_be_opened(&self) -> bool {
+        (1..=LATEST).contains(&self.schema)
+    }
+}
+
+/// Reads a database file without changing it. Fails with [`StoreError::Damaged`] when the
+/// file is not a whole database.
+pub fn inspect(path: impl AsRef<Path>) -> Result<Inspection> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let damaged = |error: rusqlite::Error| StoreError::Damaged(error.to_string());
+    let check: String =
+        conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0)).map_err(damaged)?;
+    if check != "ok" {
+        return Err(StoreError::Damaged(check));
+    }
+    let schema = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    let mut tables = conn.prepare(
+        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+    )?;
+    let names: Vec<String> =
+        tables.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+    let mut rows = BTreeMap::new();
+    for name in names {
+        let count = format!("SELECT count(*) FROM \"{}\"", name.replace('"', "\"\""));
+        let count = conn.query_row(&count, [], |r| r.get(0))?;
+        rows.insert(name, count);
+    }
+    Ok(Inspection { schema, rows })
+}
+
+pub(crate) fn snapshot(conn: &Connection, to: &Path) -> Result<()> {
+    let to = to.to_str().ok_or(StoreError::Path)?;
+    conn.execute("VACUUM INTO ?1", [to])?;
+    Ok(())
+}
+
+impl Store {
+    /// Writes a complete copy of the database as it is now. There must be no file at `to`.
+    pub fn snapshot_to(&self, to: impl AsRef<Path>) -> Result<()> {
+        snapshot(&self.conn, to.as_ref())
+    }
+}
+
+/// Why a backup was made. It decides how long the backup is kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Why {
+    /// The daily one.
+    Daily,
+    /// The lifter asked for it.
+    Asked,
+    /// The schema was about to be updated.
+    BeforeUpdate,
+    /// Another backup was about to be restored over this data.
+    BeforeRestore,
+}
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+/// How long a backup from before an update or a restore is kept.
+const SAFETY_DAYS: i64 = 90;
+
+/// Which backups to delete: `true` at the place of each one that is no longer needed.
+///
+/// Of the daily and asked-for ones, the newest of each of the last 7 days stays, then the
+/// newest of each week up to 8 weeks, then the newest of each 30 days up to a year. The
+/// ones from before an update or a restore stay for 90 days. The newest backup of all
+/// always stays, and so does one with a time in the future, whatever the clock did.
+pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
+    let newest = backups.iter().map(|&(at, _)| at).max();
+    // The period a regular backup belongs to; one backup is kept for each.
+    let period = |at: i64| {
+        let age_days = (now_ms - at).div_euclid(DAY_MS);
+        match age_days {
+            ..7 => Some((0, age_days)),
+            7..56 => Some((1, age_days / 7)),
+            56..360 => Some((2, age_days / 30)),
+            _ => None,
+        }
+    };
+    let mut kept: BTreeMap<(i32, i64), i64> = BTreeMap::new();
+    for &(at, why) in backups {
+        if let (Why::Daily | Why::Asked, Some(period)) = (why, period(at)) {
+            let best = kept.entry(period).or_insert(at);
+            *best = (*best).max(at);
+        }
+    }
+    backups
+        .iter()
+        .map(|&(at, why)| {
+            let stays = Some(at) == newest
+                || at > now_ms
+                || match why {
+                    Why::Daily | Why::Asked => {
+                        period(at).is_some_and(|period| kept.get(&period) == Some(&at))
+                    }
+                    Why::BeforeUpdate | Why::BeforeRestore => now_ms - at < SAFETY_DAYS * DAY_MS,
+                };
+            !stays
+        })
+        .collect()
+}
+
+#[cfg(not(target_family = "wasm"))]
+pub use files::{Backup, Backups};
+
+#[cfg(not(target_family = "wasm"))]
+mod files {
+    use std::fs::{self, File};
+    use std::path::{Path, PathBuf};
+
+    use rusqlite::Connection;
+
+    use super::{Why, expired, inspect, snapshot};
+    use crate::migrations::LATEST;
+    use crate::{Result, Store, StoreError};
+
+    /// A daily backup is due when the last regular one is older than this.
+    const DUE_AFTER_MS: i64 = 20 * 60 * 60 * 1000;
+
+    impl Why {
+        const ALL: [Self; 4] = [Self::Daily, Self::Asked, Self::BeforeUpdate, Self::BeforeRestore];
+
+        /// The word for it in a file name.
+        const fn word(self) -> &'static str {
+            match self {
+                Self::Daily => "daily",
+                Self::Asked => "asked",
+                Self::BeforeUpdate => "update",
+                Self::BeforeRestore => "restore",
+            }
+        }
+    }
+
+    /// One backup file.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Backup {
+        pub path: PathBuf,
+        /// When it was made, in milliseconds since 1970.
+        pub at_ms: i64,
+        /// The schema of the data in it.
+        pub schema: i64,
+        pub why: Why,
+        pub bytes: u64,
+    }
+
+    /// The backups of this device: a folder of database files.
+    #[derive(Debug, Clone)]
+    pub struct Backups {
+        dir: PathBuf,
+    }
+
+    /// `fittin-0001766212345678-v3-daily.db`: the time first, so names sort by age.
+    fn name(at_ms: i64, schema: i64, why: Why) -> String {
+        format!("fittin-{:016}-v{schema}-{}.db", at_ms.max(0), why.word())
+    }
+
+    fn parse(name: &str) -> Option<(i64, i64, Why)> {
+        let mut parts = name.strip_prefix("fittin-")?.strip_suffix(".db")?.split('-');
+        let at_ms = parts.next()?.parse().ok()?;
+        let schema = parts.next()?.strip_prefix('v')?.parse().ok()?;
+        let word = parts.next()?;
+        let why = Why::ALL.into_iter().find(|why| why.word() == word)?;
+        parts.next().is_none().then_some((at_ms, schema, why))
+    }
+
+    /// Makes sure the bytes of a finished file are on the disk before it gets its name.
+    fn sync(path: &Path) -> std::io::Result<()> {
+        File::options().read(true).write(true).open(path)?.sync_all()
+    }
+
+    fn sync_dir(dir: &Path) {
+        // A folder can only be synced on Unix. Without it the name may be lost in a
+        // power cut, never the data of an older file.
+        #[cfg(unix)]
+        let _ = File::open(dir).and_then(|dir| dir.sync_all());
+        #[cfg(not(unix))]
+        let _ = dir;
+    }
+
+    impl Backups {
+        pub fn new(dir: impl Into<PathBuf>) -> Self {
+            Self { dir: dir.into() }
+        }
+
+        pub fn dir(&self) -> &Path {
+            &self.dir
+        }
+
+        /// Copies the database as it is now into the folder.
+        pub fn make(&self, store: &Store, now_ms: i64, why: Why) -> Result<Backup> {
+            self.make_from(&store.conn, now_ms, why)
+        }
+
+        pub(crate) fn make_from(&self, conn: &Connection, now_ms: i64, why: Why) -> Result<Backup> {
+            fs::create_dir_all(&self.dir)?;
+            let schema: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+            let path = self.dir.join(name(now_ms, schema, why));
+            let part = path.with_extension("part");
+            // Left by a copy that was cut off.
+            let _ = fs::remove_file(&part);
+            snapshot(conn, &part)?;
+            inspect(&part)?;
+            sync(&part)?;
+            fs::rename(&part, &path)?;
+            sync_dir(&self.dir);
+            let bytes = fs::metadata(&path)?.len();
+            Ok(Backup { path, at_ms: now_ms.max(0), schema, why, bytes })
+        }
+
+        /// The backups in the folder, newest first. Other files are passed over.
+        pub fn list(&self) -> Result<Vec<Backup>> {
+            let entries = match fs::read_dir(&self.dir) {
+                Ok(entries) => entries,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+                Err(error) => return Err(error.into()),
+            };
+            let mut found = Vec::new();
+            for entry in entries {
+                let entry = entry?;
+                let parsed = entry.file_name().to_str().and_then(parse);
+                if let Some((at_ms, schema, why)) = parsed {
+                    let bytes = entry.metadata()?.len();
+                    found.push(Backup { path: entry.path(), at_ms, schema, why, bytes });
+                }
+            }
+            found.sort_by(|a, b| (b.at_ms, &b.path).cmp(&(a.at_ms, &a.path)));
+            Ok(found)
+        }
+
+        /// Whether it is time for the daily backup: there is no daily or asked-for one
+        /// from the last 20 hours.
+        pub fn due(&self, now_ms: i64) -> Result<bool> {
+            let recent = |backup: &Backup| {
+                matches!(backup.why, Why::Daily | Why::Asked)
+                    && (0..DUE_AFTER_MS).contains(&(now_ms - backup.at_ms))
+            };
+            Ok(!self.list()?.iter().any(recent))
+        }
+
+        /// Deletes the backups that [`expired`] names, and gives them back.
+        pub fn prune(&self, now_ms: i64) -> Result<Vec<Backup>> {
+            let all = self.list()?;
+            let times: Vec<_> = all.iter().map(|backup| (backup.at_ms, backup.why)).collect();
+            let mut deleted = Vec::new();
+            for (backup, gone) in all.into_iter().zip(expired(&times, now_ms)) {
+                if gone {
+                    fs::remove_file(&backup.path)?;
+                    deleted.push(backup);
+                }
+            }
+            Ok(deleted)
+        }
+
+        /// Puts the data of `backup` in the place of the database at `live`, and opens it.
+        ///
+        /// What `store` holds now is first copied into the folder, so the restore can be
+        /// taken back. A backup that is damaged, or from a newer app, is refused before
+        /// anything is touched.
+        pub fn restore(
+            &self,
+            store: Store,
+            live: impl AsRef<Path>,
+            backup: impl AsRef<Path>,
+            now_ms: i64,
+        ) -> Result<Store> {
+            let (live, backup) = (live.as_ref(), backup.as_ref());
+            let found = inspect(backup)?.schema;
+            if found > LATEST {
+                return Err(StoreError::NewerSchema { found, supported: LATEST });
+            }
+            if found < 1 {
+                return Err(StoreError::Damaged("not a Fittin database".to_string()));
+            }
+            self.make(&store, now_ms, Why::BeforeRestore)?;
+            // Closing writes everything into the one file and removes the side files.
+            store.conn.close().map_err(|(_, error)| error)?;
+
+            let part = side_file(live, ".part");
+            fs::copy(backup, &part)?;
+            sync(&part)?;
+            // Side files of the old data must not meet the new data.
+            for suffix in ["-wal", "-shm", "-journal"] {
+                let side = side_file(live, suffix);
+                if side.exists() {
+                    fs::remove_file(side)?;
+                }
+            }
+            fs::rename(&part, live)?;
+            if let Some(dir) = live.parent() {
+                sync_dir(dir);
+            }
+            Store::open(live)
+        }
+    }
+
+    /// `app.db` → `app.db-wal`: the name of the database with something added.
+    fn side_file(live: &Path, suffix: &str) -> PathBuf {
+        let mut name = live.as_os_str().to_os_string();
+        name.push(suffix);
+        PathBuf::from(name)
+    }
+
+    impl Store {
+        /// Opens the database like [`Store::open`]. When its schema is about to be
+        /// updated, the data is first copied into `backups` as it is.
+        pub fn open_keeping_a_copy(
+            path: impl AsRef<Path>,
+            backups: &Backups,
+            now_ms: i64,
+        ) -> Result<Self> {
+            let conn = Self::connect(path)?;
+            let found: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+            if (1..LATEST).contains(&found) {
+                backups.make_from(&conn, now_ms, Why::BeforeUpdate)?;
+            }
+            Self::init(conn)
+        }
+    }
+}
