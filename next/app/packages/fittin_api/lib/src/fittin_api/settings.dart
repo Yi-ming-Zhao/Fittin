@@ -5,12 +5,14 @@ part of 'fittin_api.dart';
 class Settings {
   const Settings({
     required this.unit,
+    required this.language,
   });
 
   static Settings deserialize(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
     final instance = Settings(
       unit: WeightUnit.deserialize(deserializer),
+      language: deserializer.deserializeString(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -26,18 +28,22 @@ class Settings {
   }
 
   final WeightUnit unit;
+  final String language;
 
   Settings copyWith({
     WeightUnit? unit,
+    String? language,
   }) {
     return Settings(
       unit: unit ?? this.unit,
+      language: language ?? this.language,
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     unit.serialize(serializer);
+    serializer.serializeString(language);
     serializer.decreaseContainerDepth();
   }
 
@@ -53,11 +59,15 @@ class Settings {
     if (other.runtimeType != runtimeType) return false;
 
     return other is Settings
-      && unit == other.unit;
+      && unit == other.unit
+      && language == other.language;
   }
 
   @override
-  int get hashCode => unit.hashCode;
+  int get hashCode => Object.hash(
+        unit,
+        language,
+      );
 
   @override
   String toString() {
@@ -65,7 +75,8 @@ class Settings {
 
     assert(() {
       fullString = '$runtimeType('
-        'unit: $unit'
+        'unit: $unit, '
+        'language: $language'
         ')';
       return true;
     }());

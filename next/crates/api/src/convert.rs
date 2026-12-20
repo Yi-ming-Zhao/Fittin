@@ -1,0 +1,210 @@
+//! Between the values of the core and the values that cross to the app.
+
+use fittin_core::{Equipment, Loaded, Loads, Mass, Ratio, Rpe, Sides, Suggestion, WorkingLoad};
+use fittin_engine::run::{self, Performed, PlannedCopy};
+use fittin_plan::program as plan;
+
+use crate::wire::{
+    DoneSet, Failure, Load, MaxKind, Missing, Pick, PlateCount, Plates, Reps, Role, Target,
+    WeekKind, Weight, WeightUnit, Why,
+};
+
+pub(crate) fn core_unit(unit: WeightUnit) -> fittin_core::WeightUnit {
+    match unit {
+        WeightUnit::Kg => fittin_core::WeightUnit::Kg,
+        WeightUnit::Lbs => fittin_core::WeightUnit::Lbs,
+    }
+}
+
+pub(crate) fn weight(weight: fittin_core::Weight) -> Weight {
+    let unit = match weight.unit() {
+        fittin_core::WeightUnit::Kg => WeightUnit::Kg,
+        fittin_core::WeightUnit::Lbs => WeightUnit::Lbs,
+    };
+    Weight { value: weight.value(), unit }
+}
+
+/// A weight the app sent. Not every number is one.
+pub(crate) fn core_weight(weight: Weight) -> Result<fittin_core::Weight, Failure> {
+    fittin_core::Weight::new(weight.value, core_unit(weight.unit))
+        .ok_or_else(|| bad(format!("{} is not a weight", weight.value)))
+}
+
+pub(crate) fn core_weight_or_none(
+    weight: Option<Weight>,
+) -> Result<Option<fittin_core::Weight>, Failure> {
+    weight.map(core_weight).transpose()
+}
+
+pub(crate) fn bad(detail: impl Into<String>) -> Failure {
+    Failure::BadRequest { detail: detail.into() }
+}
+
+/// Milliseconds as the app holds them.
+pub(crate) fn ms(at: i64) -> f64 {
+    at as f64
+}
+
+pub(crate) fn share(ratio: Ratio) -> f64 {
+    f64::from(ratio.millionths()) / 1_000_000.0
+}
+
+pub(crate) fn role(role: plan::Role) -> Role {
+    match role {
+        plan::Role::Warmup => Role::Warmup,
+        plan::Role::Work => Role::Work,
+    }
+}
+
+pub(crate) fn core_role(role: Role) -> plan::Role {
+    match role {
+        Role::Warmup => plan::Role::Warmup,
+        Role::Work => plan::Role::Work,
+    }
+}
+
+pub(crate) fn reps(reps: plan::Reps) -> Reps {
+    match reps {
+        plan::Reps::Fixed(reps) => Reps::Fixed { reps },
+        plan::Reps::Range { min, max } => Reps::Range { min, max },
+        plan::Reps::Amrap { min, cap } => Reps::Amrap { min, cap },
+        plan::Reps::Seconds(seconds) => Reps::Seconds { seconds },
+    }
+}
+
+pub(crate) fn week_kind(kind: plan::WeekKind) -> WeekKind {
+    match kind {
+        plan::WeekKind::Normal => WeekKind::Normal,
+        plan::WeekKind::Deload => WeekKind::Deload,
+        plan::WeekKind::Taper => WeekKind::Taper,
+        plan::WeekKind::Test => WeekKind::Test,
+    }
+}
+
+pub(crate) fn max_kind(kind: plan::MaxKind) -> MaxKind {
+    match kind {
+        plan::MaxKind::TrainingMax => MaxKind::TrainingMax,
+        plan::MaxKind::OneRepMax => MaxKind::OneRepMax,
+    }
+}
+
+pub(crate) fn done(done: Performed) -> DoneSet {
+    DoneSet { weight: done.weight.map(weight), reps: done.reps, rpe: done.rpe.map(Rpe::value) }
+}
+
+pub(crate) fn performed(done: DoneSet) -> Result<Performed, Failure> {
+    let rpe = match done.rpe {
+        None => None,
+        Some(rpe) => Some(Rpe::new(rpe).ok_or_else(|| bad(format!("{rpe} is not an RPE")))?),
+    };
+    Ok(Performed { weight: core_weight_or_none(done.weight)?, reps: done.reps, rpe })
+}
+
+pub(crate) fn pick(pick: Pick) -> fittin_core::Pick {
+    match pick {
+        Pick::Nearest => fittin_core::Pick::Nearest,
+        Pick::Heavier => fittin_core::Pick::Heavier,
+        Pick::Lighter => fittin_core::Pick::Lighter,
+    }
+}
+
+fn why(why: fittin_core::Why) -> Why {
+    use fittin_core::Why as Core;
+    match why {
+        Core::Fixed => Why::Fixed,
+        Core::PercentOfOneRepMax { share: of, max } => {
+            Why::PercentOfOneRepMax { share: share(of), max: weight(max) }
+        }
+        Core::PercentOfTrainingMax { share: of, max } => {
+            Why::PercentOfTrainingMax { share: share(of), max: weight(max) }
+        }
+        Core::Rpe { reps, rpe, share: of, max } => {
+            Why::Rpe { reps, rpe: rpe.value(), share: share(of), max: weight(max) }
+        }
+        Core::PercentOfTopSet { share: of, top_set } => {
+            Why::PercentOfTopSet { share: share(of), top_set: weight(top_set) }
+        }
+        Core::Step { last, by, heavier } => {
+            Why::Step { last: weight(last), by: weight(by), heavier }
+        }
+        Core::PercentOfWorking { share: of, working } => {
+            Why::PercentOfWorking { share: share(of), working: weight(working) }
+        }
+    }
+}
+
+/// The plates of a load, when the equipment is loaded with plates.
+pub(crate) fn plates(equipment: Option<&Equipment>, loaded: &Loaded) -> Option<Plates> {
+    let Some(Equipment::Plates(rack)) = equipment else { return None };
+    Some(Plates {
+        bar: weight(rack.bar()),
+        collar_each: weight(rack.collar_each()),
+        both_sides: rack.sides() == Sides::Both,
+        per_side: loaded
+            .per_side
+            .iter()
+            .map(|&(plate, count)| PlateCount { plate: weight(plate), count })
+            .collect(),
+    })
+}
+
+/// The plates for exactly this weight. Nothing when the equipment cannot make it.
+pub(crate) fn plates_for(
+    equipment: Option<&Equipment>,
+    wanted: fittin_core::Weight,
+) -> Option<Plates> {
+    let loaded = equipment?.nearest(wanted.mass());
+    (loaded.total == wanted.mass()).then(|| plates(equipment, &loaded)).flatten()
+}
+
+fn exact(load: WorkingLoad) -> Weight {
+    weight(load.exact().to_weight(load.unit()))
+}
+
+fn loaded(equipment: Option<&Equipment>, suggestion: &Suggestion) -> Load {
+    Load {
+        weight: weight(suggestion.total()),
+        exact: exact(suggestion.load),
+        why: why(suggestion.load.why()),
+        plates: plates(equipment, &suggestion.loaded),
+    }
+}
+
+pub(crate) fn target(equipment: Option<&Equipment>, target: &run::Target) -> Target {
+    match target {
+        run::Target::Open => Target::Open,
+        run::Target::Missing(what) => Target::Missing {
+            what: match what {
+                run::Missing::Max => Missing::Max,
+                run::Missing::WorkingWeight => Missing::WorkingWeight,
+                run::Missing::TopSet => Missing::TopSet,
+            },
+        },
+        run::Target::Exact(load) => Target::Load(Load {
+            weight: exact(*load),
+            exact: exact(*load),
+            why: why(load.why()),
+            plates: None,
+        }),
+        run::Target::Loaded(suggestion) => Target::Load(loaded(equipment, suggestion)),
+    }
+}
+
+/// What is left of a suggestion in a workout that cannot be planned again: the weight
+/// as the plan named it.
+pub(crate) fn target_of_copy(equipment: Option<&Equipment>, planned: &PlannedCopy) -> Target {
+    match planned.weight {
+        None => Target::Open,
+        Some(kept) => Target::Load(Load {
+            weight: weight(kept),
+            exact: weight(kept),
+            why: Why::Fixed,
+            plates: plates_for(equipment, kept),
+        }),
+    }
+}
+
+pub(crate) fn mass(wanted: Weight) -> Result<Mass, Failure> {
+    Mass::from_f64(wanted.value, core_unit(wanted.unit))
+        .ok_or_else(|| bad(format!("{} is not a weight", wanted.value)))
+}

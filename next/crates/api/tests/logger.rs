@@ -1,0 +1,89 @@
+//! A lifter starts a program, trains a day and sees what the program does with it.
+
+use fittin_api::Core;
+use fittin_api::wire::{
+    Change, DoneSet, Effect, LiftMax, Reps, Request, Response, Status, Target, Weight, WeightUnit,
+};
+
+fn now() -> f64 {
+    1_766_000_000_000.0
+}
+
+fn kg(value: f64) -> Weight {
+    Weight { value, unit: WeightUnit::Kg }
+}
+
+#[test]
+fn a_day_of_gzclp_from_start_to_what_the_program_does_next() {
+    let mut core = Core::in_memory(now).unwrap();
+    let Response::Programs(programs) = core.answer(Request::Programs) else { panic!() };
+    assert_eq!(programs.len(), 5);
+    let gzclp = programs.iter().find(|program| program.id.contains("gzclp")).unwrap();
+
+    let Response::Setup(setup) = core.answer(Request::Setup { program: gzclp.id.clone() }) else {
+        panic!()
+    };
+    let maxes: Vec<LiftMax> =
+        setup.maxes.iter().map(|max| LiftMax { lift: max.lift.clone(), max: kg(100.0) }).collect();
+    let start = Request::StartRun { id: "run-1".into(), program: gzclp.id.clone(), maxes };
+    let Response::Home(home) = core.answer(start.clone()) else { panic!() };
+    // Asking twice starts one run.
+    assert_eq!(core.answer(start), Response::Home(home.clone()));
+    let run = home.run.unwrap();
+    assert_eq!((run.round, run.block, run.week, run.next_day), (0, 0, 0, Some(0)));
+    assert!(run.days.len() >= 3 && !run.days[0].exercises.is_empty());
+
+    let Response::Day(day) = core.answer(Request::Day { day: 0 }) else { panic!() };
+    assert!(!day.done && !day.slots.is_empty());
+
+    let begin = Request::StartWorkout { id: "w-1".into(), day: Some(0) };
+    let Response::Workout(workout) = core.answer(begin) else { panic!() };
+    assert_eq!(workout.status, Status::Open);
+    assert_eq!(workout.title, day.name);
+    assert_eq!(workout.entries.len(), day.slots.len());
+
+    // Every set is done as it was aimed at; where the lifter chooses, 40 kg for 10.
+    let mut changes = Vec::new();
+    for set in workout.entries.iter().flat_map(|entry| &entry.sets) {
+        let planned = set.planned.as_ref().unwrap();
+        let reps = match planned.reps {
+            Reps::Fixed { reps } => reps,
+            Reps::Range { max, .. } => max,
+            Reps::Amrap { min, .. } => min + 2,
+            Reps::Seconds { seconds } => seconds,
+        };
+        let weight = match &planned.target {
+            Target::Load(load) => Some(load.weight),
+            _ => Some(kg(40.0)),
+        };
+        changes.push(Change::Record {
+            set: set.id.clone(),
+            done: DoneSet { weight, reps, rpe: None },
+        });
+    }
+    changes.push(Change::Finish);
+    let command = Request::Command { workout: "w-1".into(), id: "c-1".into(), changes };
+    let Response::Workout(finished) = core.answer(command) else { panic!() };
+    assert_eq!(finished.status, Status::Finished);
+    assert_eq!(finished.ignored, []);
+    assert!(
+        finished.effects.iter().any(|effect| matches!(effect, Effect::Working { .. })),
+        "{:#?}",
+        finished.effects
+    );
+
+    let Response::Home(home) = core.answer(Request::Home) else { panic!() };
+    let run = home.run.unwrap();
+    assert!(run.days[0].done && run.next_day == Some(1));
+    assert!(home.open.is_empty());
+    let Response::History(history) = core.answer(Request::History { before: None, limit: 10 })
+    else {
+        panic!()
+    };
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].lines.len(), finished.entries.len());
+
+    // Next time the same exercise shows what was done today.
+    let Response::Day(next) = core.answer(Request::Day { day: 1 }) else { panic!() };
+    println!("{:#?}", (&finished.effects, &next.slots[0]));
+}

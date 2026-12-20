@@ -4,11 +4,16 @@
 //! [`Core::handle`]. The shells around this crate only move those bytes: `fittin-ffi` on
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
+mod convert;
+mod home;
+mod place;
 pub mod wire;
+mod workout;
 
 use std::path::Path;
 
-use fittin_core::{Mass, Rack};
+use fittin_core::{Loads, Mass, Rack};
+use fittin_engine::run::Change as RunChange;
 use fittin_plan::builtin;
 use fittin_store::{Store, StoreError};
 
@@ -16,10 +21,15 @@ pub use wire::{
     About, BarLoad, Failure, PlanName, PlateCount, Request, Response, Settings, Weight, WeightUnit,
 };
 
+use convert::{bad, core_weight, plates, weight};
+use place::Place;
+use wire::Loaded;
+
 /// Milliseconds since 1970. Passed in because a browser has no system clock for Rust.
 pub type Clock = fn() -> f64;
 
 const UNIT: &str = "unit";
+const LANGUAGE: &str = "language";
 /// Which app version last wrote the built-in plans into the database.
 const BUILT_IN_PLANS: &str = "built_in_plans";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -87,6 +97,62 @@ impl Core {
                 Response::Settings(self.settings()?)
             }
             Request::LoadBar { wanted } => Response::BarLoad(load_bar(wanted)?),
+            Request::SetLanguage { language } => {
+                if !["en", "zh"].contains(&language.as_str()) {
+                    return Err(bad(format!("{language:?} is not a language of the app")));
+                }
+                let now = self.now_ms();
+                self.store.set_setting(LANGUAGE, &language, now)?;
+                Response::Settings(self.settings()?)
+            }
+            Request::Home => Response::Home(self.home()?),
+            Request::Programs => Response::Programs(self.programs()?),
+            Request::Setup { program } => Response::Setup(self.setup(&program)?),
+            Request::StartRun { id, program, maxes } => {
+                self.start_run(&id, &program, &maxes)?;
+                Response::Home(self.home()?)
+            }
+            Request::EndRun { run } => {
+                self.end_run(&run)?;
+                Response::Home(self.home()?)
+            }
+            Request::Day { day } => Response::Day(self.day(day)?),
+            Request::StartWorkout { id, day } => {
+                self.start_workout(&id, day)?;
+                Response::Workout(self.workout_view(&id, None)?)
+            }
+            Request::Workout { id } => Response::Workout(self.workout_view(&id, None)?),
+            Request::Command { workout, id, changes } => {
+                Response::Workout(self.command(&workout, &id, &changes)?)
+            }
+            Request::History { before, limit } => Response::History(self.history(before, limit)?),
+            Request::Discarded => Response::History(self.discarded()?),
+            Request::Decide { id, proposal, accept } => {
+                self.decide(&id, &proposal, accept)?;
+                Response::Home(self.home()?)
+            }
+            Request::SetMax { id, lift, max } => {
+                let max = core_weight(max)?;
+                self.change_run(&id, &RunChange::SetMax { lift, max })?;
+                Response::Home(self.home()?)
+            }
+            Request::Load { exercise, wanted, pick } => {
+                let place = Place::standard(self.unit()?)?;
+                let equipment = place.equipment_for(&exercise);
+                let loaded = match equipment {
+                    Some(equipment) => equipment.load(convert::mass(wanted)?, convert::pick(pick)),
+                    None => None,
+                };
+                Response::Loaded(match (equipment, loaded) {
+                    (Some(_), None) => Loaded { weight: None, plates: None },
+                    (None, _) => Loaded { weight: Some(wanted), plates: None },
+                    (Some(_), Some(loaded)) => Loaded {
+                        weight: Some(convert::weight(loaded.weight())),
+                        plates: plates(equipment, &loaded),
+                    },
+                })
+            }
+            Request::Exercises { search } => Response::Exercises(self.exercises(&search)?),
         })
     }
 
@@ -98,7 +164,17 @@ impl Core {
                 return Err(Failure::Storage { detail: format!("unknown unit setting {other:?}") });
             }
         };
-        Ok(Settings { unit })
+        Ok(Settings { unit, language: self.language()? })
+    }
+
+    /// The language of the names the core sends.
+    fn language(&self) -> Result<String, Failure> {
+        Ok(self.store.setting(LANGUAGE)?.unwrap_or_else(|| "en".to_string()))
+    }
+
+    /// The unit of the lifter's gym.
+    fn unit(&self) -> Result<fittin_core::WeightUnit, Failure> {
+        Ok(convert::core_unit(self.settings()?.unit))
     }
 
     fn now_ms(&self) -> i64 {
@@ -114,7 +190,7 @@ fn unit_text(unit: WeightUnit) -> &'static str {
 }
 
 fn load_bar(wanted: Weight) -> Result<BarLoad, Failure> {
-    let unit = core_unit(wanted.unit);
+    let unit = convert::core_unit(wanted.unit);
     let mass = Mass::from_f64(wanted.value, unit).ok_or_else(|| Failure::BadRequest {
         detail: format!("{} is not a weight", wanted.value),
     })?;
@@ -133,21 +209,6 @@ fn load_bar(wanted: Weight) -> Result<BarLoad, Failure> {
             .map(|&(plate, count)| PlateCount { plate: weight(plate), count })
             .collect(),
     })
-}
-
-fn core_unit(unit: WeightUnit) -> fittin_core::WeightUnit {
-    match unit {
-        WeightUnit::Kg => fittin_core::WeightUnit::Kg,
-        WeightUnit::Lbs => fittin_core::WeightUnit::Lbs,
-    }
-}
-
-fn weight(weight: fittin_core::Weight) -> Weight {
-    let unit = match weight.unit() {
-        fittin_core::WeightUnit::Kg => WeightUnit::Kg,
-        fittin_core::WeightUnit::Lbs => WeightUnit::Lbs,
-    };
-    Weight { value: weight.value(), unit }
 }
 
 impl From<StoreError> for Failure {

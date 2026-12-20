@@ -1,0 +1,113 @@
+// ignore_for_file: type=lint, type=warning
+part of 'fittin_api.dart';
+
+@immutable
+class PlannedSlot {
+  const PlannedSlot({
+    required this.exercise,
+    required this.hint,
+    required this.sets,
+    required this.lastTime,
+    this.lastTimeAt,
+  });
+
+  static PlannedSlot deserialize(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = PlannedSlot(
+      exercise: ExerciseName.deserialize(deserializer),
+      hint: deserializer.deserializeString(),
+      sets: TraitHelpers.deserializeVectorPlannedSet(deserializer),
+      lastTime: TraitHelpers.deserializeVectorDoneSet(deserializer),
+      lastTimeAt: TraitHelpers.deserializeOptionF64(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  static PlannedSlot bincodeDeserialize(Uint8List input) {
+    final deserializer = BincodeDeserializer(input);
+    final value = PlannedSlot.deserialize(deserializer);
+    if (deserializer.offset < input.length) {
+      throw Exception('Some input bytes were not read');
+    }
+    return value;
+  }
+
+  final ExerciseName exercise;
+  final String hint;
+  final List<PlannedSet> sets;
+  final List<DoneSet> lastTime;
+  final double? lastTimeAt;
+
+  PlannedSlot copyWith({
+    ExerciseName? exercise,
+    String? hint,
+    List<PlannedSet>? sets,
+    List<DoneSet>? lastTime,
+    double? Function()? lastTimeAt,
+  }) {
+    return PlannedSlot(
+      exercise: exercise ?? this.exercise,
+      hint: hint ?? this.hint,
+      sets: sets ?? this.sets,
+      lastTime: lastTime ?? this.lastTime,
+      lastTimeAt: lastTimeAt == null ? this.lastTimeAt : lastTimeAt(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    exercise.serialize(serializer);
+    serializer.serializeString(hint);
+    TraitHelpers.serializeVectorPlannedSet(sets, serializer);
+    TraitHelpers.serializeVectorDoneSet(lastTime, serializer);
+    TraitHelpers.serializeOptionF64(lastTimeAt, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  Uint8List bincodeSerialize() {
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is PlannedSlot
+      && exercise == other.exercise
+      && hint == other.hint
+      && listEquals(sets, other.sets)
+      && listEquals(lastTime, other.lastTime)
+      && lastTimeAt == other.lastTimeAt;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        exercise,
+        hint,
+        sets,
+        lastTime,
+        lastTimeAt,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercise: $exercise, '
+        'hint: $hint, '
+        'sets: $sets, '
+        'lastTime: $lastTime, '
+        'lastTimeAt: $lastTimeAt'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'PlannedSlot';
+  }
+}

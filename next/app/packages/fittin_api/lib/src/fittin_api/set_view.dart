@@ -1,0 +1,167 @@
+// ignore_for_file: type=lint, type=warning
+part of 'fittin_api.dart';
+
+@immutable
+class SetView {
+  const SetView({
+    required this.id,
+    required this.role,
+    this.planned,
+    this.backOff,
+    this.aimWeight,
+    this.aimReps,
+    this.plates,
+    this.done,
+    this.doneAt,
+    required this.note,
+    required this.sameAfter,
+  });
+
+  static SetView deserialize(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = SetView(
+      id: deserializer.deserializeString(),
+      role: Role.deserialize(deserializer),
+      planned: TraitHelpers.deserializeOptionPlannedSet(deserializer),
+      backOff: TraitHelpers.deserializeOptionF64(deserializer),
+      aimWeight: TraitHelpers.deserializeOptionWeight(deserializer),
+      aimReps: TraitHelpers.deserializeOptionU32(deserializer),
+      plates: TraitHelpers.deserializeOptionPlates(deserializer),
+      done: TraitHelpers.deserializeOptionDoneSet(deserializer),
+      doneAt: TraitHelpers.deserializeOptionF64(deserializer),
+      note: deserializer.deserializeString(),
+      sameAfter: TraitHelpers.deserializeVectorStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  static SetView bincodeDeserialize(Uint8List input) {
+    final deserializer = BincodeDeserializer(input);
+    final value = SetView.deserialize(deserializer);
+    if (deserializer.offset < input.length) {
+      throw Exception('Some input bytes were not read');
+    }
+    return value;
+  }
+
+  final String id;
+  final Role role;
+  final PlannedSet? planned;
+  final double? backOff;
+  final Weight? aimWeight;
+  final int? aimReps;
+  final Plates? plates;
+  final DoneSet? done;
+  final double? doneAt;
+  final String note;
+  final List<String> sameAfter;
+
+  SetView copyWith({
+    String? id,
+    Role? role,
+    PlannedSet? Function()? planned,
+    double? Function()? backOff,
+    Weight? Function()? aimWeight,
+    int? Function()? aimReps,
+    Plates? Function()? plates,
+    DoneSet? Function()? done,
+    double? Function()? doneAt,
+    String? note,
+    List<String>? sameAfter,
+  }) {
+    return SetView(
+      id: id ?? this.id,
+      role: role ?? this.role,
+      planned: planned == null ? this.planned : planned(),
+      backOff: backOff == null ? this.backOff : backOff(),
+      aimWeight: aimWeight == null ? this.aimWeight : aimWeight(),
+      aimReps: aimReps == null ? this.aimReps : aimReps(),
+      plates: plates == null ? this.plates : plates(),
+      done: done == null ? this.done : done(),
+      doneAt: doneAt == null ? this.doneAt : doneAt(),
+      note: note ?? this.note,
+      sameAfter: sameAfter ?? this.sameAfter,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeString(id);
+    role.serialize(serializer);
+    TraitHelpers.serializeOptionPlannedSet(planned, serializer);
+    TraitHelpers.serializeOptionF64(backOff, serializer);
+    TraitHelpers.serializeOptionWeight(aimWeight, serializer);
+    TraitHelpers.serializeOptionU32(aimReps, serializer);
+    TraitHelpers.serializeOptionPlates(plates, serializer);
+    TraitHelpers.serializeOptionDoneSet(done, serializer);
+    TraitHelpers.serializeOptionF64(doneAt, serializer);
+    serializer.serializeString(note);
+    TraitHelpers.serializeVectorStr(sameAfter, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  Uint8List bincodeSerialize() {
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is SetView
+      && id == other.id
+      && role == other.role
+      && planned == other.planned
+      && backOff == other.backOff
+      && aimWeight == other.aimWeight
+      && aimReps == other.aimReps
+      && plates == other.plates
+      && done == other.done
+      && doneAt == other.doneAt
+      && note == other.note
+      && listEquals(sameAfter, other.sameAfter);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        role,
+        planned,
+        backOff,
+        aimWeight,
+        aimReps,
+        plates,
+        done,
+        doneAt,
+        note,
+        sameAfter,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id, '
+        'role: $role, '
+        'planned: $planned, '
+        'backOff: $backOff, '
+        'aimWeight: $aimWeight, '
+        'aimReps: $aimReps, '
+        'plates: $plates, '
+        'done: $done, '
+        'doneAt: $doneAt, '
+        'note: $note, '
+        'sameAfter: $sameAfter'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'SetView';
+  }
+}

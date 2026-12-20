@@ -3,7 +3,7 @@
 //! The state of a run is never stored. [`Store::run_events`] gives what it is calculated
 //! from, in order, for `fittin_engine::run::replay`.
 
-use fittin_engine::run::{Change, Checkpoint, Event};
+use fittin_engine::run::{Change, Checkpoint, Event, Timed, Timeline};
 use fittin_plan::program::Program;
 use rusqlite::{OptionalExtension, params};
 
@@ -189,7 +189,13 @@ impl Store {
     /// times the lifter sees and can correct, so the order is the same on every device
     /// that has the same records; at the same millisecond the ids decide.
     pub fn run_events(&self, run: &str) -> Result<Vec<Event>> {
-        let mut events: Vec<(i64, String, Event)> = Vec::new();
+        let timeline = self.run_timeline(run)?;
+        Ok(timeline.events().iter().map(|timed| timed.event.clone()).collect())
+    }
+
+    /// The events of [`Store::run_events`], each with its time and id.
+    pub fn run_timeline(&self, run: &str) -> Result<Timeline> {
+        let mut events = Vec::new();
         let mut select = self.conn.prepare_cached(
             "SELECT id FROM workouts WHERE run_id = ?1 AND deleted = 0
                  AND finished_at_ms IS NOT NULL AND discarded_at_ms IS NULL",
@@ -199,7 +205,7 @@ impl Store {
         for id in ids {
             let done = self.workout(&id)?.map(|record| record.workout());
             if let Some((at, done)) = done.and_then(|w| Some((w.started_at, w.done()?))) {
-                events.push((at, id, Event::Workout(done)));
+                events.push(Timed { at, id, event: Event::Workout(done) });
             }
         }
         let mut select =
@@ -209,9 +215,8 @@ impl Store {
         })?;
         for row in rows {
             let (id, at, doc) = row?;
-            events.push((at, id, Event::Change(serde_json::from_str(&doc)?)));
+            events.push(Timed { at, id, event: Event::Change(serde_json::from_str(&doc)?) });
         }
-        events.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
-        Ok(events.into_iter().map(|(_, _, event)| event).collect())
+        Ok(Timeline::new(events))
     }
 }

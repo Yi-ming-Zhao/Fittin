@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use fittin_api::wire::{decode, encode};
+use fittin_api::wire::{self, decode, encode};
 use fittin_api::{
     About, BarLoad, Failure, PlanName, PlateCount, Request, Response, Settings, Weight, WeightUnit,
 };
@@ -25,6 +25,18 @@ fn registry() -> Registry {
     // Enums first: the tracer must see every variant before a type that contains them.
     tracer.trace_simple_type::<WeightUnit>().unwrap();
     tracer.trace_simple_type::<Failure>().unwrap();
+    tracer.trace_simple_type::<wire::WeekKind>().unwrap();
+    tracer.trace_simple_type::<wire::MaxKind>().unwrap();
+    tracer.trace_simple_type::<wire::Role>().unwrap();
+    tracer.trace_simple_type::<wire::Reps>().unwrap();
+    tracer.trace_simple_type::<wire::Missing>().unwrap();
+    tracer.trace_simple_type::<wire::Why>().unwrap();
+    tracer.trace_simple_type::<wire::Target>().unwrap();
+    tracer.trace_simple_type::<wire::Pick>().unwrap();
+    tracer.trace_simple_type::<wire::Status>().unwrap();
+    tracer.trace_simple_type::<wire::IgnoredWhy>().unwrap();
+    tracer.trace_simple_type::<wire::Effect>().unwrap();
+    tracer.trace_simple_type::<wire::Change>().unwrap();
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -149,7 +161,10 @@ fn vectors() -> String {
             "about-empty",
             Response::About(About { version: String::new(), schema: 0, plans: vec![] }),
         ),
-        ("settings", Response::Settings(Settings { unit: WeightUnit::Lbs })),
+        (
+            "settings",
+            Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() }),
+        ),
         (
             "bar-load",
             Response::BarLoad(BarLoad {

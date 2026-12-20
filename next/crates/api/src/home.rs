@@ -1,0 +1,327 @@
+//! The run in progress: where it is, what it suggests, and the programs to start.
+
+use fittin_engine::run::{
+    self, Change, Checkpoint, DayRef, Proposal, ProposalId, Replay, State, Timeline, max_of,
+    next_day, plan_day,
+};
+use fittin_plan::builtin;
+use fittin_plan::program::from_v1::convert;
+use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
+use fittin_store::runs::Run;
+
+use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
+use crate::place::Place;
+use crate::wire::{
+    DayCard, ExerciseName, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot,
+    ProgramCard, ProposalView, RunView, Setup,
+};
+use crate::{Core, workout};
+
+/// A run with everything that is calculated from it.
+pub(crate) struct Running {
+    pub(crate) run: Run,
+    pub(crate) program: Program,
+    pub(crate) timeline: Timeline,
+    pub(crate) replay: Replay,
+}
+
+impl Running {
+    pub(crate) fn state(&self) -> &State {
+        &self.replay.state
+    }
+
+    pub(crate) fn week(&self) -> Option<&Week> {
+        week_of(&self.program, self.state().week)
+    }
+}
+
+pub(crate) fn week_of(program: &Program, at: run::WeekRef) -> Option<&Week> {
+    program.blocks.get(at.block as usize)?.weeks.get(at.week as usize)
+}
+
+pub(crate) fn day_of(program: &Program, at: DayRef) -> Option<&Day> {
+    week_of(program, at.week)?.days.get(at.day as usize)
+}
+
+impl Core {
+    /// The run with this id, replayed.
+    pub(crate) fn running(&self, id: &str) -> Result<Option<Running>, Failure> {
+        let Some(run) = self.store.run(id)? else { return Ok(None) };
+        let Some(program) = self.store.program(&run.program_id, run.program_version)? else {
+            return Err(Failure::Storage {
+                detail: format!("run {id} has no program {}", run.program_id),
+            });
+        };
+        let timeline = self.store.run_timeline(id)?;
+        let replay = timeline.replay(&program, &run.checkpoint);
+        Ok(Some(Running { run, program, timeline, replay }))
+    }
+
+    /// The run that is being trained now.
+    pub(crate) fn current(&self) -> Result<Option<Running>, Failure> {
+        match self.store.active_run_id()? {
+            Some(id) => self.running(&id),
+            None => Ok(None),
+        }
+    }
+
+    /// Every stored plan as a program that can be started.
+    pub(crate) fn programs_full(&self) -> Result<Vec<Program>, Failure> {
+        self.startable()
+    }
+
+    fn startable(&self) -> Result<Vec<Program>, Failure> {
+        let mut programs = Vec::new();
+        for (id, _) in self.store.template_names()? {
+            if let Some(template) = self.store.template(&id)? {
+                programs.push(convert(&builtin::complete(template)).program);
+            }
+        }
+        Ok(programs)
+    }
+
+    fn startable_one(&self, id: &str) -> Result<Program, Failure> {
+        let found = self.startable()?.into_iter().find(|program| program.id == id);
+        found.ok_or_else(|| bad(format!("there is no program {id}")))
+    }
+
+    pub(crate) fn programs(&self) -> Result<Vec<ProgramCard>, Failure> {
+        let language = self.language()?;
+        Ok(self.startable()?.iter().map(|program| card(program, &language)).collect())
+    }
+
+    pub(crate) fn setup(&self, program: &str) -> Result<Setup, Failure> {
+        let language = self.language()?;
+        let program = self.startable_one(program)?;
+        let maxes = maxes(&program, &State::default(), &language);
+        Ok(Setup { program: card(&program, &language), maxes })
+    }
+
+    pub(crate) fn start_run(
+        &mut self,
+        id: &str,
+        program: &str,
+        entered: &[LiftMax],
+    ) -> Result<(), Failure> {
+        if id.is_empty() {
+            return Err(bad("a run needs an id"));
+        }
+        if self.store.run(id)?.is_some() {
+            // Asked twice: it is started already.
+            return Ok(());
+        }
+        let program = self.startable_one(program)?;
+        let mut checkpoint = Checkpoint::default();
+        for LiftMax { lift, max } in entered {
+            let own = program
+                .lifts
+                .iter()
+                .any(|known| known.id == *lift && matches!(known.max, MaxSource::Own(_)));
+            if !own {
+                return Err(bad(format!("{lift} has no max of its own in this program")));
+            }
+            checkpoint.maxes.insert(lift.clone(), core_weight(*max)?);
+        }
+        let now = self.now_ms();
+        let version = self.store.save_program(&program, now)?;
+        self.store.add_run(&Run {
+            id: id.to_string(),
+            program_id: program.id.clone(),
+            program_version: version,
+            checkpoint,
+            started_at_ms: now,
+            ended_at_ms: None,
+            active: false,
+        })?;
+        self.store.set_active_run(Some(id))?;
+        Ok(())
+    }
+
+    pub(crate) fn end_run(&mut self, run: &str) -> Result<(), Failure> {
+        let now = self.now_ms();
+        self.store.end_run(run, now)?;
+        if self.store.active_run_id()?.as_deref() == Some(run) {
+            self.store.set_active_run(None)?;
+        }
+        Ok(())
+    }
+
+    /// Saves something the lifter decided about the current run.
+    pub(crate) fn change_run(&mut self, id: &str, change: &Change) -> Result<(), Failure> {
+        let Some(run) = self.store.active_run_id()? else {
+            return Err(bad("no program is being run"));
+        };
+        if id.is_empty() {
+            return Err(bad("a change needs an id"));
+        }
+        let now = self.now_ms();
+        self.store.push_run_change(&run, id, now, change)?;
+        Ok(())
+    }
+
+    pub(crate) fn decide(&mut self, id: &str, key: &str, accept: bool) -> Result<(), Failure> {
+        let proposal: ProposalId = serde_json::from_str(key)
+            .map_err(|error| bad(format!("not the key of a question: {error}")))?;
+        self.change_run(id, &Change::Decide { proposal, accept })
+    }
+
+    pub(crate) fn home(&self) -> Result<Home, Failure> {
+        let language = self.language()?;
+        let running = self.current()?;
+        let run = running.as_ref().map(|running| run_view(running, &language));
+        let mut open = Vec::new();
+        for row in self.store.open_workouts()?.into_iter().rev() {
+            open.extend(self.card(&row.id, &language)?);
+        }
+        Ok(Home { settings: self.settings()?, run, open })
+    }
+
+    pub(crate) fn day(&self, day: u32) -> Result<PlannedDay, Failure> {
+        let language = self.language()?;
+        let Some(running) = self.current()? else {
+            return Err(bad("no program is being run"));
+        };
+        let place = Place::standard(self.unit()?)?;
+        let at = DayRef { week: running.state().week, day };
+        let planned = plan_day(&running.program, running.state(), at, &place);
+        let (Some(planned), Some(of_program)) = (planned, day_of(&running.program, at)) else {
+            return Err(bad(format!("this week has no day {day}")));
+        };
+        let ids: Vec<&str> =
+            of_program.slots.iter().map(|slot| slot.exercise.id.as_str()).collect();
+        let mut last = workout::last_times(&self.store, &ids, None)?;
+        let slots = planned.slots.iter().zip(&of_program.slots).map(|(planned, slot)| {
+            let equipment = place.equipment_for(&slot.exercise.id);
+            let (last_time, last_time_at) =
+                last.remove(slot.exercise.id.as_str()).unwrap_or_default();
+            PlannedSlot {
+                exercise: exercise_name(&slot.exercise, &language),
+                hint: slot.note.in_language(&language).to_string(),
+                sets: planned.sets.iter().map(|set| planned_set(equipment, set)).collect(),
+                last_time,
+                last_time_at,
+            }
+        });
+        Ok(PlannedDay {
+            day,
+            name: of_program.name.in_language(&language).to_string(),
+            done: !running.state().finished && running.state().done_days.contains(&day),
+            slots: slots.collect(),
+        })
+    }
+}
+
+pub(crate) fn planned_set(
+    equipment: Option<&fittin_core::Equipment>,
+    set: &run::PlannedSet,
+) -> PlannedSet {
+    PlannedSet {
+        role: role(set.role),
+        reps: reps(set.reps),
+        rpe: set.rpe.map(fittin_core::Rpe::value),
+        optional: set.optional,
+        target: target(equipment, &set.target),
+    }
+}
+
+pub(crate) fn exercise_name(
+    exercise: &fittin_plan::program::Exercise,
+    language: &str,
+) -> ExerciseName {
+    ExerciseName { id: exercise.id.clone(), name: exercise.name.in_language(language).to_string() }
+}
+
+fn card(program: &Program, language: &str) -> ProgramCard {
+    let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
+    ProgramCard {
+        id: program.id.clone(),
+        name: program.name.in_language(language).to_string(),
+        description: program.description.in_language(language).to_string(),
+        blocks: program.blocks.len() as u32,
+        weeks: weeks.clone().count() as u32,
+        days_a_week: weeks.map(|week| week.days.len() as u32).max().unwrap_or(0),
+        ends: program.at_end == AtEnd::Finish,
+    }
+}
+
+/// The lifts with a max of their own, in the order of the program.
+fn maxes(program: &Program, state: &State, language: &str) -> Vec<MaxView> {
+    let own = program.lifts.iter().filter_map(|lift| match lift.max {
+        MaxSource::Own(kind) => Some((lift, kind)),
+        MaxSource::OfLift { .. } => None,
+    });
+    own.map(|(lift, kind)| MaxView {
+        lift: lift.id.clone(),
+        name: lift.name.in_language(language).to_string(),
+        kind: max_kind(kind),
+        max: max_of(program, state, &lift.id).map(|max| weight(max.weight())),
+    })
+    .collect()
+}
+
+pub(crate) fn proposal_view(
+    program: &Program,
+    state: &State,
+    proposal: &Proposal,
+    language: &str,
+) -> ProposalView {
+    let lift = program.lifts.iter().find(|lift| lift.id == proposal.lift);
+    let from = state.maxes.get(&proposal.lift).copied();
+    let to = from.map(|from| (from.mass() + proposal.add.mass()).to_weight(from.unit()));
+    ProposalView {
+        // An id always turns into text.
+        key: serde_json::to_string(&proposal.id).unwrap_or_default(),
+        lift: lift
+            .map_or(proposal.lift.as_str(), |lift| lift.name.in_language(language))
+            .to_string(),
+        kind: match lift.map(|lift| &lift.max) {
+            Some(MaxSource::Own(kind)) => max_kind(*kind),
+            _ => crate::wire::MaxKind::TrainingMax,
+        },
+        add: weight(proposal.add),
+        from: from.map(weight),
+        to: to.map(weight),
+    }
+}
+
+fn run_view(running: &Running, language: &str) -> RunView {
+    let (program, state) = (&running.program, running.state());
+    let at = state.week;
+    let block = program.blocks.get(at.block as usize);
+    let week = running.week();
+    let text = |text: Option<&fittin_plan::program::Text>| {
+        text.map_or(String::new(), |text| text.in_language(language).to_string())
+    };
+    let days = week.map_or(&[][..], |week| week.days.as_slice());
+    let days = days.iter().enumerate().map(|(index, day)| DayCard {
+        day: index as u32,
+        name: day.name.in_language(language).to_string(),
+        done: state.done_days.contains(&(index as u32)),
+        exercises: day
+            .slots
+            .iter()
+            .map(|slot| slot.exercise.name.in_language(language).to_string())
+            .collect(),
+    });
+    RunView {
+        id: running.run.id.clone(),
+        program: program.name.in_language(language).to_string(),
+        round: at.round,
+        block: at.block,
+        week: at.week,
+        block_name: text(block.map(|block| &block.name)),
+        week_name: text(week.map(|week| &week.name)),
+        week_kind: week_kind(week.map(|week| week.kind).unwrap_or_default()),
+        blocks: program.blocks.len() as u32,
+        weeks: block.map_or(0, |block| block.weeks.len() as u32),
+        finished: state.finished,
+        days: days.collect(),
+        next_day: next_day(program, state).map(|day| day.day),
+        maxes: maxes(program, state, language),
+        proposals: state
+            .proposals
+            .iter()
+            .map(|proposal| proposal_view(program, state, proposal, language))
+            .collect(),
+    }
+}

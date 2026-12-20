@@ -94,11 +94,14 @@ version = "0.1.0"
 dependencies = [
  "bincode",
  "fittin-core",
+ "fittin-engine",
  "fittin-plan",
+ "fittin-session",
  "fittin-store",
  "serde",
  "serde-generate",
  "serde-reflection",
+ "serde_json",
 ]
 
 [[package]]
