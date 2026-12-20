@@ -153,6 +153,7 @@ mod files {
     use std::path::{Path, PathBuf};
 
     use rusqlite::Connection;
+    use rusqlite::backup::StepResult;
 
     use super::{Why, expired, inspect, snapshot};
     use crate::migrations::LATEST;
@@ -308,19 +309,23 @@ mod files {
             Ok(deleted)
         }
 
-        /// Puts the data of `backup` in the place of the database at `live`, and opens it.
+        /// Puts the data of `backup` into the database of `store`.
         ///
-        /// What `store` holds now is first copied into the folder, so the restore can be
+        /// What the store holds now is first copied into the folder, so the restore can be
         /// taken back. A backup that is damaged, or from a newer app, is refused before
         /// anything is touched.
+        ///
+        /// The new data arrives in one transaction of the open database: no file is
+        /// swapped and the store is never closed. So a restore that fails, or is cut off
+        /// at any moment, leaves the old data whole, and whatever else has the file open
+        /// sees the old data or the new, never a mix.
         pub fn restore(
             &self,
-            store: Store,
-            live: impl AsRef<Path>,
+            store: &mut Store,
             backup: impl AsRef<Path>,
             now_ms: i64,
-        ) -> Result<Store> {
-            let (live, backup) = (live.as_ref(), backup.as_ref());
+        ) -> Result<()> {
+            let backup = backup.as_ref();
             let found = inspect(backup)?.schema;
             if found > LATEST {
                 return Err(StoreError::NewerSchema { found, supported: LATEST });
@@ -328,29 +333,48 @@ mod files {
             if found < 1 {
                 return Err(StoreError::Damaged("not a Fittin database".to_string()));
             }
-            self.make(&store, now_ms, Why::BeforeRestore)?;
-            // Closing writes everything into the one file and removes the side files.
-            store.conn.close().map_err(|(_, error)| error)?;
+            self.make(store, now_ms, Why::BeforeRestore)?;
 
-            let part = side_file(live, ".part");
-            fs::copy(backup, &part)?;
-            sync(&part)?;
-            // Side files of the old data must not meet the new data.
-            for suffix in ["-wal", "-shm", "-journal"] {
-                let side = side_file(live, suffix);
-                if side.exists() {
-                    fs::remove_file(side)?;
-                }
-            }
-            fs::rename(&part, live)?;
-            if let Some(dir) = live.parent() {
-                sync_dir(dir);
-            }
-            Store::open(live)
+            // The backup stays as it was made. A copy of it is brought to today's schema
+            // first, so the database only ever receives data it can use as it is.
+            let work = self.dir.join(RESTORE_WORK);
+            remove_work(&work);
+            fs::copy(backup, &work)?;
+            let result = pour(&work, store);
+            remove_work(&work);
+            result
         }
     }
 
-    /// `app.db` → `app.db-wal`: the name of the database with something added.
+    /// The copy of a backup that a restore works on, in the backups folder.
+    const RESTORE_WORK: &str = "restore.part";
+
+    fn remove_work(work: &Path) {
+        for suffix in ["", "-journal", "-wal", "-shm"] {
+            let _ = fs::remove_file(side_file(work, suffix));
+        }
+    }
+
+    /// Brings the database file `work` to today's schema, then replaces everything in
+    /// `store` with it.
+    fn pour(work: &Path, store: &mut Store) -> Result<()> {
+        let mut from = Connection::open(work)?;
+        from.pragma_update(None, "foreign_keys", "ON")?;
+        crate::migrations::migrate(&mut from)?;
+        let copy = rusqlite::backup::Backup::new(&from, &mut store.conn)?;
+        // All pages in one step: one transaction, which is undone when the step fails.
+        match copy.step(-1)? {
+            StepResult::Done => Ok(()),
+            // Something else is writing to the database right now.
+            _ => Err(rusqlite::Error::SqliteFailure(
+                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+                Some("the database is in use, nothing was restored".to_string()),
+            )
+            .into()),
+        }
+    }
+
+    /// `restore.part` → `restore.part-journal`: the name of a file with something added.
     fn side_file(live: &Path, suffix: &str) -> PathBuf {
         let mut name = live.as_os_str().to_os_string();
         name.push(suffix);
