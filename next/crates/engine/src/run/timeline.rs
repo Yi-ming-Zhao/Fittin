@@ -5,6 +5,8 @@
 //! the past. Two events of the same time go by id, and a workout goes before a change with
 //! the same id, so every device puts them in the same order.
 
+use std::collections::BTreeSet;
+
 use fittin_plan::program::Program;
 
 use super::replay::{Replay, replay};
@@ -34,8 +36,14 @@ pub struct Timeline {
 }
 
 impl Timeline {
+    /// A workout is in a run once, and so is a change: of two with the same id, the one
+    /// that stands first is kept.
     pub fn new(mut events: Vec<Timed>) -> Self {
         events.sort_by(|a, b| a.order().cmp(&b.order()));
+        let mut known = BTreeSet::new();
+        events.retain(|timed| {
+            known.insert((matches!(timed.event, Event::Change(_)), timed.id.clone()))
+        });
         Self { events }
     }
 

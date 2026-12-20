@@ -62,6 +62,8 @@ impl Store {
         // Every command is on the disk before it is answered: a set that the app showed
         // as saved survives a dead battery. It costs one sync for each tap.
         conn.pragma_update(None, "synchronous", "FULL")?;
+        // On Apple systems a plain sync leaves the data in the drive's cache.
+        conn.pragma_update(None, "fullfsync", "ON")?;
         Ok(conn)
     }
 

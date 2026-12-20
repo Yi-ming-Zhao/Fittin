@@ -910,7 +910,7 @@ fn any_event(random: &mut Random, number: usize, proposals: &[ProposalId]) -> Ev
 fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from() {
     let mut random = Random(0x9E37_79B9_7F4A_7C15);
     let (mut moved, mut ignored, mut proposed, mut planned) = (0, 0, 0, 0);
-    let mut places = (0, 0, 0);
+    let mut places = (0, 0, 0, 0);
     for _ in 0..400 {
         let program = any_program(&mut random);
         let mut checkpoint = Checkpoint {
@@ -968,17 +968,24 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
         for change in keep(&found) {
             apply(&program, &mut state, &Event::Change(change));
         }
-        // The checkpoint was not checked: its week may not be in the program, and its done
-        // days may not be in its week. Such a place cannot be taken again.
+        // The checkpoint was not checked: its week may not be in the program, its done days
+        // may not be in its week, or every day of the week is done while the week is not
+        // over. Such a place cannot be taken again; from the last one the run moves on.
         let days = program
             .blocks
             .get(first.week.block as usize)
             .and_then(|block| block.weeks.get(first.week.week as usize))
             .map(|week| week.days.len() as u32);
         let impossible = |days: u32| first.done_days.iter().any(|day| *day >= days);
+        let complete =
+            |days: u32| !first.finished && (0..days).all(|day| first.done_days.contains(&day));
         let moved_away = found.iter().any(|found| matches!(found, Difference::Place { .. }));
         match (moved_away, days) {
             (false, _) => assert_eq!(state.place(), first.place()),
+            (true, Some(days)) if complete(days) => {
+                assert_ne!(state.place(), first.place());
+                places.3 += 1;
+            }
             (true, Some(days)) => {
                 let done_days = first.done_days.iter().copied().filter(|day| *day < days);
                 let place = Place { done_days: done_days.collect(), ..first.place() };
@@ -998,7 +1005,7 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
                 }
                 Difference::Place { from, .. } => {
                     assert_eq!(from, first.place());
-                    assert!(days.is_none_or(impossible), "{from:?}");
+                    assert!(days.is_none_or(|days| impossible(days) || complete(days)), "{from:?}");
                 }
                 Difference::Stage { .. } => panic!("{left:?}"),
                 // A question is asked by what was lifted, and cannot be kept or taken back.
@@ -1011,6 +1018,6 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
         moved > 300 && ignored > 500 && proposed > 50 && planned > 5_000,
         "{moved} {ignored} {proposed} {planned}"
     );
-    // (with impossible days, possible, in no week of the program)
-    assert!(places.0 > 50 && places.1 > 60 && places.2 > 2, "{places:?}");
+    // (with impossible days, possible, in no week of the program, a week that is complete)
+    assert!(places.0 > 40 && places.1 > 60 && places.2 > 2 && places.3 > 2, "{places:?}");
 }

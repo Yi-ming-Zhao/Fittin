@@ -9,7 +9,8 @@ use fittin_core::Weight;
 use fittin_plan::program::{MaxSource, Program};
 
 use super::lookup::working_weight;
-use super::state::{Change, Checkpoint, Place, Proposal, State};
+use super::replay::apply;
+use super::state::{Change, Checkpoint, Event, Place, Proposal, State};
 use super::timeline::Timeline;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,12 +109,17 @@ pub struct Correction {
     pub after: State,
     /// From `before` to `after`. Nothing here: the correction changes the past only.
     pub differences: Vec<Difference>,
+    keep: Vec<Change>,
 }
 
 impl Correction {
     /// The changes to add after the correction to go on training as before it.
+    ///
+    /// The place and the maxes are put back first. A working weight is then held on to
+    /// only when it is still different: one that follows a max is right again with the
+    /// max, and goes on following it.
     pub fn keep(&self) -> Vec<Change> {
-        keep(&self.differences)
+        self.keep.clone()
     }
 }
 
@@ -126,6 +132,25 @@ pub fn correction(
 ) -> Correction {
     let before = before.replay(program, checkpoint).state;
     let after = after.replay(program, checkpoint).state;
-    let differences = differences(program, &before, &after);
-    Correction { before, after, differences }
+    let found = differences(program, &before, &after);
+    let first: Vec<_> = found
+        .iter()
+        .filter(|difference| {
+            matches!(difference, Difference::Place { .. } | Difference::Max { .. })
+        })
+        .cloned()
+        .collect();
+    let mut kept = keep(&first);
+    let mut state = after.clone();
+    for change in &kept {
+        apply(program, &mut state, &Event::Change(change.clone()));
+    }
+    let rest: Vec<_> = differences(program, &before, &state)
+        .into_iter()
+        .filter(|difference| {
+            matches!(difference, Difference::Working { .. } | Difference::Stage { .. })
+        })
+        .collect();
+    kept.extend(keep(&rest));
+    Correction { before, after, differences: found, keep: kept }
 }

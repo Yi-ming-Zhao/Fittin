@@ -324,7 +324,13 @@ impl Run<'_> {
                 self.state.week = to.week;
                 self.state.done_days.clone_from(&to.done_days);
                 self.state.finished = to.finished;
+                let complete = (0..days).all(|day| to.done_days.contains(&day));
                 self.effects.push(Effect::Placed { from, to });
+                // A week with every day done is over: a run is never left where no day
+                // can be trained.
+                if complete && !self.state.finished {
+                    self.week_done();
+                }
             }
             Change::Decide { proposal, accept } => {
                 let waiting = &mut self.state.proposals;
