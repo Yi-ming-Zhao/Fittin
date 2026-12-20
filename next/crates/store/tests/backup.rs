@@ -1,5 +1,7 @@
 //! Backups: a copy is whole, can be read without opening it, and can be put back.
 
+mod common;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use fittin_engine::ProgramInstance;
 use fittin_plan::builtin;
+use fittin_session::{Change, Record};
 use fittin_store::backup::{Backup, Backups, Inspection, Why, expired, inspect};
 use fittin_store::migrations::{LATEST, MIGRATIONS};
 use fittin_store::{Store, StoreError};
@@ -58,8 +61,14 @@ fn sample_instance(id: &str) -> ProgramInstance {
     .unwrap()
 }
 
-/// Some of every kind of data: the built-in templates, one program with two exercises, two
-/// settings.
+/// The workout that [`fill`] saves: started and finished.
+fn finished_workout() -> Record {
+    let workout = common::started("w1", &common::program("p"), "r", 0, 1_000);
+    common::with(&workout, &[common::done_and_finished(&workout, "c1", 2_000, 5)])
+}
+
+/// Some of every kind of data: the built-in templates, a 1.x program with two exercises,
+/// two settings, a 2.0 program and a finished workout.
 fn fill(store: &mut Store) {
     for template in builtin::all().unwrap() {
         store.save_template(&template, true, 1).unwrap();
@@ -67,14 +76,19 @@ fn fill(store: &mut Store) {
     store.save_instance(&sample_instance("a"), 2).unwrap();
     store.set_setting("unit", "kg", 3).unwrap();
     store.set_setting("theme", "dark", 4).unwrap();
+    store.save_program(&common::program("p"), 5).unwrap();
+    assert!(store.add_workout(&finished_workout()).unwrap());
 }
 
-/// Changes some of what [`fill`] wrote.
+/// Changes some of what [`fill`] wrote: the workout is open again, and there is another.
 fn change(store: &mut Store) {
     let first = builtin::all().unwrap().remove(0);
     assert!(store.delete_template(&first.id, 10).unwrap());
     store.save_instance(&sample_instance("b"), 11).unwrap();
     store.set_setting("unit", "lbs", 12).unwrap();
+    store.push_command("w1", &common::command("c2", 3_000, vec![Change::Reopen])).unwrap();
+    let other = common::started("w2", &common::program("p"), "r", 1, 4_000);
+    assert!(store.add_workout(&other).unwrap());
 }
 
 /// Everything in a database file: its schema version, its schema, the rows of each table.
@@ -139,14 +153,37 @@ fn first_schema_db(path: &Path) {
     tx.commit().unwrap();
 }
 
+/// A database file as the second app version wrote it: one template, two settings.
+fn second_schema_db(path: &Path) {
+    let mut conn = rusqlite::Connection::open(path).unwrap();
+    let tx = conn.transaction().unwrap();
+    for migration in &MIGRATIONS[..2] {
+        (migration.apply)(&tx).unwrap();
+    }
+    tx.pragma_update(None, "user_version", 2).unwrap();
+    tx.execute_batch(
+        "INSERT INTO plan_templates (id, name, engine_family, doc, updated_at_ms)
+         VALUES ('mine', 'Mine', 'linear', '{}', 5);
+         INSERT INTO settings (key, value, updated_at_ms)
+         VALUES ('unit', 'stones', 6), ('theme', 'light', 7);",
+    )
+    .unwrap();
+    tx.commit().unwrap();
+}
+
 /// Adds settings `key 1` ..= `key {n}` of 1000 bytes each, in one transaction.
 fn add_settings(path: &Path, n: i64) {
+    add_settings_of(path, n, "0");
+}
+
+/// Adds settings `key 1` ..= `key {n}`, each 1000 times `letter`, in one transaction.
+fn add_settings_of(path: &Path, n: i64, letter: &str) {
     let conn = rusqlite::Connection::open(path).unwrap();
     conn.execute(
         "INSERT INTO settings (key, value, updated_at_ms)
          WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
-         SELECT 'key ' || i, hex(zeroblob(500)), i FROM n",
-        [n],
+         SELECT 'key ' || i, replace(hex(zeroblob(500)), '0', ?2), i FROM n",
+        rusqlite::params![n, letter],
     )
     .unwrap();
 }
@@ -255,7 +292,12 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
                 ("exercise_states", 2),
                 ("plan_templates", templates),
                 ("program_instances", 1),
+                ("programs", 1),
+                ("run_changes", 0),
+                ("runs", 0),
                 ("settings", 2),
+                ("workout_commands", 1),
+                ("workouts", 1),
             ]),
         }
     );
@@ -823,6 +865,23 @@ fn prune_deletes_what_expired_names_and_gives_them_back() {
 
 // ---- restore ----
 
+/// No copy that a restore works on is left in the folder.
+fn assert_no_work_left(backups: &Backups) {
+    let names = names_in(backups.dir());
+    let left: Vec<&String> = names.iter().filter(|name| name.starts_with("restore.part")).collect();
+    assert_eq!(left, Vec::<&String>::new());
+}
+
+/// The time and reason of each backup in the folder, newest first.
+fn reasons(backups: &Backups) -> Vec<(i64, Why)> {
+    backups.list().unwrap().iter().map(|backup| (backup.at_ms, backup.why)).collect()
+}
+
+fn page_size(path: &Path) -> i64 {
+    let conn = rusqlite::Connection::open(path).unwrap();
+    conn.pragma_query_value(None, "page_size", |r| r.get(0)).unwrap()
+}
+
 #[test]
 fn a_backup_is_put_back_and_the_data_from_before_is_kept_too() {
     let dir = temp_dir("restore");
@@ -836,17 +895,81 @@ fn a_backup_is_put_back_and_the_data_from_before_is_kept_too() {
     assert_eq!(inspect(&first.path).unwrap().rows["settings"], 1);
 
     store.set_setting("unit", "lbs", 2).unwrap();
-    let store = backups.restore(store, &live, &first.path, 2_000).unwrap();
+    backups.restore(&mut store, &first.path, 2_000).unwrap();
     assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
 
     // The data from before the restore is a backup now, and can be put back as well.
     let all = backups.list().unwrap();
-    assert_eq!(
-        all.iter().map(|b| (b.at_ms, b.why)).collect::<Vec<_>>(),
-        [(2_000, Why::BeforeRestore), (1_000, Why::Daily)]
-    );
-    let store = backups.restore(store, &live, &all[0].path, 3_000).unwrap();
+    assert_eq!(reasons(&backups), [(2_000, Why::BeforeRestore), (1_000, Why::Daily)]);
+    backups.restore(&mut store, &all[0].path, 3_000).unwrap();
     assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
+}
+
+#[test]
+fn the_same_store_works_at_once_after_a_restore() {
+    let dir = temp_dir("restore-same-store");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    fill(&mut store);
+    let saved = contents(&live);
+    let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
+    change(&mut store);
+    // Read before, so that the store has these statements ready from the old schema.
+    let templates = builtin::all().unwrap().len();
+    assert_eq!(store.template_names().unwrap().len(), templates - 1);
+    assert!(common::row(&store, "w2").is_some());
+
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
+    assert_eq!(contents(&live), saved);
+    // Reads give the data of the backup, with the summary columns of its workouts.
+    assert_eq!(store.template_names().unwrap().len(), templates);
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
+    assert!(store.instance("a").unwrap().is_some());
+    assert_eq!(store.instance("b").unwrap(), None);
+    let finished = finished_workout();
+    assert_eq!(store.workout("w1").unwrap().as_ref(), Some(&finished));
+    common::assert_summary(&store, &finished);
+    assert_eq!(common::row(&store, "w2"), None);
+    assert_eq!(store.schema_version().unwrap(), LATEST);
+    // Writes go on as before.
+    store.set_setting("unit", "lbs", 3).unwrap();
+    let open = common::started("w3", &common::program("p"), "r", 1, 5_000);
+    assert!(store.add_workout(&open).unwrap());
+    let done = common::done_and_finished(&open, "c3", 6_000, 5);
+    store.push_command("w3", &done).unwrap();
+    let w3 = common::with(&open, &[done]);
+    common::assert_summary(&store, &w3);
+    assert_no_work_left(&backups);
+    drop(store);
+
+    // And all of it is in the file.
+    let store = Store::open(&live).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
+    common::assert_summary(&store, &finished);
+    common::assert_summary(&store, &w3);
+}
+
+#[test]
+fn an_in_memory_store_can_be_restored_too() {
+    let dir = temp_dir("restore-memory");
+    let backups = Backups::new(dir.join("backups"));
+    let mut source = Store::open(dir.join("app.db")).unwrap();
+    fill(&mut source);
+    let backup = backups.make(&source, 1_000, Why::Daily).unwrap();
+
+    let mut store = Store::open_in_memory().unwrap();
+    store.set_setting("unit", "lbs", 1).unwrap();
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
+    common::assert_summary(&store, &finished_workout());
+    store.set_setting("theme", "light", 3).unwrap();
+    assert_eq!(store.setting("theme").unwrap().as_deref(), Some("light"));
+    // What the store held before is a backup now.
+    let before = &backups.list().unwrap()[0];
+    assert_eq!(before.why, Why::BeforeRestore);
+    assert_eq!(inspect(&before.path).unwrap().rows["settings"], 1);
+    assert_no_work_left(&backups);
 }
 
 #[test]
@@ -867,17 +990,15 @@ fn every_row_comes_back_from_a_backup_inside_or_outside_the_folder() {
     change(&mut store);
     let changed = contents(&live);
     assert_ne!(changed, saved);
-    let mut store = backups.restore(store, &live, &inside.path, 2_000).unwrap();
+    backups.restore(&mut store, &inside.path, 2_000).unwrap();
     assert_eq!(contents(&live), saved);
-    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
     let before = &backups.list().unwrap()[0];
     assert_eq!((before.at_ms, before.why), (2_000, Why::BeforeRestore));
     assert_eq!(contents(&before.path), changed);
 
     change(&mut store);
-    let store = backups.restore(store, &live, &outside, 3_000).unwrap();
+    backups.restore(&mut store, &outside, 3_000).unwrap();
     assert_eq!(contents(&live), saved);
-    assert_eq!(store.instance("b").unwrap(), None);
     // The backups themselves are not changed by a restore.
     assert_eq!(fs::read(&inside.path).unwrap(), inside_bytes);
     assert_eq!(fs::read(&outside).unwrap(), outside_bytes);
@@ -897,17 +1018,16 @@ fn the_same_backup_can_be_restored_twice_in_a_row() {
     change(&mut store);
     let changed = contents(&live);
 
-    let store = backups.restore(store, &live, &backup.path, 2_000).unwrap();
-    let store = backups.restore(store, &live, &backup.path, 3_000).unwrap();
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
+    backups.restore(&mut store, &backup.path, 3_000).unwrap();
     assert_eq!(contents(&live), saved);
-    let all = backups.list().unwrap();
     assert_eq!(
-        all.iter().map(|b| (b.at_ms, b.why)).collect::<Vec<_>>(),
+        reasons(&backups),
         [(3_000, Why::BeforeRestore), (2_000, Why::BeforeRestore), (1_000, Why::Daily)]
     );
+    let all = backups.list().unwrap();
     assert_eq!(contents(&all[0].path), saved);
     assert_eq!(contents(&all[1].path), changed);
-    drop(store);
 }
 
 #[test]
@@ -917,153 +1037,448 @@ fn a_second_restore_at_the_same_time_keeps_the_copy_of_the_first() {
     let backups = Backups::new(dir.join("backups"));
     let mut store = Store::open(&live).unwrap();
     fill(&mut store);
+    let saved = contents(&live);
     let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
     change(&mut store);
     let changed = contents(&live);
 
-    let store = backups.restore(store, &live, &backup.path, 2_000).unwrap();
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
     let before = backups.list().unwrap()[0].clone();
     assert_eq!(contents(&before.path), changed);
     // Undo at the same millisecond: the copy of the changed data must not be overwritten
     // by the data now in place, so the restore is refused.
-    let error = backups.restore(store, &live, &before.path, 2_000).unwrap_err();
+    let error = backups.restore(&mut store, &before.path, 2_000).unwrap_err();
     assert!(matches!(&error, StoreError::Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists));
     assert_eq!(contents(&before.path), changed);
+    assert_eq!(contents(&live), saved, "nothing was restored");
     // A moment later it works.
-    let store = Store::open(&live).unwrap();
-    let store = backups.restore(store, &live, &before.path, 2_001).unwrap();
+    backups.restore(&mut store, &before.path, 2_001).unwrap();
     assert_eq!(contents(&live), changed);
-    drop(store);
 }
 
 #[test]
-fn a_backup_with_an_older_schema_is_updated_when_it_is_restored() {
-    let dir = temp_dir("restore-older");
-    let live = dir.join("app.db");
-    let backups = Backups::new(dir.join("backups"));
-    let old = dir.join("old.db");
-    first_schema_db(&old);
-    let old_bytes = fs::read(&old).unwrap();
+fn a_backup_with_an_older_schema_is_updated_and_the_backup_stays_as_it_was() {
+    for (version, write) in [(1, first_schema_db as fn(&Path)), (2, second_schema_db)] {
+        let dir = temp_dir(&format!("restore-older-{version}"));
+        let live = dir.join("app.db");
+        let backups = Backups::new(dir.join("backups"));
+        let old = dir.join("old.db");
+        write(&old);
+        assert_eq!(inspect(&old).unwrap().schema, version);
+        let old_bytes = fs::read(&old).unwrap();
+        // The same file, brought up to date by opening it.
+        let opened = dir.join("opened.db");
+        fs::copy(&old, &opened).unwrap();
+        drop(Store::open(&opened).unwrap());
 
-    let mut store = Store::open(&live).unwrap();
-    store.set_setting("unit", "kg", 1).unwrap();
-    let store = backups.restore(store, &live, &old, 1_000).unwrap();
-    assert_eq!(store.schema_version().unwrap(), LATEST);
-    assert_eq!(store.template_names().unwrap(), [("mine".to_string(), "Mine".to_string())]);
-    assert_eq!(store.setting("unit").unwrap(), None, "the data from before is not mixed in");
-    assert_eq!(fs::read(&old).unwrap(), old_bytes, "the backup itself keeps its schema");
-    let before = &backups.list().unwrap()[0];
-    assert_eq!(
-        (before.why, inspect(&before.path).unwrap().rows["settings"]),
-        (Why::BeforeRestore, 1)
-    );
+        let mut store = Store::open(&live).unwrap();
+        fill(&mut store);
+        backups.restore(&mut store, &old, 1_000).unwrap();
+        assert_eq!(contents(&live), contents(&opened), "schema {version}");
+        assert_eq!(store.schema_version().unwrap(), LATEST);
+        assert_eq!(store.template_names().unwrap(), [("mine".to_string(), "Mine".to_string())]);
+        let unit = if version == 2 { Some("stones") } else { None };
+        assert_eq!(store.setting("unit").unwrap().as_deref(), unit, "nothing from before");
+        assert_eq!(store.workout("w1").unwrap(), None);
+        // The tables of the later schemas are there and take rows.
+        store.save_program(&common::program("p"), 2).unwrap();
+        store.add_workout(&finished_workout()).unwrap();
+        common::assert_summary(&store, &finished_workout());
+
+        // The backup itself still has its own schema, to the byte.
+        assert_eq!(fs::read(&old).unwrap(), old_bytes, "schema {version}");
+        let before = &backups.list().unwrap()[0];
+        assert_eq!(before.why, Why::BeforeRestore);
+        assert_eq!(inspect(&before.path).unwrap().rows["settings"], 2);
+        assert_no_work_left(&backups);
+    }
 }
 
 #[test]
-fn a_backup_from_a_newer_app_is_refused_and_the_live_data_is_untouched() {
-    let dir = temp_dir("restore-newer");
+fn a_refused_restore_leaves_the_data_and_the_store_as_they_were() {
+    let dir = temp_dir("restore-refused");
     let live = dir.join("app.db");
     let backups = Backups::new(dir.join("backups"));
     let mut store = Store::open(&live).unwrap();
     fill(&mut store);
+    let before = contents(&live);
+
+    let whole = dir.join("whole.db");
+    store.snapshot_to(&whole).unwrap();
+    let bytes = fs::read(&whole).unwrap();
     let newer = dir.join("newer.db");
-    store.snapshot_to(&newer).unwrap();
+    fs::write(&newer, &bytes).unwrap();
     let conn = rusqlite::Connection::open(&newer).unwrap();
     conn.pragma_update(None, "user_version", LATEST + 1).unwrap();
     drop(conn);
-    let before = contents(&live);
-
-    match backups.restore(store, &live, &newer, 1_000) {
-        Err(StoreError::NewerSchema { found, supported }) => {
-            assert_eq!((found, supported), (LATEST + 1, LATEST));
-        }
-        other => panic!("expected NewerSchema, got {:?}", other.map(|_| ())),
-    }
-    assert_eq!(backups.list().unwrap(), [], "nothing was copied");
-    let store = Store::open(&live).unwrap();
-    assert_eq!(contents(&live), before);
-    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
-}
-
-#[test]
-fn a_damaged_or_foreign_backup_is_refused_and_the_live_data_is_untouched() {
-    let dir = temp_dir("restore-damaged");
-    let live = dir.join("app.db");
-    let backups = Backups::new(dir.join("backups"));
-    let mut store = Store::open(&live).unwrap();
-    fill(&mut store);
-    let before = contents(&live);
-    drop(store);
-
+    let cut = dir.join("cut.db");
+    fs::write(&cut, &bytes[..bytes.len() - 1]).unwrap();
     let random = dir.join("random.db");
     let mut seed = 99;
     fs::write(&random, (0..10_000).map(|_| Dice::roll(&mut seed) as u8).collect::<Vec<_>>())
         .unwrap();
     let empty = dir.join("empty.db");
     fs::write(&empty, b"").unwrap();
-    let cut = dir.join("cut.db");
-    let whole = dir.join("whole.db");
-    Store::open(&live).unwrap().snapshot_to(&whole).unwrap();
-    let bytes = fs::read(&whole).unwrap();
-    fs::write(&cut, &bytes[..bytes.len() - 1]).unwrap();
     // Another program's database: SQLite, but no Fittin schema.
     let foreign = dir.join("foreign.db");
-    rusqlite::Connection::open(&foreign)
-        .unwrap()
-        .execute_batch("CREATE TABLE notes (text);")
-        .unwrap();
+    let conn = rusqlite::Connection::open(&foreign).unwrap();
+    conn.execute_batch("CREATE TABLE notes (text);").unwrap();
+    drop(conn);
+    // Schema 2 with a table that migration 3 makes too: updating the copy fails.
+    let clash = dir.join("clash.db");
+    second_schema_db(&clash);
+    let conn = rusqlite::Connection::open(&clash).unwrap();
+    conn.execute_batch("CREATE TABLE runs (x);").unwrap();
+    drop(conn);
 
-    for path in [&random, &empty, &cut, &foreign] {
-        let store = Store::open(&live).unwrap();
-        let result = backups.restore(store, &live, path, 1_000).map(|_| ());
-        assert!(is_damaged(&result), "{}", path.display());
-        let store = Store::open(&live).unwrap();
-        assert_eq!(contents(&live), before, "{}", path.display());
-        drop(store);
-        assert_eq!(backups.list().unwrap(), [], "nothing was copied");
+    let missing = dir.join("missing.db");
+    let newer_schema = |error: &StoreError| {
+        matches!(error, StoreError::NewerSchema { found, supported }
+            if (*found, *supported) == (LATEST + 1, LATEST))
+    };
+    let damaged = |error: &StoreError| matches!(error, StoreError::Damaged(_));
+    let sqlite = |error: &StoreError| matches!(error, StoreError::Sqlite(_));
+    // The file, the error it gives, and whether the data from before was copied first.
+    type Expected<'a> = &'a dyn Fn(&StoreError) -> bool;
+    let cases: [(&Path, Expected, bool); 8] = [
+        (&newer, &newer_schema, false),
+        (&cut, &damaged, false),
+        (&random, &damaged, false),
+        (&empty, &damaged, false),
+        (&foreign, &damaged, false),
+        (&missing, &sqlite, false),
+        (&clash, &sqlite, true),
+        // The check comes first: a newer schema is refused even when the copy would fail.
+        (&newer, &newer_schema, false),
+    ];
+    for (case, (path, expected, copied)) in cases.into_iter().enumerate() {
+        let name = path.display();
+        let error = backups.restore(&mut store, path, 1_000 + case as i64).unwrap_err();
+        assert!(expected(&error), "{name}: {error:?}");
+        assert_eq!(contents(&live), before, "{name}");
+        let made: Vec<Why> = backups.list().unwrap().iter().map(|backup| backup.why).collect();
+        assert_eq!(made, if copied { vec![Why::BeforeRestore] } else { vec![] }, "{name}");
+        for backup in backups.list().unwrap() {
+            fs::remove_file(backup.path).unwrap();
+        }
+        if backups.dir().exists() {
+            assert_no_work_left(&backups);
+        }
     }
-    let store = Store::open(&live).unwrap();
-    let result = backups.restore(store, &live, dir.join("missing.db"), 1_000);
-    assert!(matches!(result, Err(StoreError::Sqlite(_))));
+    // The store goes on as before.
+    common::assert_summary(&store, &finished_workout());
+    store.set_setting("unit", "lbs", 9).unwrap();
+    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("lbs"));
 }
 
-/// Another connection keeps the old -wal and -shm files open, so closing the store does not
-/// remove them. They must not be read together with the restored file.
-#[cfg(unix)]
 #[test]
-fn side_files_of_the_old_data_do_not_meet_the_restored_data() {
-    let dir = temp_dir("restore-side-files");
+fn a_backup_with_another_page_size_is_restored() {
+    let dir = temp_dir("restore-page-size");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    fill(&mut store);
+    let saved = contents(&live);
+    let backup = dir.join("big-pages.db");
+    store.snapshot_to(&backup).unwrap();
+    let conn = rusqlite::Connection::open(&backup).unwrap();
+    conn.execute_batch("PRAGMA page_size = 8192; VACUUM;").unwrap();
+    drop(conn);
+    assert_eq!((page_size(&backup), page_size(&live)), (8192, 4096));
+
+    change(&mut store);
+    backups.restore(&mut store, &backup, 2_000).unwrap();
+    assert_eq!(contents(&live), saved);
+    assert_eq!(page_size(&live), 4096);
+    assert_eq!(page_size(&backup), 8192, "the backup is not changed");
+}
+
+/// A database that was not closed, copied together with its `-wal`.
+#[test]
+fn rows_still_in_a_wal_next_to_the_backup_come_along() {
+    let dir = temp_dir("restore-wal-file");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    store.set_setting("unit", "kg", 1).unwrap();
+
+    let other = dir.join("other.db");
+    drop(Store::open(&other).unwrap());
+    let writer = rusqlite::Connection::open(&other).unwrap();
+    writer
+        .execute("INSERT INTO settings (key, value, updated_at_ms) VALUES ('theme', 'dark', 1)", [])
+        .unwrap();
+    let copy = dir.join("copy.db");
+    fs::copy(&other, &copy).unwrap();
+    fs::copy(side_file(&other, "-wal"), side_file(&copy, "-wal")).unwrap();
+    // The main file alone does not have the row; the file and its -wal do.
+    assert_eq!(inspect(&copy).unwrap().rows["settings"], 1);
+    backups.restore(&mut store, &copy, 2_000).unwrap();
+    assert_eq!(store.setting("theme").unwrap().as_deref(), Some("dark"));
+    assert_eq!(store.setting("unit").unwrap(), None);
+
+    // When the -wal holds pages past the end of the main file, the file alone looks cut
+    // short, and the restore is refused.
+    add_settings(&other, 300);
+    let longer = dir.join("longer.db");
+    fs::copy(&other, &longer).unwrap();
+    fs::copy(side_file(&other, "-wal"), side_file(&longer, "-wal")).unwrap();
+    assert!(is_damaged(&backups.restore(&mut store, &longer, 3_000)));
+    assert_eq!(store.setting("theme").unwrap().as_deref(), Some("dark"));
+    drop(writer);
+}
+
+#[test]
+fn another_connection_sees_the_restored_data_and_nothing_is_lost() {
+    let dir = temp_dir("restore-reader");
     let live = dir.join("app.db");
     let backups = Backups::new(dir.join("backups"));
     let mut store = Store::open(&live).unwrap();
     fill(&mut store);
     let saved = contents(&live);
     let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
+    change(&mut store);
+    let changed = contents(&live);
+    let reader = rusqlite::Connection::open(&live).unwrap();
+    let workouts = |conn: &rusqlite::Connection| -> i64 {
+        conn.query_row("SELECT count(*) FROM workouts", [], |r| r.get(0)).unwrap()
+    };
+    assert_eq!(workouts(&reader), 2);
 
-    let holder = rusqlite::Connection::open(&live).unwrap();
-    holder.pragma_update(None, "wal_autocheckpoint", 0).unwrap();
-    holder
+    // An idle reader sees the new data at its next read.
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
+    assert_eq!(workouts(&reader), 1);
+    assert_eq!(contents(&live), saved);
+    // What was there before is in the copy made before the restore.
+    assert_eq!(contents(&backups.list().unwrap()[0].path), changed);
+
+    // A reader in the middle of a transaction keeps what it saw until it ends, and the
+    // restore does not wait for it.
+    change(&mut store);
+    reader.execute_batch("BEGIN").unwrap();
+    assert_eq!(workouts(&reader), 2);
+    let started = Instant::now();
+    backups.restore(&mut store, &backup.path, 3_000).unwrap();
+    assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+    assert_eq!(workouts(&reader), 2);
+    reader.execute_batch("COMMIT").unwrap();
+    assert_eq!(workouts(&reader), 1);
+    assert_eq!(contents(&live), saved);
+}
+
+#[test]
+fn a_write_on_another_connection_makes_the_restore_fail_cleanly() {
+    let dir = temp_dir("restore-writer");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    fill(&mut store);
+    let saved = contents(&live);
+    let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
+    change(&mut store);
+    let changed = contents(&live);
+    let writer = rusqlite::Connection::open(&live).unwrap();
+    writer
         .execute_batch(
-            "INSERT INTO settings (key, value, updated_at_ms)
-             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
-             SELECT 'old ' || i, 'old', 1 FROM n;",
+            "BEGIN IMMEDIATE;
+             INSERT INTO settings (key, value, updated_at_ms) VALUES ('other', 'x', 5);",
         )
         .unwrap();
-    store.set_setting("unit", "lbs", 2).unwrap();
 
-    let store = backups.restore(store, &live, &backup.path, 2_000).unwrap();
-    assert_eq!(contents(&live), saved);
-    assert_eq!(store.setting("old 0").unwrap(), None);
-    // The data from before has the rows of the other connection too.
-    let before = &backups.list().unwrap()[0];
-    assert_eq!(inspect(&before.path).unwrap().rows["settings"], 202);
+    let started = Instant::now();
+    let error = backups.restore(&mut store, &backup.path, 2_000).unwrap_err();
+    let waited = started.elapsed();
+    match &error {
+        StoreError::Sqlite(rusqlite::Error::SqliteFailure(code, Some(message))) => {
+            assert_eq!(code.code, rusqlite::ErrorCode::DatabaseBusy);
+            assert_eq!(message, "the database is in use, nothing was restored");
+        }
+        other => panic!("expected the database to be busy, got {other:?}"),
+    }
+    // The store waited its busy timeout of 5 s for the other write first.
+    assert!(waited >= Duration::from_secs(4), "{waited:?}");
+    assert_eq!(contents(&live), changed);
+    // The copy of the data from before was made before the restore found the file in use.
+    assert_eq!(reasons(&backups), [(2_000, Why::BeforeRestore), (1_000, Why::Daily)]);
+    assert_no_work_left(&backups);
 
-    // Close the new store first: the holder removes the side files by name when it closes.
-    drop(store);
-    drop(holder);
-    let store = Store::open(&live).unwrap();
+    // The other write is not lost, and once it is done the restore works.
+    writer.execute_batch("COMMIT").unwrap();
+    assert_eq!(store.setting("other").unwrap().as_deref(), Some("x"));
+    backups.restore(&mut store, &backup.path, 3_000).unwrap();
     assert_eq!(contents(&live), saved);
-    assert_eq!(store.setting("unit").unwrap().as_deref(), Some("kg"));
+}
+
+#[test]
+fn many_restores_keep_wal_mode_the_schema_and_the_size() {
+    let dir = temp_dir("restore-size");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    fill(&mut store);
+    add_settings(&live, 1000);
+    let backup = backups.make(&store, 1, Why::Daily).unwrap();
+    assert!(backup.bytes > 1_000_000);
+    for time in 10..30 {
+        backups.restore(&mut store, &backup.path, time).unwrap();
+        // Only the backup made before is kept, so that the folder does not grow either.
+        for old in backups.list().unwrap().iter().filter(|old| old.why == Why::BeforeRestore) {
+            fs::remove_file(&old.path).unwrap();
+        }
+    }
+    assert_eq!(store.schema_version().unwrap(), LATEST);
+    let conn = rusqlite::Connection::open(&live).unwrap();
+    let journal: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
+    assert_eq!(journal, "wal");
+    // The WAL is used again from its start: it holds about the last restore, not all 20.
+    let wal = fs::metadata(side_file(&live, "-wal")).unwrap().len();
+    assert!(wal < 3 * backup.bytes, "{wal} bytes of WAL for a backup of {}", backup.bytes);
+    // Folded into the file, the data takes as much room as the backup.
+    conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).unwrap();
+    let main = fs::metadata(&live).unwrap().len();
+    assert_eq!(main, backup.bytes);
+    assert_eq!(contents(&live), contents(&backup.path));
+}
+
+#[test]
+fn leftovers_of_a_cut_off_restore_confuse_nothing() {
+    let dir = temp_dir("restore-leftovers");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    let mut store = Store::open(&live).unwrap();
+    fill(&mut store);
+    let saved = contents(&live);
+    let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
+    let leave = || {
+        for name in ["restore.part", "restore.part-journal", "restore.part-wal", "restore.part-shm"]
+        {
+            fs::write(backups.dir().join(name), b"cut off").unwrap();
+        }
+    };
+
+    leave();
+    assert_eq!(reasons(&backups), [(1_000, Why::Daily)], "list passes over them");
+    change(&mut store);
+    backups.restore(&mut store, &backup.path, 2_000).unwrap();
+    assert_eq!(contents(&live), saved);
+    assert_no_work_left(&backups);
+
+    // A backup and a prune do not mind them either. The prune takes the daily backup
+    // only: the asked-for one is newer on the same day.
+    leave();
+    backups.make(&store, 3_000, Why::Asked).unwrap();
+    let deleted = backups.prune(3_000).unwrap();
+    assert_eq!(deleted.iter().map(|b| (b.at_ms, b.why)).collect::<Vec<_>>(), [(1_000, Why::Daily)]);
+    assert_eq!(reasons(&backups), [(3_000, Why::Asked), (2_000, Why::BeforeRestore)]);
+    assert_eq!(names_in(backups.dir()).len(), 2 + 4);
+}
+
+const RESTORE_HELPER_DIR: &str = "FITTIN_RESTORE_HELPER_DIR";
+
+/// Not a test on its own. The test below starts this test binary again with
+/// `RESTORE_HELPER_DIR` set, and then this restores `b.db` into `app.db` there.
+#[test]
+fn helper_restores_once() {
+    let Some(dir) = std::env::var_os(RESTORE_HELPER_DIR) else { return };
+    let dir = PathBuf::from(dir);
+    let now: i64 = std::env::var(HELPER_TIME).unwrap().parse().unwrap();
+    let mut store = Store::open(dir.join("app.db")).unwrap();
+    Backups::new(dir.join("backups")).restore(&mut store, dir.join("b.db"), now).unwrap();
+}
+
+fn integrity(path: &Path) -> String {
+    let conn = rusqlite::Connection::open(path).unwrap();
+    conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).unwrap()
+}
+
+#[test]
+fn a_restore_cut_off_at_any_moment_leaves_the_old_data_or_the_new() {
+    let dir = temp_dir("restore-killed");
+    let live = dir.join("app.db");
+    let backups = Backups::new(dir.join("backups"));
+    fs::create_dir_all(backups.dir()).unwrap();
+    // The data now and the backup, about 2 MB each, with no row in common.
+    let database = |name: &str, rows: i64, letter: &str| {
+        let source = dir.join(format!("{name}-source.db"));
+        let store = Store::open(&source).unwrap();
+        add_settings_of(&source, rows, letter);
+        let path = dir.join(format!("{name}.db"));
+        store.snapshot_to(&path).unwrap();
+        path
+    };
+    let old_file = database("a", 2_000, "a");
+    let new_file = database("b", 1_800, "b");
+    let (old, new) = (contents(&old_file), contents(&new_file));
+    assert_ne!(old, new);
+    let start_over = || {
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = fs::remove_file(side_file(&live, suffix));
+        }
+        fs::copy(&old_file, &live).unwrap();
+        // The copies of the data from before; the leftovers of a cut-off restore stay.
+        for backup in backups.list().unwrap() {
+            fs::remove_file(&backup.path).unwrap();
+        }
+    };
+    let helper = |now: i64| {
+        Helper(
+            Command::new(std::env::current_exe().unwrap())
+                .args(["helper_restores_once", "--exact", "--nocapture"])
+                .env(RESTORE_HELPER_DIR, dir.as_os_str())
+                .env(HELPER_TIME, now.to_string())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        )
+    };
+
+    // Not killed: how long a whole restore takes, with starting the process.
+    start_over();
+    let started = Instant::now();
+    let mut whole = helper(1);
+    assert!(whole.0.wait().unwrap().success());
+    let took = started.elapsed();
+    assert_eq!(contents(&live), new);
+
+    let mut dice = Dice(7);
+    let (mut olds, mut news, mut cut_work) = (0, 0, 0);
+    for round in 0..30 {
+        start_over();
+        let mut killed = helper(10 + round);
+        // Up to well after the end, so that some kills come after the new data is in.
+        std::thread::sleep(took.mul_f64(dice.below(1_600) as f64 / 1_000.0));
+        killed.0.kill().unwrap();
+        killed.0.wait().unwrap();
+
+        if names_in(backups.dir()).iter().any(|name| name.starts_with("restore.part")) {
+            cut_work += 1;
+        }
+        let store = Store::open(&live).unwrap();
+        assert_eq!(integrity(&live), "ok", "round {round}");
+        let found = contents(&live);
+        if found == old {
+            olds += 1;
+        } else {
+            assert!(found == new, "round {round}: neither the old data nor the new");
+            news += 1;
+        }
+        drop(store);
+    }
+    // The kills came before and after the new data was in, and some cut a restore off
+    // while it was working on its copy.
+    println!(
+        "restore killed: {olds} times the old data, {news} the new, {cut_work} with its copy left; a whole restore {took:?}"
+    );
+    assert!(olds >= 2 && news >= 2 && cut_work >= 1, "{olds} old, {news} new, {cut_work} cut");
+
+    // What a cut-off restore left behind does not stop the next restore or backup.
+    start_over();
+    let mut store = Store::open(&live).unwrap();
+    backups.restore(&mut store, &new_file, 100).unwrap();
+    assert_eq!(contents(&live), new);
+    assert_no_work_left(&backups);
+    backups.make(&store, 101, Why::Asked).unwrap();
 }
 
 // ---- open_keeping_a_copy ----
