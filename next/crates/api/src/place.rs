@@ -48,11 +48,13 @@ impl run::Gym for Place {
     }
 }
 
-/// How an exercise is loaded, guessed from its id as 1.x did, until there is a catalog.
+/// How an exercise is loaded, guessed from its id much as 1.x did, until there is a
+/// catalog. The tests list what it guesses for every exercise of the built-in programs.
 fn kind_of(exercise: &str) -> Kind {
     let id = exercise.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|word| id.contains(word));
-    if has(&["dumbbell", "db_"]) {
+    // A Bulgarian split squat is done with dumbbells in the programs that have it.
+    if has(&["dumbbell", "db_", "split_squat"]) {
         Kind::Dumbbell
     } else if has(&["cable", "pulldown", "pushdown", "face_pull"]) {
         Kind::Cable
@@ -67,13 +69,136 @@ fn kind_of(exercise: &str) -> Kind {
         "squat",
         "rdl",
         "good_morning",
+        "pendlay",
         "pull",
-    ]) && !has(&["pull_up", "pullup", "chin"])
+    ]) && !has(&["pull_up", "pullup", "chin", "dip", "pull_apart"])
     {
         Kind::Barbell
+    } else if has(&["band"]) {
+        Kind::Band
     } else if has(&["pull_up", "pullup", "chin", "dip", "plank", "push_up", "pushup"]) {
         Kind::Bodyweight
     } else {
         Kind::Machine
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use fittin_core::Kind::{self, Band, Barbell, Bodyweight, Cable, Dumbbell, Machine};
+    use fittin_plan::builtin;
+    use fittin_plan::program::from_v1::convert;
+
+    use super::kind_of;
+
+    /// Every exercise of the built-in programs. Machine is also the guess for what is not
+    /// known; it is loaded like dumbbells and cables, in plain steps.
+    const KINDS: [(&str, Kind); 67] = [
+        ("abdominal_training", Machine),
+        ("athlete_movement_of_choice", Machine),
+        ("auxiliary_squat", Barbell),
+        ("back_extension_45", Machine),
+        ("band_pull_aparts", Band),
+        ("barbell_curl", Barbell),
+        ("barbell_row", Barbell),
+        ("bench_press", Barbell),
+        ("bicep_curls", Machine),
+        ("block_pull", Barbell),
+        ("cable_lateral_raise", Cable),
+        ("cable_pressdown", Cable),
+        ("chest_supported_row", Machine),
+        ("close_grip_bench_press", Barbell),
+        ("close_grip_lat_pulldown", Cable),
+        ("close_grip_pulldown", Cable),
+        ("competition_squat", Barbell),
+        ("conventional_deadlift", Barbell),
+        ("custom:bulgarian_split_squat", Dumbbell),
+        ("custom:cable_chest_fly", Cable),
+        ("custom:cable_triceps_extension", Cable),
+        ("custom:close_grip_push_up", Bodyweight),
+        ("custom:hammer_curl", Machine),
+        ("custom:leg_extension", Machine),
+        ("custom:machine_shoulder_press", Machine),
+        ("custom:one_arm_dumbbell_row", Dumbbell),
+        ("custom:parallel_bar_dip", Bodyweight),
+        ("custom:preacher_curl", Machine),
+        ("custom:reverse_fly", Machine),
+        ("custom:seated_barbell_press", Barbell),
+        ("custom:seated_leg_curl", Machine),
+        ("custom:seated_row", Machine),
+        ("custom:straight_arm_pulldown", Cable),
+        ("custom:weighted_bench_dip", Bodyweight),
+        ("db_seated_press", Dumbbell),
+        ("deadlift", Barbell),
+        ("dumbbell_lateral_raise", Dumbbell),
+        ("face_pull", Cable),
+        ("feet_up_bench_press", Barbell),
+        ("high_bar_pin_squat", Barbell),
+        ("high_bar_squat", Barbell),
+        ("incline_db_bench", Dumbbell),
+        ("incline_dumbbell_press", Dumbbell),
+        ("lat_pulldowns", Cable),
+        ("lateral_raises", Machine),
+        ("leg_curl", Machine),
+        ("leg_press", Machine),
+        ("leg_press_or_hack_squat", Machine),
+        ("legless_bench_press", Barbell),
+        ("neutral_underhand_lat_pulldown", Cable),
+        ("overhead_press", Barbell),
+        ("paused_bench_press", Barbell),
+        ("paused_deadlift", Barbell),
+        ("pendlay_row", Barbell),
+        ("pull_up", Bodyweight),
+        ("pull_ups", Bodyweight),
+        ("romanian_deadlift", Barbell),
+        ("seated_dumbbell_press", Dumbbell),
+        ("secondary_bench_press", Barbell),
+        ("select_assistance_press", Machine),
+        ("slingshot_bench", Barbell),
+        ("squat", Barbell),
+        ("standing_barbell_press", Barbell),
+        ("walking_lunge", Machine),
+        ("weighted_back_extension", Machine),
+        ("weighted_pull_up", Bodyweight),
+        ("wide_grip_lat_pulldown", Cable),
+    ];
+
+    #[test]
+    fn every_exercise_of_the_built_in_programs_has_the_kind_it_is_loaded_with() {
+        for (id, kind) in KINDS {
+            assert_eq!(kind_of(id), kind, "{id}");
+        }
+        let mut ids = BTreeSet::new();
+        for template in builtin::all().unwrap() {
+            let program = convert(&template).program;
+            let days =
+                program.blocks.iter().flat_map(|block| &block.weeks).flat_map(|week| &week.days);
+            ids.extend(days.flat_map(|day| &day.slots).map(|slot| slot.exercise.id.clone()));
+        }
+        let listed: BTreeSet<String> = KINDS.iter().map(|(id, _)| id.to_string()).collect();
+        assert_eq!(ids, listed);
+    }
+
+    #[test]
+    fn the_guess_does_not_care_about_capitals_and_passes_over_bars_that_are_not_loaded() {
+        let guesses = [
+            ("Barbell_Squat", Barbell),
+            ("DB_ROW", Dumbbell),
+            ("chin_up", Bodyweight),
+            ("pullup", Bodyweight),
+            ("push_press", Barbell),
+            ("good_morning", Barbell),
+            ("rdl", Barbell),
+            ("tricep_pushdown", Cable),
+            ("plank", Bodyweight),
+            ("banded_squat", Barbell),
+            ("pushup", Bodyweight),
+            ("", Machine),
+        ];
+        for (id, kind) in guesses {
+            assert_eq!(kind_of(id), kind, "{id}");
+        }
     }
 }
