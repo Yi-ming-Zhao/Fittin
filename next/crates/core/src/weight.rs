@@ -50,7 +50,7 @@ impl Mass {
     /// stored and read back.
     pub fn to_weight(self, unit: WeightUnit) -> Weight {
         let per = ng_per_milli(unit);
-        Weight { milli: ((self.0.max(0) + per / 2) / per).min(MAX_MILLI), unit }
+        Weight { milli: (self.0.max(0).saturating_add(per / 2) / per).min(MAX_MILLI), unit }
     }
 
     /// From a calculated value such as 92.5% of a max. `None` unless finite and in range.
@@ -221,6 +221,7 @@ mod tests {
                 most
             );
             assert_eq!((most.mass() * 50).to_weight(unit), most);
+            assert_eq!(Mass::from_nanograms(i64::MAX).to_weight(unit), most);
             // Whatever comes out can be written and read again.
             let json = serde_json::to_string(&(most.mass() * 50).to_weight(unit)).unwrap();
             assert_eq!(serde_json::from_str::<Weight>(&json).unwrap(), most);

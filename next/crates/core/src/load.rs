@@ -16,7 +16,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::rack::{Loaded, Rack};
+use crate::equipment::Loads;
+use crate::rack::Loaded;
 use crate::units::WeightUnit;
 use crate::weight::{Mass, Weight};
 
@@ -355,9 +356,10 @@ impl WorkingLoad {
         self.why
     }
 
-    /// Rounds once, to the nearest weight `rack` can make.
-    pub fn on(self, rack: &Rack) -> Suggestion {
-        Suggestion { load: self, loaded: rack.nearest(self.exact), rack_unit: rack.bar().unit() }
+    /// Rounds once, to the nearest weight that can be made with `equipment`: a rack, a
+    /// row of dumbbells, a weight stack.
+    pub fn on<L: Loads + ?Sized>(self, equipment: &L) -> Suggestion {
+        Suggestion { load: self, loaded: equipment.nearest(self.exact) }
     }
 }
 
@@ -366,13 +368,12 @@ impl WorkingLoad {
 pub struct Suggestion {
     pub load: WorkingLoad,
     pub loaded: Loaded,
-    rack_unit: WeightUnit,
 }
 
 impl Suggestion {
     /// What is on the bar, in the unit of the rack's bar.
     pub fn total(&self) -> Weight {
-        self.loaded.total.to_weight(self.rack_unit)
+        self.loaded.weight()
     }
 
     /// How much heavier the bar is than the exact load. Negative when it is lighter.
@@ -413,7 +414,7 @@ impl fmt::Display for Suggestion {
                 write!(f, "{share} of the {working} working weight = {exact}")?;
             }
         }
-        if self.rounding() != Mass::ZERO || self.rack_unit != self.load.unit {
+        if self.rounding() != Mass::ZERO || self.loaded.unit != self.load.unit {
             write!(f, ", loaded as {}", self.total())?;
         }
         Ok(())

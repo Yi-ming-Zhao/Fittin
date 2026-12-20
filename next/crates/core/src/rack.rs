@@ -5,6 +5,11 @@
 //! kilogram bar with pound plates is exact. Plate stock is limited: with one pair of 2.5s
 //! there is no way to load 2.5 + 2.5 per side.
 //!
+//! Not everything with plates is a bar. A leg press is loaded on both sides like one; a
+//! dip belt, a landmine or a loading pin has one place for plates ([`Sides::One`]), and
+//! there both plates of a pair can go on it. What carries the plates may weigh nothing:
+//! many lifters count only the plates on a machine.
+//!
 //! Finding the nearest load is a subset-sum problem. The plate sizes are split in two
 //! halves; every per-side total of each half is listed once, when the rack is built, and a
 //! search then pairs each total of one half with the best match in the other.
@@ -13,6 +18,7 @@ use std::cmp::Reverse;
 
 use serde::{Deserialize, Serialize};
 
+use crate::units::WeightUnit;
 use crate::weight::{Mass, Weight};
 
 pub const MAX_PLATE_SIZES: usize = 16;
@@ -30,10 +36,32 @@ pub struct PlateStock {
     pub pairs: u32,
 }
 
+/// Where the plates go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Sides {
+    /// The same plates on both sides: a bar, a leg press.
+    #[default]
+    Both,
+    /// One place for all plates: a dip belt, a landmine, a loading pin.
+    One,
+}
+
+impl Sides {
+    pub const fn count(self) -> u32 {
+        match self {
+            Self::Both => 2,
+            Self::One => 1,
+        }
+    }
+
+    fn is_both(&self) -> bool {
+        *self == Self::Both
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum RackError {
-    #[error("the bar must weigh something")]
-    NoBar,
     #[error("a plate must weigh something")]
     WeightlessPlate,
     #[error("the same plate size is listed twice")]
@@ -56,13 +84,20 @@ pub enum Pick {
 /// A load this rack can make.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Loaded {
-    /// Bar, collars and plates together.
+    /// Bar, collars and plates together; the one dumbbell; the place of the pin.
     pub total: Mass,
-    /// Plates for one side, heaviest first.
+    /// The unit to show `total` in: that of the bar, or of the dumbbell.
+    pub unit: WeightUnit,
+    /// Plates for one side, heaviest first. Nothing when the weight is not made of plates.
     pub per_side: Vec<(Weight, u32)>,
 }
 
 impl Loaded {
+    /// `total` as the lifter reads it.
+    pub fn weight(&self) -> Weight {
+        self.total.to_weight(self.unit)
+    }
+
     pub fn plates_per_side(&self) -> u32 {
         self.per_side.iter().map(|(_, count)| count).sum()
     }
@@ -73,6 +108,7 @@ impl Loaded {
 pub struct Rack {
     bar: Weight,
     collar_each: Weight,
+    sides: Sides,
     /// Heaviest first, no empty stock.
     plates: Vec<PlateStock>,
     /// Sorted per-side totals of the two halves of `plates`, one entry per total.
@@ -81,19 +117,29 @@ pub struct Rack {
 
 impl PartialEq for Rack {
     fn eq(&self, other: &Self) -> bool {
-        (self.bar, self.collar_each, &self.plates) == (other.bar, other.collar_each, &other.plates)
+        (self.bar, self.collar_each, self.sides, &self.plates)
+            == (other.bar, other.collar_each, other.sides, &other.plates)
     }
 }
 
 impl Rack {
+    /// A bar: plates on both sides.
     pub fn new(
         bar: Weight,
         collar_each: Weight,
         plates: Vec<PlateStock>,
     ) -> Result<Self, RackError> {
-        if bar.is_zero() {
-            return Err(RackError::NoBar);
-        }
+        Self::with_sides(Sides::Both, bar, collar_each, plates)
+    }
+
+    /// `bar` is whatever carries the plates and may weigh nothing. With [`Sides::One`]
+    /// there is one collar, and every plate that is owned can be used.
+    pub fn with_sides(
+        sides: Sides,
+        bar: Weight,
+        collar_each: Weight,
+        plates: Vec<PlateStock>,
+    ) -> Result<Self, RackError> {
         if plates.iter().any(|stock| stock.plate.is_zero()) {
             return Err(RackError::WeightlessPlate);
         }
@@ -107,10 +153,11 @@ impl Rack {
         }
         // Even and odd positions, so both halves get heavy and light plates.
         let half = |first: usize| {
-            totals_of(&plates, (first..plates.len()).step_by(2)).ok_or(RackError::TooManyPlates)
+            totals_of(&plates, sides, (first..plates.len()).step_by(2))
+                .ok_or(RackError::TooManyPlates)
         };
         let halves = [half(0)?, half(1)?];
-        Ok(Self { bar, collar_each, plates, halves })
+        Ok(Self { bar, collar_each, sides, plates, halves })
     }
 
     /// 20 kg bar, ten pairs of 25 kg and one pair of each smaller plate down to 1.25 kg:
@@ -141,28 +188,34 @@ impl Rack {
         self.collar_each
     }
 
+    pub fn sides(&self) -> Sides {
+        self.sides
+    }
+
     pub fn plates(&self) -> &[PlateStock] {
         &self.plates
     }
 
     /// The bar with its collars and no plates: the lightest load there is.
     pub fn empty(&self) -> Mass {
-        self.bar.mass() + self.collar_each.mass() * 2
+        self.bar.mass() + self.collar_each.mass() * i64::from(self.sides.count())
     }
 
     /// The load to use for `wanted`. `None` only for `Heavier` above the heaviest load and
     /// `Lighter` at or below the empty bar.
     pub fn load(&self, wanted: Mass, pick: Pick) -> Option<Loaded> {
-        // Twice the per-side plate mass is what is missing, so compare doubled totals.
+        // The plate mass of every side together is what is missing, so compare the totals
+        // of one side times the number of sides.
+        let sides = i64::from(self.sides.count());
         let missing = (wanted - self.empty()).nanograms();
         let [first, second] = &self.halves;
         let candidates = first.iter().flat_map(|(total_a, counts_a)| {
             // Entries of `second` at `split` and after make a side total that is too heavy
             // (Lighter: not lighter). The one before is the heaviest that is not.
-            let need = missing - 2 * total_a;
+            let need = missing - sides * total_a;
             let split = second.partition_point(|(total_b, _)| match pick {
-                Pick::Lighter => 2 * total_b < need,
-                Pick::Nearest | Pick::Heavier => 2 * total_b <= need,
+                Pick::Lighter => sides * total_b < need,
+                Pick::Nearest | Pick::Heavier => sides * total_b <= need,
             });
             let below = split.checked_sub(1).filter(|_| pick != Pick::Heavier);
             let above = Some(split).filter(|&at| at < second.len() && pick != Pick::Lighter);
@@ -170,7 +223,7 @@ impl Rack {
                 let (total_b, counts_b) = &second[at];
                 let side = total_a + total_b;
                 let plates = plate_count(counts_a) + plate_count(counts_b);
-                ((2 * side - missing).abs(), side, plates, counts_a, counts_b)
+                ((sides * side - missing).abs(), side, plates, counts_a, counts_b)
             })
         });
         // Closest first, then the lighter load, then fewer plates.
@@ -180,7 +233,8 @@ impl Rack {
             .map(|index| (self.plates[index].plate, u32::from(counts_a[index] + counts_b[index])))
             .filter(|&(_, count)| count > 0)
             .collect();
-        Some(Loaded { total: self.empty() + Mass::from_nanograms(2 * side), per_side })
+        let total = self.empty() + Mass::from_nanograms(sides * side);
+        Some(Loaded { total, unit: self.bar.unit(), per_side })
     }
 
     /// The closest loadable weight. Exactly between two, the lighter one.
@@ -197,12 +251,14 @@ fn plate_count(counts: &Counts) -> u32 {
 /// make a total, the one with fewer plates is kept. `None` when there are too many.
 fn totals_of(
     plates: &[PlateStock],
+    sides: Sides,
     members: impl Iterator<Item = usize>,
 ) -> Option<Vec<(i64, Counts)>> {
     let mut totals = vec![(0_i64, [0_u8; MAX_PLATE_SIZES])];
     for index in members {
         let each = plates[index].plate.mass().nanograms();
-        let stock = plates[index].pairs as usize;
+        // A pair is two plates: one for each side, or both for the only one.
+        let stock = (plates[index].pairs * 2 / sides.count()) as usize;
         if totals.len() * (stock + 1) > MAX_HALF_TOTALS {
             return None;
         }
@@ -226,18 +282,25 @@ struct RackDoc {
     bar: Weight,
     #[serde(rename = "collarEach")]
     collar_each: Weight,
+    #[serde(default, skip_serializing_if = "Sides::is_both")]
+    sides: Sides,
     plates: Vec<PlateStock>,
 }
 
 impl From<Rack> for RackDoc {
     fn from(rack: Rack) -> Self {
-        Self { bar: rack.bar, collar_each: rack.collar_each, plates: rack.plates }
+        Self {
+            bar: rack.bar,
+            collar_each: rack.collar_each,
+            sides: rack.sides,
+            plates: rack.plates,
+        }
     }
 }
 
 impl TryFrom<RackDoc> for Rack {
     type Error = RackError;
     fn try_from(doc: RackDoc) -> Result<Self, RackError> {
-        Self::new(doc.bar, doc.collar_each, doc.plates)
+        Self::with_sides(doc.sides, doc.bar, doc.collar_each, doc.plates)
     }
 }
