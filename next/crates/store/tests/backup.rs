@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use fittin_engine::ProgramInstance;
@@ -19,11 +19,29 @@ const DAY: i64 = 24 * HOUR;
 /// a 30-day period (both counted from 1970) begin on that day.
 const NOW: i64 = 21_000 * DAY + 12 * HOUR;
 
-fn temp_dir(name: &str) -> PathBuf {
+/// A folder for one test. It is removed when the test ends, also when it fails: the copies
+/// of many runs would fill a small temp folder.
+struct TempDir(PathBuf);
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+impl std::ops::Deref for TempDir {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+fn temp_dir(name: &str) -> TempDir {
     let dir = std::env::temp_dir().join(format!("fittin-backup-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
-    dir
+    TempDir(dir)
 }
 
 fn sample_instance(id: &str) -> ProgramInstance {
@@ -1123,11 +1141,28 @@ fn helper_makes_backups_until_it_is_killed() {
     let mut now = first;
     while Instant::now() < stop {
         backups.make(&store, now, Why::Daily).unwrap();
-        // Keep the newest two, so the disk does not fill up.
-        for old in backups.list().unwrap().iter().skip(2) {
-            fs::remove_file(&old.path).unwrap();
+        // Keep the newest two, so the disk does not fill up. This does not use `list`, so
+        // that a broken `list` cannot fill it either. The names sort by time.
+        let mut made: Vec<PathBuf> = fs::read_dir(backups.dir())
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|end| end == "db"))
+            .collect();
+        made.sort();
+        for old in made.iter().rev().skip(2) {
+            fs::remove_file(old).unwrap();
         }
         now += 1;
+    }
+}
+
+/// The helper process, killed when the test ends, also when it fails.
+struct Helper(Child);
+
+impl Drop for Helper {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
     }
 }
 
@@ -1146,26 +1181,28 @@ fn a_backup_cut_off_at_any_moment_leaves_only_whole_backups() {
     let mut cut_parts = 0;
     for round in 0..30 {
         let first = round * 1_000_000;
-        let mut helper = Command::new(std::env::current_exe().unwrap())
-            .args(["helper_makes_backups_until_it_is_killed", "--exact", "--nocapture"])
-            .env(HELPER_DIR, &dir)
-            .env(HELPER_TIME, first.to_string())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .unwrap();
+        let mut helper = Helper(
+            Command::new(std::env::current_exe().unwrap())
+                .args(["helper_makes_backups_until_it_is_killed", "--exact", "--nocapture"])
+                .env(HELPER_DIR, dir.as_os_str())
+                .env(HELPER_TIME, first.to_string())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
         // Wait for its first backup, then let it go on for a moment.
         let give_up = Instant::now() + Duration::from_secs(20);
         // `list` can fail while the helper deletes a file.
         let made = |all: Vec<Backup>| all.first().is_some_and(|newest| newest.at_ms >= first);
         while !backups.list().is_ok_and(made) {
-            assert!(helper.try_wait().unwrap().is_none(), "the helper stopped by itself");
+            assert!(helper.0.try_wait().unwrap().is_none(), "the helper stopped by itself");
             assert!(Instant::now() < give_up, "the helper made no backup");
             std::thread::sleep(Duration::from_millis(1));
         }
         std::thread::sleep(Duration::from_millis(dice.below(40)));
-        helper.kill().unwrap();
-        helper.wait().unwrap();
+        helper.0.kill().unwrap();
+        helper.0.wait().unwrap();
 
         // Every file with the name of a backup is a whole one.
         let all = backups.list().unwrap();
