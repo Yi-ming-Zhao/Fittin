@@ -205,7 +205,8 @@ impl Core {
         Ok(PlannedDay {
             day,
             name: of_program.name.in_language(&language).to_string(),
-            done: !running.state().finished && running.state().done_days.contains(&day),
+            // The same answer as the day's card on the first screen.
+            done: running.state().done_days.contains(&day),
             slots: slots.collect(),
         })
     }

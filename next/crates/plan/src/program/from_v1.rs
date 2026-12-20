@@ -118,6 +118,19 @@ fn text(original: &str, localized: &v1::Localized) -> Text {
     Text { text: original.to_string(), translations: localized.clone() }
 }
 
+/// 1.x knows the lifts with a max by a key and shows its own words for them. Here the
+/// words belong to the program, so they are written out; an unknown key stays as it is.
+fn lift_name(key: &str) -> Text {
+    let (en, zh) = match key {
+        "squat" => ("Squat", "深蹲"),
+        "bench" => ("Bench press", "卧推"),
+        "deadlift" => ("Deadlift", "硬拉"),
+        "overhead_press" => ("Overhead press", "推举"),
+        _ => return Text::plain(key),
+    };
+    Text { text: en.to_string(), translations: [("zh".to_string(), zh.to_string())].into() }
+}
+
 /// A multiplier as a share. `None` when it is 0 or not a share at all.
 fn share(fraction: f64) -> Option<Ratio> {
     Ratio::fraction(fraction).filter(|share| share.millionths() > 0)
@@ -250,7 +263,7 @@ impl Convert<'_> {
                 };
                 self.lifts.push(Lift {
                     id: key.clone(),
-                    name: Text::plain(key.clone()),
+                    name: lift_name(key),
                     max: MaxSource::Own(kind),
                 });
             }

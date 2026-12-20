@@ -281,3 +281,20 @@ fn questions_and_corrections_name_the_kind_of_max_they_are_about() {
     assert!(found.contains(&max("Squat", MaxKind::FiveRepMax, 155.0, 150.0)), "{found:?}");
     assert!(found.contains(&max("Bench", MaxKind::OneRepMax, 102.5, 100.0)), "{found:?}");
 }
+
+#[test]
+fn the_days_of_a_finished_program_are_done_like_their_cards() {
+    let dir = TempDir::new("finished-days");
+    let week = vec![
+        vec![slot("squat", "Squat", "squat", "3x5 70%", vec![])],
+        vec![slot("bench", "Bench", "bench", "3x5 70%", vec![])],
+    ];
+    let program = program("short", vec![block("only", vec![week], &[])], AtEnd::Finish);
+    let mut core = core_with(&dir, &program, &[("squat", 150.0), ("bench", 100.0)]);
+    train(&mut core, "w0", 0);
+    train(&mut core, "w1", 1);
+    assert!(run(&mut core).finished);
+    let cards: Vec<bool> = run(&mut core).days.iter().map(|card| card.done).collect();
+    let days: Vec<bool> = (0..2).map(|number| day(&mut core, number).done).collect();
+    assert_eq!((cards, days), (vec![true, true], vec![true, true]));
+}

@@ -369,3 +369,14 @@ fn a_day_trained_this_week_is_done_and_the_others_are_not() {
     let cards: Vec<bool> = run(&mut core).days.iter().map(|card| card.done).collect();
     assert_eq!(cards, done);
 }
+
+#[test]
+fn the_main_lifts_have_a_name_in_each_language() {
+    let mut core = core();
+    let names = |core: &mut fittin_api::Core| {
+        setup(core, GZCLP).maxes.into_iter().map(|max| max.name).collect::<Vec<_>>()
+    };
+    assert_eq!(names(&mut core), ["Squat", "Bench press", "Deadlift", "Overhead press"]);
+    core.answer(Request::SetLanguage { language: "zh".into() });
+    assert_eq!(names(&mut core), ["深蹲", "卧推", "硬拉", "推举"]);
+}
