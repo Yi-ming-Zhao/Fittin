@@ -237,3 +237,88 @@ pub fn skip(core: &mut Core, id: &str, day: u32) -> WorkoutView {
 pub fn targets(day: &PlannedDay) -> Vec<Vec<Target>> {
     day.slots.iter().map(|slot| slot.sets.iter().map(|set| set.target.clone()).collect()).collect()
 }
+
+// ---- Programs that are not built in ----
+
+use fittin_engine::run::Checkpoint;
+use fittin_plan::program::{
+    AtEnd, Block, Day, Exercise, Lift, MaxChange, MaxKind, MaxSource, Program, Rule, Slot, Text,
+    Week, WeekKind,
+};
+use fittin_store::Store;
+use fittin_store::runs::Run;
+
+pub fn plan_kg(value: f64) -> fittin_core::Weight {
+    fittin_core::Weight::kg(value).unwrap()
+}
+
+/// A slot of `exercise` on its lift, with sets in the text form and rules of its own.
+pub fn slot(exercise: &str, name: &str, lift: &str, sets: &str, rules: Vec<Rule>) -> Slot {
+    Slot {
+        exercise: Exercise { id: exercise.into(), name: Text::plain(name) },
+        lift: Some(lift.into()),
+        track: None,
+        sets: fittin_plan::program::sets::parse(sets).unwrap(),
+        rest_seconds: None,
+        note: Text::default(),
+        rules,
+        superset: None,
+    }
+}
+
+/// A block of weeks, a week being its days, a day being its slots.
+pub fn block(name: &str, weeks: Vec<Vec<Vec<Slot>>>, review: &[(&str, f64)]) -> Block {
+    let weeks = weeks.into_iter().map(|days| {
+        let days = days.into_iter().enumerate();
+        let days =
+            days.map(|(at, slots)| Day { name: Text::plain(format!("day {}", at + 1)), slots });
+        Week { name: Text::default(), kind: WeekKind::Normal, days: days.collect() }
+    });
+    let review =
+        review.iter().map(|(lift, add)| MaxChange { lift: lift.to_string(), add: plan_kg(*add) });
+    Block { name: Text::plain(name), weeks: weeks.collect(), review: review.collect() }
+}
+
+/// A program on the training maxes of a squat and a bench.
+pub fn program(id: &str, blocks: Vec<Block>, at_end: AtEnd) -> Program {
+    let lift = |id: &str, name: &str| Lift {
+        id: id.into(),
+        name: Text::plain(name),
+        max: MaxSource::Own(MaxKind::TrainingMax),
+    };
+    let program = Program {
+        id: id.into(),
+        name: Text::plain(id),
+        description: Text::default(),
+        lifts: vec![lift("squat", "Squat"), lift("bench", "Bench")],
+        tracks: vec![],
+        blocks,
+        at_end,
+    };
+    assert_eq!(fittin_plan::program::check(&program), vec![]);
+    program
+}
+
+/// A core on a file in `dir` whose current run `r` is of `program`, which is not a built-in
+/// one, with these maxes in kilograms.
+pub fn core_with(dir: &TempDir, program: &Program, maxes: &[(&str, f64)]) -> Core {
+    set_clock(START);
+    let path = dir.file("fittin.db");
+    drop(Core::open(&path, clock).unwrap());
+    let mut store = Store::open(&path).unwrap();
+    let version = store.save_program(program, START as i64).unwrap();
+    let maxes = maxes.iter().map(|(lift, max)| (lift.to_string(), plan_kg(*max))).collect();
+    let run = Run {
+        id: "r".into(),
+        program_id: program.id.clone(),
+        program_version: version,
+        checkpoint: Checkpoint { maxes, ..Checkpoint::default() },
+        started_at_ms: START as i64,
+        ended_at_ms: None,
+        active: false,
+    };
+    assert!(store.add_run(&run).unwrap());
+    store.set_active_run(Some("r")).unwrap();
+    drop(store);
+    Core::open(&path, clock).unwrap()
+}
