@@ -1,0 +1,504 @@
+//! Thousands of random requests, most of them sensible, many of them not. The core never
+//! panics, never fails with a bug or a storage failure, every answer survives the wire,
+//! and a request it refuses changes nothing.
+
+mod common;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use common::*;
+use fittin_api::Core;
+use fittin_api::wire::{
+    Change, DoneSet, ExerciseName, Failure, LiftMax, Pick, Request, Response, Role, Status, Weight,
+    WeightUnit, WorkoutView, decode, encode,
+};
+
+/// Small, fast and repeatable; quality does not matter here.
+struct Random(u64);
+
+impl Random {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+
+    fn one_in(&mut self, n: usize) -> bool {
+        self.below(n) == 0
+    }
+
+    fn pick<T: Clone>(&mut self, from: &[T]) -> T {
+        from[self.below(from.len())].clone()
+    }
+}
+
+/// What the test knows of one workout, from the last view of it.
+#[derive(Default)]
+struct Known {
+    sets: Vec<String>,
+    entries: Vec<String>,
+    commands: Vec<String>,
+}
+
+/// What the test knows, to make requests that mostly fit.
+#[derive(Default)]
+struct World {
+    workouts: BTreeMap<String, Known>,
+    /// Every workout seen, oldest first.
+    order: Vec<String>,
+    open: BTreeSet<String>,
+    proposals: Vec<String>,
+    lifts: Vec<String>,
+    next: usize,
+}
+
+impl World {
+    fn fresh(&mut self, prefix: &str) -> String {
+        self.next += 1;
+        format!("{prefix}{}", self.next)
+    }
+
+    fn saw(&mut self, view: &WorkoutView) {
+        if !self.workouts.contains_key(&view.id) {
+            self.order.push(view.id.clone());
+        }
+        if view.status == Status::Open {
+            self.open.insert(view.id.clone());
+        } else {
+            self.open.remove(&view.id);
+        }
+        let known = self.workouts.entry(view.id.clone()).or_default();
+        known.entries = view.entries.iter().map(|entry| entry.id.clone()).collect();
+        let sets = view.entries.iter().flat_map(|entry| &entry.sets);
+        known.sets = sets.map(|set| set.id.clone()).collect();
+    }
+
+    fn workout(&self, random: &mut Random) -> String {
+        if self.workouts.is_empty() || random.one_in(12) {
+            return random.pick(&["nope".to_string(), String::new()]);
+        }
+        let open: Vec<_> = self.open.iter().cloned().collect();
+        if open.is_empty() || random.one_in(3) {
+            random.pick(&self.order)
+        } else {
+            random.pick(&open)
+        }
+    }
+}
+
+fn weight(random: &mut Random) -> Weight {
+    let values = [0.0, 1.25, 2.5, 17.0, 20.0, 40.0, 57.5, 61.3, 100.0, 142.5, 300.0];
+    let value = if random.one_in(15) {
+        random.pick(&[f64::NAN, -5.0, f64::INFINITY, 1e9, -0.0])
+    } else {
+        random.pick(&values)
+    };
+    let unit = if random.one_in(4) { WeightUnit::Lbs } else { WeightUnit::Kg };
+    Weight { value, unit }
+}
+
+fn text(random: &mut Random) -> String {
+    match random.below(6) {
+        0 => String::new(),
+        1 => "x".repeat(5_000),
+        2 => "膝盖 ok 💪".to_string(),
+        3 => "\u{0}\n\t".to_string(),
+        _ => "easy".to_string(),
+    }
+}
+
+fn exercise(random: &mut Random) -> ExerciseName {
+    let ids = ["squat", "bench_press", "lat_pulldowns", "custom:sled_push", "", "pull_up"];
+    let id = random.pick(&ids).to_string();
+    let name = if random.one_in(6) { String::new() } else { format!("Name of {id}") };
+    ExerciseName { id, name }
+}
+
+/// An id from `known`, or now and then one that is not there.
+fn one_of(random: &mut Random, known: &[String]) -> String {
+    if known.is_empty() || random.one_in(8) {
+        random.pick(&["nope".to_string(), String::new(), "e1s1".to_string()])
+    } else {
+        random.pick(known)
+    }
+}
+
+fn maybe(random: &mut Random, known: &[String]) -> Option<String> {
+    if random.one_in(3) { None } else { Some(one_of(random, known)) }
+}
+
+/// A new id, or now and then one that is taken or empty.
+fn new_id(random: &mut Random, world: &mut World, taken: &[String]) -> String {
+    match random.below(10) {
+        0 if !taken.is_empty() => random.pick(taken),
+        1 => String::new(),
+        _ => world.fresh("n"),
+    }
+}
+
+fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
+    let (sets, entries, commands) = match world.workouts.get(workout) {
+        Some(known) => (known.sets.clone(), known.entries.clone(), known.commands.clone()),
+        None => Default::default(),
+    };
+    let reps = |random: &mut Random| {
+        if random.one_in(10) { random.pick(&[0, 200, 100_000]) } else { random.pick(&[1, 3, 5, 8]) }
+    };
+    let rpe = |random: &mut Random| random.pick(&[None, Some(8.0), Some(10.0), Some(11.0)]);
+    match random.below(30) {
+        0..=11 => {
+            let weight = if random.one_in(10) { None } else { Some(weight(random)) };
+            let done = DoneSet { weight, reps: reps(random), rpe: rpe(random) };
+            Change::Record { set: one_of(random, &sets), done }
+        }
+        12 => Change::Clear { set: one_of(random, &sets) },
+        13 => Change::Aim {
+            set: one_of(random, &sets),
+            weight: random.one_in(2).then(|| weight(random)),
+            reps: random.one_in(2).then(|| reps(random)),
+        },
+        14 => Change::AddSet {
+            entry: one_of(random, &entries),
+            set: new_id(random, world, &sets),
+            after: maybe(random, &sets),
+            role: random.pick(&[Role::Warmup, Role::Work]),
+            weight: random.one_in(2).then(|| weight(random)),
+            reps: random.one_in(2).then(|| reps(random)),
+        },
+        15 => Change::RemoveSet { set: one_of(random, &sets) },
+        16 => Change::AddEntry {
+            entry: new_id(random, world, &entries),
+            after: maybe(random, &entries),
+            exercise: exercise(random),
+        },
+        17 => Change::RemoveEntry { entry: one_of(random, &entries) },
+        18 => Change::Move { entry: one_of(random, &entries), after: maybe(random, &entries) },
+        19 => Change::Swap {
+            entry: one_of(random, &entries),
+            exercise: exercise(random),
+            rest: new_id(random, world, &entries),
+        },
+        20 => {
+            let count = random.below(4);
+            let entries = (0..count).map(|_| one_of(random, &entries)).collect();
+            let long = text(random);
+            let label = random.pick(&[None, Some("A".to_string()), Some(long)]);
+            Change::Superset { entries, label }
+        }
+        21 => Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) },
+        22 => Change::NoteWorkout { text: text(random) },
+        23 => Change::NoteEntry { entry: one_of(random, &entries), text: text(random) },
+        24 => Change::NoteSet { set: one_of(random, &sets), text: text(random) },
+        25 => {
+            let at = if random.one_in(5) {
+                random.pick(&[f64::NAN, -1.0, 1e20])
+            } else {
+                clock() - random.below(3) as f64 * HOUR
+            };
+            Change::StartedAt { at }
+        }
+        26 => Change::Finish,
+        27 => random.pick(&[Change::Reopen, Change::Discard, Change::Restore]),
+        _ => Change::Undo { command: one_of(random, &commands) },
+    }
+}
+
+fn changes(random: &mut Random, world: &mut World, workout: &str) -> Vec<Change> {
+    let count = if random.one_in(40) { random.pick(&[0, 300]) } else { 1 + random.below(4) };
+    (0..count).map(|_| change(random, world, workout)).collect()
+}
+
+/// A command id: mostly new, sometimes one sent before.
+fn command_id(random: &mut Random, world: &mut World, workout: &str) -> String {
+    let sent = world.workouts.get(workout).map(|known| known.commands.clone()).unwrap_or_default();
+    match random.below(12) {
+        0 if !sent.is_empty() => random.pick(&sent),
+        1 => String::new(),
+        _ => world.fresh("c"),
+    }
+}
+
+fn request(random: &mut Random, world: &mut World) -> Request {
+    // Open workouts are put away now and then, as lifters do.
+    if world.open.len() > 3 && random.one_in(3) {
+        let workout = world.open.iter().next().cloned().unwrap_or_default();
+        let id = world.fresh("c");
+        return Request::Command { workout, id, changes: vec![Change::Finish] };
+    }
+    match random.below(100) {
+        0..=29 => {
+            let workout = world.workout(random);
+            let id = command_id(random, world, &workout);
+            let changes = changes(random, world, &workout);
+            if let Some(known) = world.workouts.get_mut(&workout) {
+                known.commands.push(id.clone());
+            }
+            Request::Command { workout, id, changes }
+        }
+        30..=35 => {
+            let id = if random.one_in(8) { world.workout(random) } else { world.fresh("w") };
+            Request::StartWorkout {
+                id,
+                day: random.pick(&[None, Some(0), Some(1), Some(3), Some(9)]),
+            }
+        }
+        36..=43 => Request::Workout { id: world.workout(random) },
+        44..=48 => {
+            let workout = world.workout(random);
+            Request::Preview { changes: changes(random, world, &workout), workout }
+        }
+        49..=53 => {
+            let workout = world.workout(random);
+            let id = command_id(random, world, &workout);
+            Request::CommandKeeping { changes: changes(random, world, &workout), workout, id }
+        }
+        54..=57 => Request::Home,
+        58..=61 => Request::Day { day: random.pick(&[0, 1, 2, 3, 4, 7, u32::MAX]) },
+        62..=64 => Request::History {
+            before: random.pick(&[None, Some(clock()), Some(START), Some(f64::NAN)]),
+            limit: random.pick(&[0, 1, 5, 30, 1_000]),
+        },
+        65 => Request::Discarded,
+        66..=69 => {
+            let mut keys = world.proposals.clone();
+            keys.extend(["{}".to_string(), "nope".to_string()]);
+            keys.push(r#"{"review":{"round":0,"block":0,"lift":"squat"}}"#.to_string());
+            let id = if random.one_in(10) { "d-same".to_string() } else { world.fresh("d") };
+            Request::Decide { id, proposal: random.pick(&keys), accept: random.one_in(2) }
+        }
+        70..=72 => {
+            let mut lifts = world.lifts.clone();
+            lifts.push("nope".to_string());
+            Request::SetMax { id: world.fresh("m"), lift: random.pick(&lifts), max: weight(random) }
+        }
+        73..=78 => Request::Load {
+            exercise: exercise(random).id,
+            wanted: weight(random),
+            pick: random.pick(&[Pick::Nearest, Pick::Heavier, Pick::Lighter]),
+        },
+        79..=80 => {
+            Request::Exercises { search: random.pick(&["", "squat", "卧推", "zz"]).into() }
+        }
+        81 => Request::LoadBar { wanted: weight(random) },
+        82 => Request::SetUnit { unit: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]) },
+        83 => Request::SetLanguage { language: random.pick(&["en", "zh", "fr", ""]).into() },
+        84 => Request::Settings,
+        85 => Request::About,
+        86 => Request::Programs,
+        87 => {
+            let program = random.pick(&ALL);
+            Request::Setup { program: random.pick(&[program, "nope"]).into() }
+        }
+        88 => {
+            let run = random.pick(&["r".to_string(), format!("r{}", world.next), "nope".into()]);
+            Request::EndRun { run }
+        }
+        89 => random.pick(&[
+            Request::Backups,
+            Request::MakeBackup,
+            Request::RestoreBackup { name: "fittin-0000000000000001-v1-asked.db".into() },
+        ]),
+        90..=97 => Request::Home,
+        _ => start_run(random, world),
+    }
+}
+
+fn start_run(random: &mut Random, world: &mut World) -> Request {
+    let program = random.pick(&ALL).to_string();
+    let lifts = ["squat", "bench", "deadlift", "overhead_press", "nope"];
+    let maxes = (0..random.below(5))
+        .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
+        .collect();
+    Request::StartRun { id: world.fresh("r"), program, maxes }
+}
+
+fn name(request: &Request) -> &'static str {
+    match request {
+        Request::About => "About",
+        Request::Settings => "Settings",
+        Request::SetUnit { .. } => "SetUnit",
+        Request::LoadBar { .. } => "LoadBar",
+        Request::SetLanguage { .. } => "SetLanguage",
+        Request::Home => "Home",
+        Request::Programs => "Programs",
+        Request::Setup { .. } => "Setup",
+        Request::StartRun { .. } => "StartRun",
+        Request::EndRun { .. } => "EndRun",
+        Request::Day { .. } => "Day",
+        Request::StartWorkout { .. } => "StartWorkout",
+        Request::Workout { .. } => "Workout",
+        Request::Command { .. } => "Command",
+        Request::Preview { .. } => "Preview",
+        Request::CommandKeeping { .. } => "CommandKeeping",
+        Request::History { .. } => "History",
+        Request::Discarded => "Discarded",
+        Request::Decide { .. } => "Decide",
+        Request::SetMax { .. } => "SetMax",
+        Request::Load { .. } => "Load",
+        Request::Exercises { .. } => "Exercises",
+        Request::Backups => "Backups",
+        Request::MakeBackup => "MakeBackup",
+        Request::RestoreBackup { .. } => "RestoreBackup",
+    }
+}
+
+fn change_name(change: &Change) -> &'static str {
+    match change {
+        Change::Record { .. } => "Record",
+        Change::Clear { .. } => "Clear",
+        Change::Aim { .. } => "Aim",
+        Change::AddSet { .. } => "AddSet",
+        Change::RemoveSet { .. } => "RemoveSet",
+        Change::AddEntry { .. } => "AddEntry",
+        Change::RemoveEntry { .. } => "RemoveEntry",
+        Change::Move { .. } => "Move",
+        Change::Swap { .. } => "Swap",
+        Change::Superset { .. } => "Superset",
+        Change::Skip { .. } => "Skip",
+        Change::NoteWorkout { .. } => "NoteWorkout",
+        Change::NoteEntry { .. } => "NoteEntry",
+        Change::NoteSet { .. } => "NoteSet",
+        Change::StartedAt { .. } => "StartedAt",
+        Change::Finish => "Finish",
+        Change::Reopen => "Reopen",
+        Change::Discard => "Discard",
+        Change::Restore => "Restore",
+        Change::Undo { .. } => "Undo",
+    }
+}
+
+/// Asks through the bytes the app sends, and checks the answer on the way back.
+fn ask(core: &mut Core, request: &Request) -> Response {
+    let bytes = core.handle(&encode(request));
+    let response: Response = decode(&bytes).unwrap();
+    assert_eq!(encode(&response), bytes, "{response:?} does not survive the wire");
+    match &response {
+        Response::Failed(failure @ (Failure::Bug { .. } | Failure::Storage { .. })) => {
+            panic!("{request:?}: {failure:?}")
+        }
+        // A refusal may name the number it refuses.
+        Response::Failed(Failure::BadRequest { .. }) => {}
+        _ => {
+            let shown = format!("{response:?}");
+            assert!(!shown.contains("NaN") && !shown.contains(": inf"), "{request:?}: {shown}");
+        }
+    }
+    response
+}
+
+/// What a refused request must leave as it was.
+fn snapshot(core: &mut Core, workout: Option<&str>) -> (Response, Option<Response>) {
+    let workout = workout.map(|id| ask(core, &Request::Workout { id: id.into() }));
+    (ask(core, &Request::Home), workout)
+}
+
+#[test]
+fn random_requests_never_break_the_core() {
+    let mut core = core();
+    let mut random = Random(0x2545_F491_4F6C_DD1D);
+    let mut world = World::default();
+    // Answered, refused.
+    let mut requests: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    // Done, ignored.
+    let mut changes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    let mut finished = BTreeSet::new();
+    let mut checked = 0;
+    let start = start_run(&mut random, &mut world);
+    ask(&mut core, &start);
+    for step in 0..2_000 {
+        wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
+        let request = if step % 200 == 199 {
+            // A new run now and then keeps the runs short and the test fast.
+            start_run(&mut random, &mut world)
+        } else {
+            request(&mut random, &mut world)
+        };
+        let touched = match &request {
+            Request::Command { workout, .. } | Request::CommandKeeping { workout, .. } => {
+                Some(workout.clone())
+            }
+            _ => None,
+        };
+        let changes_by = matches!(
+            request,
+            Request::Command { .. }
+                | Request::CommandKeeping { .. }
+                | Request::StartRun { .. }
+                | Request::StartWorkout { .. }
+                | Request::Decide { .. }
+                | Request::SetMax { .. }
+                | Request::SetUnit { .. }
+                | Request::SetLanguage { .. }
+                | Request::EndRun { .. }
+        );
+        let before =
+            (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
+        let response = ask(&mut core, &request);
+        let count = requests.entry(name(&request)).or_default();
+        match &response {
+            Response::Failed(_) => count.1 += 1,
+            _ => count.0 += 1,
+        }
+        if let (Some(before), Response::Failed(_)) = (before, &response) {
+            assert_eq!(snapshot(&mut core, touched.as_deref()), before, "{request:?}");
+            checked += 1;
+        }
+        match &response {
+            Response::Workout(view) => {
+                world.saw(view);
+                if view.finished_at.is_some() {
+                    finished.insert(view.id.clone());
+                }
+                if let Request::Command { changes: sent, .. } = &request {
+                    let ignored: BTreeSet<_> =
+                        view.ignored.iter().map(|i| i.change as usize).collect();
+                    for (at, change) in sent.iter().enumerate() {
+                        let count = changes.entry(change_name(change)).or_default();
+                        if ignored.contains(&at) { count.1 += 1 } else { count.0 += 1 }
+                    }
+                }
+            }
+            Response::Home(home) => {
+                let run = home.run.as_ref();
+                world.proposals = run
+                    .map(|run| run.proposals.iter().map(|p| p.key.clone()).collect())
+                    .unwrap_or_default();
+                world.lifts = run
+                    .map(|run| run.maxes.iter().map(|max| max.lift.clone()).collect())
+                    .unwrap_or_default();
+            }
+            _ => {}
+        }
+    }
+    println!("requests (answered, refused): {requests:?}");
+    println!("changes (done, ignored): {changes:?}");
+    println!("finished workouts: {}, refusals checked: {checked}", finished.len());
+
+    // Every request was answered at least once; a core in memory makes no backups.
+    for (name, (answered, refused)) in &requests {
+        let wanted = if ["MakeBackup", "RestoreBackup"].contains(name) {
+            *answered == 0
+        } else {
+            *answered > 0
+        };
+        assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
+    }
+    assert_eq!(requests.len(), 25, "{requests:?}");
+    // Every change was done at least once, and most kinds were also ignored.
+    assert_eq!(changes.len(), 20, "{changes:?}");
+    for (name, (done, _)) in &changes {
+        assert!(*done > 0, "{name} was never done");
+    }
+    let ignored = changes.values().filter(|(_, ignored)| *ignored > 0).count();
+    assert!(ignored >= 12, "{changes:?}");
+    assert!(
+        finished.len() >= 20 && checked >= 50,
+        "{} finished, {checked} checked",
+        finished.len()
+    );
+}

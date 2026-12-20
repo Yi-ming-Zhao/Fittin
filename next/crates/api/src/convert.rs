@@ -45,6 +45,17 @@ pub(crate) fn ms(at: i64) -> f64 {
     at as f64
 }
 
+/// The furthest a date of Dart or JavaScript reaches from 1970, either way, in milliseconds.
+const MAX_MS: f64 = 8.64e15;
+
+/// A time the app sent. One that no date of the app can hold is a mistake of the app.
+pub(crate) fn core_ms(at: f64) -> Result<i64, Failure> {
+    if at.is_nan() || at.abs() > MAX_MS {
+        return Err(bad(format!("{at} is not a time")));
+    }
+    Ok(at as i64)
+}
+
 pub(crate) fn share(ratio: Ratio) -> f64 {
     f64::from(ratio.millionths()) / 1_000_000.0
 }

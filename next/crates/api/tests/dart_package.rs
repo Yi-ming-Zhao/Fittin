@@ -8,7 +8,7 @@
 //! FITTIN_WRITE_DART=1 cargo test -p fittin-api --test dart_package
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use fittin_api::wire::{self, decode, encode};
@@ -140,14 +140,401 @@ fn kg(value: f64) -> Weight {
 }
 
 /// One line per value, every variant at least once.
-fn vectors() -> String {
-    let requests = [
+fn lbs(value: f64) -> Weight {
+    Weight { value, unit: WeightUnit::Lbs }
+}
+
+fn name(id: &str, name: &str) -> wire::ExerciseName {
+    wire::ExerciseName { id: id.into(), name: name.into() }
+}
+
+/// One change of every kind, in the order of the enum.
+fn every_change() -> Vec<wire::Change> {
+    use wire::Change;
+    let done = wire::DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: Some(8.5) };
+    vec![
+        Change::Record { set: "e1s1".into(), done },
+        Change::Clear { set: "e1s1".into() },
+        Change::Aim { set: "e1s2".into(), weight: Some(lbs(225.0)), reps: None },
+        Change::AddSet {
+            entry: "e1".into(),
+            set: "n1".into(),
+            after: Some("e1s2".into()),
+            role: wire::Role::Warmup,
+            weight: None,
+            reps: Some(3),
+        },
+        Change::RemoveSet { set: "n1".into() },
+        Change::AddEntry {
+            entry: "n2".into(),
+            after: None,
+            exercise: name("face_pull", "Face Pull"),
+        },
+        Change::RemoveEntry { entry: "n2".into() },
+        Change::Move { entry: "e2".into(), after: Some("e3".into()) },
+        Change::Swap {
+            entry: "e2".into(),
+            exercise: name("custom:dip", "双杠臂屈伸"),
+            rest: "n3".into(),
+        },
+        Change::Superset { entries: vec!["e2".into(), "e3".into()], label: Some("A".into()) },
+        Change::Skip { entry: "e3".into(), skipped: true },
+        Change::NoteWorkout { text: "knees ok".into() },
+        Change::NoteEntry { entry: "e1".into(), text: String::new() },
+        Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
+        Change::StartedAt { at: 1_766_000_000_000.0 },
+        Change::Finish,
+        Change::Reopen,
+        Change::Discard,
+        Change::Restore,
+        Change::Undo { command: "c1".into() },
+    ]
+}
+
+fn plates() -> wire::Plates {
+    wire::Plates {
+        bar: kg(20.0),
+        collar_each: kg(0.0),
+        both_sides: true,
+        per_side: vec![
+            PlateCount { plate: kg(20.0), count: 2 },
+            PlateCount { plate: kg(1.25), count: 1 },
+        ],
+    }
+}
+
+fn proposal() -> wire::ProposalView {
+    wire::ProposalView {
+        key: r#"{"review":{"round":0,"block":0,"lift":"squat"}}"#.into(),
+        lift: "squat".into(),
+        kind: wire::MaxKind::TrainingMax,
+        add: kg(5.0),
+        from: Some(kg(150.0)),
+        to: None,
+    }
+}
+
+fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
+    use wire::MaxKind::{FiveRepMax, OneRepMax, TrainingMax};
+    let max = |lift: &str, kind, max| wire::MaxView {
+        lift: lift.into(),
+        name: lift.to_uppercase(),
+        kind,
+        max,
+    };
+    wire::RunView {
+        id: "r1".into(),
+        program: "GZCLP".into(),
+        round: 1,
+        block: 0,
+        week: 3,
+        block_name: "Block 1".into(),
+        week_name: "第四周".into(),
+        week_kind,
+        blocks: 2,
+        weeks: 12,
+        finished: false,
+        days: vec![wire::DayCard {
+            day: 0,
+            name: "Squat Focus".into(),
+            done: true,
+            exercises: vec!["Squat".into(), "Barbell Row".into()],
+        }],
+        next_day: Some(1),
+        maxes: vec![
+            max("squat", FiveRepMax, Some(kg(100.0))),
+            max("bench", TrainingMax, None),
+            max("deadlift", OneRepMax, Some(lbs(405.0))),
+        ],
+        proposals: vec![proposal()],
+    }
+}
+
+fn card(
+    status: wire::Status,
+    finished_at: Option<f64>,
+    discarded_at: Option<f64>,
+) -> wire::WorkoutCard {
+    wire::WorkoutCard {
+        id: "w1".into(),
+        status,
+        started_at: 1_766_000_000_000.0,
+        finished_at,
+        discarded_at,
+        title: "Squat Focus".into(),
+        lines: vec![
+            wire::CardLine {
+                name: "Squat".into(),
+                sets_done: 3,
+                sets: 5,
+                best: Some(wire::DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None }),
+            },
+            wire::CardLine { name: "Plank".into(), sets_done: 0, sets: 1, best: None },
+        ],
+    }
+}
+
+/// A planned day with every kind of reps, target and explanation.
+fn planned_day() -> wire::PlannedDay {
+    use wire::{Missing, Reps, Role, Target, Why};
+    let set =
+        |role, reps, rpe, target| wire::PlannedSet { role, reps, rpe, optional: false, target };
+    let load = |weight: f64, why, plates| {
+        Target::Load(wire::Load { weight: kg(weight), exact: kg(weight - 0.4), why, plates })
+    };
+    let whys = [
+        Why::Fixed,
+        Why::PercentOfOneRepMax { share: 0.8, max: kg(150.0) },
+        Why::PercentOfTrainingMax { share: 0.85, max: kg(140.0) },
+        Why::Rpe { reps: 3, rpe: 8.0, share: 0.86, max: kg(160.0) },
+        Why::PercentOfTopSet { share: 0.9, top_set: kg(150.0) },
+        Why::Step { last: kg(80.0), by: kg(2.5), heavier: true },
+        Why::PercentOfWorking { share: 0.5, working: lbs(185.0) },
+    ];
+    let mut sets = vec![
+        set(Role::Warmup, Reps::Fixed { reps: 5 }, None, Target::Open),
+        set(
+            Role::Work,
+            Reps::Range { min: 8, max: 12 },
+            Some(8.0),
+            Target::Missing { what: Missing::Max },
+        ),
+        set(
+            Role::Work,
+            Reps::Amrap { min: 5, cap: Some(10) },
+            None,
+            Target::Missing { what: Missing::WorkingWeight },
+        ),
+        set(
+            Role::Work,
+            Reps::Amrap { min: 1, cap: None },
+            None,
+            Target::Missing { what: Missing::TopSet },
+        ),
+        set(Role::Work, Reps::Seconds { seconds: 60 }, None, Target::Open),
+    ];
+    for (at, why) in whys.into_iter().enumerate() {
+        let plates = if at % 2 == 0 { Some(plates()) } else { None };
+        sets.push(set(
+            Role::Work,
+            Reps::Fixed { reps: 3 },
+            None,
+            load(100.0 + at as f64, why, plates),
+        ));
+    }
+    sets[1].optional = true;
+    wire::PlannedDay {
+        day: 2,
+        name: "Deadlift Focus".into(),
+        done: false,
+        slots: vec![wire::PlannedSlot {
+            exercise: name("deadlift", "Deadlift"),
+            hint: "Rest 3 min".into(),
+            sets,
+            last_time: vec![wire::DoneSet { weight: None, reps: 12, rpe: Some(7.0) }],
+            last_time_at: Some(1_765_000_000_000.0),
+        }],
+    }
+}
+
+/// A workout with every reason to pass over a change, and every effect.
+fn workout_view() -> wire::WorkoutView {
+    use wire::IgnoredWhy::*;
+    use wire::{Effect, Reps, Role, Target};
+    let why = [
+        NoSuchSet,
+        NoSuchEntry,
+        NoSuchCommand,
+        IdTaken,
+        TooMany,
+        TooLong,
+        Discarded,
+        NotDiscarded,
+        NotFinished,
+        AlreadyFinished,
+        NothingLeft,
+    ];
+    let ignored = why.into_iter().enumerate();
+    let ignored = ignored.map(|(change, why)| wire::IgnoredChange { change: change as u32, why });
+    let planned = wire::PlannedSet {
+        role: Role::Work,
+        reps: Reps::Fixed { reps: 5 },
+        rpe: None,
+        optional: false,
+        target: Target::Open,
+    };
+    let set = wire::SetView {
+        id: "e1s1".into(),
+        role: Role::Work,
+        planned: Some(planned),
+        back_off: Some(0.9),
+        aim_weight: Some(kg(102.5)),
+        aim_reps: Some(5),
+        plates: Some(plates()),
+        done: Some(wire::DoneSet { weight: Some(kg(102.5)), reps: 5, rpe: Some(9.0) }),
+        done_at: Some(1_766_000_100_000.0),
+        note: "fast".into(),
+        same_after: vec!["e1s2".into(), "e1s3".into()],
+    };
+    let bare = wire::SetView {
+        id: "n1".into(),
+        role: Role::Warmup,
+        planned: None,
+        back_off: None,
+        aim_weight: None,
+        aim_reps: None,
+        plates: None,
+        done: None,
+        done_at: None,
+        note: String::new(),
+        same_after: vec![],
+    };
+    let entry = wire::EntryView {
+        id: "e1".into(),
+        exercise: name("squat", "Squat"),
+        planned: true,
+        swapped_from: Some(name("front_squat", "Front Squat")),
+        superset: Some("A".into()),
+        rest_seconds: Some(180),
+        hint: "T1".into(),
+        skipped: false,
+        note: "belt".into(),
+        sets: vec![set, bare],
+        last_time: vec![],
+        last_time_at: None,
+    };
+    wire::WorkoutView {
+        id: "w1".into(),
+        status: wire::Status::Open,
+        started_at: 1_766_000_000_000.0,
+        finished_at: None,
+        discarded_at: None,
+        title: "Squat Focus".into(),
+        entries: vec![entry],
+        note: "knees ok".into(),
+        undo: Some("c1".into()),
+        ignored: ignored.collect(),
+        effects: vec![
+            Effect::Working { name: "Squat".into(), from: Some(kg(100.0)), to: kg(105.0) },
+            Effect::Stage { name: "Bench".into(), from: "5x3".into(), to: "6x2".into() },
+            Effect::Max {
+                name: "Squat".into(),
+                kind: wire::MaxKind::FiveRepMax,
+                from: None,
+                to: kg(110.0),
+            },
+            Effect::Asked(proposal()),
+            Effect::WeekDone,
+            Effect::ProgramDone,
+        ],
+    }
+}
+
+fn vectors_and_values() -> (Vec<(&'static str, Request)>, Vec<(&'static str, Response)>) {
+    use wire::{
+        BackupCard, BackupWhy, Difference, Home, Loaded, PlaceView, ProgramCard, Setup, Status,
+        WeekKind,
+    };
+    let requests = vec![
         ("about", Request::About),
         ("settings", Request::Settings),
         ("set-unit", Request::SetUnit { unit: WeightUnit::Lbs }),
         ("load-bar", Request::LoadBar { wanted: kg(101.3) }),
+        ("set-language", Request::SetLanguage { language: "zh".into() }),
+        ("home", Request::Home),
+        ("programs", Request::Programs),
+        ("setup", Request::Setup { program: "gzclp".into() }),
+        (
+            "start-run",
+            Request::StartRun {
+                id: "r1".into(),
+                program: "gzclp".into(),
+                maxes: vec![
+                    wire::LiftMax { lift: "squat".into(), max: kg(100.0) },
+                    wire::LiftMax { lift: "bench".into(), max: lbs(225.0) },
+                ],
+            },
+        ),
+        ("end-run", Request::EndRun { run: "r1".into() }),
+        ("day", Request::Day { day: 3 }),
+        ("start-workout", Request::StartWorkout { id: "w1".into(), day: Some(2) }),
+        ("start-workout-free", Request::StartWorkout { id: "w2".into(), day: None }),
+        ("workout", Request::Workout { id: "w1".into() }),
+        (
+            "command",
+            Request::Command { workout: "w1".into(), id: "c1".into(), changes: every_change() },
+        ),
+        ("preview", Request::Preview { workout: "w1".into(), changes: vec![wire::Change::Finish] }),
+        (
+            "command-keeping",
+            Request::CommandKeeping {
+                workout: "w1".into(),
+                id: "c2".into(),
+                changes: vec![wire::Change::Clear { set: "e1s1".into() }],
+            },
+        ),
+        ("history", Request::History { before: Some(1_766_000_000_000.0), limit: 30 }),
+        ("history-all", Request::History { before: None, limit: 0 }),
+        ("discarded", Request::Discarded),
+        ("decide", Request::Decide { id: "d1".into(), proposal: proposal().key, accept: true }),
+        ("set-max", Request::SetMax { id: "m1".into(), lift: "squat".into(), max: kg(102.5) }),
+        (
+            "load-nearest",
+            Request::Load {
+                exercise: "squat".into(),
+                wanted: kg(101.3),
+                pick: wire::Pick::Nearest,
+            },
+        ),
+        (
+            "load-heavier",
+            Request::Load {
+                exercise: "lat_pulldowns".into(),
+                wanted: lbs(101.3),
+                pick: wire::Pick::Heavier,
+            },
+        ),
+        (
+            "load-lighter",
+            Request::Load {
+                exercise: "pull_up".into(),
+                wanted: kg(0.0),
+                pick: wire::Pick::Lighter,
+            },
+        ),
+        ("exercises", Request::Exercises { search: "卧推".into() }),
+        ("backups", Request::Backups),
+        ("make-backup", Request::MakeBackup),
+        (
+            "restore-backup",
+            Request::RestoreBackup { name: "fittin-0001766000000000-v3-asked.db".into() },
+        ),
     ];
-    let responses = [
+    let settings = Settings { unit: WeightUnit::Kg, language: "zh".to_string() };
+    let home = |week_kind| Home {
+        settings: settings.clone(),
+        run: Some(run_view(week_kind)),
+        open: vec![card(Status::Open, None, None)],
+    };
+    let program = ProgramCard {
+        id: "gzclp".into(),
+        name: "GZCLP".into(),
+        description: "Linear progression".into(),
+        blocks: 2,
+        weeks: 12,
+        days_a_week: 4,
+        ends: true,
+    };
+    let backup = |why, at: f64| BackupCard {
+        name: format!("fittin-{at}-v3.db"),
+        at,
+        why,
+        schema: 3,
+        bytes: 65_536.0,
+    };
+    let place =
+        |week, done_days, finished| PlaceView { round: 0, block: 1, week, done_days, finished };
+    let responses = vec![
         (
             "about",
             Response::About(About {
@@ -185,7 +572,62 @@ fn vectors() -> String {
         ("bad-request", Response::Failed(Failure::BadRequest { detail: "not a weight".into() })),
         ("storage", Response::Failed(Failure::Storage { detail: "disk full".into() })),
         ("bug", Response::Failed(Failure::Bug { detail: String::new() })),
+        ("home", Response::Home(home(WeekKind::Normal))),
+        ("home-deload", Response::Home(home(WeekKind::Deload))),
+        ("home-taper", Response::Home(home(WeekKind::Taper))),
+        ("home-test", Response::Home(home(WeekKind::Test))),
+        ("home-empty", Response::Home(Home { settings, run: None, open: vec![] })),
+        ("programs", Response::Programs(vec![program.clone()])),
+        ("setup", Response::Setup(Setup { program, maxes: run_view(WeekKind::Normal).maxes })),
+        ("day", Response::Day(planned_day())),
+        ("workout", Response::Workout(workout_view())),
+        (
+            "history",
+            Response::History(vec![
+                card(Status::Finished, Some(1_766_003_600_000.0), None),
+                card(Status::Discarded, None, Some(1_766_003_600_000.0)),
+            ]),
+        ),
+        ("loaded", Response::Loaded(Loaded { weight: Some(kg(102.5)), plates: Some(plates()) })),
+        ("loaded-nothing", Response::Loaded(Loaded { weight: None, plates: None })),
+        (
+            "exercises",
+            Response::Exercises(vec![name("bench_press", "卧推"), name("custom:sled", "Sled")]),
+        ),
+        (
+            "backups",
+            Response::Backups(vec![
+                backup(BackupWhy::BeforeRestore, 4.0),
+                backup(BackupWhy::BeforeUpdate, 3.0),
+                backup(BackupWhy::Asked, 2.0),
+                backup(BackupWhy::Daily, 1.0),
+            ]),
+        ),
+        (
+            "preview",
+            Response::Preview(vec![
+                Difference::Place {
+                    from: place(2, vec![0, 1, 2, 3], false),
+                    to: place(3, vec![], true),
+                },
+                Difference::Max {
+                    name: "Squat".into(),
+                    kind: wire::MaxKind::OneRepMax,
+                    from: Some(kg(150.0)),
+                    to: None,
+                },
+                Difference::Working { name: "Squat".into(), from: None, to: Some(kg(100.0)) },
+                Difference::Stage { name: "Bench".into(), from: "6x2".into(), to: "5x3".into() },
+                Difference::Asked(proposal()),
+                Difference::NotAsked(proposal()),
+            ]),
+        ),
     ];
+    (requests, responses)
+}
+
+fn vectors() -> String {
+    let (requests, responses) = vectors_and_values();
     let hex = |bytes: Vec<u8>| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
     let mut lines = String::new();
     for (name, request) in &requests {
@@ -197,6 +639,39 @@ fn vectors() -> String {
         lines += &format!("response {name} {}\n", hex(encode(response)));
     }
     lines
+}
+
+/// The kinds of every enum of the wire, by the name of the enum.
+fn kinds(registry: &Registry) -> BTreeMap<String, Vec<String>> {
+    let enums = registry.iter().filter_map(|(name, format)| match format {
+        ContainerFormat::Enum(variants) => {
+            Some((name.clone(), variants.values().map(|variant| variant.name.clone()).collect()))
+        }
+        _ => None,
+    });
+    enums.collect()
+}
+
+#[test]
+fn the_vectors_hold_every_kind_of_every_enum_of_the_wire() {
+    let (requests, responses) = vectors_and_values();
+    let mut tracer = Tracer::new(TracerConfig::default());
+    let mut samples = serde_reflection::Samples::new();
+    for (_, request) in &requests {
+        tracer.trace_value(&mut samples, request).unwrap();
+    }
+    for (_, response) in &responses {
+        tracer.trace_value(&mut samples, response).unwrap();
+    }
+    let seen = kinds(&tracer.registry_unchecked());
+    let all = kinds(&registry());
+    assert!(all.len() >= 18, "{all:?}");
+    assert_eq!(seen, all);
+    // Names are what the Dart test looks values up by.
+    let names: BTreeSet<_> = requests.iter().map(|(name, _)| format!("request {name}")).collect();
+    assert_eq!(names.len(), requests.len());
+    let names: BTreeSet<_> = responses.iter().map(|(name, _)| format!("response {name}")).collect();
+    assert_eq!(names.len(), responses.len());
 }
 
 fn files_under(root: &Path) -> BTreeMap<PathBuf, String> {

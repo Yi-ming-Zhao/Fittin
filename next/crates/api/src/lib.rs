@@ -147,9 +147,12 @@ impl Core {
             }
             Request::Load { exercise, wanted, pick } => {
                 let place = Place::standard(self.unit()?)?;
+                // Checked also when nothing is rounded: a number that is not a weight is
+                // never sent back as one.
+                let mass = convert::mass(wanted)?;
                 let equipment = place.equipment_for(&exercise);
                 let loaded = match equipment {
-                    Some(equipment) => equipment.load(convert::mass(wanted)?, convert::pick(pick)),
+                    Some(equipment) => equipment.load(mass, convert::pick(pick)),
                     None => None,
                 };
                 Response::Loaded(match (equipment, loaded) {
