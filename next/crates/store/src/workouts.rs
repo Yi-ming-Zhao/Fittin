@@ -113,15 +113,8 @@ impl Store {
 
     /// Saves one command of a workout, in one transaction.
     pub fn push_command(&mut self, workout: &str, command: &Command) -> Result<Pushed> {
-        let tx = self.conn.transaction()?;
-        let Some(mut record) = load(&tx, workout)? else { return Ok(Pushed::NoSuchWorkout) };
-        if !record.push(command.clone()) {
-            return Ok(Pushed::Known);
-        }
-        add_command(&tx, workout, record.commands.len() - 1, command)?;
-        write_summary(&tx, &record.workout())?;
-        tx.commit()?;
-        Ok(Pushed::Added)
+        // With nothing to keep, no run is looked at.
+        self.push_command_keeping(workout, command, "", &[])
     }
 
     /// Saves one command of a workout together with changes of its run, all or nothing:
