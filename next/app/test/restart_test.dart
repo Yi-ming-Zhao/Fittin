@@ -30,6 +30,7 @@ void main() {
     final core = Core(openCoreChannel(databasePath: '${app.folder.path}/fittin.db'));
     final state = AppState(core: core, device: app.device, deviceLanguage: 'en');
     addTearDown(() => tester.runAsync(core.close));
+    addTearDown(state.close);
     await tester.pumpWidget(FittinApp(key: UniqueKey(), state: state));
     for (var i = 0; i < 100 && find.text('Continue workout').evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));

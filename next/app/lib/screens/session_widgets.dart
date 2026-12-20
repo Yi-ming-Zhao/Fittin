@@ -622,28 +622,14 @@ class RestBar extends StatefulWidget {
   State<RestBar> createState() => _RestBarState();
 }
 
+/// Shows the rest; the app beeps at its end (AppState), on any screen.
 class _RestBarState extends State<RestBar> {
   Timer? _timer;
-  double? _alerted;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _tick());
-    final now = DateTime.now().millisecondsSinceEpoch;
-    // A rest that ended while the screen was away does not beep now.
-    if (widget.rest.end <= now) _alerted = widget.rest.end;
-  }
-
-  void _tick() {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (widget.rest.end <= now && _alerted != widget.rest.end) {
-      _alerted = widget.rest.end;
-      final device = context.appRead.device;
-      device.beep();
-      device.vibrate();
-    }
-    setState(() {});
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => setState(() {}));
   }
 
   @override

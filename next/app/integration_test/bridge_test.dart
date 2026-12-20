@@ -61,6 +61,7 @@ void main() {
     }
     await tapWhenThere(tester, find.text('Set'));
     await waitFor(tester, find.byKey(const Key('rest')));
+    state.close();
     await core.close();
     expect(File('$folder/fittin.db').existsSync(), isTrue, reason: 'the database is a file');
 
@@ -71,6 +72,7 @@ void main() {
     await waitFor(tester, find.text('Continue workout'));
     await tapWhenThere(tester, find.text('Continue workout'));
     await waitFor(tester, find.textContaining('60 kg'));
+    state.close();
     await core.close();
   });
 }

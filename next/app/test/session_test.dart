@@ -169,6 +169,20 @@ void main() {
     expect(find.byKey(const Key('rest')), findsNothing);
   });
 
+  testWidgets('the end of a rest beeps once, also when Today is open', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    await app.tap(find.byKey(const Key('done')));
+    final rest = app.state.rest!;
+    await app.tap(find.byTooltip(app.t('back')).last);
+    expect(find.byKey(const Key('continue-workout')), findsOneWidget);
+    expect(app.device.beeps, 0);
+    await tester.pump(Duration(seconds: rest.seconds + 1));
+    expect(app.device.beeps, 1);
+    await tester.pump(const Duration(seconds: 5));
+    expect(app.device.beeps, 1, reason: 'once');
+  });
+
   testWidgets('a discarded workout can be taken back at once, or later from Discarded', (
     tester,
   ) async {

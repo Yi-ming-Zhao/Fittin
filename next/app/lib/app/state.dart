@@ -2,6 +2,8 @@
 /// timer, and one place where failures are shown.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../bridge/core.dart';
@@ -77,6 +79,31 @@ class AppState extends ChangeNotifier {
 
   RestTimer? get rest => RestTimer.fromJson(device.prefs['rest']);
 
+  /// Beeps and vibrates when the rest is over, on whatever screen is open.
+  Timer? _restAlarm;
+
+  /// Stops what runs on its own, for a test that ends.
+  void close() {
+    _restAlarm?.cancel();
+    _restAlarm = null;
+  }
+
+  void _setAlarm() {
+    _restAlarm?.cancel();
+    _restAlarm = null;
+    final rest = this.rest;
+    if (rest == null) return;
+    final left = rest.end - DateTime.now().millisecondsSinceEpoch;
+    // A rest that ended while the app was closed does not beep now.
+    if (left <= 0) return;
+    _restAlarm = Timer(Duration(milliseconds: left.ceil()), () {
+      _restAlarm = null;
+      if (this.rest?.end != rest.end) return;
+      device.beep();
+      device.vibrate();
+    });
+  }
+
   /// Opens the core: the settings, the language, the first screen.
   Future<void> start() async {
     try {
@@ -89,6 +116,7 @@ class AppState extends ChangeNotifier {
       this.settings = settings;
       _setHome(await core.home());
       phase = Phase.ready;
+      _setAlarm();
     } on CoreUnavailable catch (error) {
       phase = Phase.unavailable;
       unavailableDetail = error.detail;
@@ -208,6 +236,7 @@ class AppState extends ChangeNotifier {
       set: set,
     ).toJson();
     device.savePrefs();
+    _setAlarm();
     notifyListeners();
   }
 
@@ -226,12 +255,14 @@ class AppState extends ChangeNotifier {
       set: rest.set,
     ).toJson();
     device.savePrefs();
+    _setAlarm();
     notifyListeners();
   }
 
   void stopRest() {
     if (device.prefs.remove('rest') == null) return;
     device.savePrefs();
+    _setAlarm();
     notifyListeners();
   }
 }

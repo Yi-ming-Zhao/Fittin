@@ -79,6 +79,7 @@ class Harness {
   }
 
   Future<void> _close() async {
+    state.close();
     await tester.runAsync(() async {
       await core.close();
       await Future<void>.delayed(const Duration(milliseconds: 20));
