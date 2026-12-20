@@ -61,15 +61,26 @@ def serve():
     return server, f"http://127.0.0.1:{server.server_port}{prefix}"
 
 
-def open_app(context, url, problems):
+class Problems(list):
+    """Errors of the pages, each with the step of the test it came in."""
+
+    step = "start"
+
+    def add(self, page, text):
+        self.append(f"{self.step} ({page}): {text}")
+
+
+def open_app(context, url, problems, name):
     page = context.new_page()
-    page.on("pageerror", lambda error: problems.append(f"page error: {error}"))
-    page.on(
-        "console",
-        lambda message: problems.append(f"console {message.type}: {message.text}")
-        if message.type == "error"
-        else None,
-    )
+    page.on("pageerror", lambda error: problems.add(name, f"page error: {error}"))
+
+    def console(message):
+        if message.type == "error":
+            where = message.location
+            at = f" at {where['url']}:{where['lineNumber']}" if where and where.get("url") else ""
+            problems.add(name, f"console error: {message.text}{at}")
+
+    page.on("console", console)
     started = time.monotonic()
     page.goto(url)
     return page, started
@@ -111,7 +122,7 @@ def main():
     else:
         assert (SITE / "core" / "worker.js").exists(), "build the core and the app first"
         server, url = serve()
-    report, problems = {"browser": args.browser, "url": url}, []
+    report, problems = {"browser": args.browser, "url": url}, Problems()
 
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as profile:
         expect.set_options(timeout=TIMEOUT_MS)
@@ -124,14 +135,16 @@ def main():
         )
 
         # First visit: an empty browser profile, so no program runs yet.
+        problems.step = "first start"
         context = launch()
         report["version"] = context.browser.version if context.browser else "unknown"
-        page, started = open_app(context, url, problems)
+        page, started = open_app(context, url, problems, "first tab")
         expect(heading(page, "Choose a program")).to_be_visible()
         report["first start, seconds"] = round(time.monotonic() - started, 2)
         shot(page, args.shots, "1-programs")
 
         # A program, with every max entered on the number pad.
+        problems.step = "program and maxes"
         page.get_by_role("button", name=re.compile("^GZCLP")).first.click()
         expect(button(page, "Start the program")).to_be_visible()
         blank = page.get_by_role("button", name=re.compile("Not entered"))
@@ -148,12 +161,14 @@ def main():
         button(page, "Start the program").click()
 
         # Today, then the first day.
+        problems.step = "today"
         expect(heading(page, "Today")).to_be_visible()
         expect(page.get_by_text(re.compile(r"\d kg")).first).to_be_visible()
         shot(page, args.shots, "3-today")
         button(page, re.compile(r"^Start ")).click()
 
         # The first set is recorded as aimed; the panel moves on to the next one.
+        problems.step = "first set"
         aim = page.get_by_text(re.compile(r" · aim "))
         expect(aim).to_be_visible()
         first = aim.inner_text()
@@ -167,25 +182,31 @@ def main():
         shot(page, args.shots, "5-done")
 
         # A second tab cannot have the database, and says so instead of showing nothing.
-        other, _ = open_app(context, url, problems)
+        problems.step = "second tab"
+        other, _ = open_app(context, url, problems, "second tab")
         expect(other.get_by_text("Fittin is open in another tab", exact=True)).to_be_visible()
         report["second tab"] = "says it is open in another tab"
         shot(other, args.shots, "6-second-tab")
+        problems.step = "second tab closed"
         other.close()
 
         # Reloading the page keeps the set: the workout goes on at the second set.
+        problems.step = "reload"
         page.reload()
         button(page, "Continue workout").click()
         expect(page.get_by_text(second, exact=True)).to_be_visible()
         expect(page.get_by_text("Rest", exact=True)).to_be_visible()
+        problems.step = "browser closed"
         context.close()
 
         # So does closing the browser.
+        problems.step = "browser restart"
         context = launch()
-        page, started = open_app(context, url, problems)
+        page, started = open_app(context, url, problems, "first tab")
         button(page, "Continue workout").click()
         expect(page.get_by_text(second, exact=True)).to_be_visible()
         report["start after browser restart, seconds"] = round(time.monotonic() - started, 2)
+        problems.step = "browser closed again"
         context.close()
 
     if server:

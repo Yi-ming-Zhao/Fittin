@@ -40,7 +40,8 @@ class _WebDevice implements Device {
   void unlockSound() {
     try {
       final audio = _audio ??= web.AudioContext();
-      if (audio.state == 'suspended') audio.resume();
+      // The answer is handled, so a page that goes away before it does not report an error.
+      if (audio.state == 'suspended') audio.resume().toDart.ignore();
     } on Object {
       _audio = null;
     }
