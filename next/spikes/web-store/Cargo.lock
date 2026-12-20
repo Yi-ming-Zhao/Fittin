@@ -94,11 +94,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fittin-session"
+version = "0.1.0"
+dependencies = [
+ "fittin-core",
+ "fittin-engine",
+ "fittin-plan",
+ "serde",
+]
+
+[[package]]
 name = "fittin-store"
 version = "0.1.0"
 dependencies = [
  "fittin-engine",
  "fittin-plan",
+ "fittin-session",
  "rusqlite",
  "serde_json",
  "thiserror",
