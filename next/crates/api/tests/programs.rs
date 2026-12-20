@@ -357,3 +357,15 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
     assert_eq!(per_side, [(lbs(35.0), 1), (lbs(25.0), 1), (lbs(5.0), 1)]);
     assert_eq!(top.why, Why::PercentOfOneRepMax { share: 0.8, max: kg(100.0) });
 }
+
+#[test]
+fn a_day_trained_this_week_is_done_and_the_others_are_not() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    train(&mut core, "w0", 0);
+    train(&mut core, "w2", 2);
+    let done: Vec<bool> = (0..4).map(|number| day(&mut core, number).done).collect();
+    assert_eq!(done, [true, false, true, false]);
+    let cards: Vec<bool> = run(&mut core).days.iter().map(|card| card.done).collect();
+    assert_eq!(cards, done);
+}

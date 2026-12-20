@@ -14,4 +14,10 @@ exclude_re = [
     # made. Without it nothing changes until the power is cut, and a test cannot cut it.
     'store/src/backup\.rs.*replace files::sync -> std::io::Result<\(\)> with Ok\(\(\)\)',
     'store/src/backup\.rs.*replace files::sync_dir with \(\)',
+    # The api's backups in a browser: compiled only for browsers, as `crates/web` above.
+    'api/src/backups\.rs.*browser::Core::',
+    # A workout never sets a max by itself: a raise is asked first, and a max changes only
+    # by a change of the run (an answer, or a max set by hand). So the effects of a workout
+    # never hold a new max, and this arm is not reached until the engine makes one.
+    'api/src/workout\.rs.*delete match arm run::Effect::Max\{lift, from, to\} in effects',
 ]

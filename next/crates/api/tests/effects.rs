@@ -93,6 +93,10 @@ fn the_last_day_of_a_week_moves_on_and_the_last_week_ends_the_program() {
 /// A squat day whose single for three or more asks for 2.5 kg more, and a bench day that
 /// ends the block; its review asks for more on both. A second block of one squat day.
 fn questions(dir: &TempDir) -> Core {
+    core_with(dir, &questions_program(), &[("squat", 150.0), ("bench", 100.0)])
+}
+
+fn questions_program() -> fittin_plan::program::Program {
     let raise = Then::RaiseMax { lift: "squat".into(), by: plan_kg(2.5) };
     let single =
         fittin_plan::program::Rule { when: When::LastSetReps { at_least: 3 }, then: vec![raise] };
@@ -102,11 +106,7 @@ fn questions(dir: &TempDir) -> Core {
         block("first", vec![vec![vec![squat], vec![bench]]], &[("squat", 5.0), ("bench", 2.5)]);
     let last =
         block("last", vec![vec![vec![slot("squat", "Squat", "squat", "3x5 80%", vec![])]]], &[]);
-    core_with(
-        dir,
-        &program("questions", vec![first, last], AtEnd::Finish),
-        &[("squat", 150.0), ("bench", 100.0)],
-    )
+    program("questions", vec![first, last], AtEnd::Finish)
 }
 
 fn question(key: &str, lift: &str, add: f64, from: f64) -> ProposalView {
@@ -229,4 +229,55 @@ fn a_max_set_by_hand_changes_the_next_loads_of_a_built_in_program() {
         Request::SetMax { id: "m1".into(), lift: "jat-day1-block-pull".into(), max: kg(300.0) };
     assert!(matches!(core.answer(request), Response::Home(_)));
     assert_eq!(day(&mut core, 0), before);
+}
+
+#[test]
+fn questions_and_corrections_name_the_kind_of_max_they_are_about() {
+    use fittin_plan::program::{MaxKind as Kind, MaxSource};
+    let dir = TempDir::new("kinds");
+    let mut program = questions_program();
+    program.lifts[0].max = MaxSource::Own(Kind::FiveRepMax);
+    program.lifts[1].max = MaxSource::Own(Kind::OneRepMax);
+    let mut core = core_with(&dir, &program, &[("squat", 150.0), ("bench", 100.0)]);
+    let kinds = |core: &mut Core| run(core).maxes.iter().map(|max| max.kind).collect::<Vec<_>>();
+    assert_eq!(kinds(&mut core), [MaxKind::FiveRepMax, MaxKind::OneRepMax]);
+    let asked = |key: &str, lift: &str, kind, add: f64, from: f64| ProposalView {
+        key: key.into(),
+        lift: lift.into(),
+        kind,
+        add: kg(add),
+        from: Some(kg(from)),
+        to: Some(kg(from + add)),
+    };
+    // The single, done for three, asks too.
+    let w1 = train(&mut core, "w1", 0);
+    let single = asked(SINGLE, "Squat", MaxKind::FiveRepMax, 2.5, 150.0);
+    assert_eq!(w1.effects, [Effect::Asked(single.clone())]);
+    let w2 = train(&mut core, "w2", 1);
+    let squat = asked(SQUAT_REVIEW, "Squat", MaxKind::FiveRepMax, 5.0, 150.0);
+    let bench = asked(BENCH_REVIEW, "Bench", MaxKind::OneRepMax, 2.5, 100.0);
+    assert_eq!(
+        w2.effects,
+        [Effect::Asked(squat.clone()), Effect::Asked(bench.clone()), Effect::WeekDone]
+    );
+    assert_eq!(run(&mut core).proposals, [single, squat, bench]);
+
+    wait(60_000.0);
+    decide(&mut core, "d1", SQUAT_REVIEW, true);
+    decide(&mut core, "d2", BENCH_REVIEW, true);
+    assert_eq!(maxes(&mut core), [Some(kg(155.0)), Some(kg(102.5))]);
+    // Without the bench day the block never ended: no review, nothing to say yes to.
+    let Response::Preview(found) =
+        core.answer(Request::Preview { workout: "w2".into(), changes: vec![Change::Discard] })
+    else {
+        panic!()
+    };
+    let max = |name: &str, kind, from: f64, to: f64| fittin_api::wire::Difference::Max {
+        name: name.into(),
+        kind,
+        from: Some(kg(from)),
+        to: Some(kg(to)),
+    };
+    assert!(found.contains(&max("Squat", MaxKind::FiveRepMax, 155.0, 150.0)), "{found:?}");
+    assert!(found.contains(&max("Bench", MaxKind::OneRepMax, 102.5, 100.0)), "{found:?}");
 }
