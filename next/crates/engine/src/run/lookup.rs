@@ -61,7 +61,11 @@ pub fn max_of(program: &Program, state: &State, lift: &str) -> Option<Max> {
             MaxSource::Own(kind) => {
                 let weight = shared(*state.maxes.get(id)?, &shares);
                 return Some(match kind {
-                    MaxKind::TrainingMax => Max::Training(TrainingMax::new(weight)),
+                    // A share of a five-rep max is a plain share of it, like a share of
+                    // a training max; the chart of reps and effort is for a one-rep max.
+                    MaxKind::TrainingMax | MaxKind::FiveRepMax => {
+                        Max::Training(TrainingMax::new(weight))
+                    }
                     MaxKind::OneRepMax => Max::OneRep(OneRepMax::new(weight)),
                 });
             }

@@ -112,6 +112,7 @@ fn outline(converted: &Converted) -> String {
         let max = match &lift.max {
             MaxSource::Own(MaxKind::TrainingMax) => "training max".to_string(),
             MaxSource::Own(MaxKind::OneRepMax) => "one-rep max".to_string(),
+            MaxSource::Own(MaxKind::FiveRepMax) => "five-rep max".to_string(),
             MaxSource::OfLift { lift, share } => format!("{share} of {lift}"),
         };
         writeln!(out, "  {}: {max}", lift.id).unwrap();

@@ -11,6 +11,7 @@ abstract class MaxKind {
     switch (index) {
       case 0: return MaxKindTrainingMax.load(deserializer);
       case 1: return MaxKindOneRepMax.load(deserializer);
+      case 2: return MaxKindFiveRepMax.load(deserializer);
       default: throw Exception('Unknown variant index for MaxKind: ' + index.toString());
     }
   }
@@ -117,5 +118,49 @@ class MaxKindOneRepMax extends MaxKind {
     }());
 
     return fullString ?? 'MaxKindOneRepMax';
+  }
+}
+
+@immutable
+class MaxKindFiveRepMax extends MaxKind {
+  const MaxKindFiveRepMax(
+  ) : super();
+
+  static MaxKindFiveRepMax load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = MaxKindFiveRepMax(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(2);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is MaxKindFiveRepMax;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'MaxKindFiveRepMax';
   }
 }

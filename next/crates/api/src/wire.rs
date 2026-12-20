@@ -258,6 +258,8 @@ pub struct DayCard {
 pub enum MaxKind {
     TrainingMax,
     OneRepMax,
+    /// The most the lifter can do for five reps.
+    FiveRepMax,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
