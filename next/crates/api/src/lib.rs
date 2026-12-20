@@ -128,6 +128,12 @@ impl Core {
             Request::Command { workout, id, changes } => {
                 Response::Workout(self.command(&workout, &id, &changes)?)
             }
+            Request::Preview { workout, changes } => {
+                Response::Preview(self.preview(&workout, &changes)?)
+            }
+            Request::CommandKeeping { workout, id, changes } => {
+                Response::Workout(self.command_keeping(&workout, &id, &changes)?)
+            }
             Request::History { before, limit } => Response::History(self.history(before, limit)?),
             Request::Discarded => Response::History(self.discarded()?),
             Request::Decide { id, proposal, accept } => {

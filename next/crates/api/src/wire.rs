@@ -67,6 +67,20 @@ pub enum Request {
         id: String,
         changes: Vec<Change>,
     },
+    /// What these changes to a workout would do to the program, without making them:
+    /// for correcting a workout of the past.
+    Preview {
+        workout: String,
+        changes: Vec<Change>,
+    },
+    /// Like [`Request::Command`], and the program goes on with the loads it has now:
+    /// what [`Request::Preview`] shows as different is held on to. Answered with
+    /// [`Response::Workout`].
+    CommandKeeping {
+        workout: String,
+        id: String,
+        changes: Vec<Change>,
+    },
     /// Finished workouts, newest first, started before `before`.
     History {
         before: Option<f64>,
@@ -124,6 +138,7 @@ pub enum Response {
     Loaded(Loaded),
     Exercises(Vec<ExerciseName>),
     Backups(Vec<BackupCard>),
+    Preview(Vec<Difference>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -652,6 +667,49 @@ pub struct CardLine {
     pub sets: u32,
     /// The heaviest work set that was done.
     pub best: Option<DoneSet>,
+}
+
+// ---- Correcting the past ----
+
+/// One thing a correction would change in the program as it stands now.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum Difference {
+    /// The week, its done days, or whether the program is over.
+    Place {
+        from: PlaceView,
+        to: PlaceView,
+    },
+    /// `name` is of the lift.
+    Max {
+        name: String,
+        kind: MaxKind,
+        from: Option<Weight>,
+        to: Option<Weight>,
+    },
+    /// The weight to work with next time. `name` is of the exercise.
+    Working {
+        name: String,
+        from: Option<Weight>,
+        to: Option<Weight>,
+    },
+    Stage {
+        name: String,
+        from: String,
+        to: String,
+    },
+    /// A question about a max that would be asked.
+    Asked(ProposalView),
+    /// A question that waits now and would not be asked.
+    NotAsked(ProposalView),
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct PlaceView {
+    pub round: u32,
+    pub block: u32,
+    pub week: u32,
+    pub done_days: Vec<u32>,
+    pub finished: bool,
 }
 
 // ---- Backups ----

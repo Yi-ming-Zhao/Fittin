@@ -83,9 +83,33 @@ fn a_day_of_gzclp_from_start_to_what_the_program_does_next() {
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].lines.len(), finished.entries.len());
 
-    // Next time the same exercise shows what was done today.
-    let Response::Day(next) = core.answer(Request::Day { day: 1 }) else { panic!() };
-    println!("{:#?}", (&finished.effects, &next.slots[0]));
+    // Correcting the past: the first exercise's last set was really one rep, not the plan.
+    let first = &finished.entries[0];
+    let last = first.sets.last().unwrap();
+    let done = DoneSet { reps: 1, ..last.done.unwrap() };
+    let fix = vec![Change::Record { set: last.id.clone(), done }];
+    let preview = Request::Preview { workout: "w-1".into(), changes: fix.clone() };
+    let Response::Preview(differences) = core.answer(preview.clone()) else { panic!() };
+    assert!(!differences.is_empty(), "a missed set changes what the program does next");
+    // A preview changes nothing: asked again, the answer is the same.
+    assert_eq!(core.answer(preview), Response::Preview(differences));
+
+    // The lifter keeps the loads: the set is corrected, the program stays where it is.
+    let Response::Home(before) = core.answer(Request::Home) else { panic!() };
+    let Response::Day(day_before) = core.answer(Request::Day { day: 1 }) else { panic!() };
+    let keep =
+        Request::CommandKeeping { workout: "w-1".into(), id: "c-2".into(), changes: fix.clone() };
+    let Response::Workout(corrected) = core.answer(keep) else { panic!() };
+    assert_eq!(corrected.entries[0].sets.last().unwrap().done.unwrap().reps, 1);
+    assert_eq!(core.answer(Request::Home), Response::Home(before));
+    let Response::Day(day_after) = core.answer(Request::Day { day: 1 }) else { panic!() };
+    assert_eq!(
+        day_after.slots.iter().map(|slot| &slot.sets).collect::<Vec<_>>(),
+        day_before.slots.iter().map(|slot| &slot.sets).collect::<Vec<_>>()
+    );
+    // Now there is nothing left that the same correction would change.
+    let again = Request::Preview { workout: "w-1".into(), changes: fix };
+    assert_eq!(core.answer(again), Response::Preview(vec![]));
 }
 
 #[test]

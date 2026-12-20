@@ -211,6 +211,18 @@ class TraitHelpers {
     return List.generate(length, (_) => DayCard.deserialize(deserializer));
   }
 
+  static void serializeVectorDifference(List<Difference> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<Difference> deserializeVectorDifference(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => Difference.deserialize(deserializer));
+  }
+
   static void serializeVectorDoneSet(List<DoneSet> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -401,6 +413,18 @@ class TraitHelpers {
   static List<String> deserializeVectorStr(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => deserializer.deserializeString());
+  }
+
+  static void serializeVectorU32(List<int> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        serializer.serializeUint32(item);
+    }
+  }
+
+  static List<int> deserializeVectorU32(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => deserializer.deserializeUint32());
   }
 
 }

@@ -38,6 +38,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Effect>().unwrap();
     tracer.trace_simple_type::<wire::Change>().unwrap();
     tracer.trace_simple_type::<wire::BackupWhy>().unwrap();
+    tracer.trace_simple_type::<wire::Difference>().unwrap();
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()

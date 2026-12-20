@@ -23,15 +23,17 @@ abstract class Request {
       case 11: return RequestStartWorkout.load(deserializer);
       case 12: return RequestWorkout.load(deserializer);
       case 13: return RequestCommand.load(deserializer);
-      case 14: return RequestHistory.load(deserializer);
-      case 15: return RequestDiscarded.load(deserializer);
-      case 16: return RequestDecide.load(deserializer);
-      case 17: return RequestSetMax.load(deserializer);
-      case 18: return RequestLoad.load(deserializer);
-      case 19: return RequestExercises.load(deserializer);
-      case 20: return RequestBackups.load(deserializer);
-      case 21: return RequestMakeBackup.load(deserializer);
-      case 22: return RequestRestoreBackup.load(deserializer);
+      case 14: return RequestPreview.load(deserializer);
+      case 15: return RequestCommandKeeping.load(deserializer);
+      case 16: return RequestHistory.load(deserializer);
+      case 17: return RequestDiscarded.load(deserializer);
+      case 18: return RequestDecide.load(deserializer);
+      case 19: return RequestSetMax.load(deserializer);
+      case 20: return RequestLoad.load(deserializer);
+      case 21: return RequestExercises.load(deserializer);
+      case 22: return RequestBackups.load(deserializer);
+      case 23: return RequestMakeBackup.load(deserializer);
+      case 24: return RequestRestoreBackup.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -871,6 +873,155 @@ class RequestCommand extends Request {
 }
 
 @immutable
+class RequestPreview extends Request {
+  const RequestPreview({
+    required this.workout,
+    required this.changes,
+  }) : super();
+
+  static RequestPreview load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestPreview(
+      workout: deserializer.deserializeString(),
+      changes: TraitHelpers.deserializeVectorChange(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String workout;
+  final List<Change> changes;
+
+  RequestPreview copyWith({
+    String? workout,
+    List<Change>? changes,
+  }) {
+    return RequestPreview(
+      workout: workout ?? this.workout,
+      changes: changes ?? this.changes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(14);
+    serializer.serializeString(workout);
+    TraitHelpers.serializeVectorChange(changes, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestPreview
+      && workout == other.workout
+      && listEquals(changes, other.changes);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        workout,
+        changes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'workout: $workout, '
+        'changes: $changes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestPreview';
+  }
+}
+
+@immutable
+class RequestCommandKeeping extends Request {
+  const RequestCommandKeeping({
+    required this.workout,
+    required this.id,
+    required this.changes,
+  }) : super();
+
+  static RequestCommandKeeping load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestCommandKeeping(
+      workout: deserializer.deserializeString(),
+      id: deserializer.deserializeString(),
+      changes: TraitHelpers.deserializeVectorChange(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String workout;
+  final String id;
+  final List<Change> changes;
+
+  RequestCommandKeeping copyWith({
+    String? workout,
+    String? id,
+    List<Change>? changes,
+  }) {
+    return RequestCommandKeeping(
+      workout: workout ?? this.workout,
+      id: id ?? this.id,
+      changes: changes ?? this.changes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(15);
+    serializer.serializeString(workout);
+    serializer.serializeString(id);
+    TraitHelpers.serializeVectorChange(changes, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestCommandKeeping
+      && workout == other.workout
+      && id == other.id
+      && listEquals(changes, other.changes);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        workout,
+        id,
+        changes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'workout: $workout, '
+        'id: $id, '
+        'changes: $changes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestCommandKeeping';
+  }
+}
+
+@immutable
 class RequestHistory extends Request {
   const RequestHistory({
     this.before,
@@ -902,7 +1053,7 @@ class RequestHistory extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(14);
+    serializer.serializeVariantIndex(16);
     TraitHelpers.serializeOptionF64(before, serializer);
     serializer.serializeUint32(limit);
     serializer.decreaseContainerDepth();
@@ -955,7 +1106,7 @@ class RequestDiscarded extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(15);
+    serializer.serializeVariantIndex(17);
     serializer.decreaseContainerDepth();
   }
 
@@ -1021,7 +1172,7 @@ class RequestDecide extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(16);
+    serializer.serializeVariantIndex(18);
     serializer.serializeString(id);
     serializer.serializeString(proposal);
     serializer.serializeBool(accept);
@@ -1100,7 +1251,7 @@ class RequestSetMax extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(17);
+    serializer.serializeVariantIndex(19);
     serializer.serializeString(id);
     serializer.serializeString(lift);
     max.serialize(serializer);
@@ -1179,7 +1330,7 @@ class RequestLoad extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(18);
+    serializer.serializeVariantIndex(20);
     serializer.serializeString(exercise);
     wanted.serialize(serializer);
     pick.serialize(serializer);
@@ -1248,7 +1399,7 @@ class RequestExercises extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(19);
+    serializer.serializeVariantIndex(21);
     serializer.serializeString(search);
     serializer.decreaseContainerDepth();
   }
@@ -1295,7 +1446,7 @@ class RequestBackups extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(20);
+    serializer.serializeVariantIndex(22);
     serializer.decreaseContainerDepth();
   }
 
@@ -1339,7 +1490,7 @@ class RequestMakeBackup extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(21);
+    serializer.serializeVariantIndex(23);
     serializer.decreaseContainerDepth();
   }
 
@@ -1395,7 +1546,7 @@ class RequestRestoreBackup extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(22);
+    serializer.serializeVariantIndex(24);
     serializer.serializeString(name);
     serializer.decreaseContainerDepth();
   }

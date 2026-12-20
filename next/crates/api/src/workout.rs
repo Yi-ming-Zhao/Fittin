@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fittin_core::Loads;
-use fittin_engine::run::{self, DayRef, Timeline, plan_day};
+use fittin_engine::run::{self, Correction, DayRef, Timeline, correction, plan_day};
 use fittin_plan::program::{Exercise, Program, Role as PlanRole, Text};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
 use fittin_store::Store;
@@ -17,8 +17,8 @@ use crate::convert::{
 use crate::home::{Running, day_of, exercise_name, proposal_view};
 use crate::place::Place;
 use crate::wire::{
-    CardLine, Change, DoneSet, Effect, EntryView, ExerciseName, Failure, IgnoredChange, IgnoredWhy,
-    PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
+    CardLine, Change, Difference, DoneSet, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
+    IgnoredWhy, PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
 
 /// How many finished workouts are searched for "last time".
@@ -210,20 +210,92 @@ impl Core {
         id: &str,
         changes: &[Change],
     ) -> Result<WorkoutView, Failure> {
-        if id.is_empty() {
-            return Err(bad("a command needs an id"));
-        }
         let Some(record) = self.store.workout(workout)? else {
             return Err(bad(format!("there is no workout {workout}")));
         };
-        let changes = changes.iter().map(change).collect::<Result<Vec<_>, _>>()?;
-        let mut command = Command { id: id.to_string(), at: self.now_ms(), changes };
-        let place = Place::standard(self.unit()?)?;
-        let aims = back_off_aims(&record, &command, &place);
-        command.changes.extend(aims);
+        let command = self.whole_command(&record, id, changes)?;
         if self.store.push_command(workout, &command)? == Pushed::NoSuchWorkout {
             return Err(bad(format!("there is no workout {workout}")));
         }
+        self.workout_view(workout, Some(id))
+    }
+
+    /// The command as it is saved: the changes of the app, and the aims of the back-offs
+    /// that move with them.
+    fn whole_command(
+        &self,
+        record: &Record,
+        id: &str,
+        changes: &[Change],
+    ) -> Result<Command, Failure> {
+        if id.is_empty() {
+            return Err(bad("a command needs an id"));
+        }
+        let changes = changes.iter().map(change).collect::<Result<Vec<_>, _>>()?;
+        let mut command = Command { id: id.to_string(), at: self.now_ms(), changes };
+        let place = Place::standard(self.unit()?)?;
+        let aims = back_off_aims(record, &command, &place);
+        command.changes.extend(aims);
+        Ok(command)
+    }
+
+    /// What a command would do to the program the workout belongs to. Nothing for a
+    /// workout of the lifter's own.
+    fn correction(
+        &self,
+        record: &Record,
+        command: &Command,
+    ) -> Result<Option<(Running, Correction)>, Failure> {
+        let mut after = record.clone();
+        after.push(command.clone());
+        let after = after.workout();
+        let Some(running) = self.source_of(&after)? else { return Ok(None) };
+        let counted = after.done().map(|done| (after.started_at, done));
+        let timeline = running.timeline.with_workout(&after.id, counted);
+        let correction =
+            correction(&running.program, &running.run.checkpoint, &running.timeline, &timeline);
+        Ok(Some((running, correction)))
+    }
+
+    pub(crate) fn preview(
+        &self,
+        workout: &str,
+        changes: &[Change],
+    ) -> Result<Vec<Difference>, Failure> {
+        let language = self.language()?;
+        let Some(record) = self.store.workout(workout)? else {
+            return Err(bad(format!("there is no workout {workout}")));
+        };
+        let command = self.whole_command(&record, "preview", changes)?;
+        let Some((running, correction)) = self.correction(&record, &command)? else {
+            return Ok(Vec::new());
+        };
+        Ok(differences(&running, &correction, &language))
+    }
+
+    pub(crate) fn command_keeping(
+        &mut self,
+        workout: &str,
+        id: &str,
+        changes: &[Change],
+    ) -> Result<WorkoutView, Failure> {
+        let Some(record) = self.store.workout(workout)? else {
+            return Err(bad(format!("there is no workout {workout}")));
+        };
+        let command = self.whole_command(&record, id, changes)?;
+        let Some((running, correction)) = self.correction(&record, &command)? else {
+            return self.command(workout, id, changes);
+        };
+        // After everything that happened, whatever the clock of this device says.
+        let last = running.timeline.events().last().map_or(0, |timed| timed.at);
+        let at = self.now_ms().max(last + 1);
+        let keep: Vec<_> = correction
+            .keep()
+            .into_iter()
+            .enumerate()
+            .map(|(index, change)| (format!("{id}-keep-{index}"), at, change))
+            .collect();
+        self.store.push_command_keeping(workout, &command, &running.run.id, &keep)?;
         self.workout_view(workout, Some(id))
     }
 
@@ -413,6 +485,68 @@ impl Core {
     }
 }
 
+/// The differences of a correction, with the names the lifter knows.
+fn differences(running: &Running, correction: &Correction, language: &str) -> Vec<Difference> {
+    let program = &running.program;
+    let place = |place: &run::Place| PlaceView {
+        round: place.week.round,
+        block: place.week.block,
+        week: place.week.week,
+        done_days: place.done_days.iter().copied().collect(),
+        finished: place.finished,
+    };
+    let found = correction.differences.iter().map(|difference| match difference {
+        run::Difference::Place { from, to } => {
+            Difference::Place { from: place(from), to: place(to) }
+        }
+        run::Difference::Max { lift, from, to } => {
+            let (name, kind) = lift_name(program, lift, language);
+            Difference::Max { name, kind, from: from.map(weight), to: to.map(weight) }
+        }
+        run::Difference::Working { track, from, to } => Difference::Working {
+            name: track_name(program, track, language),
+            from: from.map(weight),
+            to: to.map(weight),
+        },
+        run::Difference::Stage { track, from, to } => Difference::Stage {
+            name: track_name(program, track, language),
+            from: stage_name(program, track, from),
+            to: stage_name(program, track, to),
+        },
+        run::Difference::Asked(proposal) => {
+            Difference::Asked(proposal_view(program, &correction.after, proposal, language))
+        }
+        run::Difference::NotAsked(proposal) => {
+            Difference::NotAsked(proposal_view(program, &correction.before, proposal, language))
+        }
+    });
+    found.collect()
+}
+
+/// A track is shown by the name of the first exercise that uses it.
+fn track_name(program: &Program, track: &str, language: &str) -> String {
+    let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
+    let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
+    let slot = slots.find(|slot| slot.track.as_deref() == Some(track));
+    slot.map_or(track.to_string(), |slot| slot.exercise.name.in_language(language).to_string())
+}
+
+fn stage_name(program: &Program, track: &str, stage: &str) -> String {
+    let known = program.tracks.iter().find(|known| known.id == track);
+    let stage_of = known.and_then(|known| known.stages.iter().find(|s| s.id == stage));
+    stage_of.filter(|s| !s.name.is_empty()).map_or(stage.to_string(), |s| s.name.clone())
+}
+
+fn lift_name(program: &Program, lift: &str, language: &str) -> (String, crate::wire::MaxKind) {
+    let known = program.lifts.iter().find(|known| known.id == lift);
+    let name = known.map_or(lift, |known| known.name.in_language(language)).to_string();
+    let kind = match known.map(|known| &known.max) {
+        Some(fittin_plan::program::MaxSource::Own(kind)) => max_kind(*kind),
+        _ => crate::wire::MaxKind::TrainingMax,
+    };
+    (name, kind)
+}
+
 fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
     let day = workout
         .source
@@ -474,44 +608,22 @@ fn effects(running: &Running, workout: &str, language: &str) -> Vec<Effect> {
         |timed: &run::Timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout;
     let Some(index) = events.iter().position(is_it) else { return Vec::new() };
     let program = &running.program;
-    // A track is shown by the name of the first exercise that uses it.
-    let track_name = |track: &str| {
-        let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
-        let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
-        let slot = slots.find(|slot| slot.track.as_deref() == Some(track));
-        slot.map_or(track.to_string(), |slot| slot.exercise.name.in_language(language).to_string())
-    };
-    let stage_name = |track: &str, stage: &str| {
-        let known = program.tracks.iter().find(|known| known.id == track);
-        let stage_of = known.and_then(|known| known.stages.iter().find(|s| s.id == stage));
-        stage_of.filter(|s| !s.name.is_empty()).map_or(stage.to_string(), |s| s.name.clone())
-    };
     let log = running.replay.log.get(index).map_or(&[][..], Vec::as_slice);
     log.iter()
         .filter_map(|effect| match effect {
             run::Effect::Working { track, from, to } => Some(Effect::Working {
-                name: track_name(track),
+                name: track_name(program, track, language),
                 from: from.map(weight),
                 to: weight(*to),
             }),
             run::Effect::Stage { track, from, to } => Some(Effect::Stage {
-                name: track_name(track),
-                from: stage_name(track, from),
-                to: stage_name(track, to),
+                name: track_name(program, track, language),
+                from: stage_name(program, track, from),
+                to: stage_name(program, track, to),
             }),
             run::Effect::Max { lift, from, to } => {
-                let known = program.lifts.iter().find(|known| known.id == *lift);
-                Some(Effect::Max {
-                    name: known
-                        .map_or(lift.as_str(), |known| known.name.in_language(language))
-                        .to_string(),
-                    kind: match known.map(|known| &known.max) {
-                        Some(fittin_plan::program::MaxSource::Own(kind)) => max_kind(*kind),
-                        _ => crate::wire::MaxKind::TrainingMax,
-                    },
-                    from: from.map(weight),
-                    to: weight(*to),
-                })
+                let (name, kind) = lift_name(program, lift, language);
+                Some(Effect::Max { name, kind, from: from.map(weight), to: weight(*to) })
             }
             run::Effect::Proposed(proposal) => {
                 Some(Effect::Asked(proposal_view(program, running.state(), proposal, language)))

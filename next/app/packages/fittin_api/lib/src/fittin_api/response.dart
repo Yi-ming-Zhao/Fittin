@@ -22,6 +22,7 @@ abstract class Response {
       case 10: return ResponseLoaded.load(deserializer);
       case 11: return ResponseExercises.load(deserializer);
       case 12: return ResponseBackups.load(deserializer);
+      case 13: return ResponsePreview.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -807,5 +808,64 @@ class ResponseBackups extends Response {
     }());
 
     return fullString ?? 'ResponseBackups';
+  }
+}
+
+@immutable
+class ResponsePreview extends Response {
+  const ResponsePreview({
+    required this.value,
+  }) : super();
+
+  static ResponsePreview load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponsePreview(
+      value: TraitHelpers.deserializeVectorDifference(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<Difference> value;
+
+  ResponsePreview copyWith({
+    List<Difference>? value,
+  }) {
+    return ResponsePreview(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(13);
+    TraitHelpers.serializeVectorDifference(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponsePreview
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponsePreview';
   }
 }

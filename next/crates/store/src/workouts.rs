@@ -124,6 +124,36 @@ impl Store {
         Ok(Pushed::Added)
     }
 
+    /// Saves one command of a workout together with changes of its run, all or nothing:
+    /// a correction of an old workout, and the changes that hold on to the loads the
+    /// lifter chose to keep. When the command is saved already, nothing is added.
+    pub fn push_command_keeping(
+        &mut self,
+        workout: &str,
+        command: &Command,
+        run: &str,
+        keep: &[(String, i64, fittin_engine::run::Change)],
+    ) -> Result<Pushed> {
+        let tx = self.conn.transaction()?;
+        let Some(mut record) = load(&tx, workout)? else { return Ok(Pushed::NoSuchWorkout) };
+        if !record.push(command.clone()) {
+            return Ok(Pushed::Known);
+        }
+        add_command(&tx, workout, record.commands.len() - 1, command)?;
+        write_summary(&tx, &record.workout())?;
+        for (id, at_ms, change) in keep {
+            tx.execute(
+                "INSERT INTO run_changes (run_id, id, at_ms, doc)
+                 SELECT ?1, ?2, ?3, ?4
+                 WHERE EXISTS (SELECT 1 FROM runs WHERE id = ?1 AND deleted = 0)
+                 ON CONFLICT(run_id, id) DO NOTHING",
+                params![run, id, at_ms, serde_json::to_string(change)?],
+            )?;
+        }
+        tx.commit()?;
+        Ok(Pushed::Added)
+    }
+
     pub fn workout(&self, id: &str) -> Result<Option<Record>> {
         load(&self.conn, id)
     }
