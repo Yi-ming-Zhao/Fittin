@@ -7,13 +7,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use super::model::{MaxSource, Program, Rule, Slot, Stage, Start, Then, Track, When};
-use super::sets::{GroupProblem, Load, Role, SetGroup};
+use super::sets::{GroupProblem, Load, Role, SetGroup, Sets};
 
 pub const MAX_BLOCKS: usize = 50;
 pub const MAX_WEEKS: usize = 104;
 pub const MAX_DAYS: usize = 14;
 pub const MAX_SLOTS: usize = 40;
 pub const MAX_GROUPS: usize = 20;
+/// The most sets of one slot, or of one stage, all its groups together.
+pub const MAX_SLOT_SETS: usize = 100;
 pub const MAX_REST_SECONDS: u32 = 3600;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +63,8 @@ pub enum What {
     NoSets,
     #[error("rest must be at most {MAX_REST_SECONDS} seconds")]
     Rest,
+    #[error("a slot or a stage has at most {MAX_SLOT_SETS} sets in all")]
+    TooManySets,
     #[error("a superset needs at least two slots with the label \"{0}\"")]
     LonelySuperset(String),
     #[error(transparent)]
@@ -224,6 +228,9 @@ impl Check<'_> {
                 if stage.groups.len() > MAX_GROUPS {
                     self.add(&at, What::Count(MAX_GROUPS));
                 }
+                if set_count(&stage.groups) > MAX_SLOT_SETS {
+                    self.add(&at, What::TooManySets);
+                }
                 self.rules(&at, &stage.rules, Some(&track.stages));
             }
         }
@@ -307,6 +314,9 @@ impl Check<'_> {
         if slot.sets.len() > MAX_GROUPS {
             self.add(at, What::Count(MAX_GROUPS));
         }
+        if set_count(&slot.sets) > MAX_SLOT_SETS {
+            self.add(at, What::TooManySets);
+        }
         if !slot.sets.is_empty() {
             self.groups(at, &slot.sets, has_lift, has_track);
             return;
@@ -342,6 +352,15 @@ impl Check<'_> {
             }
         }
     }
+}
+
+/// The sets of `groups` together, counting "up to" groups at their most.
+fn set_count(groups: &[SetGroup]) -> usize {
+    let count = |group: &SetGroup| {
+        let (Sets::Count(sets) | Sets::UpTo(sets)) = group.sets;
+        sets as usize
+    };
+    groups.iter().map(count).sum()
 }
 
 /// Whether following `next` from `start` comes back to `start`.

@@ -1,0 +1,173 @@
+//! Workouts: the start and the commands of each (`fittin_session::Record`).
+
+use fittin_session::{Command, Record, Start, Workout};
+use rusqlite::{OptionalExtension, Transaction, params};
+
+use crate::{Result, Store};
+
+/// What became of a command that was to be saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pushed {
+    Added,
+    /// A command with this id is saved already; nothing changed.
+    Known,
+    NoSuchWorkout,
+}
+
+/// A line of a list of workouts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkoutRow {
+    pub id: String,
+    pub run: Option<String>,
+    pub started_at_ms: i64,
+    pub finished_at_ms: Option<i64>,
+    pub discarded_at_ms: Option<i64>,
+}
+
+const ROW: &str = "id, run_id, started_at_ms, finished_at_ms, discarded_at_ms";
+
+fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<WorkoutRow> {
+    Ok(WorkoutRow {
+        id: r.get(0)?,
+        run: r.get(1)?,
+        started_at_ms: r.get(2)?,
+        finished_at_ms: r.get(3)?,
+        discarded_at_ms: r.get(4)?,
+    })
+}
+
+fn load(tx: &rusqlite::Connection, id: &str) -> Result<Option<Record>> {
+    let start: Option<String> = tx
+        .query_row("SELECT start FROM workouts WHERE id = ?1 AND deleted = 0", [id], |r| r.get(0))
+        .optional()?;
+    let Some(start) = start else { return Ok(None) };
+    let start: Start = serde_json::from_str(&start)?;
+    let mut select = tx.prepare_cached(
+        "SELECT id, at_ms, changes FROM workout_commands WHERE workout_id = ?1 ORDER BY position",
+    )?;
+    let rows = select.query_map([id], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))
+    })?;
+    let mut commands = Vec::new();
+    for row in rows {
+        let (id, at, changes) = row?;
+        commands.push(Command { id, at, changes: serde_json::from_str(&changes)? });
+    }
+    Ok(Some(Record { id: id.to_owned(), start, commands }))
+}
+
+fn add_command(tx: &Transaction<'_>, workout: &str, at: usize, command: &Command) -> Result<()> {
+    tx.execute(
+        "INSERT INTO workout_commands (workout_id, position, id, at_ms, changes)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![
+            workout,
+            at as i64,
+            command.id,
+            command.at,
+            serde_json::to_string(&command.changes)?
+        ],
+    )?;
+    Ok(())
+}
+
+/// Writes the copies of what the record amounts to.
+fn write_summary(tx: &Transaction<'_>, workout: &Workout) -> Result<()> {
+    tx.execute(
+        "UPDATE workouts SET run_id = ?2, started_at_ms = ?3, finished_at_ms = ?4,
+             discarded_at_ms = ?5 WHERE id = ?1",
+        params![
+            workout.id,
+            workout.source.as_ref().map(|source| &source.run),
+            workout.started_at,
+            workout.finished_at,
+            workout.discarded_at
+        ],
+    )?;
+    Ok(())
+}
+
+impl Store {
+    /// Saves a new workout with the commands it has. `false` when a workout with this id
+    /// is there already; nothing is changed then.
+    pub fn add_workout(&mut self, record: &Record) -> Result<bool> {
+        let tx = self.conn.transaction()?;
+        let added = tx.execute(
+            "INSERT INTO workouts (id, start, started_at_ms) VALUES (?1, ?2, ?3)
+             ON CONFLICT(id) DO NOTHING",
+            params![record.id, serde_json::to_string(&record.start)?, record.start.at],
+        )? == 1;
+        if added {
+            // A record with the same command twice is saved as it is read: once.
+            let mut kept = Record::new(record.id.clone(), record.start.clone());
+            for command in &record.commands {
+                if kept.push(command.clone()) {
+                    add_command(&tx, &record.id, kept.commands.len() - 1, command)?;
+                }
+            }
+            write_summary(&tx, &kept.workout())?;
+        }
+        tx.commit()?;
+        Ok(added)
+    }
+
+    /// Saves one command of a workout, in one transaction.
+    pub fn push_command(&mut self, workout: &str, command: &Command) -> Result<Pushed> {
+        let tx = self.conn.transaction()?;
+        let Some(mut record) = load(&tx, workout)? else { return Ok(Pushed::NoSuchWorkout) };
+        if !record.push(command.clone()) {
+            return Ok(Pushed::Known);
+        }
+        add_command(&tx, workout, record.commands.len() - 1, command)?;
+        write_summary(&tx, &record.workout())?;
+        tx.commit()?;
+        Ok(Pushed::Added)
+    }
+
+    pub fn workout(&self, id: &str) -> Result<Option<Record>> {
+        load(&self.conn, id)
+    }
+
+    fn workout_rows(&self, condition: &str) -> Result<Vec<WorkoutRow>> {
+        let sql = format!(
+            "SELECT {ROW} FROM workouts WHERE deleted = 0 AND {condition}
+             ORDER BY started_at_ms, id"
+        );
+        let mut select = self.conn.prepare_cached(&sql)?;
+        let rows = select.query_map([], row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Workouts that are neither finished nor put away, oldest first. There can be more
+    /// than one: nothing is closed or removed for the lifter.
+    pub fn open_workouts(&self) -> Result<Vec<WorkoutRow>> {
+        self.workout_rows("finished_at_ms IS NULL AND discarded_at_ms IS NULL")
+    }
+
+    pub fn finished_workouts(&self) -> Result<Vec<WorkoutRow>> {
+        self.workout_rows("finished_at_ms IS NOT NULL AND discarded_at_ms IS NULL")
+    }
+
+    /// Workouts the lifter put away. They can be restored until they are purged.
+    pub fn discarded_workouts(&self) -> Result<Vec<WorkoutRow>> {
+        self.workout_rows("discarded_at_ms IS NOT NULL")
+    }
+
+    /// Removes for good the workouts that were put away before `before_ms`, and says how
+    /// many. Their rows stay as empty markers until sync has passed the removal on.
+    pub fn purge_discarded(&mut self, before_ms: i64) -> Result<usize> {
+        let tx = self.conn.transaction()?;
+        tx.execute(
+            "DELETE FROM workout_commands WHERE workout_id IN (SELECT id FROM workouts
+                 WHERE deleted = 0 AND discarded_at_ms < ?1)",
+            [before_ms],
+        )?;
+        let purged = tx.execute(
+            "UPDATE workouts SET deleted = 1, start = '{\"at\":0}', run_id = NULL
+             WHERE deleted = 0 AND discarded_at_ms < ?1",
+            [before_ms],
+        )?;
+        tx.commit()?;
+        Ok(purged)
+    }
+}

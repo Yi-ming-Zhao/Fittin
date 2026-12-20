@@ -11,6 +11,19 @@ Read `docs/audit-1.6.0.md` first; `A3`, `B1` and so on refer to it. The crate ma
 - Only an explicit discard removes a workout, and it stays recoverable for 30 days.
 - Changing a weight affects that set. "Also change the remaining sets like this one" is an offer, and covers only sets with the same plan.
 
+How `fittin-session` and the store do it (2026-12-19):
+
+- **A workout is its start plus its commands.** The start is the day as it was suggested (every set with a copy of its suggestion), or nothing for a free workout. A command is a batch of changes that belong together ("complete the top set and move the back-offs") with an id and a time. The workout on screen is the commands folded over the start, the same idea as D2.
+- **Saving a command is one inserted row** (`workout_commands`). Nothing is updated in place, so a kill leaves either the workout before the command or after it. The columns for lists (run, start, finish, discard) are copies written in the same transaction.
+- **Undo is a command** that takes a whole earlier command back; undoing the undo brings it back. Nothing is ever removed from the record.
+- **Nothing fails.** A change that names a set that is no longer there does nothing and is reported.
+- **Each set has three things:** `planned` (the suggestion, never changed, what the rules judge by), `aim` (what the lifter means to do, starts as the suggestion) and `done` (only what the lifter entered).
+- **Swap:** the sets that are done stay with their exercise; the others go on with the new exercise and lose their weights. Neither is the planned slot any more, so the engine has no result for that lift today, like for a skipped exercise.
+- **Discard** only marks the workout. It is listed as discarded and is removed for good by a purge of workouts discarded more than 30 days ago.
+- **A run** is stored as its program version, its checkpoint and the lifter's changes (rows that are only added). A program is saved as a new version on every edit, so a run keeps the program it was started with.
+- **Order of a run's events:** a workout stands where it was started, a change where it was made; at the same millisecond the ids decide. These are times the lifter sees and can correct, so every device with the same records replays the same order. (D6 "clocks are never compared" is about which copy of a record is newer, not about when training happened.) A workout entered later for a past day lands on that day.
+- Not yet: sets as rows for history and analysis queries (step 6), gyms (the bar and plates of each exercise; 3.2b).
+
 ## D2. Program state is calculated (A7, A9, A15, B6, B7)
 
 ```text

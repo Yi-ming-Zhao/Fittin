@@ -25,7 +25,8 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 
 ## 3. Session and storage
 - [ ] 3.1 Session commands and recovery of discarded workouts.
-- [ ] 3.2 Store: workouts, sets, runs, gyms, settings; kill-after-every-command test.
+- [ ] 3.2 Store: workouts, runs, programs; kill-after-every-command test.
+- [ ] 3.2b Gyms: the bar, plates, dumbbells or machine of each exercise, and their storage.
 - [ ] 3.3 History editing with recalculation preview; past workouts.
 - [ ] 3.4 Export, restore, automatic backups.
 

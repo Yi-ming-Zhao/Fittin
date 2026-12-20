@@ -1,6 +1,7 @@
 //! `program::check` finds every problem, each at its place, and nothing in a good program.
 
 use fittin_core::{Ratio, Rpe, Weight};
+use fittin_plan::program::check::MAX_SLOT_SETS;
 use fittin_plan::program::sets::parse;
 use fittin_plan::program::{
     AtEnd, Block, Day, Exercise, GroupProblem, Lift, MaxChange, MaxKind, MaxSource, Program, Rule,
@@ -250,6 +251,22 @@ fn every_level_needs_at_least_one_and_has_a_limit() {
         broken(|p| p.tracks[3].stages[0].groups = many(21)),
         at("track curls, stage only", What::Count(20))
     );
+    // The sets of a slot or a stage, all groups together, "up to" groups at their most.
+    let sets = |text: &str| parse(text).unwrap();
+    for (text, fits) in [
+        ("99x1, 1x1", true),
+        ("<=99x3 @9, 1x1", true),
+        ("99x1, 2x1", false),
+        ("<=99x3 @9, 2x1", false),
+        ("50x1, 50x1, 1x1", false),
+    ] {
+        let slot = if fits { vec![] } else { at(&format!("{SLOT} 6"), What::TooManySets) };
+        assert_eq!(broken(|p| first_slot(p, 5).sets = sets(text)), slot, "{text}");
+        let stage = if fits { vec![] } else { at("track curls, stage only", What::TooManySets) };
+        assert_eq!(broken(|p| p.tracks[3].stages[0].groups = sets(text)), stage, "{text}");
+    }
+    assert_eq!(MAX_SLOT_SETS, 100);
+    assert_eq!(What::TooManySets.to_string(), "a slot or a stage has at most 100 sets in all");
     let stages =
         |count: usize| (0..count).map(|n| stage(&n.to_string(), "", vec![])).collect::<Vec<_>>();
     assert_eq!(broken(|p| p.tracks[3].stages = stages(20)), []);
