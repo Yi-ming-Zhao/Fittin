@@ -25,16 +25,20 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 
 ## 3. Session and storage
 - [x] 3.1 Session commands and recovery of discarded workouts.
-- [ ] 3.2 Store: workouts, runs, programs; kill-after-every-command test.
-- [ ] 3.2b Gyms: the bar, plates, dumbbells or machine of each exercise, and their storage.
-- [ ] 3.3 History editing with recalculation preview; past workouts.
-- [ ] 3.4 Export, restore, automatic backups.
+- [x] 3.2 Store: workouts, runs, programs; kill-after-every-command test.
+- [x] 3.2b Gyms: the bar, plates, dumbbells or machine of each exercise (`fittin-core::gym`; the app uses one standard gym).
+- [ ] 3.2c Gyms stored per lifter, a gym on each workout, the Gyms screen.
+- [x] 3.3 History editing with recalculation preview (engine `correction`, store, api `Preview` / `CommandKeeping`, the app's correct sheet).
+- [ ] 3.3b Entering a past workout in the app (the core already takes a start time in the past).
+- [x] 3.4 Automatic backups and restore (a copy a day, before every update and restore; restore in one transaction; kill tests).
+- [ ] 3.4b Export and import of a portable file.
 
 ## 4. Alpha: logger
 - [x] 4.1 Clickable logger design for the user to try (https://yimelo.cc/p/fittin-logger/).
-- [ ] 4.2 App shell, design system, Chinese and English.
-- [ ] 4.3 Today, Session, History, gyms, plates, warm-ups, timer.
-- [ ] 4.4 Alpha builds with their own app ID.
+- [x] 4.2 App shell, design system, Chinese and English.
+- [x] 4.3 Start a program, Today, Session, History, put-away workouts, plates, rest timer, Settings (web alpha: https://yimelo.cc/p/fittin-alpha/).
+- [ ] 4.3b Gyms screen, generated warm-ups, exercise catalog, a timer that rings on the lock screen.
+- [x] 4.4 Alpha builds with their own app ID (CI artifact `fittin-next-android`; installs next to 1.x).
 
 ## 5. Programs
 - [ ] 5.1 Library, grid and text editor, exercise picker, calendar, end-of-block review.
