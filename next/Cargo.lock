@@ -153,6 +153,7 @@ dependencies = [
 name = "fittin-store"
 version = "0.1.0"
 dependencies = [
+ "fittin-core",
  "fittin-engine",
  "fittin-plan",
  "fittin-session",
