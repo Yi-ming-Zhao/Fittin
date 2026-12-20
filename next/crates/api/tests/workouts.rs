@@ -308,7 +308,12 @@ fn every_change_does_what_it_says() {
     assert_eq!(view.entries[2].note, "strict");
     let view = one(&mut core, Change::NoteSet { set: "e1s4".into(), text: "fast".into() });
     assert_eq!(view.entries[0].sets[0].note, "fast");
-    let view = one(&mut core, Change::StartedAt { at: START - DAY });
+    // The furthest times a date of the app holds, a part of a millisecond dropped.
+    let view = one(&mut core, Change::StartedAt { at: 8.64e15 });
+    assert_eq!(view.started_at, 8.64e15);
+    let view = one(&mut core, Change::StartedAt { at: -8.64e15 });
+    assert_eq!(view.started_at, -8.64e15);
+    let view = one(&mut core, Change::StartedAt { at: START - DAY + 0.75 });
     assert_eq!(view.started_at, START - DAY);
 
     let at = clock() + 1_000.0;
@@ -538,6 +543,11 @@ fn a_wrong_request_about_a_workout_is_refused_and_saves_nothing() {
             ],
         ),
         ("", vec![Change::NoteWorkout { text: "fine".into() }]),
+        // Times no date of the app can hold.
+        ("c", vec![Change::StartedAt { at: f64::NAN }]),
+        ("c", vec![Change::StartedAt { at: 8.7e15 }]),
+        ("c", vec![Change::StartedAt { at: -8.7e15 }]),
+        ("c", vec![Change::StartedAt { at: f64::INFINITY }]),
     ];
     for (id, changes) in wrong {
         let request = Request::Command { workout: "w".into(), id: id.into(), changes };

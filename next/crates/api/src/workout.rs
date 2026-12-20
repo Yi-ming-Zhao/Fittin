@@ -11,8 +11,8 @@ use fittin_store::workouts::Pushed;
 
 use crate::Core;
 use crate::convert::{
-    bad, core_role, core_weight_or_none, done, max_kind, ms, performed, plates_for, reps, role,
-    share, target, target_of_copy, weight,
+    bad, core_ms, core_role, core_weight_or_none, done, max_kind, ms, performed, plates_for, reps,
+    role, share, target, target_of_copy, weight,
 };
 use crate::home::{Running, day_of, exercise_name, proposal_view};
 use crate::place::Place;
@@ -133,7 +133,7 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
             To::Note { on: On::Entry(entry.clone()), text: text.clone() }
         }
         Change::NoteSet { set, text } => To::Note { on: On::Set(set.clone()), text: text.clone() },
-        Change::StartedAt { at } => To::StartedAt { at: *at as i64 },
+        Change::StartedAt { at } => To::StartedAt { at: core_ms(*at)? },
         Change::Finish => To::Finish,
         Change::Reopen => To::Reopen,
         Change::Discard => To::Discard,
@@ -296,7 +296,7 @@ impl Core {
         };
         // After everything that happened, whatever the clock of this device says.
         let last = running.timeline.events().last().map_or(0, |timed| timed.at);
-        let at = self.now_ms().max(last + 1);
+        let at = self.now_ms().max(last.saturating_add(1));
         let keep: Vec<_> = correction
             .keep()
             .into_iter()
