@@ -72,6 +72,10 @@ How `fittin_engine::run` does it (2026-12-19):
 - Every suggested load keeps its explanation, for example `92.5% of 200 kg training max = 185 kg`.
 - RPE outside the table is calculated or refused, never silently clamped.
 
+### The kind of a max (2026-12-20)
+
+A lift's own max is a training max, a one-rep max or a five-rep max, and the app asks for it by that name. GZCLP starts each main lift at 85 % of a five-rep max; converted from 1.x it used to ask for a "training max", and a lifter who entered a one-rep number got every set about 15 % too heavy. A share of a five-rep max is a plain share of it, like a share of a training max. Open: its explanation still reads "of your training max" when a set is a share of the max itself (no built-in program does that; GZCLP's sets are shares of the working weight).
+
 ### How gyms do it (2026-12-20)
 
 - **One stock of plates, many bars.** A gym lists its plates once. Every item that is loaded with plates uses that stock with its own base weight and collars: a power bar, a deadlift bar, a safety bar, a leg press.
@@ -88,6 +92,8 @@ How `fittin_engine::run` does it (2026-12-19):
 - Copies are made once a day, before every schema update, and before every restore, so a restore can itself be taken back.
 - Kept: the newest of each of the last 7 days, then of each week for 8 weeks, then of each 30 days for a year; copies from before an update or a restore for 90 days; the newest of all always.
 - A restore refuses a damaged file and a file from a newer app before it touches anything.
+- A restore happens inside the open database, in one transaction (SQLite's online backup, from a copy of the backup that was first brought to today's schema). No file is swapped and the store is never closed. So a restore that fails or is cut off leaves the old data whole, and another connection on the file sees the old data or the new, never a mix. The backup file itself is never changed.
+- Periods of the keeping rule are counted from 1970 (UTC), not from now: counted from now, a daily prune would push every older copy out of its week and leave nothing older than 8 days.
 - `synchronous = FULL` everywhere: a command that was answered is on the disk. One sync for each tap is the price of "never lose a set".
 - The portable export (one readable file, merge on import) comes with sync, where the same merge is needed.
 
