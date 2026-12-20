@@ -8,3 +8,10 @@ exclude_globs = [
     # by the "Web in three browsers" job (.github/workflows/next-app.yml).
     "crates/web/**",
 ]
+
+exclude_re = [
+    # Puts a finished backup, and the folder with its name, on the disk before it counts as
+    # made. Without it nothing changes until the power is cut, and a test cannot cut it.
+    'store/src/backup\.rs.*replace files::sync -> std::io::Result<\(\)> with Ok\(\(\)\)',
+    'store/src/backup\.rs.*replace files::sync_dir with \(\)',
+]
