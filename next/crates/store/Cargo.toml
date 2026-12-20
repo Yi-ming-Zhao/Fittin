@@ -18,5 +18,10 @@ thiserror.workspace = true
 [dev-dependencies]
 fittin-core.workspace = true
 
+# Its own `main`: it runs its own binary again as the process that is killed.
+[[test]]
+name = "kill"
+harness = false
+
 [lints]
 workspace = true

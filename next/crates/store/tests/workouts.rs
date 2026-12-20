@@ -20,6 +20,30 @@ fn count(path: &std::path::Path, sql: &str) -> i64 {
 }
 
 #[test]
+fn the_position_of_a_command_is_its_place_in_the_record_from_0() {
+    let dir = TempDir::new("positions");
+    let path = dir.file("app.db");
+    let mut store = Store::open(&path).unwrap();
+    let start = record("w", 1_000);
+    let sequence = commands(7, &start, 6);
+    // Three with the workout, a repeat, then three more one by one.
+    let mut given = with(&start, &sequence[..3]);
+    given.commands.insert(1, sequence[0].clone());
+    assert!(store.add_workout(&given).unwrap());
+    for command in &sequence[3..] {
+        assert_eq!(store.push_command("w", command).unwrap(), Pushed::Added);
+    }
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let mut select =
+        conn.prepare("SELECT position, id FROM workout_commands ORDER BY position").unwrap();
+    let rows = select.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)));
+    let rows: Vec<(i64, String)> = rows.unwrap().map(Result::unwrap).collect();
+    let expected: Vec<(i64, String)> =
+        sequence.iter().enumerate().map(|(at, command)| (at as i64, command.id.clone())).collect();
+    assert_eq!(rows, expected);
+}
+
+#[test]
 fn a_workout_is_added_once_with_its_commands_and_reads_back_as_they_are_read() {
     let dir = TempDir::new("add-workout");
     let path = dir.file("app.db");
