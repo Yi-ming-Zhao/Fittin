@@ -91,6 +91,14 @@ fn exercise(name: &ExerciseName) -> Result<Exercise, Failure> {
     Ok(Exercise { id: name.id.clone(), name: Text::plain(name.name.clone()) })
 }
 
+/// The id of a new set or entry. The app makes it; an empty one is a mistake of the app.
+fn new_id(id: &str) -> Result<String, Failure> {
+    if id.is_empty() {
+        return Err(bad("a new set or exercise needs an id"));
+    }
+    Ok(id.to_string())
+}
+
 fn change(change: &Change) -> Result<session::Change, Failure> {
     use session::Change as To;
     Ok(match change {
@@ -101,7 +109,7 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
         }
         Change::AddSet { entry, set, after, role, weight, reps } => To::AddSet {
             entry: entry.clone(),
-            set: set.clone(),
+            set: new_id(set)?,
             after: after.clone(),
             role: core_role(*role),
             weight: core_weight_or_none(*weight)?,
@@ -109,12 +117,12 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
         },
         Change::RemoveSet { set } => To::RemoveSet { set: set.clone() },
         Change::AddEntry { entry, after, exercise: name } => {
-            To::AddEntry { entry: entry.clone(), after: after.clone(), exercise: exercise(name)? }
+            To::AddEntry { entry: new_id(entry)?, after: after.clone(), exercise: exercise(name)? }
         }
         Change::RemoveEntry { entry } => To::RemoveEntry { entry: entry.clone() },
         Change::Move { entry, after } => To::Move { entry: entry.clone(), after: after.clone() },
         Change::Swap { entry, exercise: name, rest } => {
-            To::Swap { entry: entry.clone(), exercise: exercise(name)?, rest: rest.clone() }
+            To::Swap { entry: entry.clone(), exercise: exercise(name)?, rest: new_id(rest)? }
         }
         Change::Superset { entries, label } => {
             To::Superset { entries: entries.clone(), label: label.clone() }
