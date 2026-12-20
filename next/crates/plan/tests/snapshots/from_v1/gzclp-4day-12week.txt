@@ -2,10 +2,10 @@ gzclp-4day-12week "GZCLP 4-Day 12-Week", repeats after the last week
 name in 1 languages, description in 1
 
 lifts
-  squat: five-rep max
-  bench: five-rep max
-  deadlift: five-rep max
-  overhead_press: five-rep max
+  squat: five-rep max, named Squat / 深蹲
+  bench: five-rep max, named Bench press / 卧推
+  deadlift: five-rep max, named Deadlift / 硬拉
+  overhead_press: five-rep max, named Overhead press / 推举
 
 tracks
   day1-squat: starts at 85% of squat

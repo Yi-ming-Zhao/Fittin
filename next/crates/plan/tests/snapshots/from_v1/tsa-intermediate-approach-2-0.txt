@@ -2,20 +2,20 @@ tsa-intermediate-approach-2-0 "TSA Intermediate Approach 2.0", finishes after th
 name in 1 languages, description in 1
 
 lifts
-  squat: one-rep max
-  bench: one-rep max
-  deadlift: one-rep max
-  day1-chest_supported_row: one-rep max
-  day2-pendlay_row: one-rep max
-  day2-weighted_back_extension: one-rep max
-  day2-pull_ups: one-rep max
-  day3-select_assistance_press: one-rep max
-  day3-leg_press_or_hack_squat: one-rep max
-  day3-chest_supported_row: one-rep max
-  day3-athlete_movement_of_choice: one-rep max
-  day4-feet_up_bench_press: one-rep max
-  day4-barbell_row: one-rep max
-  day4-neutral_underhand_lat_pulldown: one-rep max
+  squat: one-rep max, named Squat / 深蹲
+  bench: one-rep max, named Bench press / 卧推
+  deadlift: one-rep max, named Deadlift / 硬拉
+  day1-chest_supported_row: one-rep max, named Chest Supported Row / 胸托划船
+  day2-pendlay_row: one-rep max, named Pendlay Row / 潘德雷划船
+  day2-weighted_back_extension: one-rep max, named Weighted Back Extension / 负重背伸
+  day2-pull_ups: one-rep max, named Pull-ups / 引体向上
+  day3-select_assistance_press: one-rep max, named SELECT / 自选胸部辅助
+  day3-leg_press_or_hack_squat: one-rep max, named Leg Press or Hack Squat / 腿举或哈克深蹲
+  day3-chest_supported_row: one-rep max, named Chest-supported Row / 胸托划船
+  day3-athlete_movement_of_choice: one-rep max, named Athlete Movement of Choice / 自选动作
+  day4-feet_up_bench_press: one-rep max, named Feet-up Bench Press / 抬脚卧推
+  day4-barbell_row: one-rep max, named Barbell Row / 杠铃划船
+  day4-neutral_underhand_lat_pulldown: one-rep max, named Neutral/Underhand Lat Pulldown / 中立握或反握高位下拉
 
 tracks
   day1-band_pull_aparts: starts at the weight the lifter enters

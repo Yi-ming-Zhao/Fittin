@@ -2,15 +2,15 @@ custom-periodized "custom-periodized", finishes after the last week
 name in 0 languages, description in 0
 
 lifts
-  squat: one-rep max
-  pause_squat: training max
-  leg-press: one-rep max
-  front_squat: 80% of squat
-  lunge: 40% of squat
-  sled: training max
-  row: one-rep max
-  front_squat-2: 60% of squat
-  squat-2: training max
+  squat: one-rep max, named Squat / 深蹲
+  pause_squat: training max, named pause_squat / pause_squat
+  leg-press: one-rep max, named leg-press / leg-press
+  front_squat: 80% of squat, named front_squat / front_squat
+  lunge: 40% of squat, named lunge / lunge
+  sled: training max, named sled / sled
+  row: one-rep max, named row / row
+  front_squat-2: 60% of squat, named front_squat / front_squat
+  squat-2: training max, named squat / squat
 
 tracks
   curl: starts at 20 kg

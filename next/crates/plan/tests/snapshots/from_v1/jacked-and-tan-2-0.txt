@@ -2,27 +2,27 @@ jacked-and-tan-2-0 "Jacked & Tan 2.0 (TM Periodized)", finishes after the last w
 name in 1 languages, description in 1
 
 lifts
-  squat: training max
-  bench: training max
-  deadlift: training max
-  overhead_press: training max
-  jat-day1-block-pull: 90% of deadlift
-  jat-day1-leg-press: 95% of squat
-  jat-day1-barbell-row: 55% of bench
-  jat-day1-leg-curl: 28% of deadlift
-  jat-day2-cgbp: 90% of bench
-  jat-day2-incline-db: 70% of bench
-  jat-day2-db-press: 45% of overhead_press
-  jat-day2-lateral: 22% of overhead_press
-  jat-day3-aux-squat: 95% of squat
-  jat-day3-rdl: 85% of deadlift
-  jat-day3-close-pulldown: 60% of bench
-  jat-day3-supported-row: 50% of bench
-  jat-day3-lunge: 40% of squat
-  jat-day4-slingshot: 105% of bench
-  jat-day4-legless-bench: 88% of bench
-  jat-day4-wide-pulldown: 62% of bench
-  jat-day4-face-pull: 30% of overhead_press
+  squat: training max, named Squat / 深蹲
+  bench: training max, named Bench press / 卧推
+  deadlift: training max, named Deadlift / 硬拉
+  overhead_press: training max, named Overhead press / 推举
+  jat-day1-block-pull: 90% of deadlift, named Block Pull / 架上拉
+  jat-day1-leg-press: 95% of squat, named Leg Press / 腿举
+  jat-day1-barbell-row: 55% of bench, named Barbell Row / 杠铃划船
+  jat-day1-leg-curl: 28% of deadlift, named Leg Curl / 腿弯举
+  jat-day2-cgbp: 90% of bench, named Close-Grip Bench Press / 窄握卧推
+  jat-day2-incline-db: 70% of bench, named Incline DB Bench / 上斜哑铃卧推
+  jat-day2-db-press: 45% of overhead_press, named DB Seated Press / 坐姿哑铃推举
+  jat-day2-lateral: 22% of overhead_press, named Lateral Raises / 侧平举
+  jat-day3-aux-squat: 95% of squat, named Auxiliary Squat / 辅助深蹲
+  jat-day3-rdl: 85% of deadlift, named Romanian Deadlift / 罗马尼亚硬拉
+  jat-day3-close-pulldown: 60% of bench, named Close-Grip Lat Pulldown / 窄握高位下拉
+  jat-day3-supported-row: 50% of bench, named Chest-Supported Row / 胸托划船
+  jat-day3-lunge: 40% of squat, named Walking Lunge / 行走弓步
+  jat-day4-slingshot: 105% of bench, named Slingshot Bench / 弹弓卧推
+  jat-day4-legless-bench: 88% of bench, named Legless Bench Press / 无腿卧推
+  jat-day4-wide-pulldown: 62% of bench, named Wide-Grip Lat Pulldown / 宽握高位下拉
+  jat-day4-face-pull: 30% of overhead_press, named Face Pull / 面拉
 
 tracks
 

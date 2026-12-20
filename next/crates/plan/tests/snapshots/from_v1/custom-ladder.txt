@@ -2,7 +2,7 @@ custom-ladder "custom-ladder", repeats after the last week
 name in 0 languages, description in 0
 
 lifts
-  squat: training max
+  squat: training max, named Squat / 深蹲
 
 tracks
   press: starts at 225 lb

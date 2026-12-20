@@ -2,22 +2,22 @@ powerbuilding-4day-12week "12-Week Powerbuilding 4-Day", finishes after the last
 name in 1 languages, description in 1
 
 lifts
-  squat: training max
-  bench: training max
-  deadlift: training max
-  day1-romanian-deadlift: one-rep max
-  day1-cable-lateral-raise: one-rep max
-  day1-abdominal-training: one-rep max
-  day2-chest-supported-row: one-rep max
-  day2-incline-dumbbell-press: one-rep max
-  day2-cable-lateral-raise: one-rep max
-  day2-cable-pressdown: one-rep max
-  day3-back-extension: one-rep max
-  day3-abdominal-training: one-rep max
-  day4-weighted-pull-up: one-rep max
-  day4-seated-dumbbell-press: one-rep max
-  day4-cable-lateral-raise: one-rep max
-  day4-barbell-curl: one-rep max
+  squat: training max, named Squat / 深蹲
+  bench: training max, named Bench press / 卧推
+  deadlift: training max, named Deadlift / 硬拉
+  day1-romanian-deadlift: one-rep max, named Romanian Deadlift / 罗马尼亚硬拉
+  day1-cable-lateral-raise: one-rep max, named Cable Lateral Raise / 绳索侧平举
+  day1-abdominal-training: one-rep max, named Abdominal Training / 腹肌训练
+  day2-chest-supported-row: one-rep max, named Chest-Supported Row / 胸托划船
+  day2-incline-dumbbell-press: one-rep max, named Incline Dumbbell Press / 上斜哑铃卧推
+  day2-cable-lateral-raise: one-rep max, named Cable Lateral Raise / 绳索侧平举
+  day2-cable-pressdown: one-rep max, named Cable Triceps Pressdown / 绳索下压
+  day3-back-extension: one-rep max, named 45-Degree Back Extension / 45度山羊挺身
+  day3-abdominal-training: one-rep max, named Abdominal Training / 腹肌训练
+  day4-weighted-pull-up: one-rep max, named Weighted Pull-Up / 固定握距负重引体向上
+  day4-seated-dumbbell-press: one-rep max, named Seated Dumbbell Shoulder Press / 坐姿哑铃肩推
+  day4-cable-lateral-raise: one-rep max, named Cable Lateral Raise / 绳索侧平举
+  day4-barbell-curl: one-rep max, named Barbell Curl / 杠铃弯举
 
 tracks
 

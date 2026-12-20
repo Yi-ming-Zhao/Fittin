@@ -115,7 +115,8 @@ fn outline(converted: &Converted) -> String {
             MaxSource::Own(MaxKind::FiveRepMax) => "five-rep max".to_string(),
             MaxSource::OfLift { lift, share } => format!("{share} of {lift}"),
         };
-        writeln!(out, "  {}: {max}", lift.id).unwrap();
+        let (en, zh) = (lift.name.in_language("en"), lift.name.in_language("zh"));
+        writeln!(out, "  {}: {max}, named {en} / {zh}", lift.id).unwrap();
     }
     writeln!(out, "\ntracks").unwrap();
     for track in &program.tracks {
