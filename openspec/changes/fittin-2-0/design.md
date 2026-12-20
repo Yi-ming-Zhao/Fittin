@@ -72,6 +72,41 @@ How `fittin_engine::run` does it (2026-12-19):
 - Every suggested load keeps its explanation, for example `92.5% of 200 kg training max = 185 kg`.
 - RPE outside the table is calculated or refused, never silently clamped.
 
+### How gyms do it (2026-12-20)
+
+- **One stock of plates, many bars.** A gym lists its plates once. Every item that is loaded with plates uses that stock with its own base weight and collars: a power bar, a deadlift bar, a safety bar, a leg press.
+- **One-sided loading.** A dip belt, a landmine or a loading pin has one place for plates, so both plates of a pair can go on it. What carries the plates may weigh nothing: many lifters count only the plates on a machine. (The old rule "a bar must weigh something" is gone for this reason.)
+- **Ready-made weights** are a list of the weights that exist (dumbbells, kettlebells, the plates of a stack), each in its own unit. A machine nobody described can be given plain steps.
+- **The weight of a set is the number the lifter reads**: one dumbbell of a pair, the plate the pin is in.
+- **Lookup:** the lifter's choice for the exercise in this gym, else the gym's item for that kind of exercise, else nothing. With nothing, the weight is not rounded: the app does not make up what a machine can do.
+- **The engine only asks "what makes weights for this exercise here"** (`Gym::equipment`), so a test gym, a single rack and a stored gym are the same to it.
+- **Until gyms can be edited in the app** (alpha), the api uses one standard bar for barbell lifts and steps of 1 kg / 2.5 lb for everything else, and guesses the kind of an exercise from its id as 1.x did. The exercise catalog replaces the guess.
+
+### How backups do it (2026-12-20)
+
+- A backup is a whole copy of the database (`VACUUM INTO`), written under another name, checked (`quick_check`), and only then given its name. A file with the name of a backup is always a whole one.
+- Copies are made once a day, before every schema update, and before every restore, so a restore can itself be taken back.
+- Kept: the newest of each of the last 7 days, then of each week for 8 weeks, then of each 30 days for a year; copies from before an update or a restore for 90 days; the newest of all always.
+- A restore refuses a damaged file and a file from a newer app before it touches anything.
+- `synchronous = FULL` everywhere: a command that was answered is on the disk. One sync for each tap is the price of "never lose a set".
+- The portable export (one readable file, merge on import) comes with sync, where the same merge is needed.
+
+### How the app talks to the core for the logger (2026-12-20)
+
+- The app sends one request and draws what comes back. It keeps no second copy of a workout: every change is one command, and the answer is the whole workout.
+- The app makes the ids (run, workout, command, new set). The same id twice is done once, so a retry is always safe.
+- A top set moves the aim of its back-offs inside the same command, in the api, so the log holds the new aims and a replay needs no gym.
+- A suggestion travels with its reason in parts (`Why`), and the app builds the sentence in the lifter's language.
+- The reasons of a workout's planned sets are calculated again from the run as it was before that workout. When the result no longer matches what the workout kept, the workout shows the weight it kept, without a reason.
+
+### Open points of the correction preview (from its tests, 2026-12-20)
+
+1. `Timeline::with_workout` takes the id apart from the workout; take it from the workout.
+2. Two events of one kind with the same id are both replayed; keep one.
+3. A hand-made `Place` with every day done and not finished leaves the run with no next day; it should move on.
+4. After a correction that takes away the end of a block, `keep` brings back the place and the max, not the review question.
+5. `keep` pins a working weight that the restored max already explains; it should restore the max and the place first and then keep only what is still different.
+
 ## D5. Honest numbers (C1, C4-C10)
 
 - RPE is `recorded`, `imported-uncertain` (1.x value equal to the target) or absent. Only `recorded` is used for estimates.

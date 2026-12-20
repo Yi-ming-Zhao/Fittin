@@ -24,14 +24,14 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [x] 2.4 Convert the five built-in plans and running 1.x plans; intended-differences list.
 
 ## 3. Session and storage
-- [ ] 3.1 Session commands and recovery of discarded workouts.
+- [x] 3.1 Session commands and recovery of discarded workouts.
 - [ ] 3.2 Store: workouts, runs, programs; kill-after-every-command test.
 - [ ] 3.2b Gyms: the bar, plates, dumbbells or machine of each exercise, and their storage.
 - [ ] 3.3 History editing with recalculation preview; past workouts.
 - [ ] 3.4 Export, restore, automatic backups.
 
 ## 4. Alpha: logger
-- [ ] 4.1 Clickable logger design for the user to try.
+- [x] 4.1 Clickable logger design for the user to try (https://yimelo.cc/p/fittin-logger/).
 - [ ] 4.2 App shell, design system, Chinese and English.
 - [ ] 4.3 Today, Session, History, gyms, plates, warm-ups, timer.
 - [ ] 4.4 Alpha builds with their own app ID.
