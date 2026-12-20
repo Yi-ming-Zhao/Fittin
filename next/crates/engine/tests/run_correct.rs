@@ -977,3 +977,175 @@ fn keeping_the_old_values_after_any_correction_trains_on_from_where_the_run_was(
         assert!(seen.get(kind).copied().unwrap_or_default() > count, "{seen:?}");
     }
 }
+
+#[test]
+fn a_timeline_keeps_one_workout_and_one_change_of_an_id_the_first_in_order() {
+    let timeline = Timeline::new(vec![
+        at(2_000, "w1", squats("w1", 1, 105.0)),
+        at(3_000, "c", set_working(150.0)),
+        at(1_000, "w1", squats("w1", 0, 100.0)),
+        at(500, "c", set_working(120.0)),
+        // A change may have the id of a workout: both stay.
+        at(1_000, "w1", set_working(130.0)),
+    ]);
+    assert_eq!(
+        timeline.events(),
+        [
+            at(500, "c", set_working(120.0)),
+            at(1_000, "w1", squats("w1", 0, 100.0)),
+            at(1_000, "w1", set_working(130.0)),
+        ]
+    );
+    // At the same time as well, the one that comes first is kept.
+    let same = |weight| at(1_000, "c", set_working(weight));
+    assert_eq!(Timeline::new(vec![same(120.0), same(130.0)]).events(), [same(120.0)]);
+    assert_eq!(Timeline::new(vec![same(130.0), same(120.0)]).events(), [same(130.0)]);
+    // What replays is what is kept.
+    let program = linear();
+    let state = timeline.replay(&program, &Checkpoint::default()).state;
+    assert_eq!(squat_weight(&program, &state), Some(kg(130.0)));
+}
+
+#[test]
+fn a_place_with_every_day_done_moves_on_to_the_next_week() {
+    let program = two_blocks(AtEnd::Finish);
+    let mut state = start(&program, &Checkpoint::default());
+    let full = place(week_at(0, 0, 0), &[0, 1], false);
+    let effects = change(&program, &mut state, Change::Place(full.clone()));
+    let from = place(week_at(0, 0, 0), &[], false);
+    let week = Effect::Week { from: week_at(0, 0, 0), to: week_at(0, 0, 1) };
+    assert_eq!(effects, vec![Effect::Placed { from, to: full }, week]);
+    assert_eq!(state.place(), place(week_at(0, 0, 1), &[], false));
+    assert_eq!(next_day(&program, &state), Some(day_at(0, 1, 0)));
+
+    // At the end of a block, its review asks its questions.
+    let last = place(week_at(0, 0, 1), &[0, 1], false);
+    let effects = change(&program, &mut state, Change::Place(last.clone()));
+    assert_eq!(
+        effects,
+        vec![
+            Effect::Placed { from: state_place(week_at(0, 0, 1)), to: last },
+            Effect::Proposed(review(0, "squat", kg(5.0))),
+            Effect::Proposed(review(0, "bench", lbs(5.0))),
+            Effect::Week { from: week_at(0, 0, 1), to: week_at(0, 1, 0) },
+        ]
+    );
+    assert_eq!(state.place(), place(week_at(0, 1, 0), &[], false));
+    assert_eq!(state.proposals, vec![review(0, "squat", kg(5.0)), review(0, "bench", lbs(5.0))]);
+
+    // At the end of the program, it is over, on its last week.
+    let end = place(week_at(0, 1, 0), &[0], false);
+    let effects = change(&program, &mut state, Change::Place(end.clone()));
+    let from = place(week_at(0, 1, 0), &[], false);
+    assert_eq!(effects, vec![Effect::Placed { from, to: end.clone() }, Effect::Finished]);
+    assert_eq!(state.place(), place(week_at(0, 1, 0), &[0], true));
+    assert_eq!(next_day(&program, &state), None);
+
+    // A program that repeats starts its next round.
+    let program = two_blocks(AtEnd::Repeat);
+    let mut state = start(&program, &Checkpoint::default());
+    change(&program, &mut state, Change::Place(end));
+    assert_eq!(state.place(), place(week_at(1, 0, 0), &[], false));
+}
+
+/// The place of a week with no day done, not over.
+fn state_place(week: WeekRef) -> Place {
+    place(week, &[], false)
+}
+
+#[test]
+fn a_place_with_every_day_done_that_is_over_stays() {
+    let program = two_blocks(AtEnd::Repeat);
+    let mut state = start(&program, &Checkpoint::default());
+    let over = place(week_at(0, 0, 1), &[0, 1], true);
+    let effects = change(&program, &mut state, Change::Place(over.clone()));
+    assert_eq!(effects, vec![Effect::Placed { from: state_place(week_at(0, 0, 0)), to: over }]);
+    assert_eq!(state.place(), place(week_at(0, 0, 1), &[0, 1], true));
+    assert_eq!(state.proposals, vec![]);
+    // Some days done is a place to stay as well.
+    let some = place(week_at(0, 0, 1), &[1], false);
+    change(&program, &mut state, Change::Place(some.clone()));
+    assert_eq!(state.place(), some);
+}
+
+/// Squats at shares of the training max, and rows that add 2.5 kg after a good session, on
+/// the first day; on the second, pause squats whose weight is a share of the max until
+/// they are done. The block of one week has a review.
+fn follower() -> (Program, Checkpoint) {
+    let more = vec![rule(When::AllSetsDone, vec![Then::Add(kg(2.5))])];
+    let row = track("row", Start::Weight(kg(60.0)), vec![stage("3x5", "3x5 w", more.clone())]);
+    let of_max = Start::OfMax { lift: "squat".into(), share: pct(80.0) };
+    let pause = track("pause", of_max, vec![stage("3x3", "3x3 w", more)]);
+    let days = vec![
+        vec![slot("squat", Some("squat"), None, "3x5 75%"), slot("row", None, Some("row"), "")],
+        vec![slot("pause_squat", Some("squat"), Some("pause"), "")],
+    ];
+    let mut cycle = block(vec![week(days)]);
+    cycle.review = vec![MaxChange { lift: "squat".into(), add: kg(5.0) }];
+    let lifts = vec![own("squat", MaxKind::TrainingMax)];
+    let program = program(lifts, vec![row, pause], vec![cycle], AtEnd::Repeat);
+    assert_eq!(check(&program), vec![]);
+    let maxes = BTreeMap::from([("squat".to_string(), kg(180.0))]);
+    (program, Checkpoint { maxes, ..Checkpoint::default() })
+}
+
+#[test]
+fn keeping_puts_back_the_max_first_and_a_weight_that_follows_it_goes_on_following() {
+    let (program, checkpoint) = follower();
+    let first_day = |id: &str, round: u32| {
+        let day = DayRef { week: week_at(round, 0, 0), day: 0 };
+        let squats = as_planned(3, 135.0, 5);
+        workout(id, day, vec![(0, squats), (1, as_planned(3, 60.0, 5))])
+    };
+    let Event::Workout(w0) = first_day("w0", 0) else { unreachable!() };
+    let Event::Workout(w1) = first_day("w1", 1) else { unreachable!() };
+    // The first day, the second skipped, the review's raise taken, the next first day.
+    let accept = Change::Decide { proposal: review(0, "squat", kg(5.0)).id, accept: true };
+    let timeline = Timeline::default()
+        .with_workout("w0", Some((DAY, w0)))
+        .with_change("skip", 2 * DAY, Change::SkipDay { day: 1 })
+        .with_change("yes", 3 * DAY, accept)
+        .with_workout("w1", Some((4 * DAY, w1)));
+    let before = timeline.replay(&program, &checkpoint).state;
+    assert_eq!(before.maxes["squat"], kg(185.0));
+    assert_eq!(working_weight(&program, &before, "pause"), Some(kg(148.0)));
+    assert_eq!(working_weight(&program, &before, "row"), Some(kg(65.0)));
+
+    // The first workout taken out: no week was done, so there was no raise to take, and
+    // the next first day is of a week that never came.
+    let corrected = timeline.with_workout("w0", None);
+    let found = correction(&program, &checkpoint, &timeline, &corrected);
+    assert_eq!(
+        found.differences,
+        vec![
+            Difference::Place {
+                from: place(week_at(1, 0, 0), &[0], false),
+                to: place(week_at(0, 0, 0), &[1], false),
+            },
+            Difference::Max { lift: "squat".into(), from: Some(kg(185.0)), to: Some(kg(180.0)) },
+            // The rows of the second round still count: they were lifted.
+            working("row", Some(65.0), Some(62.5)),
+            working("pause", Some(148.0), Some(144.0)),
+        ]
+    );
+    // Keeping each difference as it is would pin the pause squats at 148 kg.
+    let pin = Change::SetWorking { track: "pause".into(), weight: kg(148.0) };
+    assert!(keep(&found.differences).contains(&pin));
+    // The max put back brings the pause squats back with it; the rows are still apart.
+    let changes = found.keep();
+    assert_eq!(
+        changes,
+        vec![
+            Change::Place(place(week_at(1, 0, 0), &[0], false)),
+            Change::SetMax { lift: "squat".into(), max: kg(185.0) },
+            Change::SetWorking { track: "row".into(), weight: kg(65.0) },
+        ]
+    );
+    let kept = with_changes(&corrected, changes);
+    let mut state = kept.replay(&program, &checkpoint).state;
+    assert_eq!(differences(&program, &before, &state), vec![]);
+    // A higher max later still moves them.
+    change(&program, &mut state, Change::SetMax { lift: "squat".into(), max: kg(200.0) });
+    assert_eq!(working_weight(&program, &state, "pause"), Some(kg(160.0)));
+    assert_eq!(working_weight(&program, &state, "row"), Some(kg(65.0)));
+}
