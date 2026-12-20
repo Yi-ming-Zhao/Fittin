@@ -121,8 +121,11 @@ fn what_was_saved_is_there_after_a_stop_and_a_new_start() {
         Response::About(about) => assert_eq!(about.plans.len(), 5),
         other => panic!("{other:?}"),
     }
-    assert_eq!(ask(8, &Request::Settings), Response::Settings(Settings { unit: WeightUnit::Kg }));
-    let lbs = Response::Settings(Settings { unit: WeightUnit::Lbs });
+    assert_eq!(
+        ask(8, &Request::Settings),
+        Response::Settings(Settings { unit: WeightUnit::Kg, language: "en".to_string() })
+    );
+    let lbs = Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() });
     assert_eq!(ask(9, &Request::SetUnit { unit: WeightUnit::Lbs }), lbs);
     fittin_stop();
 
@@ -144,7 +147,11 @@ fn answers_come_back_in_the_order_asked_each_with_its_id() {
         let unit = if position % 2 == 0 { WeightUnit::Lbs } else { WeightUnit::Kg };
         assert_eq!(
             (who, id, response),
-            ('a', position as i32, Response::Settings(Settings { unit }))
+            (
+                'a',
+                position as i32,
+                Response::Settings(Settings { unit, language: "en".to_string() })
+            )
         );
     }
     fittin_stop();
