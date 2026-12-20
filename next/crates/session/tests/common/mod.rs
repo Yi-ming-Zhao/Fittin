@@ -132,6 +132,7 @@ pub fn entry(id: &str, exercise: &str, slot: Option<u32>, sets: Vec<Set>) -> Ent
         skipped: false,
         note: String::new(),
         sets,
+        removed: vec![],
     }
 }
 

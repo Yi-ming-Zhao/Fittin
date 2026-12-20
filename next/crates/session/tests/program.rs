@@ -443,17 +443,82 @@ fn sets_and_exercises_the_lifter_adds_are_not_judged() {
     assert_eq!(bench_after(vec![added], &[]), moved);
 }
 
-/// Current behaviour, a question for the design: a planned set the lifter removed is not
-/// there for the rules, so the others can make "all sets done" true.
+/// A planned set the lifter removed counts for the rules as a set not done: removing
+/// the last bench set, which asks for as many reps as possible, is a session that missed.
 #[test]
-fn a_planned_set_that_was_removed_is_not_judged_as_missed() {
+fn a_planned_set_that_was_removed_is_judged_as_not_done() {
+    let missed = (Some(100.0), "6x2".to_string(), BTreeSet::from([0]));
     let removed = vec![Change::RemoveSet { set: "e2s5".into() }];
-    assert_eq!(
-        bench_after(vec![removed], &[]),
-        (Some(105.0), "5x3".to_string(), BTreeSet::from([0]))
-    );
-    let left = bench_after(vec![], &["e2s5"]);
-    assert_eq!(left, (Some(100.0), "6x2".to_string(), BTreeSet::from([0])));
+    assert_eq!(bench_after(vec![removed], &[]), missed);
+    assert_eq!(bench_after(vec![], &["e2s5"]), missed);
+    // Done first and removed then: still not done.
+    let done_first = vec![as_aimed_planned("e2s5"), Change::RemoveSet { set: "e2s5".into() }];
+    assert_eq!(bench_after(vec![done_first], &[]), missed);
+    // A set the lifter added and removed is not there at all.
+    let add = Change::AddSet {
+        entry: "e2".into(),
+        set: "x".into(),
+        after: None,
+        role: Role::Work,
+        weight: Some(kg(200.0)),
+        reps: Some(5),
+    };
+    let moved = (Some(105.0), "5x3".to_string(), BTreeSet::from([0]));
+    assert_eq!(bench_after(vec![vec![add, Change::RemoveSet { set: "x".into() }]], &[]), moved);
+}
+
+#[test]
+fn removing_a_planned_set_gives_the_engine_what_leaving_it_not_done_gives() {
+    let program = gym_program();
+    let state = first_state(&program);
+    let workout = started(&program, &state, 0).workout();
+    let add = |set: &str, after: Option<&str>| Change::AddSet {
+        entry: "e3".into(),
+        set: set.into(),
+        after: after.map(Into::into),
+        role: Role::Work,
+        weight: Some(kg(180.0)),
+        reps: Some(2),
+    };
+    let remove = |set: &str| Change::RemoveSet { set: set.into() };
+    // The deadlift: top set e3s1, back-offs e3s2 to e3s4. Each case: what happens before
+    // the back-off e3s3 goes (or is left not done), and after.
+    let cases: Vec<(Vec<Change>, Vec<Change>)> = vec![
+        (vec![], vec![]),
+        (vec![as_aimed(&workout, "e3s3")], vec![]),
+        (vec![add("a", Some("e3s2"))], vec![]),
+        (vec![], vec![add("a", Some("e3s2")), add("b", None), add("c", Some("e3s4"))]),
+        (vec![add("a", Some("e3s3"))], vec![remove("a")]),
+        (vec![], vec![remove("e3s4"), remove("e3s2"), add("a", Some("e3s1"))]),
+        (vec![add("a", Some("e3s3")), add("b", Some("a"))], vec![remove("a"), remove("e3s4")]),
+        (vec![remove("e3s1")], vec![add("a", None), remove("e3s2"), remove("a")]),
+    ];
+    for (number, (before, after)) in cases.into_iter().enumerate() {
+        let finish = |middle: Change| {
+            let mut record = started(&program, &state, 0);
+            push(&mut record, before.clone());
+            push(&mut record, vec![middle]);
+            push(&mut record, after.clone());
+            push(&mut record, vec![Change::Finish]);
+            assert_eq!(whys(&record.replay()), [], "case {number}");
+            record
+        };
+        let removed = finish(remove("e3s3"));
+        let left = finish(Change::Clear { set: "e3s3".into() });
+        assert_eq!(removed.workout().done(), left.workout().done(), "case {number}");
+        let workout = removed.workout();
+        assert!(workout.set("e3s3").is_none());
+        let read: fittin_session::Workout =
+            serde_json::from_str(&serde_json::to_string(&workout).unwrap()).unwrap();
+        assert_eq!(read, workout);
+        // Undone, the set is back as it was.
+        let mut undone = removed.clone();
+        push(&mut undone, vec![undo("k1")]);
+        let mut cleared = left.clone();
+        push(&mut cleared, vec![undo("k1")]);
+        assert_eq!(undone.workout(), cleared.workout(), "case {number}");
+        assert!(undone.workout().set("e3s3").is_some());
+    }
 }
 
 /// Scenario "Swap to a bodyweight exercise": the workout finishes normally and the
@@ -622,29 +687,38 @@ fn plan_changes_during_a_workout_leave_every_recorded_set_and_it_can_be_finished
     assert!(effects.contains(&Effect::DayDone(day_at(0, 0, 0))), "{effects:?}");
 }
 
-/// Current behaviour, a question for the design: a slot of a checked program may have
-/// 20 groups of 99 sets, and the start keeps every one of them, more than `MAX_SETS`.
-/// The lifter cannot add another set to such an exercise.
+/// A slot of a checked program has at most `MAX_SETS` sets, and the start keeps them all.
 #[test]
-fn a_start_keeps_every_planned_set_even_more_than_max_sets() {
+fn a_checked_program_starts_no_exercise_with_more_than_max_sets() {
     let mut program = gym_program();
-    let groups = fittin_plan::program::sets::parse("99x1 40kg, 99x1 40kg").unwrap();
-    program.blocks[0].weeks[0].days[0].slots[3].sets = groups;
+    fn slot(program: &mut Program) -> &mut fittin_plan::program::Slot {
+        &mut program.blocks[0].weeks[0].days[0].slots[3]
+    }
+    slot(&mut program).sets = fittin_plan::program::sets::parse("99x1 40kg, 2x1 40kg").unwrap();
+    let problems = fittin_plan::program::check(&program);
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].what, fittin_plan::program::What::TooManySets);
+    slot(&mut program).sets = fittin_plan::program::sets::parse("99x1 40kg, 1x1 40kg").unwrap();
     assert_eq!(fittin_plan::program::check(&program), vec![]);
     let start = from_day(&program, &planned_day(&program, &first_state(&program), 0), "run", 0);
-    assert_eq!(start.entries[3].sets.len(), 198);
-    assert!(start.entries[3].sets.len() > MAX_SETS);
+    assert_eq!(start.entries[3].sets.len(), MAX_SETS);
+    assert_eq!(MAX_SETS, fittin_plan::program::check::MAX_SLOT_SETS);
     let mut record = Record::new("w", start);
-    let add = Change::AddSet {
+    let add = |set: &str| Change::AddSet {
         entry: "e4".into(),
-        set: "x".into(),
+        set: set.into(),
         after: None,
         role: Role::Work,
         weight: None,
         reps: None,
     };
-    push(&mut record, vec![add]);
+    push(&mut record, vec![add("x")]);
     assert_eq!(whys(&record.replay()), [fittin_session::Why::TooMany]);
+    // A removed planned set makes room on the screen; the engine still gets it.
+    push(&mut record, vec![Change::RemoveSet { set: "e4s1".into() }, add("y")]);
+    assert_eq!(record.workout().entry("e4").unwrap().sets.len(), MAX_SETS);
+    push(&mut record, vec![Change::Finish]);
+    assert_eq!(record.workout().done().unwrap().slots[3].sets.len(), MAX_SETS + 1);
 }
 
 /// The start of a one-slot day with these sets, planned without a rack.
@@ -667,45 +741,100 @@ fn ids(sets: Vec<&fittin_session::Set>) -> Vec<&str> {
 }
 
 #[test]
-fn back_offs_pass_by_warm_ups_and_stop_at_the_next_set_that_is_not_one() {
+fn a_back_off_takes_its_weight_from_the_heaviest_work_set_before_it_as_the_engine_plans_it() {
+    // For each day: the top set of each back-off, by its place, from 1.
+    let cases: [(&str, &[(usize, usize)]); 5] = [
+        ("1x1 120kg, wu 1x3 160kg, 2x3 -10%, 1x5 100kg, 1x5 -20%", &[(3, 1), (4, 1), (6, 1)]),
+        ("1x1 120kg, 1x1 110kg, 2x3 -10%", &[(3, 1), (4, 1)]),
+        ("1x1 110kg, 1x1 120kg, 2x3 -10%", &[(3, 2), (4, 2)]),
+        // Of equal ones the later; a set without a weight is passed over.
+        ("1x1 120kg, 1x1 120kg, 1x3 -10%", &[(3, 2)]),
+        ("1x1 120kg, 1x1, 1x3 -10%", &[(3, 1)]),
+    ];
+    for (sets, tops) in cases {
+        let (plan, workout) = one_slot(sets);
+        for &(back_off, top) in tops {
+            let id = |place: usize| format!("e1s{place}");
+            let found = workout.top_set_of(&id(back_off)).map(|set| set.id.clone());
+            assert_eq!(found, Some(id(top)), "{sets}: set {back_off}");
+            // The engine planned the back-off from the same set.
+            let planned = &plan.slots[0].sets;
+            let share = f64::from(planned[back_off - 1].back_off.unwrap()) / 100.0;
+            let top_weight = planned[top - 1].target.weight().unwrap().value();
+            let weight = planned[back_off - 1].target.weight().unwrap().value();
+            assert!((weight - share * top_weight).abs() < 1e-6, "{sets}: set {back_off}");
+        }
+    }
     let (_, workout) = one_slot("1x1 120kg, wu 1x3 60kg, 2x3 -10%, 1x5 100kg, 1x5 -20%");
-    let back_offs = |set: &str| -> Vec<&str> {
-        workout.back_offs_of(set).into_iter().map(|(set, _)| set.id.as_str()).collect()
+    let back_offs = |workout: &Workout, set: &str| -> Vec<(String, f64)> {
+        let found = workout.back_offs_of(set).into_iter();
+        found.map(|(set, share)| (set.id.clone(), f64::from(share))).collect()
     };
-    assert_eq!(back_offs("e1s1"), ["e1s3", "e1s4"]);
-    assert_eq!(back_offs("e1s5"), ["e1s6"]);
-    assert_eq!(workout.back_offs_of("e1s6"), []);
-    let (_, share) = workout.back_offs_of("e1s5")[0];
-    assert_eq!(share, pct(80.0));
+    assert_eq!(
+        back_offs(&workout, "e1s1"),
+        [("e1s3".to_string(), 90.0), ("e1s4".to_string(), 90.0), ("e1s6".to_string(), 80.0)]
+    );
+    // Not a top set, or no set: no back-offs. Nor is a set that is not a back-off one.
+    for set in ["e1s2", "e1s3", "e1s5", "nope"] {
+        assert_eq!(back_offs(&workout, set), [], "{set}");
+    }
+    for set in ["e1s1", "e1s2", "e1s5", "nope"] {
+        assert_eq!(workout.top_set_of(set), None, "{set}");
+    }
 }
 
-/// Current behaviour, a question for the design: the engine plans a back-off from the
-/// heaviest top set before it, `back_offs_of` gives it to the last top set before it.
-/// They differ when a lighter top set follows a heavier one.
 #[test]
-fn back_offs_belong_to_the_last_top_set_before_them_and_the_engine_plans_from_the_heaviest() {
-    let (plan, workout) = one_slot("1x1 120kg, 1x1 110kg, 2x3 -10%");
-    let weights: Vec<f64> =
-        plan.slots[0].sets.iter().map(|set| set.target.weight().unwrap().value()).collect();
-    // 90 % of 120 kg, not of 110 kg.
-    assert_eq!(weights, [120.0, 110.0, 108.0, 108.0]);
-    assert_eq!(workout.back_offs_of("e1s1"), []);
-    let found: Vec<&str> =
-        workout.back_offs_of("e1s2").into_iter().map(|(set, _)| set.id.as_str()).collect();
-    assert_eq!(found, ["e1s3", "e1s4"]);
+fn the_top_set_follows_what_was_lifted() {
+    let (_, workout) = one_slot("1x1 120kg, 1x1 110kg, 2x3 -10%");
+    let mut record =
+        Record::new("w", Start { entries: workout.entries.clone(), ..Start::default() });
+    let top = |record: &Record| record.workout().top_set_of("e1s3").map(|set| set.id.clone());
+    assert_eq!(top(&record), Some("e1s1".into()));
+    // The second top set was done heavier: it is the top set now, and has the back-offs.
+    push(&mut record, vec![complete("e1s2", did(125.0, 1))]);
+    assert_eq!(top(&record), Some("e1s2".into()));
+    let ids = |found: Vec<(&fittin_session::Set, fittin_core::Ratio)>| -> Vec<String> {
+        found.into_iter().map(|(set, _)| set.id.clone()).collect()
+    };
+    assert_eq!(ids(record.workout().back_offs_of("e1s2")), ["e1s3", "e1s4"]);
+    assert_eq!(ids(record.workout().back_offs_of("e1s1")), Vec::<String>::new());
+    // A done set weighs what was done, whatever its aim.
+    push(&mut record, vec![complete("e1s1", did(130.0, 1))]);
+    assert_eq!(top(&record), Some("e1s1".into()));
+    push(
+        &mut record,
+        vec![Change::Aim { set: "e1s2".into(), weight: Some(kg(140.0)), reps: None }],
+    );
+    assert_eq!(top(&record), Some("e1s1".into()));
+    // Not done, it weighs what is aimed at; done without a weight, it is passed over.
+    push(&mut record, vec![Change::Clear { set: "e1s2".into() }]);
+    assert_eq!(top(&record), Some("e1s2".into()));
+    let bodyweight = fittin_engine::run::Performed { weight: None, reps: 1, rpe: None };
+    push(&mut record, vec![complete("e1s2", bodyweight)]);
+    assert_eq!(top(&record), Some("e1s1".into()));
+    // A back-off that is done is not offered any more.
+    push(&mut record, vec![complete("e1s3", did(117.5, 3))]);
+    assert_eq!(ids(record.workout().back_offs_of("e1s1")), ["e1s4"]);
+    // Pounds and kilograms are compared by mass.
+    let (_, workout) = one_slot("1x1 100kg, 1x1 225lb, 1x3 -10%");
+    assert_eq!(workout.top_set_of("e1s3").map(|set| set.id.as_str()), Some("e1s2"));
+    let (_, workout) = one_slot("1x1 103kg, 1x1 225lb, 1x3 -10%");
+    assert_eq!(workout.top_set_of("e1s3").map(|set| set.id.as_str()), Some("e1s1"));
 }
 
-/// Current behaviour, a question for the design: in "sets until RPE 9" the later sets may
-/// be left out, so they are not planned "exactly like" the first one, and changing the
-/// first does not offer them.
+/// In "sets until RPE 9" the later sets may be left out; they are still offered with the
+/// first (decided 2026-12-20).
 #[test]
-fn the_sets_after_the_first_of_sets_until_an_rpe_are_not_offered_with_it() {
-    let (plan, workout) = one_slot("<=4x3 @9");
+fn the_sets_after_the_first_of_sets_until_an_rpe_are_offered_with_it() {
+    let (plan, workout) = one_slot("<=4x3 @9, 2x3 @9");
     let sets = &plan.slots[0].sets;
-    assert_eq!(sets.iter().map(|set| set.optional).collect::<Vec<_>>(), [false, true, true, true]);
-    assert!(sets.iter().all(|set| set.target.weight() == sets[0].target.weight()));
-    assert_eq!(ids(workout.same_plan_after("e1s1")), Vec::<&str>::new());
-    assert_eq!(ids(workout.same_plan_after("e1s2")), ["e1s3", "e1s4"]);
+    let optional: Vec<bool> = sets.iter().map(|set| set.optional).collect();
+    assert_eq!(optional, [false, true, true, true, false, false]);
+    assert_eq!(ids(workout.same_plan_after("e1s1")), ["e1s2", "e1s3", "e1s4", "e1s5", "e1s6"]);
+    assert_eq!(ids(workout.same_plan_after("e1s2")), ["e1s3", "e1s4", "e1s5", "e1s6"]);
+    // Other reps are another plan.
+    let (_, workout) = one_slot("<=4x3 @9, 2x5 @9");
+    assert_eq!(ids(workout.same_plan_after("e1s1")), ["e1s2", "e1s3", "e1s4"]);
 }
 
 #[test]

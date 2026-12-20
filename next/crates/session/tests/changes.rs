@@ -7,7 +7,8 @@ use common::*;
 use fittin_engine::run::Performed;
 use fittin_plan::program::{Reps, Role, Text};
 use fittin_session::{
-    Aim, Change, Ignored, MAX_ENTRIES, MAX_NOTE, MAX_SETS, On, Record, Status, Why, Workout,
+    Aim, Change, Ignored, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, On, Record, Removed, Status,
+    Why, Workout,
 };
 
 fn add_set(entry: &str, set: &str, after: Option<&str>) -> Change {
@@ -150,8 +151,8 @@ fn aim_changes_that_set_only() {
     assert_eq!(replay.workout.entries, expected.entries);
 }
 
-/// Current behaviour, a question for the design: the doc speaks of "a set that is not
-/// done yet", but the aim of a done set changes too.
+/// The aim of a done set changes too, and counts again once the set is cleared
+/// (decided 2026-12-20).
 #[test]
 fn aim_of_a_set_that_is_done_changes_it_too() {
     let replay = each(
@@ -277,7 +278,7 @@ fn an_exercise_has_at_most_max_sets() {
 }
 
 #[test]
-fn a_set_can_be_removed_done_or_not_and_its_id_used_again() {
+fn a_removed_set_is_gone_from_its_exercise_and_a_planned_one_is_kept_aside() {
     let start = three();
     let replay = each(
         &start,
@@ -286,16 +287,118 @@ fn a_set_can_be_removed_done_or_not_and_its_id_used_again() {
             Change::RemoveSet { set: "e1s2".into() },
             Change::RemoveSet { set: "e2s3".into() },
             Change::RemoveSet { set: "e2s3".into() },
-            add_set("e3", "e1s2", None),
+            Change::RemoveSet { set: "e1".into() },
+            add_set("e3", "x", None),
+            Change::RemoveSet { set: "x".into() },
         ],
     );
-    assert_eq!(whys(&replay), [Why::NoSuchSet]);
-    assert_eq!(replay.ignored[0].command, "c3");
+    assert_eq!(whys(&replay), [Why::NoSuchSet, Why::NoSuchSet]);
+    assert_eq!(
+        (replay.ignored[0].command.as_str(), replay.ignored[1].command.as_str()),
+        ("c3", "c4")
+    );
     let workout = &replay.workout;
     assert_eq!(set_ids(workout, "e1"), ["e1s1", "e1s3", "e1s4"]);
     assert_eq!(set_ids(workout, "e2"), ["e2s1", "e2s2"]);
-    let (entry, set) = workout.set("e1s2").unwrap();
-    assert_eq!((entry.id.as_str(), set.done, set.planned), ("e3", None, None));
+    assert_eq!(set_ids(workout, "e3"), ["e3s1", "e3s2"]);
+    assert!(workout.set("e1s2").is_none());
+    // The planned ones are kept aside with their place: before the set that followed
+    // them, or after the last one. What the lifter did in them is not kept.
+    let removed = |entry: &str| workout.entry(entry).unwrap().removed.clone();
+    assert_eq!(
+        removed("e1"),
+        [Removed {
+            id: "e1s2".into(),
+            role: Role::Work,
+            planned: planned(100.0, 5),
+            before: Some("e1s3".into())
+        }]
+    );
+    assert_eq!(
+        removed("e2"),
+        [Removed { id: "e2s3".into(), role: Role::Work, planned: planned(72.5, 3), before: None }]
+    );
+    // A set the lifter added is simply gone.
+    assert_eq!(removed("e3"), []);
+}
+
+#[test]
+fn the_id_of_a_removed_planned_set_stays_taken_and_that_of_an_added_one_is_free_again() {
+    let start = three();
+    let replay = each(
+        &start,
+        vec![
+            Change::RemoveSet { set: "e1s2".into() },
+            add_set("e3", "e1s2", None),
+            add_set("e1", "e1s2", None),
+            add_set("e3", "x", None),
+            Change::RemoveSet { set: "x".into() },
+            add_set("e1", "x", Some("e1s3")),
+        ],
+    );
+    assert_eq!(whys(&replay), [Why::IdTaken, Why::IdTaken]);
+    assert_eq!(set_ids(&replay.workout, "e1"), ["e1s1", "e1s3", "x", "e1s4"]);
+    // Nor can a removed set be named.
+    let replay = each(
+        &start,
+        vec![
+            Change::RemoveSet { set: "e1s2".into() },
+            complete("e1s2", did(100.0, 5)),
+            Change::Clear { set: "e1s2".into() },
+            Change::Aim { set: "e1s2".into(), weight: None, reps: None },
+            Change::Note { on: On::Set("e1s2".into()), text: "x".into() },
+            add_set("e1", "y", Some("e1s2")),
+            Change::RemoveSet { set: "e1s2".into() },
+        ],
+    );
+    assert_eq!(whys(&replay), [Why::NoSuchSet; 6]);
+    assert_eq!(replay.workout.entry("e1").unwrap().removed.len(), 1);
+}
+
+#[test]
+fn removed_planned_sets_keep_their_place_when_the_sets_around_them_change() {
+    let start = three();
+    let before = |changes: Vec<Change>| -> Vec<(String, Option<String>)> {
+        let replay = each(&start, changes);
+        assert_eq!(replay.ignored, vec![]);
+        let removed = &replay.workout.entry("e1").unwrap().removed;
+        removed.iter().map(|removed| (removed.id.clone(), removed.before.clone())).collect()
+    };
+    let remove = |set: &str| Change::RemoveSet { set: set.into() };
+    let pair = |id: &str, before: Option<&str>| (id.to_string(), before.map(Into::into));
+    // Each before the set that followed it then, even when that one goes later.
+    assert_eq!(
+        before(vec![remove("e1s2"), remove("e1s3"), remove("e1s4")]),
+        [pair("e1s2", Some("e1s3")), pair("e1s3", Some("e1s4")), pair("e1s4", None)]
+    );
+    assert_eq!(
+        before(vec![remove("e1s4"), remove("e1s3")]),
+        [pair("e1s4", None), pair("e1s3", None)]
+    );
+    // An added set that goes passes its place on to the set after it.
+    assert_eq!(
+        before(vec![add_set("e1", "x", Some("e1s2")), remove("e1s2"), remove("x")]),
+        [pair("e1s2", Some("e1s3"))]
+    );
+    assert_eq!(
+        before(vec![add_set("e1", "x", Some("e1s4")), remove("e1s4"), remove("x")]),
+        [pair("e1s4", None)]
+    );
+    assert_eq!(
+        before(vec![
+            add_set("e1", "x", Some("e1s1")),
+            add_set("e1", "y", Some("x")),
+            remove("e1s1"),
+            remove("x"),
+            remove("y"),
+        ]),
+        [pair("e1s1", Some("e1s2"))]
+    );
+    // An added set that is not the place of a removed one changes nothing.
+    assert_eq!(
+        before(vec![add_set("e1", "x", None), remove("e1s2"), remove("x")]),
+        [pair("e1s2", Some("e1s3"))]
+    );
 }
 
 #[test]
@@ -378,7 +481,7 @@ fn an_exercise_moves_to_the_top_or_after_another_one() {
     assert_eq!(replay.workout.entries[0], untouched(&start).entries[1]);
 }
 
-/// Moving an exercise after itself is answered with `NoSuchEntry` (current behaviour).
+/// Moving an exercise after itself is answered with `NoSuchEntry` (decided 2026-12-20).
 #[test]
 fn an_exercise_that_or_whose_place_is_not_there_does_not_move() {
     let start = three();
@@ -409,7 +512,8 @@ fn a_superset_label_groups_the_named_exercises_and_none_takes_them_out() {
     assert_eq!(labels(&replay), [Some("B".into()), None, None]);
 
     // A label of 40 characters is long enough; any of them may take more than a byte.
-    let forty = "深".repeat(40);
+    assert_eq!(MAX_LABEL, 40);
+    let forty = "深".repeat(MAX_LABEL);
     let replay = each(&start, vec![superset(&["e1"], Some(&forty))]);
     assert_eq!(replay.ignored, vec![]);
     assert_eq!(replay.workout.entries[0].superset.as_deref(), Some(forty.as_str()));
@@ -417,7 +521,7 @@ fn a_superset_label_groups_the_named_exercises_and_none_takes_them_out() {
     let replay = each(
         &start,
         vec![
-            superset(&["e1"], Some(&"x".repeat(41))),
+            superset(&["e1"], Some(&"x".repeat(MAX_LABEL + 1))),
             // All the exercises are there, or none is changed.
             superset(&["e1", "nope"], Some("C")),
             superset(&["e1s1"], Some("C")),

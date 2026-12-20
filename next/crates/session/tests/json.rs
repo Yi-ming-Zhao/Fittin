@@ -107,12 +107,30 @@ fn a_workout_with_everything_that_can_happen_to_it_reads_back_the_same() {
             Change::Note { on: On::Workout, text: "z".into() },
             Change::Superset { entries: vec!["e3".into()], label: Some("".into()) },
             Change::Skip { entry: "e3".into(), skipped: true },
+            Change::RemoveSet { set: "e1s3".into() },
+            Change::RemoveSet { set: "e1s4".into() },
             Change::Finish,
             Change::Discard,
         ],
     );
     let workout = replay.workout;
     assert_eq!(workout.entries.len(), 4);
+    assert_eq!(workout.entries[0].removed.len(), 2);
+    // A removed set is kept as this, with its place unless it was the last.
+    let stored: Vec<String> = workout.entries[0]
+        .removed
+        .iter()
+        .map(|removed| serde_json::to_string(removed).unwrap())
+        .collect();
+    assert_eq!(
+        stored,
+        [
+            r#"{"id":"e1s3","role":"work","planned":{"weight":{"value":100.0,"unit":"kg"},"reps":{"fixed":5},"optional":false},"before":"e1s4"}"#,
+            r#"{"id":"e1s4","role":"work","planned":{"weight":{"value":100.0,"unit":"kg"},"reps":{"fixed":5},"optional":false}}"#,
+        ]
+    );
+    let entry = serde_json::to_string(&workout.entries[2]).unwrap();
+    assert!(!entry.contains("removed"), "{entry}");
     assert_eq!(workout.entry("e3").unwrap().superset.as_deref(), Some(""));
     round_trip(&workout);
     // And one with nothing at all.

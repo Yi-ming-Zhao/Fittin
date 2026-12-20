@@ -8,7 +8,7 @@ use fittin_plan::program::{Exercise, Role, Text};
 use serde::{Deserialize, Serialize};
 
 use crate::record::{Change, Command, On, Record, Source};
-use crate::{MAX_ENTRIES, MAX_NOTE, MAX_SETS};
+use crate::{MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS};
 
 /// A workout as the screen shows it. Calculated from a [`Record`], never stored as the
 /// truth.
@@ -22,8 +22,8 @@ pub struct Workout {
     pub source: Option<Source>,
     pub entries: Vec<Entry>,
     pub note: String,
-    /// The command an "undo" takes back: the last one that counts and is not itself an
-    /// undo.
+    /// The command an "undo" takes back: the last one that counts, is not itself an undo,
+    /// and changed something (at least one of its changes was not ignored).
     pub undo: Option<String>,
 }
 
@@ -60,6 +60,22 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
     pub sets: Vec<Set>,
+    /// The planned sets the lifter removed, in the order they were removed. They are not
+    /// shown, but the program engine gets them as not done, each in its place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<Removed>,
+}
+
+/// A planned set the lifter removed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Removed {
+    pub id: String,
+    pub role: Role,
+    pub planned: PlannedCopy,
+    /// Its place: before this set, which is shown or removed itself; `None` for after the
+    /// last one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,7 +132,7 @@ pub enum Why {
     IdTaken,
     TooMany,
     TooLong,
-    /// The workout is put away; only restoring it changes it.
+    /// The workout is put away; only restoring it, or an undo, changes it.
     Discarded,
     NotDiscarded,
     NotFinished,
@@ -145,41 +161,56 @@ impl Workout {
             .find_map(|entry| entry.sets.iter().find(|set| set.id == id).map(|set| (entry, set)))
     }
 
-    /// The sets after `set` in its exercise that are not done and were suggested exactly
-    /// like it: the ones "change the remaining sets too" is about.
+    /// The sets after `set` in its exercise that are not done and were suggested like it:
+    /// the ones "change the remaining sets too" is about. Whether a set may be left out,
+    /// as the later ones of "sets until RPE 9", does not count.
     pub fn same_plan_after(&self, set: &str) -> Vec<&Set> {
         let Some((entry, this)) = self.set(set) else { return Vec::new() };
+        let plan = |set: &Set| {
+            let planned = set.planned.map(|planned| PlannedCopy { optional: false, ..planned });
+            (set.role, planned, set.back_off)
+        };
         let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
-        after
-            .filter(|other| {
-                other.done.is_none()
-                    && (other.role, other.planned, other.back_off)
-                        == (this.role, this.planned, this.back_off)
-            })
-            .collect()
+        after.filter(|other| other.done.is_none() && plan(other) == plan(this)).collect()
     }
 
-    /// The back-off sets that take their weight from `set`, with their shares: the sets
-    /// after it that are not done, up to the next work set that is not a back-off.
+    /// The set a back-off takes its weight from, as the program engine plans it: the
+    /// heaviest work set before it in its exercise that is not a back-off itself. A set
+    /// weighs what was done when it is done, otherwise what is aimed at; a set without a
+    /// weight is passed over, and of equal ones the later counts.
+    pub fn top_set_of(&self, back_off: &str) -> Option<&Set> {
+        let (entry, this) = self.set(back_off)?;
+        // Only a back-off has a top set.
+        this.back_off?;
+        let weight = |set: &Set| match set.done {
+            Some(done) => done.weight,
+            None => set.aim.weight,
+        };
+        let before = entry.sets.iter().take_while(|other| other.id != back_off);
+        before
+            .filter(|other| other.role == Role::Work && other.back_off.is_none())
+            .filter_map(|other| Some((other, weight(other)?)))
+            .max_by_key(|(_, weight)| weight.mass())
+            .map(|(top, _)| top)
+    }
+
+    /// The back-offs that are not done and take their weight from `set` (see
+    /// [`Workout::top_set_of`]), with their shares.
     pub fn back_offs_of(&self, set: &str) -> Vec<(&Set, Ratio)> {
-        let Some((entry, this)) = self.set(set) else { return Vec::new() };
-        if this.role != Role::Work || this.back_off.is_some() {
-            return Vec::new();
-        }
+        let Some((entry, _)) = self.set(set) else { return Vec::new() };
+        let of_this = |other: &Set| self.top_set_of(&other.id).is_some_and(|top| top.id == set);
         entry
             .sets
             .iter()
-            .skip_while(|other| other.id != set)
-            .skip(1)
-            .take_while(|other| other.role != Role::Work || other.back_off.is_some())
-            .filter(|other| other.done.is_none())
+            .filter(|other| other.done.is_none() && of_this(other))
             .filter_map(|other| Some((other, other.back_off?)))
             .collect()
     }
 
     /// The finished workout for the program engine, when it was started from a program.
     ///
-    /// Only the planned exercises are in it, each with all its sets, done or not. One
+    /// Only the planned exercises are in it, each with all its sets, done or not; a
+    /// planned set the lifter removed is there as not done, in its place. An exercise
     /// that was skipped or swapped is left out: the engine then has no result for it.
     pub fn done(&self) -> Option<run::Workout> {
         if self.status() != Status::Finished {
@@ -190,14 +221,7 @@ impl Workout {
             .entries
             .iter()
             .filter(|entry| !entry.skipped)
-            .filter_map(|entry| {
-                let sets = entry.sets.iter().map(|set| SetDone {
-                    role: set.role,
-                    planned: set.planned,
-                    done: set.done,
-                });
-                Some(SlotDone { slot: entry.slot?, sets: sets.collect() })
-            })
+            .filter_map(|entry| Some(SlotDone { slot: entry.slot?, sets: sets_done(entry) }))
             .collect();
         Some(run::Workout { id: self.id.clone(), day: source.day, slots })
     }
@@ -223,7 +247,19 @@ impl Workout {
         }
     }
 
-    fn apply(&mut self, at: i64, change: &Change) -> Result<(), Why> {
+    /// Whether a set with this id is shown or was a removed planned set.
+    fn set_id_taken(&self, id: &str) -> bool {
+        self.set(id).is_some()
+            || self.entries.iter().any(|entry| entry.removed.iter().any(|gone| gone.id == id))
+    }
+
+    /// `earlier` says whether a command with this id is before the one being applied.
+    fn apply(
+        &mut self,
+        at: i64,
+        change: &Change,
+        earlier: &dyn Fn(&str) -> bool,
+    ) -> Result<(), Why> {
         if self.discarded_at.is_some() && !matches!(change, Change::Restore | Change::Undo { .. }) {
             return Err(Why::Discarded);
         }
@@ -243,7 +279,7 @@ impl Workout {
                 set.aim = Aim { weight: *weight, reps: *reps };
             }
             Change::AddSet { entry, set, after, role, weight, reps } => {
-                if self.set(set).is_some() {
+                if self.set_id_taken(set) {
                     return Err(Why::IdTaken);
                 }
                 let entry = self.entry_mut(entry).ok_or(Why::NoSuchEntry)?;
@@ -270,12 +306,31 @@ impl Workout {
                 entry.sets.insert(place, new);
             }
             Change::RemoveSet { set } => {
-                let entry = self
+                let (entry, at) = self
                     .entries
                     .iter_mut()
-                    .find(|entry| entry.sets.iter().any(|known| known.id == *set))
+                    .find_map(|entry| {
+                        let at = entry.sets.iter().position(|known| known.id == *set)?;
+                        Some((entry, at))
+                    })
                     .ok_or(Why::NoSuchSet)?;
-                entry.sets.retain(|known| known.id != *set);
+                let gone = entry.sets.remove(at);
+                let next = entry.sets.get(at).map(|next| next.id.clone());
+                match gone.planned {
+                    Some(planned) => {
+                        let removed =
+                            Removed { id: gone.id, role: gone.role, planned, before: next };
+                        entry.removed.push(removed);
+                    }
+                    // What was removed before this set is now before the one after it.
+                    None => {
+                        for removed in &mut entry.removed {
+                            if removed.before.as_deref() == Some(gone.id.as_str()) {
+                                removed.before.clone_from(&next);
+                            }
+                        }
+                    }
+                }
             }
             Change::AddEntry { entry, after, exercise } => {
                 if self.entry(entry).is_some() {
@@ -304,7 +359,7 @@ impl Workout {
             }
             Change::Swap { entry, exercise, rest } => self.swap(entry, exercise, rest)?,
             Change::Superset { entries, label } => {
-                if label.as_ref().is_some_and(|label| label.chars().count() > 40) {
+                if label.as_ref().is_some_and(|label| label.chars().count() > MAX_LABEL) {
                     return Err(Why::TooLong);
                 }
                 if entries.iter().any(|id| self.entry(id).is_none()) {
@@ -342,8 +397,13 @@ impl Workout {
             Change::Restore => {
                 self.discarded_at.take().ok_or(Why::NotDiscarded)?;
             }
-            // Decided before the commands are applied.
-            Change::Undo { .. } => {}
+            // Which commands count is decided before any is applied; here an undo only
+            // says whether it named an earlier command.
+            Change::Undo { command } => {
+                if !earlier(command) {
+                    return Err(Why::NoSuchCommand);
+                }
+            }
         }
         Ok(())
     }
@@ -407,7 +467,24 @@ fn added(id: &str, exercise: Exercise) -> Entry {
         skipped: false,
         note: String::new(),
         sets: Vec::new(),
+        removed: Vec::new(),
     }
+}
+
+/// The sets of a planned exercise for the engine: the ones shown, and the planned ones
+/// that were removed, as not done, each back in its place.
+fn sets_done(entry: &Entry) -> Vec<SetDone> {
+    let shown = |set: &Set| SetDone { role: set.role, planned: set.planned, done: set.done };
+    let mut sets: Vec<(&str, SetDone)> =
+        entry.sets.iter().map(|set| (set.id.as_str(), shown(set))).collect();
+    // The last one removed first: the set it was before is then back already.
+    for removed in entry.removed.iter().rev() {
+        let before = removed.before.as_deref();
+        let at = before.and_then(|before| sets.iter().position(|(id, _)| *id == before));
+        let set = SetDone { role: removed.role, planned: Some(removed.planned), done: None };
+        sets.insert(at.unwrap_or(sets.len()), (&removed.id, set));
+    }
+    sets.into_iter().map(|(_, set)| set).collect()
 }
 
 fn undone_by(command: &Command) -> impl Iterator<Item = &str> {
@@ -419,6 +496,7 @@ fn undone_by(command: &Command) -> impl Iterator<Item = &str> {
 
 pub(crate) fn replay(record: &Record) -> Replay {
     let commands = &record.commands;
+    let earlier = |index: usize, id: &str| commands[..index].iter().any(|known| known.id == id);
     // From the last command back: a command counts unless a later one that counts takes
     // it back. So undoing an undo brings the first command back.
     let mut taken_back: BTreeSet<&str> = BTreeSet::new();
@@ -428,8 +506,7 @@ pub(crate) fn replay(record: &Record) -> Replay {
             continue;
         }
         counts[index] = true;
-        let earlier = |id: &str| commands[..index].iter().any(|known| known.id == id);
-        taken_back.extend(undone_by(command).filter(|id| earlier(id)));
+        taken_back.extend(undone_by(command).filter(|id| earlier(index, id)));
     }
 
     let mut workout = Workout {
@@ -444,19 +521,16 @@ pub(crate) fn replay(record: &Record) -> Replay {
     };
     let mut ignored = Vec::new();
     for (index, command) in commands.iter().enumerate().filter(|(index, _)| counts[*index]) {
+        let mut changed = false;
         for (place, change) in command.changes.iter().enumerate() {
-            let result = match change {
-                Change::Undo { command: target } => {
-                    let earlier = commands[..index].iter().any(|known| known.id == *target);
-                    if earlier { Ok(()) } else { Err(Why::NoSuchCommand) }
+            match workout.apply(command.at, change, &|id| earlier(index, id)) {
+                Ok(()) => changed = true,
+                Err(why) => {
+                    ignored.push(Ignored { command: command.id.clone(), change: place, why });
                 }
-                change => workout.apply(command.at, change),
-            };
-            if let Err(why) = result {
-                ignored.push(Ignored { command: command.id.clone(), change: place, why });
             }
         }
-        if undone_by(command).next().is_none() {
+        if changed && undone_by(command).next().is_none() {
             workout.undo = Some(command.id.clone());
         }
     }

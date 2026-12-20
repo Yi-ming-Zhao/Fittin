@@ -9,7 +9,7 @@ use common::*;
 use fittin_engine::run::Performed;
 use fittin_plan::program::Role;
 use fittin_session::{
-    Change, Command, MAX_ENTRIES, MAX_NOTE, MAX_SETS, On, Record, Start, Why, Workout,
+    Change, Command, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, On, Record, Start, Why, Workout,
 };
 
 /// Small, fast and repeatable.
@@ -288,8 +288,19 @@ fn check_workout(workout: &Workout) {
                 assert_eq!(set.back_off, None);
             }
         }
+        // A removed planned set keeps its id, and its place is a set of its exercise
+        // while that is still the planned slot.
+        for removed in &entry.removed {
+            assert!(sets.insert(removed.id.as_str()), "set {} twice", removed.id);
+        }
+        if entry.slot.is_some() {
+            for before in entry.removed.iter().filter_map(|removed| removed.before.as_deref()) {
+                let shown = entry.sets.iter().any(|set| set.id == before);
+                assert!(shown || entry.removed.iter().any(|removed| removed.id == before));
+            }
+        }
         assert!(entry.note.chars().count() <= MAX_NOTE);
-        assert!(entry.superset.as_ref().is_none_or(|label| label.chars().count() <= 40));
+        assert!(entry.superset.as_ref().is_none_or(|label| label.chars().count() <= MAX_LABEL));
         // An exercise done in place of the planned one is not the planned slot, and
         // none of its sets has a plan.
         if entry.swapped_from.is_some() {
@@ -415,6 +426,9 @@ fn any_record(random: &mut Random, number: usize, count: usize, seen: &mut Seen)
     if let Some(last) = replay.workout.undo.clone() {
         let command = record.commands.iter().find(|command| command.id == last).unwrap();
         assert!(command.changes.iter().all(|change| !matches!(change, Change::Undo { .. })));
+        // It did something.
+        let ignored = replay.ignored.iter().filter(|ignored| ignored.command == last).count();
+        assert!(ignored < command.changes.len());
         let mut undone = record.clone();
         assert!(undone.push(fittin_session::Command {
             id: "undo".into(),
@@ -498,4 +512,85 @@ fn any_commands_give_a_workout_that_keeps_every_promise() {
     assert!(seen.commands > 5_000 && seen.repeated > 600, "{} {}", seen.commands, seen.repeated);
     let (undos, left_out) = (seen.undos_checked, seen.left_out_checked);
     assert!(undos > 250 && left_out > 250, "{undos} {left_out}");
+}
+
+/// Whether `change` names the set `gone` (but for a note), swaps its exercise, or takes
+/// back the command `special`.
+fn touches(change: &Change, gone: &str, entry: &str, special: &str) -> bool {
+    match change {
+        Change::Record { set, .. }
+        | Change::Clear { set }
+        | Change::Aim { set, .. }
+        | Change::RemoveSet { set } => set == gone,
+        Change::AddSet { after, .. } => after.as_deref() == Some(gone),
+        Change::Swap { entry: swapped, .. } => swapped == entry,
+        Change::Undo { command } => command == special,
+        _ => false,
+    }
+}
+
+/// A planned set the lifter removed goes to the engine as if it had been left not done,
+/// whatever else happens to the workout before and after, unless its exercise is swapped.
+#[test]
+fn removing_a_planned_set_gives_the_engine_what_leaving_it_not_done_gives() {
+    let mut random = Random(0x9E37_79B9_7F4A_7C15);
+    let start = three();
+    let planned: Vec<(String, String)> = start
+        .entries
+        .iter()
+        .flat_map(|entry| entry.sets.iter().map(|set| (entry.id.clone(), set.id.clone())))
+        .collect();
+    let mut effective = 0;
+    for _ in 0..300 {
+        let (entry, gone) = random.pick(&planned);
+        let mut removed = Record::new("w", start.clone());
+        let mut left = Record::new("w", start.clone());
+        let count = 3 + random.below(30) as usize;
+        let at = random.below(count as u64) as usize;
+        let special = format!("k{at}");
+        for index in 0..count {
+            let own = format!("k{index}");
+            let (one, other) = if index == at {
+                let set = gone.clone();
+                (vec![Change::RemoveSet { set: set.clone() }], vec![Change::Clear { set }])
+            } else {
+                let workout = removed.workout();
+                let known = Known::of(&workout);
+                let earlier: Vec<String> =
+                    removed.commands.iter().map(|command| command.id.clone()).collect();
+                let changes: Vec<Change> = (0..1 + random.below(3))
+                    .map(|_| any_change(&mut random, &workout, &known, &own, &earlier))
+                    .filter(|change| !touches(change, &gone, &entry, &special))
+                    .collect();
+                (changes.clone(), changes)
+            };
+            removed.push(command(&own, index as i64 * 1_000, one));
+            left.push(command(&own, index as i64 * 1_000, other));
+        }
+        let end = vec![Change::Restore, Change::Finish];
+        removed.push(command("end", 1_000_000, end.clone()));
+        left.push(command("end", 1_000_000, end));
+
+        let (one, other) = (removed.workout(), left.workout());
+        assert!(one.done().is_some());
+        assert_eq!(one.done(), other.done());
+        check_workout(&one);
+        let read: Record = serde_json::from_str(&serde_json::to_string(&removed).unwrap()).unwrap();
+        assert_eq!(read.workout(), one);
+        let read: Workout = serde_json::from_str(&serde_json::to_string(&one).unwrap()).unwrap();
+        assert_eq!(read, one);
+        if one.set(&gone).is_none() && one.entries.iter().any(|entry| !entry.removed.is_empty()) {
+            effective += 1;
+        }
+        // Undone, the removal leaves the workout as undoing the clear does.
+        for record in [&mut removed, &mut left] {
+            record.push(command(
+                "undo",
+                2_000_000,
+                vec![Change::Undo { command: special.clone() }],
+            ));
+        }
+        assert_eq!(removed.workout(), left.workout());
+    }
+    assert!(effective > 150, "{effective}");
 }

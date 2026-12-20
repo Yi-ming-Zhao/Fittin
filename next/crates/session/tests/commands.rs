@@ -72,8 +72,8 @@ fn a_command_is_applied_whole_and_taken_back_whole() {
     assert_eq!(workout, without);
 }
 
-/// Current behaviour, a question for the design: a command is a batch, but not all or
-/// nothing; a change that does not fit is left out and the others apply.
+/// A command is a batch, but not all or nothing: a change that does not fit is left out
+/// and the others apply (decided 2026-12-20).
 #[test]
 fn a_change_of_a_command_that_does_not_fit_leaves_the_others_to_apply() {
     let replay = play(
@@ -257,20 +257,44 @@ fn an_undo_in_the_middle_leaves_the_later_changes_that_need_it_with_nothing_to_d
     assert_eq!(record.workout(), full);
 }
 
-/// Current behaviour, a question for the design: `undo` names the last command that
-/// counts even when none of its changes did anything, so the undo button then seems to
-/// do nothing.
+/// The undo button never takes back a command that did nothing.
 #[test]
-fn undo_names_the_last_command_that_counts_even_when_it_did_nothing() {
+fn undo_passes_over_commands_that_did_nothing() {
     let start = three();
+    // Finished twice: the second did nothing, so the first is what undo takes back.
     let mut record = record_of(&start, vec![vec![Change::Finish], vec![Change::Finish]]);
     let replay = record.replay();
     assert_eq!(whys(&replay), [Why::AlreadyFinished]);
-    assert_eq!(replay.workout.undo.as_deref(), Some("c1"));
-    record.push(command("u", 0, vec![undo("c1")]));
+    assert_eq!(replay.workout.undo.as_deref(), Some("c0"));
+    // Without c0 the second finish is the one that finishes, and undo takes it back next.
+    record.push(command("u", 0, vec![undo("c0")]));
     let workout = record.workout();
-    assert_eq!(workout.status(), Status::Finished);
-    assert_eq!(workout.undo.as_deref(), Some("c0"));
+    assert_eq!((workout.status(), workout.finished_at), (Status::Finished, Some(20_000)));
+    assert_eq!(workout.undo.as_deref(), Some("c1"));
+    record.push(command("v", 0, vec![undo("c1")]));
+    let workout = record.workout();
+    assert_eq!((workout.status(), workout.undo), (Status::Open, None));
+
+    // A command without changes, one whose every change was ignored, and one that did
+    // one thing of two.
+    let mut record = record_of(&start, vec![vec![aim("e1s2", 101.0)]]);
+    record.push(command("empty", 0, vec![]));
+    record.push(command("nothing", 0, vec![complete("nope", did(1.0, 1)), Change::Reopen]));
+    assert_eq!(record.workout().undo.as_deref(), Some("c0"));
+    record.push(command("half", 0, vec![complete("nope", did(1.0, 1)), aim("e1s3", 102.0)]));
+    assert_eq!(record.workout().undo.as_deref(), Some("half"));
+    // Whether a command did something is decided anew with each replay: once c0 is
+    // taken back, a command that needed it has done nothing.
+    let mut record = record_of(
+        &start,
+        vec![
+            vec![Change::AddEntry { entry: "x".into(), after: None, exercise: exercise("dip") }],
+            vec![Change::Skip { entry: "x".into(), skipped: true }],
+        ],
+    );
+    assert_eq!(record.workout().undo.as_deref(), Some("c1"));
+    record.push(command("u", 0, vec![undo("c0")]));
+    assert_eq!(record.workout().undo, None);
 }
 
 /// Scenario "Process killed": the next start shows the workout with the last action.
@@ -363,10 +387,10 @@ fn discard_keeps_the_workout_to_be_restored_by_restore_or_by_undo() {
     assert_eq!(undone.workout(), open);
 }
 
-/// Current behaviour, a question for the design: the doc says only restoring changes a
-/// discarded workout, but an undo of a command from before the discard is applied.
+/// An undo takes a command back wherever the workout is, and the workout stays discarded
+/// (decided 2026-12-20).
 #[test]
-fn an_undo_of_an_earlier_command_changes_a_discarded_workout() {
+fn an_undo_takes_a_command_back_also_while_the_workout_is_discarded() {
     let start = three();
     let mut record =
         record_of(&start, vec![vec![complete("e1s2", did(100.0, 5))], vec![Change::Discard]]);
@@ -375,6 +399,10 @@ fn an_undo_of_an_earlier_command_changes_a_discarded_workout() {
     assert_eq!(replay.ignored, vec![]);
     assert_eq!(replay.workout.status(), Status::Discarded);
     assert_eq!(done(&replay.workout), Vec::<&str>::new());
+    assert_eq!(replay.workout.undo.as_deref(), Some("c1"));
+    // An undo that names no earlier command is ignored there too, as anywhere.
+    record.push(command("v", 0, vec![undo("later")]));
+    assert_eq!(whys(&record.replay()), [Why::NoSuchCommand]);
 }
 
 #[test]

@@ -49,6 +49,7 @@ fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
         hint: slot.note.clone(),
         skipped: false,
         note: String::new(),
+        removed: Vec::new(),
         id,
     }
 }

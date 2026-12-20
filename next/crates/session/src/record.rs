@@ -67,8 +67,9 @@ pub enum Change {
     Clear {
         set: String,
     },
-    /// What the lifter means to do in a set that is not done yet. Only this set changes;
-    /// "the remaining sets too" is a command with one of these for each of them.
+    /// What the lifter means to do in a set. Only this set changes; "the remaining sets
+    /// too" is a command with one of these for each of them. A set that is done keeps what
+    /// was done; its aim counts again when it is cleared.
     Aim {
         set: String,
         weight: Option<Weight>,
@@ -83,6 +84,9 @@ pub enum Change {
         weight: Option<Weight>,
         reps: Option<u32>,
     },
+    /// The set is gone from the exercise. A planned set still goes to the program engine,
+    /// as not done, in its place ([`Entry::removed`]), and its id stays taken. A set the
+    /// lifter added, or one that a swap moved, is simply gone.
     RemoveSet {
         set: String,
     },
@@ -95,7 +99,8 @@ pub enum Change {
     RemoveEntry {
         entry: String,
     },
-    /// Moves an exercise to after the entry `after`, or to the top.
+    /// Moves an exercise to after the entry `after`, or to the top. After itself it is
+    /// answered with [`Why::NoSuchEntry`](crate::Why::NoSuchEntry).
     Move {
         entry: String,
         after: Option<String>,
@@ -133,7 +138,9 @@ pub enum Change {
     /// The workout is put away. It stays in the record and can be restored.
     Discard,
     Restore,
-    /// Takes back a whole earlier command of this workout. An undo can be undone.
+    /// Takes back a whole earlier command of this workout, wherever the workout is: also
+    /// while it is discarded, and it stays discarded unless the command taken back is the
+    /// discard. An undo can be undone.
     Undo {
         command: String,
     },
