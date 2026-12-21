@@ -361,9 +361,14 @@ mod tests {
         assert_eq!(minutes([]), 0);
         // 40 seconds: up to 5 minutes.
         assert_eq!(minutes([(Role::Work, Some(600))]), 5);
-        // 40 + 260 is 300 seconds: exactly 5 minutes, and one second more is 10.
-        assert_eq!(minutes([(Role::Work, Some(260)), (Role::Warmup, None)]), 10);
-        assert_eq!(minutes([(Role::Work, Some(219)), (Role::Warmup, None)]), 5);
+        // 40 + 220 + 40 is 300 seconds: exactly 5 minutes, and one second more is 10.
+        assert_eq!(minutes([(Role::Work, Some(220)), (Role::Warmup, None)]), 5);
         assert_eq!(minutes([(Role::Work, Some(221)), (Role::Warmup, None)]), 10);
+        // Without a rest of the slot: a minute after a warm-up, two after a work set.
+        // 3 x 40 + 60 + 60 is 240 seconds, and 3 x 40 + 120 + 120 is 360.
+        let warm_ups = [(Role::Warmup, None), (Role::Warmup, None), (Role::Work, Some(0))];
+        assert_eq!(minutes(warm_ups), 5);
+        let work = [(Role::Work, None), (Role::Work, None), (Role::Warmup, Some(0))];
+        assert_eq!(minutes(work), 10);
     }
 }
