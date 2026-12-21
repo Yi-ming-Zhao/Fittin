@@ -69,15 +69,17 @@ class ScreenHeader extends StatelessWidget {
         trailing[i],
       ],
     ];
-    final Widget content;
-    if (back) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: Targets.min,
-            child: Row(
-              children: [
+    // Back, eyebrow and actions on one 48 px line, the title under it: detail screens, and
+    // root screens narrower than 320 (1.6's compact header), where the actions beside the
+    // title would break it into short lines.
+    Widget stacked({required bool withBack}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: Targets.min,
+          child: Row(
+            children: [
+              if (withBack) ...[
                 Transform.translate(
                   offset: const Offset(-2, 0),
                   child: GlassIconButton(
@@ -88,20 +90,21 @@ class ScreenHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.x2),
-                Expanded(child: eyebrow == null ? const SizedBox() : Eyebrow(eyebrow!)),
-                ...actions,
               ],
-            ),
+              Expanded(child: eyebrow == null ? const SizedBox() : Eyebrow(eyebrow!)),
+              ...actions,
+            ],
           ),
-          const SizedBox(height: Space.x3),
-          titleBlock,
-        ],
-      );
-    } else {
+        ),
+        SizedBox(height: withBack ? Space.x3 : Space.x2),
+        titleBlock,
+      ],
+    );
+    Widget beside() {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       final eyebrowLine = type.eyebrow.fontSize! * type.eyebrow.height! * scale;
       final titleLine = type.display.fontSize! * type.display.height! * scale;
-      content = Row(
+      return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
@@ -128,6 +131,14 @@ class ScreenHeader extends StatelessWidget {
         ],
       );
     }
+
+    final content = back
+        ? stacked(withBack: true)
+        : actions.isEmpty
+        ? beside()
+        : LayoutBuilder(
+            builder: (context, box) => box.maxWidth < 320 ? stacked(withBack: false) : beside(),
+          );
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: content,

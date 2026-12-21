@@ -96,14 +96,12 @@ class FittinTabBar extends StatelessWidget {
                                   active: i == index,
                                   showLabel: i == index || showAll,
                                   onTap: () => onChanged(i),
-                                  textStyle: type.zh
-                                      ? type.label.copyWith(fontSize: 11, height: 1.1)
-                                      : type.eyebrow.copyWith(
-                                          fontSize: 9.5,
-                                          letterSpacing: 0.6,
-                                          height: 1.1,
-                                        ),
-                                  upper: !type.zh,
+                                  // As in 1.6: small sentence-case labels, a little open.
+                                  textStyle: type.label.copyWith(
+                                    fontSize: type.zh ? 11 : 10,
+                                    letterSpacing: type.zh ? 0 : 0.4,
+                                    height: 1.1,
+                                  ),
                                 ),
                               ),
                           ],
@@ -129,7 +127,6 @@ class _Tab extends StatelessWidget {
     required this.showLabel,
     required this.onTap,
     required this.textStyle,
-    required this.upper,
   });
 
   final TabItem item;
@@ -137,7 +134,6 @@ class _Tab extends StatelessWidget {
   final bool showLabel;
   final VoidCallback onTap;
   final TextStyle textStyle;
-  final bool upper;
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +166,7 @@ class _Tab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Text(
-                  upper ? item.label.toUpperCase() : item.label,
+                  item.label,
                   maxLines: 1,
                   overflow: TextOverflow.clip,
                   softWrap: false,

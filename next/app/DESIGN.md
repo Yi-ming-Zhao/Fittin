@@ -97,11 +97,25 @@ Six text sizes plus three number sizes, nothing else:
 
 - Display letter-spacing −1 (−0.5 for mono), as 1.6; numbers −1.5 (−0.5 mono) at hero size,
   0 at inline size.
-- All numbers use tabular figures (`FontFeature.tabularFigures()`); Fraunces numbers at
-  `numHero`/`numStat` use the optical-size axis at its maximum (`opsz` 144) and `SOFT` 50,
-  which is what makes them look like 1.6's editorial headlines.
-- Units sit on the number's baseline at 0.42 × its size (min 11), `fgMuted`, one thin space
-  before: `102.5 kg`. Bodyweight sets show "BW" or "自重", never "0 kg".
+- All numbers use tabular figures (`FontFeature.tabularFigures()`). Fraunces and Instrument
+  Serif have no `tnum` feature, so numbers that change in place (`RollingNumber`) set each
+  digit in a slot as wide as "0"; static numbers keep the font's own figures.
+- Font axes (`typography.dart` `fontAxes`): Fraunces `opsz` = the font size (9–144, so 64 at
+  `numHero`; 144 at every size made small numbers too fine) and `SOFT` 50 on every number
+  (0 on text), `WONK` at its default; Inter `opsz` = the size (14–32). The weight is never an
+  explicit `wght` axis: the engine maps `fontWeight` onto `wght`, and an explicit axis would
+  win over a later `copyWith(fontWeight: …)` (old weight, synthetically emboldened).
+- Units sit on the number's baseline at 0.42 × its size (min 11), `fgMuted`, one space
+  before: `102.5 kg` (the bundled fonts have no thin space U+2009/U+202F, so it is a normal
+  space at the unit's smaller size). Bodyweight sets show "BW" or "自重", never "0 kg".
+  Delta triangles ▲ ▼ are painted, not typed (only Inter and JetBrains Mono have them).
+- Chinese: the bundled `NotoSansSC-AppSubset.ttf` (≈ 345 KB, every Han character the app's
+  sources, plans and the 1.6 subset use; made by `tool/subset_cjk_font.py`, rerun after
+  adding Chinese text, a test checks it) is the fallback of every style, so Chinese never
+  waits for a platform font; user-typed characters outside it fall back to the platform's
+  CJK font. The full Noto Sans SC (≈ 10 MB) is too big for the web bundle; all fonts
+  together are ≈ 2 MB. Chinese eyebrows are 12/16 (Han at 11 px loses strokes); display,
+  title and heading tracking is 0 in Chinese.
 - Weights: no trailing ".0" (100 kg, 102.5 kg); lb the same. Durations `m:ss`, hours
   `h:mm:ss`. Dates: EN "Sun 21 Dec", ZH "12月21日 周日".
 - Text scale up to 1.3 must not overflow anywhere; numbers shrink to fit their box before
@@ -127,14 +141,22 @@ colour `fgDim` unless active. No emoji.
 ## 3. Components (`lib/design/components/`)
 
 Port from 1.6 where named; each component lives in its own file and appears in the
-gallery screen (`/#/gallery`, debug and web preview builds only).
+gallery screen. The gallery opens with `?screen=gallery` on the web (one part with
+`&section=type|surfaces|actions|numbers|logging|equipment|overlays|states`) and from Me in
+debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>`,
+`textScale=<0.8–2>` and `tab=<id>` in the address, shown but never saved (for previews and
+`tool/shots.py`). Names that clash with Flutter's get a `Fittin` prefix (`FittinCard`,
+`FittinChip`, `FittinSegmented`, `FittinStepper`, `FittinTabBar`, `FittinDialog`,
+`FittinCanvas`, `showFittinSheet`).
 
 - `Canvas` — the background above; wraps every root screen.
 - `PageScaffold` — canvas + safe area + 430 column + side padding (1.6
   `DashboardPageScaffold`); variants `root` and `detail`.
 - `ScreenHeader` — eyebrow, display title, optional subtitle, optional trailing actions
   (1.6 `DashboardScreenHeader`). Detail screens get a 44 px round glass back button left of
-  the eyebrow (1.6 `DashboardBackButton`).
+  the eyebrow (1.6 `DashboardBackButton`). Root actions sit right of the title, centred on
+  its first line; where the header is narrower than 320 px (320 px phones) they move up to
+  a 48 px line with the eyebrow, so the title keeps its width (1.6's compact header).
 - `Eyebrow`, `SectionLabel` (eyebrow with 32 px space above and a right-aligned optional
   link "View all ›").
 - `Card` — `surface`, hairline `borderHi` at 55 %, radius 18, padding 18; `onTap` shows a
@@ -144,20 +166,28 @@ gallery screen (`/#/gallery`, debug and web preview builds only).
 - `BigNum` — number + unit on one baseline (1.6 `FittinBigNum`), sizes `numHero`,
   `numStat`, `numInline`.
 - `Chip`, `Segmented` (1.6 `FittinChip`, `FittinSegmented`): pill, 36 px tall, selected =
-  `accentDim` fill + `accent` text.
+  `accentDim` fill + `accent` text. Their touch areas are 48 px tall around the visible pill;
+  the segmented control is a 40 px hairline track with a sliding `accentDim` thumb, equal
+  segments.
 - `PrimaryButton` — accent pill, 56 px tall, label 15/600 `accentInk`, a soft accent glow
   (blur 32, 22 %) under it (1.6 `PremiumPrimaryButton`); `SecondaryButton` — hairline pill;
-  `GlassIconButton` — 44 px round glass (1.6 `GlassActionButton`); `TextAction`.
+  `GlassIconButton` — 44 px round glass inside a 48 px target (1.6 `GlassActionButton`),
+  optional `active` (accent icon) and unread dot; `TextAction` — 48 px tall text button,
+  `fgDim` (or `accent`). Pressed = `accentPressed` fill (primary) or the card press
+  overlay; disabled = `surfaceHi` + `fgFaint`, no glow; loading = a spinner before the label.
 - `Stepper` — round 56 px −/+ buttons around a `BigNum`; long press repeats (every 90 ms
   after 400 ms).
 - `NumberPad` sheet — 3×4 keys 64 px, decimal key, backspace, a unit toggle and a row of
   quick values (last time, aim, ±2.5); the value shows in `numHero` at the top.
-- `RpeChips` — 6, 6.5 … 10 in a wrap of pills, none selected by default, tap again to clear;
-  a "?" opens a short RPE explainer.
+- `RpeChips` — 6, 6.5 … 10 as a 5 × 2 grid of pills (48 px cells, the tenth cell is the
+  "?" that opens a short RPE explainer), none selected by default, tap again to clear; an
+  "RPE" eyebrow row above says what the chosen value means ("2 reps left").
 - `ProgressStrip` — 2–3 px rounded bar (`accent` on `borderSubtle`).
 - `SetRail` — one segment per set, 6 px tall, 3 px gaps, states coloured by role; the current
   set has a 2 px `setCurrent` ring and is 10 px tall; tap selects; long press shows
-  "102.5 × 5 @8".
+  "102.5 × 5 @8". Warm-up segments are narrower (6 : 10); upcoming sets are `setUpcoming`
+  at 34 % (warm-ups 22 %). The rail is one 48 px tall touch target; screen readers hear
+  "set 4 of 6" and can step through it.
 - `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
   `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
   green, 5 white, 2.5 black, 1.25 chrome), grey for lb; plates sized by weight with a soft
@@ -167,16 +197,41 @@ gallery screen (`/#/gallery`, debug and web preview builds only).
 - `TabBar` — 1.6 `glass_bottom_nav.dart`: floating glass pill, 64 px tall here (52 in 1.6
   was too small for gym hands), max width 398, 12 px above the safe area; six tabs Today,
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
-  `accentInk` icon and label; inactive labels hidden below 400 px width.
+  `accentInk` icon and label; inactive labels hidden below 400 px width. Labels are
+  sentence case as in 1.6 (10 px, 600, tracking 0.4; Chinese 11 px). The capsule fills its
+  sixth of the bar and slides to the new tab over 320 ms with a soft accent shadow.
 - `Sheet` — glass, radius 28 top, grab handle 38 × 4, title in `title`, max 0.9 height.
 - `Dialog` — glass card, title `title`, body `body`, actions right-aligned; destructive
   action in `danger`.
-- `Toast` — glass pill above the tab bar, 3 s, optional action (replaces Material snackbars).
+- `Toast` — glass pill above the tab bar, 3 s, optional action (replaces Material snackbars:
+  `AppState.say` shows a toast).
+- `SettingsRow` / `RowGroup` — 56 px rows (icon, label, optional sub line, value, chevron) in
+  a card with hairlines inset to the label; `danger` rows in `danger`.
+- `PalettePicker` — Me → Appearance: a row of 124 px tiles, each a small canvas of its
+  palette with "Aa" in its display font, "142.5" in its number font and four swatches; the
+  chosen one has an `accent` border and a check. Under it the glass-opacity slider
+  (0.35–1.0, default 0.72; 1.6's default 0.3 made text over content hard to read).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
 - `EmptyState` — a fine-line illustration (32 px stroke icon in a 72 px hairline circle),
   `heading`, one `body` line, one action.
 - `ErrorState` — same shape with `warning` icon, what failed in plain words, Try again.
+
+### Shell and app-wide decisions (made while building the design system)
+- Six tabs over an `IndexedStack`, so each tab keeps its scroll and state. Tabs not built yet
+  show an `EmptyState` with a "Coming in 2.0" tag. Me is the old Settings screen (palette
+  picker and glass slider under Appearance); the alpha's settings button and link are gone.
+- Content clears the tab bar through `ShellInsets` (bar 64 + 12 gap + the safe area); toasts
+  sit above it.
+- Prefs: `palette` (a storage key or a custom palette's id), `glassOpacity`,
+  `customPalettes`. An alpha user with the light theme starts on Porcelain Ink. The web page
+  paints the palette's `bg` before the first frame (`web/index.html`) and uses
+  `viewport-fit=cover` as 1.6 did.
+- Screens whose body does not scroll (the session) get a compact 56 px bar: round glass
+  back, title in `heading`, actions right; scrolling screens get the full `ScreenHeader` as
+  their first item. A bottom action bar sits on a fade of the canvas, not a hard edge.
+- Floating glass (tab bar, toasts, dialogs) has one soft shadow; sheets rise from the edge
+  without one; cards never have one.
 
 ## 4. Key screens
 

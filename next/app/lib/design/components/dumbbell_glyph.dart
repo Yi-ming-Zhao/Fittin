@@ -45,7 +45,8 @@ class DumbbellGlyph extends StatelessWidget {
           const SizedBox(height: Space.x2),
           Text(
             type.eyebrowText('$weight $unit · $what'),
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: type.eyebrow.copyWith(fontFeatures: type.numInline.fontFeatures),
           ),

@@ -4,6 +4,7 @@
 library;
 
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -195,9 +196,7 @@ void main() {
     expect((await app.read(workout)).status, const StatusDiscarded());
     expect(find.text(app.t('discardedSnack')), findsWidgets, reason: screenText());
 
-    await app.tap(
-      find.descendant(of: find.byType(SnackBar), matching: find.text(app.t('undo'))).last,
-    );
+    await app.tap(find.descendant(of: find.byType(Toast), matching: find.text(app.t('undo'))).last);
     final back = await app.read(workout);
     expect(back.status, const StatusOpen());
     expect(back.entries.first.sets.first.done, isNotNull, reason: 'the recorded set is kept');

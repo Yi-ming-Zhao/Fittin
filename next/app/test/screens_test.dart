@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,11 +64,11 @@ void main() {
           await app.show(find.text(program.name));
           expect(find.text(program.name), findsWidgets, reason: program.id);
         }
-        await app.tap(find.byTooltip(app.t('settings')));
+        await app.openTab('me');
         await app.show(find.text(app.t('about')));
         expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
         expect(find.byKey(const Key('end-program')), findsNothing);
-        await app.back();
+        await app.openTab('today');
 
         // Setup, with the pad.
         final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
@@ -141,7 +142,7 @@ void main() {
         await app.back();
 
         // Settings with a program: ending it asks first.
-        await app.tap(find.byTooltip(app.t('settings')));
+        await app.openTab('me');
         await app.tap(find.byKey(const Key('end-program')));
         expect(find.text(app.t('endIt')), findsOneWidget);
         await app.tapText(app.t('cancel'));
@@ -180,7 +181,7 @@ void main() {
     // History says it could not read, instead of "No finished workouts yet".
     expect(find.byType(TextButton), findsWidgets);
     await app.tap(
-      find.descendant(of: find.byType(SnackBar), matching: find.text(app.t('retry'))).last,
+      find.descendant(of: find.byType(Toast), matching: find.text(app.t('retry'))).last,
     );
     expect(find.text(app.t('noHistory')), findsOneWidget, reason: screenText());
     expect(failing.failures, 0);

@@ -11,7 +11,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('a backup is made, and restoring it brings the data back', (tester) async {
     final app = await Harness.start(tester);
-    await app.tap(find.byTooltip(app.t('settings')));
+    await app.openTab('me');
     expect(find.byKey(const Key('backups')), findsOneWidget, reason: screenText());
     final daily = (await tester.runAsync(app.core.backups))!;
     expect(daily, hasLength(1), reason: 'opening the app made the daily backup');
@@ -41,14 +41,14 @@ void main() {
   testWidgets('on the web there are no backups to show', (tester) async {
     final app = await Harness.start(tester);
     app.device.isWeb = true;
-    await app.tap(find.byTooltip(app.t('settings')));
+    await app.openTab('me');
     expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
     expect(find.byKey(const Key('backups')), findsNothing);
   });
 
   testWidgets('the language changes every word, and the choice is kept', (tester) async {
     final app = await Harness.start(tester);
-    await app.tap(find.byTooltip(app.t('settings')));
+    await app.openTab('me');
     await app.tap(
       find.descendant(of: find.byKey(const Key('language')), matching: find.text('中文')),
     );

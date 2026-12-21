@@ -68,7 +68,8 @@ class Delta extends StatelessWidget {
               ),
           ],
         ),
-        maxLines: 1,
+        // In a narrow stat card "in 30 days" goes to a second line rather than being cut.
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
     );

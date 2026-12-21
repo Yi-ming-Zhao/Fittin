@@ -42,7 +42,8 @@ class BodyweightGlyph extends StatelessWidget {
           const SizedBox(height: Space.x2),
           Text(
             type.eyebrowText(text),
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: type.eyebrow,
           ),

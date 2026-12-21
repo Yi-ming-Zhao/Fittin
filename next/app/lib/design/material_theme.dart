@@ -210,6 +210,8 @@ ThemeData buildMaterialTheme(FittinTheme t, FittinType type) {
       thumbColor: t.accent,
       overlayColor: t.accent.withValues(alpha: 0.12),
       trackHeight: 3,
+      // The track lines up with the text above it; the thumb reaches into the padding.
+      padding: EdgeInsets.zero,
       valueIndicatorColor: t.surfaceHi,
       valueIndicatorTextStyle: type.label.copyWith(color: t.fg),
     ),

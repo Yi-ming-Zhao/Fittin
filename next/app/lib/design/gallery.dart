@@ -107,8 +107,8 @@ class GalleryScreen extends StatelessWidget {
               '${section == null ? '' : ' · ${shown.single}'}',
           back: Navigator.of(context).canPop(),
         ),
-        for (final name in shown)
-          ...switch (name) {
+        for (final (i, name) in shown.indexed)
+          ..._closeToHeader(i == 0, switch (name) {
             'type' => _type(context, g),
             'surfaces' => _surfaces(context, g),
             'actions' => _actions(context, g),
@@ -117,7 +117,7 @@ class GalleryScreen extends StatelessWidget {
             'equipment' => _equipment(context, g),
             'overlays' => _overlays(context, g),
             _ => _states(context, g),
-          },
+          }),
         const SizedBox(height: Space.x8),
         // Where the gallery ends, for the screenshot tool.
         Semantics(
@@ -127,6 +127,22 @@ class GalleryScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The first section's label right under the header (the header ends with its own gap).
+List<Widget> _closeToHeader(bool first, List<Widget> section) {
+  final label = section.first;
+  if (!first || label is! SectionLabel) return section;
+  return [
+    SectionLabel(
+      label.text,
+      link: label.link,
+      onLink: label.onLink,
+      trailing: label.trailing,
+      top: 0,
+    ),
+    ...section.skip(1),
+  ];
 }
 
 /// English or Chinese sample text.
@@ -173,15 +189,21 @@ class _Sample extends StatelessWidget {
   }
 }
 
-Widget _row(List<Widget> children, {double gap = Space.x3}) => Row(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    for (var i = 0; i < children.length; i++) ...[
-      if (i > 0) SizedBox(width: gap),
-      Expanded(child: children[i]),
+Widget _row(List<Widget> children, {double gap = Space.x3, bool even = false}) {
+  final row = Row(
+    crossAxisAlignment: even ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) SizedBox(width: gap),
+        Expanded(child: children[i]),
+      ],
     ],
-  ],
-);
+  );
+  // Cards side by side are as tall as the taller one.
+  return even ? IntrinsicHeight(child: row) : row;
+}
+
+Widget _evenRow(List<Widget> children) => _row(children, even: true);
 
 Weight _kg(double value) => Weight(value: value, unit: const WeightUnitKg());
 Weight _lb(double value) => Weight(value: value, unit: const WeightUnitLbs());
@@ -228,7 +250,7 @@ List<Widget> _type(BuildContext context, _G g) {
     ('info', t.info),
   ];
   return [
-    SectionLabel(g('Type', '字体'), top: 0),
+    SectionLabel(g('Type', '字体')),
     FittinCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,34 +285,36 @@ List<Widget> _type(BuildContext context, _G g) {
     ),
     SectionLabel(g('Colour roles', '颜色角色')),
     FittinCard(
-      child: Wrap(
-        spacing: Space.x2,
-        runSpacing: Space.x3,
-        children: [
-          for (final (name, color) in roles)
-            SizedBox(
-              width: 64,
-              child: Column(
-                children: [
-                  Container(
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(Radii.inner),
-                      border: Border.all(color: t.borderSubtle, width: hairline(context)),
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          spacing: Space.x2,
+          runSpacing: Space.x3,
+          children: [
+            for (final (name, color) in roles)
+              SizedBox(
+                width: ((box.maxWidth - 3 * Space.x2) / 4).floorToDouble(),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(Radii.inner),
+                        border: Border.all(color: t.borderSubtle, width: hairline(context)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.label.copyWith(fontSize: 10, color: t.fgMuted, height: 1.2),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: type.label.copyWith(fontSize: 10, color: t.fgMuted, height: 1.2),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
   ];
@@ -606,7 +630,7 @@ List<Widget> _numbers(BuildContext context, _G g) {
     ),
     _Sample('BigNum · rolling (tap)', const _RollingDemo()),
     SectionLabel(g('Stat cards', '数据卡片')),
-    _row([
+    _evenRow([
       StatCard(
         label: g('Cycle', '周期'),
         value: '42',
@@ -622,7 +646,7 @@ List<Widget> _numbers(BuildContext context, _G g) {
       ),
     ]),
     const SizedBox(height: Space.cardGap),
-    _row([
+    _evenRow([
       StatCard(
         label: g('Bodyweight', '体重'),
         value: '81.2',
@@ -637,7 +661,7 @@ List<Widget> _numbers(BuildContext context, _G g) {
       ),
     ]),
     const SizedBox(height: Space.cardGap),
-    _row([
+    _evenRow([
       StatCard(
         label: g('Bench e1RM', '卧推 e1RM'),
         value: '—',
@@ -914,7 +938,7 @@ List<Widget> _overlays(BuildContext context, _G g) {
     _Sample(
       'FittinTabBar · ${width < 400 ? 'under 400 px: inactive labels hidden' : 'wide: all labels'}',
       _Backdrop(
-        height: 96,
+        height: 216,
         child: MediaQuery.removePadding(
           context: context,
           removeBottom: true,
@@ -991,6 +1015,7 @@ List<Widget> _overlays(BuildContext context, _G g) {
       _Backdrop(
         height: 150,
         alignment: Alignment.center,
+        content: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1030,8 +1055,8 @@ class _TabBarDemoState extends State<_TabBarDemo> {
   static const _ids = ['today', 'plans', 'ai', 'pr', 'body', 'me'];
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.bottomCenter,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.x3),
     child: FittinTabBar(
       items: [
         for (var i = 0; i < 6; i++) TabItem(id: _ids[i], label: widget.labels[i], icon: _icons[i]),
@@ -1049,12 +1074,16 @@ class _Backdrop extends StatelessWidget {
     required this.child,
     this.alignment = Alignment.bottomCenter,
     this.scrim = false,
+    this.content = true,
   });
 
   final double height;
   final Widget child;
   final Alignment alignment;
   final bool scrim;
+
+  /// Rows of text under the glass, so the blur shows.
+  final bool content;
 
   @override
   Widget build(BuildContext context) {
@@ -1081,33 +1110,34 @@ class _Backdrop extends StatelessWidget {
               ),
             ),
             // Content under the glass, so the blur shows.
-            Positioned(
-              left: Space.x4,
-              right: Space.x4,
-              top: Space.x4,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Eyebrow(g('Recent', '最近')),
-                  const SizedBox(height: Space.x2),
-                  for (final (name, set) in [
-                    (g('Squat', '深蹲'), '120 × 5'),
-                    (g('Bench press', '卧推'), '85 × 5'),
-                    (g('Deadlift', '硬拉'), '160 × 3'),
-                    (g('Overhead press', '推举'), '55 × 6'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.x2),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(name, style: type.heading)),
-                          BigNum(set, unit: 'kg', size: NumSize.inline, fit: false),
-                        ],
+            if (content)
+              Positioned(
+                left: Space.x4,
+                right: Space.x4,
+                top: Space.x4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Eyebrow(g('Recent', '最近')),
+                    const SizedBox(height: Space.x2),
+                    for (final (name, set) in [
+                      (g('Squat', '深蹲'), '120 × 5'),
+                      (g('Bench press', '卧推'), '85 × 5'),
+                      (g('Deadlift', '硬拉'), '160 × 3'),
+                      (g('Overhead press', '推举'), '55 × 6'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Space.x2),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(name, style: type.heading)),
+                            BigNum(set, unit: 'kg', size: NumSize.inline, fit: false),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
             if (scrim)
               Positioned.fill(
                 child: ColoredBox(color: t.scrim.withValues(alpha: t.isDark ? 0.62 : 0.4)),

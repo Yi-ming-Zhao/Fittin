@@ -110,6 +110,9 @@ class Harness {
     await settle();
   }
 
+  /// Switches the shell to the tab [id] (today, plans, ai, pr, body, me).
+  Future<void> openTab(String id) => tap(find.byKey(Key('tab-$id')));
+
   Future<void> tapText(String text) async {
     await show(find.text(text));
     await tap(find.text(text).last);

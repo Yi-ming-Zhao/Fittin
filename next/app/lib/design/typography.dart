@@ -150,31 +150,27 @@ class FittinType {
   }
 }
 
-/// The axes of the bundled variable fonts for text of [size] and [weight]:
-/// - Fraunces: weight, optical size = the font size (9–144), and for numbers SOFT 50,
-///   the rounder, warmer figures of 1.6's headlines. WONK stays at its default (on).
-/// - Inter: weight and optical size (14–32).
-/// - Instrument Sans (400–700) and JetBrains Mono (100–800): weight.
-/// - Instrument Serif is a single static style.
+/// The axes of the bundled variable fonts for text of [size], besides the weight:
+/// - Fraunces: optical size = the font size (9–144), and for numbers SOFT 50, the rounder,
+///   warmer figures of 1.6's headlines. WONK stays at its default (on).
+/// - Inter: optical size (14–32).
+///
+/// The weight is not set here: the engine puts [TextStyle.fontWeight] on the `wght` axis
+/// of a variable font by itself, and an explicit `wght` would win over a later
+/// `copyWith(fontWeight: …)` (the text then gets the old weight, synthetically emboldened).
+/// [weight] is kept for callers that want to pass the whole style.
 List<FontVariation>? fontAxes(
   String family,
   double size,
   FontWeight weight, {
   bool number = false,
 }) {
-  final w = weight.value.toDouble();
   return switch (family) {
     'Fraunces' => [
-      FontVariation('wght', w.clamp(100, 900)),
       FontVariation('opsz', size.clamp(9, 144)),
       FontVariation('SOFT', number ? 50 : 0),
     ],
-    'Inter' => [
-      FontVariation('wght', w.clamp(100, 900)),
-      FontVariation('opsz', size.clamp(14, 32)),
-    ],
-    'Instrument Sans' => [FontVariation('wght', w.clamp(400, 700))],
-    'JetBrains Mono' => [FontVariation('wght', w.clamp(100, 800))],
+    'Inter' => [FontVariation('opsz', size.clamp(14, 32))],
     _ => null,
   };
 }

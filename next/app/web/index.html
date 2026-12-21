@@ -19,7 +19,7 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Fittin: strength training log.">
-  <meta name="theme-color" content="#0d0e10">
+  <meta id="fittin-theme-color" name="theme-color" content="#090806">
   <meta name="color-scheme" content="dark light">
 
   <!--
@@ -32,7 +32,7 @@
     screen, and it is up to the app to keep its own content out of the way,
     which is what `SafeArea` is for.
   -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -46,7 +46,34 @@
   <title>Fittin</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body style="margin:0;background:#0d0e10">
+<body style="margin:0">
+  <script>
+    // The page has the palette's background before the first frame, so it does not flash
+    // another colour (Obsidian Brass unless the prefs name another; the alpha's light
+    // theme became Porcelain Ink). Values from lib/design/palettes.dart.
+    (() => {
+      const backgrounds = {
+        obsidianBrass: '#090806',
+        midnightCobalt: '#070A12',
+        bordeauxVelvet: '#10070A',
+        porcelainInk: '#F3EEE5',
+        espressoEmber: '#100B08',
+        graphiteOrchid: '#0D0D12',
+        inkSaffron: '#090A0E',
+        oliveManuscript: '#0D0E09',
+      };
+      let palette = new URLSearchParams(location.search).get('palette');
+      try {
+        const prefs = JSON.parse(localStorage.getItem('fittin.prefs') ?? '{}') ?? {};
+        palette ??= prefs.palette ?? (prefs.theme === 'light' ? 'porcelainInk' : null);
+      } catch (_) {
+        // No local storage (private mode): the default.
+      }
+      const background = backgrounds[palette] ?? backgrounds.obsidianBrass;
+      document.body.style.background = background;
+      document.getElementById('fittin-theme-color')?.setAttribute('content', background);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

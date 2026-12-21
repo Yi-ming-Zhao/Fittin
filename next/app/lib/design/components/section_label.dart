@@ -36,6 +36,7 @@ class SectionLabel extends StatelessWidget {
     final eyebrowHeight = line * scale;
     // The eyebrow sits [top] below the previous block and 12 above the next one.
     final height = top + eyebrowHeight + Space.x3;
+    final linkHeight = (13 * scale).clamp(18.0, double.infinity);
     return SizedBox(
       height: height,
       child: Stack(
@@ -71,16 +72,24 @@ class SectionLabel extends StatelessWidget {
                   padding: EdgeInsets.only(
                     left: Space.x3,
                     right: Space.x2,
-                    // The text's centre on the eyebrow's centre.
-                    bottom: (Targets.min - (Space.x3 + eyebrowHeight / 2) * 2).clamp(0, 48),
+                    // The link's centre on the eyebrow's centre: the touch area reaches
+                    // up into the gap above, not down into the content below.
+                    top: Targets.min - Space.x3 - eyebrowHeight / 2 - linkHeight / 2,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(link!, style: type.label.copyWith(color: t.fgDim, height: 1)),
-                      const SizedBox(width: 2),
-                      Icon(Icons.chevron_right_rounded, size: 18, color: t.fgMuted),
-                    ],
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    widthFactor: 1,
+                    child: SizedBox(
+                      height: linkHeight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(link!, style: type.label.copyWith(color: t.fgDim, height: 1)),
+                          const SizedBox(width: 2),
+                          Icon(Icons.chevron_right_rounded, size: 18, color: t.fgMuted),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
