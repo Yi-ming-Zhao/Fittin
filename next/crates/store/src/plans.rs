@@ -1,5 +1,7 @@
 //! Plan template repository.
 
+use std::collections::BTreeSet;
+
 use fittin_plan::PlanTemplate;
 use rusqlite::{OptionalExtension, params};
 
@@ -47,6 +49,15 @@ impl Store {
              ORDER BY built_in DESC, name COLLATE NOCASE, id",
         )?;
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// The ids of the templates that come with the app.
+    pub fn built_in_templates(&self) -> Result<BTreeSet<String>> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT id FROM plan_templates WHERE deleted = 0 AND built_in = 1")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 

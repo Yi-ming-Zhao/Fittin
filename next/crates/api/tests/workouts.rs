@@ -126,7 +126,13 @@ fn a_workout_of_the_lifters_own_moves_no_program() {
     assert_eq!(cards[0].title, "");
     assert_eq!(
         cards[0].lines,
-        [CardLine { name: "Curl".into(), sets_done: 1, sets: 2, best: Some(done(20.0, 10)) }]
+        [CardLine {
+            name: "Curl".into(),
+            sets_done: 1,
+            sets: 2,
+            best: Some(done(20.0, 10)),
+            e1rm: Some(kg(26.667))
+        }]
     );
 
     // With a run: an own workout leaves its place where it is.

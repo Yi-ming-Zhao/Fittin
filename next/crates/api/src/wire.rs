@@ -121,6 +121,28 @@ pub enum Request {
     RestoreBackup {
         name: String,
     },
+    /// The whole program with this id, for its page, without a run: a program that can be
+    /// started, or else the newest saved one with the id.
+    Program {
+        id: String,
+    },
+    /// Finished workouts by month, newest first. The core has no time zone: the app says
+    /// how far its local time is ahead of UTC (`DateTime.timeZoneOffset` in minutes, from
+    /// -1080 to 1080), and every workout is counted in the month it started in at that
+    /// offset. A month that crossed a change of summer time is counted at today's offset.
+    Months {
+        offset_minutes: i32,
+    },
+    /// How an estimated one-rep max is calculated when a set has no RPE. Answered with
+    /// [`Response::Settings`].
+    SetFormula {
+        formula: Formula,
+    },
+    /// The name the first screen greets. Trimmed; at most 40 characters; empty for none.
+    /// Answered with [`Response::Settings`].
+    SetDisplayName {
+        name: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -139,6 +161,8 @@ pub enum Response {
     Exercises(Vec<ExerciseName>),
     Backups(Vec<BackupCard>),
     Preview(Vec<Difference>),
+    Program(ProgramView),
+    Months(Vec<MonthView>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -159,6 +183,22 @@ pub struct Settings {
     pub unit: WeightUnit,
     /// `en` or `zh`.
     pub language: String,
+    /// For estimated one-rep maxes of sets without an RPE. Epley until the lifter chooses.
+    pub formula: Formula,
+    /// `None` until the lifter gives one.
+    pub display_name: Option<String>,
+}
+
+/// The ways to estimate a one-rep max from a set to failure (`fittin_core::e1rm`).
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Formula {
+    Epley,
+    Brzycki,
+    Landers,
+    Lombardi,
+    Mayhew,
+    Oconner,
+    Wathan,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -209,6 +249,27 @@ pub struct Home {
     pub run: Option<RunView>,
     /// Workouts that are started and not finished, newest first.
     pub open: Vec<WorkoutCard>,
+    /// The last three finished workouts, newest first.
+    pub recent: Vec<WorkoutCard>,
+    /// The milestone lifts that have an estimated one-rep max in the last 30 days.
+    pub trends: Vec<LiftTrend>,
+}
+
+/// How the estimated one-rep max of a milestone lift goes. The milestone lifts are the
+/// main exercises of the current program's lifts with a max of their own; without such
+/// lifts, the squat, the bench press and the deadlift, as in 1.6.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct LiftTrend {
+    pub exercise: ExerciseName,
+    /// The best estimate of the last 30 days, in the unit of the settings.
+    pub e1rm: Weight,
+    /// How much more that is than the best of the 30 days before. `None` when those days
+    /// have no estimate. Negative when it is less.
+    pub change_30d: Option<Weight>,
+    /// Workouts of the last 30 days with an estimate for it.
+    pub sessions: u32,
+    /// When the newest of them started.
+    pub last_at: f64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -252,6 +313,8 @@ pub struct DayCard {
     pub done: bool,
     /// The names of its exercises, in order.
     pub exercises: Vec<String>,
+    /// About how long it takes (see [`PlannedDay::minutes`]).
+    pub minutes: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -296,6 +359,198 @@ pub struct ProgramCard {
     pub days_a_week: u32,
     /// It ends after its last week; otherwise it starts again.
     pub ends: bool,
+    /// It comes with the app.
+    pub builtin: bool,
+    /// It is the program of the current run.
+    pub active: bool,
+    /// The names of the days of its first week.
+    pub day_names: Vec<String>,
+    /// How many different exercises it has.
+    pub exercises: u32,
+}
+
+/// A whole program, for its page. Shares are fractions: 0.85 for 85%.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ProgramView {
+    pub program: ProgramCard,
+    pub blocks: Vec<BlockView>,
+    /// What moves from session to session: a working weight, and the stage of a ladder.
+    pub tracks: Vec<TrackView>,
+    /// The maxes it needs: its lifts with a max of their own. With the values of the
+    /// current run when it is the program of that run.
+    pub maxes: Vec<MaxView>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct BlockView {
+    pub name: String,
+    pub weeks: Vec<WeekView>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct WeekView {
+    pub name: String,
+    pub kind: WeekKind,
+    pub days: Vec<DayView>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct DayView {
+    pub name: String,
+    /// About how long it takes at the start of a run (see [`PlannedDay::minutes`]).
+    pub minutes: u32,
+    pub slots: Vec<SlotView>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct SlotView {
+    pub exercise: ExerciseName,
+    pub rest_seconds: Option<u32>,
+    /// What the program says about it.
+    pub note: String,
+    /// Slots of a day with the same label are done in turns.
+    pub superset: Option<String>,
+    /// The id of its track, in [`ProgramView::tracks`].
+    pub track: Option<String>,
+    /// The name of the stage of its track that `groups` come from, when the slot writes
+    /// no sets of its own: the first one, where a run starts.
+    pub stage: Option<String>,
+    pub groups: Vec<GroupView>,
+    /// Rules of this slot in this week. When there are any, they are checked in place of
+    /// the rules of its track's stage.
+    pub rules: Vec<RuleView>,
+}
+
+/// Equal sets: "4 x 3 at 90% of the top set".
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct GroupView {
+    pub role: Role,
+    pub sets: u32,
+    /// Sets until one reaches `rpe`, at most `sets`.
+    pub until_rpe: bool,
+    pub reps: Reps,
+    pub rpe: Option<f64>,
+    pub load: PlanLoad,
+}
+
+/// How the weight of a group is found.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum PlanLoad {
+    /// The lifter chooses; with an RPE and a one-rep max, the chart suggests a weight.
+    Open,
+    Fixed {
+        weight: Weight,
+    },
+    /// A share of the max of the slot's lift. `kind` is of the max it rests on in the end.
+    OfMax {
+        share: f64,
+        lift: String,
+        kind: MaxKind,
+    },
+    /// A share of the heaviest work set of the slot done before it that day.
+    OfTopSet {
+        share: f64,
+    },
+    /// A share of the slot's working weight.
+    OfWorking {
+        share: f64,
+    },
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct TrackView {
+    pub id: String,
+    /// The name of the first exercise that uses it.
+    pub name: String,
+    pub start: TrackStart,
+    /// At least one; a track without a ladder has one.
+    pub stages: Vec<StageView>,
+}
+
+/// The first working weight of a track.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum TrackStart {
+    /// The lifter enters it.
+    Ask,
+    Weight {
+        weight: Weight,
+    },
+    OfMax {
+        share: f64,
+        lift: String,
+        kind: MaxKind,
+    },
+    /// A share of another track's working weight; `track` is its name.
+    OfTrack {
+        share: f64,
+        track: String,
+    },
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct StageView {
+    pub id: String,
+    /// The id when it has no name of its own.
+    pub name: String,
+    /// The sets of a slot on this track that writes none of its own.
+    pub groups: Vec<GroupView>,
+    /// Checked in order after a session; the first that holds is applied.
+    pub rules: Vec<RuleView>,
+}
+
+/// "When every set was done: add 2.5 kg". The app writes the words.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RuleView {
+    /// Every one of these holds. Never empty in a program that passed its check.
+    pub when: Vec<Condition>,
+    /// Nothing: the rules after it are not applied.
+    pub then: Vec<Action>,
+}
+
+/// A condition on the work sets of a session.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum Condition {
+    AllSetsDone,
+    AnySetMissed,
+    TopOfRange,
+    LastSetReps {
+        at_least: u32,
+    },
+    RpeAtMost {
+        rpe: f64,
+    },
+    RpeAsPlanned,
+    TotalRepsDone,
+    /// Every session; as the last rule, "otherwise".
+    Always,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum Action {
+    Add {
+        weight: Weight,
+    },
+    Subtract {
+        weight: Weight,
+    },
+    /// The working weight times this share.
+    Scale {
+        share: f64,
+    },
+    /// The working weight becomes this share of the heaviest work set of the session.
+    TakeLifted {
+        share: f64,
+    },
+    /// `stage` is its name.
+    GoToStage {
+        stage: String,
+    },
+    /// Asks to raise the max of a lift; `lift` is its name.
+    RaiseMax {
+        lift: String,
+        kind: MaxKind,
+        by: Weight,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -324,6 +579,11 @@ pub struct PlannedDay {
     pub day: u32,
     pub name: String,
     pub done: bool,
+    /// About how long it takes: 40 seconds for each set and the rest of its slot after
+    /// it (without one, 2 minutes after a work set and 1 after a warm-up), no rest after
+    /// the last set of the day, rounded up to 5 minutes. The later sets of "sets until an
+    /// RPE" count too.
+    pub minutes: u32,
     pub slots: Vec<PlannedSlot>,
 }
 
@@ -469,6 +729,32 @@ pub struct WorkoutView {
     pub ignored: Vec<IgnoredChange>,
     /// For a finished workout: what the program did with it.
     pub effects: Vec<Effect>,
+    pub totals: Totals,
+}
+
+/// What a workout adds up to. Exercises that are skipped do not count, and nor do
+/// warm-ups.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Totals {
+    /// Weight times reps of the sets done, in the unit of the settings. Sets without a
+    /// weight and timed sets add nothing.
+    pub volume: Weight,
+    /// Work sets done, and work sets there are, done or not.
+    pub sets_done: u32,
+    pub sets_planned: u32,
+    /// From the start to the finish in milliseconds. `None` until it is finished, and
+    /// when its start was moved after its finish.
+    pub duration: Option<f64>,
+    /// The set with the highest estimated one-rep max.
+    pub best: Option<BestSet>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct BestSet {
+    pub exercise: ExerciseName,
+    pub done: DoneSet,
+    /// In the unit of the set.
+    pub e1rm: Weight,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -506,6 +792,12 @@ pub struct SetView {
     /// Only what the lifter entered.
     pub done: Option<DoneSet>,
     pub done_at: Option<f64>,
+    /// The estimated one-rep max of a work set that is done, in the unit of its weight.
+    /// `None` without a weight, for a timed set, and outside 1 to 12 reps. A single is
+    /// its own max; with an RPE the lifter entered, the RPE chart gives the share of the
+    /// max; otherwise the formula of the settings. Nothing when the chart has no value for
+    /// the reps and RPE: the formula would treat the set as one to failure.
+    pub e1rm: Option<Weight>,
     pub note: String,
     /// The sets after this one with the same plan that are not done: "also change the 3
     /// remaining sets like this one?".
@@ -659,6 +951,7 @@ pub struct WorkoutCard {
     pub discarded_at: Option<f64>,
     pub title: String,
     pub lines: Vec<CardLine>,
+    pub totals: Totals,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -669,6 +962,19 @@ pub struct CardLine {
     pub sets: u32,
     /// The heaviest work set that was done.
     pub best: Option<DoneSet>,
+    /// The estimated one-rep max of `best` (see [`SetView::e1rm`]).
+    pub e1rm: Option<Weight>,
+}
+
+/// The finished workouts of a month.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct MonthView {
+    pub year: i32,
+    /// From 1 for January.
+    pub month: u32,
+    pub sessions: u32,
+    /// Of all its workouts (see [`Totals::volume`]).
+    pub volume: Weight,
 }
 
 // ---- Correcting the past ----

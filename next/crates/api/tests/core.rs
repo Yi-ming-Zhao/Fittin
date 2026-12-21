@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use fittin_api::wire::{MAX_BYTES, decode, encode};
+use fittin_api::wire::{Formula, MAX_BYTES, decode, encode};
 use fittin_api::{
     About, BarLoad, Core, Failure, PlateCount, Request, Response, Settings, Weight, WeightUnit,
 };
@@ -15,6 +15,11 @@ fn database(name: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir.join("fittin.db")
+}
+
+/// The settings as they are before the lifter changes more than the unit.
+fn settings(unit: WeightUnit) -> Settings {
+    Settings { unit, language: "en".to_string(), formula: Formula::Epley, display_name: None }
 }
 
 fn kg(value: f64) -> Weight {
@@ -83,8 +88,8 @@ fn built_in_plans_are_written_once_per_app_version_at_the_clock_time() {
 fn the_unit_starts_as_kg_and_a_change_is_kept_after_reopening() {
     let path = database("unit");
     let mut core = Core::open(&path, clock).unwrap();
-    let in_kg = Response::Settings(Settings { unit: WeightUnit::Kg, language: "en".to_string() });
-    let in_lbs = Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() });
+    let in_kg = Response::Settings(settings(WeightUnit::Kg));
+    let in_lbs = Response::Settings(settings(WeightUnit::Lbs));
     assert_eq!(core.answer(Request::Settings), in_kg);
     assert_eq!(core.answer(Request::SetUnit { unit: WeightUnit::Lbs }), in_lbs);
     assert_eq!(core.answer(Request::Settings), in_lbs);
@@ -173,10 +178,7 @@ fn a_number_that_is_not_a_weight_is_refused() {
 fn bytes_go_in_and_bytes_come_out() {
     let mut core = Core::in_memory(clock).unwrap();
     let answer = core.handle(&encode(&Request::SetUnit { unit: WeightUnit::Lbs }));
-    assert_eq!(
-        decode(&answer),
-        Ok(Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() }))
-    );
+    assert_eq!(decode(&answer), Ok(Response::Settings(settings(WeightUnit::Lbs))));
     assert_eq!(core.handle(&encode(&Request::About)), encode(&core.answer(Request::About)));
 }
 

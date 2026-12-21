@@ -1,8 +1,10 @@
 //! The run in progress: where it is, what it suggests, and the programs to start.
 
+use std::collections::BTreeSet;
+
 use fittin_engine::run::{
-    self, Change, Checkpoint, DayRef, Proposal, ProposalId, Replay, State, Timeline, max_of,
-    next_day, plan_day,
+    self, Change, Checkpoint, DayRef, NoRack, Proposal, ProposalId, Replay, State, Timeline,
+    max_of, next_day, plan_day,
 };
 use fittin_plan::builtin;
 use fittin_plan::program::from_v1::convert;
@@ -10,6 +12,7 @@ use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
 use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
+use crate::numbers::minutes;
 use crate::place::Place;
 use crate::wire::{
     DayCard, ExerciseName, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot,
@@ -80,21 +83,41 @@ impl Core {
         Ok(programs)
     }
 
-    fn startable_one(&self, id: &str) -> Result<Program, Failure> {
-        let found = self.startable()?.into_iter().find(|program| program.id == id);
-        found.ok_or_else(|| bad(format!("there is no program {id}")))
+    pub(crate) fn startable_one(&self, id: &str) -> Result<Option<Program>, Failure> {
+        Ok(self.startable()?.into_iter().find(|program| program.id == id))
+    }
+
+    /// The id of the program of the current run.
+    pub(crate) fn active_program(&self) -> Result<Option<String>, Failure> {
+        let Some(id) = self.store.active_run_id()? else { return Ok(None) };
+        Ok(self.store.run(&id)?.map(|run| run.program_id))
+    }
+
+    /// The card of a program, with what the store knows about it.
+    pub(crate) fn card(&self, program: &Program, language: &str) -> Result<ProgramCard, Failure> {
+        let built_in = self.store.built_in_templates()?;
+        let active = self.active_program()?;
+        Ok(card(program, language, &built_in, active.as_deref()))
     }
 
     pub(crate) fn programs(&self) -> Result<Vec<ProgramCard>, Failure> {
         let language = self.language()?;
-        Ok(self.startable()?.iter().map(|program| card(program, &language)).collect())
+        let built_in = self.store.built_in_templates()?;
+        let active = self.active_program()?;
+        let programs = self.startable()?;
+        Ok(programs
+            .iter()
+            .map(|program| card(program, &language, &built_in, active.as_deref()))
+            .collect())
     }
 
     pub(crate) fn setup(&self, program: &str) -> Result<Setup, Failure> {
         let language = self.language()?;
-        let program = self.startable_one(program)?;
+        let Some(program) = self.startable_one(program)? else {
+            return Err(bad(format!("there is no program {program}")));
+        };
         let maxes = maxes(&program, &State::default(), &language);
-        Ok(Setup { program: card(&program, &language), maxes })
+        Ok(Setup { program: self.card(&program, &language)?, maxes })
     }
 
     pub(crate) fn start_run(
@@ -110,7 +133,9 @@ impl Core {
             // Asked twice: it is started already.
             return Ok(());
         }
-        let program = self.startable_one(program)?;
+        let Some(program) = self.startable_one(program)? else {
+            return Err(bad(format!("there is no program {program}")));
+        };
         let mut checkpoint = Checkpoint::default();
         for LiftMax { lift, max } in entered {
             let own = program
@@ -166,14 +191,16 @@ impl Core {
     }
 
     pub(crate) fn home(&self) -> Result<Home, Failure> {
-        let language = self.language()?;
+        let shown = self.shown()?;
         let running = self.current()?;
-        let run = running.as_ref().map(|running| run_view(running, &language));
+        let run = running.as_ref().map(|running| run_view(running, &shown.language));
         let mut open = Vec::new();
         for row in self.store.open_workouts()?.into_iter().rev() {
-            open.extend(self.card(&row.id, &language)?);
+            open.extend(self.workout_card(&row.id, &shown)?);
         }
-        Ok(Home { settings: self.settings()?, run, open })
+        let recent = self.history_shown(None, RECENT, &shown)?;
+        let trends = self.trends(running.as_ref(), &shown)?;
+        Ok(Home { settings: self.settings()?, run, open, recent, trends })
     }
 
     pub(crate) fn day(&self, day: u32) -> Result<PlannedDay, Failure> {
@@ -207,9 +234,23 @@ impl Core {
             name: of_program.name.in_language(&language).to_string(),
             // The same answer as the day's card on the first screen.
             done: running.state().done_days.contains(&day),
+            minutes: day_minutes(&planned, of_program),
             slots: slots.collect(),
         })
     }
+}
+
+/// How many finished workouts the first screen shows.
+const RECENT: u32 = 3;
+
+/// About how long a planned day takes (see `wire::PlannedDay::minutes`).
+fn day_minutes(planned: &run::PlannedDay, day: &Day) -> u32 {
+    let slots = planned.slots.iter().zip(&day.slots);
+    minutes(
+        slots.flat_map(|(planned, slot)| {
+            planned.sets.iter().map(|set| (set.role, slot.rest_seconds))
+        }),
+    )
 }
 
 pub(crate) fn planned_set(
@@ -232,8 +273,17 @@ pub(crate) fn exercise_name(
     ExerciseName { id: exercise.id.clone(), name: exercise.name.in_language(language).to_string() }
 }
 
-fn card(program: &Program, language: &str) -> ProgramCard {
+fn card(
+    program: &Program,
+    language: &str,
+    built_in: &BTreeSet<String>,
+    active: Option<&str>,
+) -> ProgramCard {
     let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
+    let slots = weeks.clone().flat_map(|week| &week.days).flat_map(|day| &day.slots);
+    let exercises: BTreeSet<&str> = slots.map(|slot| slot.exercise.id.as_str()).collect();
+    let first = program.blocks.first().and_then(|block| block.weeks.first());
+    let days = first.map_or(&[][..], |week| week.days.as_slice());
     ProgramCard {
         id: program.id.clone(),
         name: program.name.in_language(language).to_string(),
@@ -242,11 +292,15 @@ fn card(program: &Program, language: &str) -> ProgramCard {
         weeks: weeks.clone().count() as u32,
         days_a_week: weeks.map(|week| week.days.len() as u32).max().unwrap_or(0),
         ends: program.at_end == AtEnd::Finish,
+        builtin: built_in.contains(&program.id),
+        active: active == Some(program.id.as_str()),
+        day_names: days.iter().map(|day| day.name.in_language(language).to_string()).collect(),
+        exercises: exercises.len() as u32,
     }
 }
 
 /// The lifts with a max of their own, in the order of the program.
-fn maxes(program: &Program, state: &State, language: &str) -> Vec<MaxView> {
+pub(crate) fn maxes(program: &Program, state: &State, language: &str) -> Vec<MaxView> {
     let own = program.lifts.iter().filter_map(|lift| match lift.max {
         MaxSource::Own(kind) => Some((lift, kind)),
         MaxSource::OfLift { .. } => None,
@@ -303,6 +357,9 @@ fn run_view(running: &Running, language: &str) -> RunView {
             .iter()
             .map(|slot| slot.exercise.name.in_language(language).to_string())
             .collect(),
+        // The sets do not depend on where the weights are made.
+        minutes: plan_day(program, state, DayRef { week: at, day: index as u32 }, &NoRack)
+            .map_or(0, |planned| day_minutes(&planned, day)),
     });
     RunView {
         id: running.run.id.clone(),

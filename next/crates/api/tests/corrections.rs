@@ -41,6 +41,13 @@ fn everything(core: &mut Core) -> (Response, Vec<PlannedDay>, Vec<Response>, Res
 type Asked =
     (fittin_api::wire::Role, fittin_api::wire::Reps, Option<(Weight, Weight, Option<Plates>)>);
 
+/// What the first screen shows of the program, and the estimated max of the squat.
+fn program_part(home: &Response) -> (Option<fittin_api::wire::RunView>, Weight) {
+    let Response::Home(home) = home else { panic!("{home:?}") };
+    assert_eq!(home.trends[0].exercise.id, "squat");
+    (home.run.clone(), home.trends[0].e1rm)
+}
+
 /// The days without "last time" and the explanations.
 fn plans(days: &[PlannedDay]) -> Vec<(String, bool, Vec<Vec<Asked>>)> {
     let asked = |set: &fittin_api::wire::PlannedSet| {
@@ -145,7 +152,11 @@ fn a_correction_keeping_the_loads_changes_only_the_workout() {
     assert_eq!(view.entries[0].sets[5].done.unwrap().reps, 1);
     assert_eq!(view.undo.as_deref(), Some("fix"));
     let (home_after, days_after, ..) = everything(&mut core);
-    assert_eq!(home_after, home_before);
+    // The program stays; the estimated max follows the corrected set: 85 kg for 5 is now
+    // the best squat set, not 85 kg for 7.
+    let (run_before, squat_before) = program_part(&home_before);
+    assert_eq!(program_part(&home_after), (run_before.clone(), kg(99.167)));
+    assert_eq!(squat_before, kg(104.833));
     // The days plan the same weights; "last time" shows the corrected set.
     assert_eq!(plans(&days_after), plans(&days_before));
     assert_ne!(days_after, days_before);
@@ -173,7 +184,10 @@ fn a_correction_keeping_the_loads_changes_only_the_workout() {
     assert_eq!(again, view);
     assert_eq!(ids(&store), ["w0", "w1", "w2", "w3", "fix-keep-0", "fix-keep-1"]);
     let (home_again, days_again, ..) = everything(&mut core);
-    assert_eq!((home_again, plans(&days_again)), (home_before, plans(&days_before)));
+    assert_eq!(
+        (program_part(&home_again).0, plans(&days_again)),
+        (run_before, plans(&days_before))
+    );
     // Undone, the set is as it was, and the loads stay where they were kept.
     let undone = send(&mut core, "w0", "undo", vec![Change::Undo { command: "fix".into() }]);
     assert_eq!(undone.entries[0].sets[5].done.unwrap().reps, 7);

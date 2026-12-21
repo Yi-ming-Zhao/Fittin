@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, ExerciseName, Failure, LiftMax, Pick, Request, Response, Role, Status, Weight,
-    WeightUnit, WorkoutView, decode, encode,
+    Change, DoneSet, ExerciseName, Failure, Formula, LiftMax, Pick, Request, Response, Role,
+    Status, Weight, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -303,7 +303,15 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             Request::MakeBackup,
             Request::RestoreBackup { name: "fittin-0000000000000001-v1-asked.db".into() },
         ]),
-        90..=97 => Request::Home,
+        90..=93 => Request::Home,
+        94 => Request::Program { id: random.pick(&[ALL[0], ALL[1], ALL[4], "nope", ""]).into() },
+        95 => Request::Months { offset_minutes: random.pick(&[0, 540, -300, 1081, i32::MIN]) },
+        96 => Request::SetFormula {
+            formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
+        },
+        97 => Request::SetDisplayName {
+            name: random.pick(&["", " Sam ", "小明", &"x".repeat(41)]).into(),
+        },
         _ => start_run(random, world),
     }
 }
@@ -344,6 +352,10 @@ fn name(request: &Request) -> &'static str {
         Request::Backups => "Backups",
         Request::MakeBackup => "MakeBackup",
         Request::RestoreBackup { .. } => "RestoreBackup",
+        Request::Program { .. } => "Program",
+        Request::Months { .. } => "Months",
+        Request::SetFormula { .. } => "SetFormula",
+        Request::SetDisplayName { .. } => "SetDisplayName",
     }
 }
 
@@ -434,6 +446,8 @@ fn random_requests_never_break_the_core() {
                 | Request::SetMax { .. }
                 | Request::SetUnit { .. }
                 | Request::SetLanguage { .. }
+                | Request::SetFormula { .. }
+                | Request::SetDisplayName { .. }
                 | Request::EndRun { .. }
         );
         let before =
@@ -488,7 +502,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 25, "{requests:?}");
+    assert_eq!(requests.len(), 29, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 20, "{changes:?}");
     for (name, (done, _)) in &changes {
