@@ -117,6 +117,7 @@ pub fn set(id: &str, role: Role, plan: PlannedCopy, back_off: Option<Ratio>) -> 
         done: None,
         done_at: None,
         note: String::new(),
+        skipped: false,
     }
 }
 

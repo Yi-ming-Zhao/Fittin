@@ -184,6 +184,7 @@ fn every_change() -> Vec<wire::Change> {
         },
         Change::Superset { entries: vec!["e2".into(), "e3".into()], label: Some("A".into()) },
         Change::Skip { entry: "e3".into(), skipped: true },
+        Change::SkipSet { set: "e1s3".into(), skipped: true },
         Change::NoteWorkout { text: "knees ok".into() },
         Change::NoteEntry { entry: "e1".into(), text: String::new() },
         Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
@@ -386,6 +387,7 @@ fn workout_view() -> wire::WorkoutView {
         NotFinished,
         AlreadyFinished,
         NothingLeft,
+        AlreadyDone,
     ];
     let ignored = why.into_iter().enumerate();
     let ignored = ignored.map(|(change, why)| wire::IgnoredChange { change: change as u32, why });
@@ -406,6 +408,7 @@ fn workout_view() -> wire::WorkoutView {
         plates: Some(plates()),
         done: Some(wire::DoneSet { weight: Some(kg(102.5)), reps: 5, rpe: Some(9.0) }),
         done_at: Some(1_766_000_100_000.0),
+        skipped: false,
         e1rm: Some(kg(126.167)),
         note: "fast".into(),
         same_after: vec!["e1s2".into(), "e1s3".into()],
@@ -420,6 +423,7 @@ fn workout_view() -> wire::WorkoutView {
         plates: None,
         done: None,
         done_at: None,
+        skipped: true,
         e1rm: None,
         note: String::new(),
         same_after: vec![],
