@@ -82,6 +82,7 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
         session::Why::NotFinished => IgnoredWhy::NotFinished,
         session::Why::AlreadyFinished => IgnoredWhy::AlreadyFinished,
         session::Why::NothingLeft => IgnoredWhy::NothingLeft,
+        session::Why::AlreadyDone => IgnoredWhy::AlreadyDone,
     }
 }
 
@@ -140,6 +141,7 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
         Change::Discard => To::Discard,
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
+        Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
     })
 }
 
@@ -359,6 +361,7 @@ impl Core {
                 plates: set.aim.weight.and_then(|aim| plates_for(equipment, aim)),
                 done: set.done.map(done),
                 done_at: set.done_at.map(ms),
+                skipped: set.skipped,
                 e1rm: set_e1rm(timed, set, shown.formula).map(weight),
                 note: set.note.clone(),
                 same_after: workout

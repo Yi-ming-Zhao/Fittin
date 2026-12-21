@@ -204,6 +204,7 @@ fn a_new_set_goes_first_or_after_a_set_of_its_exercise_with_what_the_lifter_aims
             done: None,
             done_at: None,
             note: String::new(),
+            skipped: false,
         }
     );
     let (_, set) = workout.set("d").unwrap();
@@ -541,6 +542,59 @@ fn an_exercise_is_skipped_and_taken_back() {
     assert_eq!(skipped, [true, true, false]);
     let replay = each(&start, vec![skip("e1", true), skip("e1", false)]);
     assert_eq!(replay.workout.entries, untouched(&start).entries);
+}
+
+#[test]
+fn a_set_is_skipped_until_it_is_done_or_the_skip_is_taken_back() {
+    let start = three();
+    let skip = |set: &str, skipped: bool| Change::SkipSet { set: set.into(), skipped };
+    let replay = each(&start, vec![skip("e1s2", true), skip("e2s3", true), skip("nope", true)]);
+    assert_eq!(whys(&replay), [Why::NoSuchSet]);
+    let expected = same_but(&untouched(&start), |workout| {
+        workout.entries[0].sets[1].skipped = true;
+        workout.entries[1].sets[2].skipped = true;
+    });
+    assert_eq!(replay.workout.entries, expected.entries);
+    // Taken back, by the lifter or by an undo.
+    let replay = each(&start, vec![skip("e1s2", true), skip("e1s2", false)]);
+    assert_eq!(replay.workout.entries, untouched(&start).entries);
+    let record = record_of(&start, vec![vec![skip("e1s2", true)], vec![undo("c0")]]);
+    assert_eq!(record.workout().entries, untouched(&start).entries);
+    let record = record_of(&start, vec![vec![skip("e1s2", true)]]);
+    assert_eq!(record.workout().undo.as_deref(), Some("c0"));
+    // Done after all.
+    let replay = each(&start, vec![skip("e1s2", true), complete("e1s2", did(100.0, 4))]);
+    let (_, set) = replay.workout.set("e1s2").unwrap();
+    assert_eq!((set.skipped, set.done), (false, Some(did(100.0, 4))));
+    // A set that is done is not skipped; once it is cleared, it can be.
+    let clear = Change::Clear { set: "e1s2".into() };
+    let done = complete("e1s2", did(100.0, 5));
+    let replay = each(&start, vec![done.clone(), skip("e1s2", true), skip("e1s2", false)]);
+    assert_eq!(whys(&replay), [Why::AlreadyDone]);
+    let (_, set) = replay.workout.set("e1s2").unwrap();
+    assert_eq!((set.skipped, set.done), (false, Some(did(100.0, 5))));
+    let replay = each(&start, vec![done, clear, skip("e1s2", true)]);
+    assert_eq!(whys(&replay), []);
+    let (_, set) = replay.workout.set("e1s2").unwrap();
+    assert_eq!((set.skipped, set.done, set.done_at), (true, None, None));
+}
+
+#[test]
+fn a_skipped_set_is_not_one_of_the_remaining_ones_and_is_missed_like_an_open_one() {
+    let start = three();
+    let skip = |set: &str| Change::SkipSet { set: set.into(), skipped: true };
+    let workout = each(&start, vec![skip("e1s3")]).workout;
+    let after: Vec<&str> =
+        workout.same_plan_after("e1s2").iter().map(|set| set.id.as_str()).collect();
+    assert_eq!(after, ["e1s4"]);
+    // The program gets skipped sets as not done, the same as sets left open.
+    let squat = complete("e1s2", did(100.0, 5));
+    let finished = |mut changes: Vec<Change>| {
+        changes.push(Change::Finish);
+        each(&start, changes).workout.done().unwrap()
+    };
+    let skipped = finished(vec![squat.clone(), skip("e1s3"), skip("e1s4"), skip("e3s1")]);
+    assert_eq!(skipped, finished(vec![squat]));
 }
 
 #[test]

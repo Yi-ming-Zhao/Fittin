@@ -792,6 +792,8 @@ pub struct SetView {
     /// Only what the lifter entered.
     pub done: Option<DoneSet>,
     pub done_at: Option<f64>,
+    /// Left out today ([`Change::SkipSet`]): not done, and not open either.
+    pub skipped: bool,
     /// The estimated one-rep max of a work set that is done, in the unit of its weight.
     /// `None` without a weight, for a timed set, and outside 1 to 12 reps. A single is
     /// its own max; with an RPE the lifter entered, the RPE chart gives the share of the
@@ -833,6 +835,8 @@ pub enum IgnoredWhy {
     NotFinished,
     AlreadyFinished,
     NothingLeft,
+    /// A set that is done is not skipped: it is cleared first.
+    AlreadyDone,
 }
 
 /// One thing a finished workout did to the program.
@@ -938,6 +942,15 @@ pub enum Change {
     Restore,
     Undo {
         command: String,
+    },
+    /// One set is left out today (the logger's "skip set"), or not after all. A skipped
+    /// set is not done: the program counts it as missed, the same as a set still open at
+    /// the finish. It is only no longer open, so the next open set comes up. Recording it
+    /// takes the skip back, and so does an undo. A set that is done is not skipped
+    /// ([`IgnoredWhy::AlreadyDone`]).
+    SkipSet {
+        set: String,
+        skipped: bool,
     },
 }
 

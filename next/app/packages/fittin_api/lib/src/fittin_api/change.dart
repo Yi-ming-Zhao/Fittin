@@ -29,6 +29,7 @@ abstract class Change {
       case 17: return ChangeDiscard.load(deserializer);
       case 18: return ChangeRestore.load(deserializer);
       case 19: return ChangeUndo.load(deserializer);
+      case 20: return ChangeSkipSet.load(deserializer);
       default: throw Exception('Unknown variant index for Change: ' + index.toString());
     }
   }
@@ -1340,5 +1341,75 @@ class ChangeUndo extends Change {
     }());
 
     return fullString ?? 'ChangeUndo';
+  }
+}
+
+@immutable
+class ChangeSkipSet extends Change {
+  const ChangeSkipSet({
+    required this.set,
+    required this.skipped,
+  }) : super();
+
+  static ChangeSkipSet load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeSkipSet(
+      set: deserializer.deserializeString(),
+      skipped: deserializer.deserializeBool(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String set;
+  final bool skipped;
+
+  ChangeSkipSet copyWith({
+    String? set,
+    bool? skipped,
+  }) {
+    return ChangeSkipSet(
+      set: set ?? this.set,
+      skipped: skipped ?? this.skipped,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(20);
+    serializer.serializeString(set);
+    serializer.serializeBool(skipped);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeSkipSet
+      && set == other.set
+      && skipped == other.skipped;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        set,
+        skipped,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'set: $set, '
+        'skipped: $skipped'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeSkipSet';
   }
 }

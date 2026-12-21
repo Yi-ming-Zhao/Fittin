@@ -190,7 +190,10 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             let label = random.pick(&[None, Some("A".to_string()), Some(long)]);
             Change::Superset { entries, label }
         }
-        21 => Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) },
+        21 if random.one_in(2) => {
+            Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) }
+        }
+        21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
         22 => Change::NoteWorkout { text: text(random) },
         23 => Change::NoteEntry { entry: one_of(random, &entries), text: text(random) },
         24 => Change::NoteSet { set: one_of(random, &sets), text: text(random) },
@@ -381,6 +384,7 @@ fn change_name(change: &Change) -> &'static str {
         Change::Discard => "Discard",
         Change::Restore => "Restore",
         Change::Undo { .. } => "Undo",
+        Change::SkipSet { .. } => "SkipSet",
     }
 }
 
@@ -504,7 +508,7 @@ fn random_requests_never_break_the_core() {
     }
     assert_eq!(requests.len(), 29, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 20, "{changes:?}");
+    assert_eq!(changes.len(), 21, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }
