@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
-use fittin_api::wire::{decode, encode};
+use fittin_api::wire::{Formula, decode, encode};
 use fittin_api::{Failure, Request, Response, Settings, WeightUnit};
 use fittin_ffi::{fittin_free, fittin_lent, fittin_send, fittin_start, fittin_stop};
 
@@ -112,6 +112,11 @@ fn nothing_arrives() {
     assert_eq!(INBOX.lock().unwrap().len(), 0);
 }
 
+fn settings(unit: WeightUnit) -> Response {
+    let language = "en".to_string();
+    Response::Settings(Settings { unit, language, formula: Formula::Epley, display_name: None })
+}
+
 #[test]
 fn what_was_saved_is_there_after_a_stop_and_a_new_start() {
     let _turn = turn();
@@ -121,11 +126,8 @@ fn what_was_saved_is_there_after_a_stop_and_a_new_start() {
         Response::About(about) => assert_eq!(about.plans.len(), 5),
         other => panic!("{other:?}"),
     }
-    assert_eq!(
-        ask(8, &Request::Settings),
-        Response::Settings(Settings { unit: WeightUnit::Kg, language: "en".to_string() })
-    );
-    let lbs = Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() });
+    assert_eq!(ask(8, &Request::Settings), settings(WeightUnit::Kg));
+    let lbs = settings(WeightUnit::Lbs);
     assert_eq!(ask(9, &Request::SetUnit { unit: WeightUnit::Lbs }), lbs);
     fittin_stop();
 
@@ -145,14 +147,7 @@ fn answers_come_back_in_the_order_asked_each_with_its_id() {
     let answers = answers(300);
     for (position, (who, id, response)) in answers.into_iter().enumerate() {
         let unit = if position % 2 == 0 { WeightUnit::Lbs } else { WeightUnit::Kg };
-        assert_eq!(
-            (who, id, response),
-            (
-                'a',
-                position as i32,
-                Response::Settings(Settings { unit, language: "en".to_string() })
-            )
-        );
+        assert_eq!((who, id, response), ('a', position as i32, settings(unit)));
     }
     fittin_stop();
 }

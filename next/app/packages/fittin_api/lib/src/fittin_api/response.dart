@@ -23,6 +23,8 @@ abstract class Response {
       case 11: return ResponseExercises.load(deserializer);
       case 12: return ResponseBackups.load(deserializer);
       case 13: return ResponsePreview.load(deserializer);
+      case 14: return ResponseProgram.load(deserializer);
+      case 15: return ResponseMonths.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -867,5 +869,123 @@ class ResponsePreview extends Response {
     }());
 
     return fullString ?? 'ResponsePreview';
+  }
+}
+
+@immutable
+class ResponseProgram extends Response {
+  const ResponseProgram({
+    required this.value,
+  }) : super();
+
+  static ResponseProgram load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseProgram(
+      value: ProgramView.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final ProgramView value;
+
+  ResponseProgram copyWith({
+    ProgramView? value,
+  }) {
+    return ResponseProgram(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(14);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseProgram
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseProgram';
+  }
+}
+
+@immutable
+class ResponseMonths extends Response {
+  const ResponseMonths({
+    required this.value,
+  }) : super();
+
+  static ResponseMonths load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseMonths(
+      value: TraitHelpers.deserializeVectorMonthView(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<MonthView> value;
+
+  ResponseMonths copyWith({
+    List<MonthView>? value,
+  }) {
+    return ResponseMonths(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(15);
+    TraitHelpers.serializeVectorMonthView(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseMonths
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseMonths';
   }
 }

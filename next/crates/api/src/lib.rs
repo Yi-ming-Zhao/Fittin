@@ -7,11 +7,13 @@
 mod backups;
 mod convert;
 mod home;
+mod numbers;
 mod place;
+mod program;
 pub mod wire;
 mod workout;
 
-use fittin_core::{Loads, Mass, Rack};
+use fittin_core::{Loads, Mass, OneRepMaxFormula, Rack};
 use fittin_engine::run::Change as RunChange;
 use fittin_plan::builtin;
 use fittin_store::{Store, StoreError};
@@ -27,8 +29,19 @@ use wire::Loaded;
 /// Milliseconds since 1970. Passed in because a browser has no system clock for Rust.
 pub type Clock = fn() -> f64;
 
+/// The settings that numbers and names are shown with.
+pub(crate) struct Shown {
+    pub(crate) language: String,
+    pub(crate) unit: fittin_core::WeightUnit,
+    pub(crate) formula: OneRepMaxFormula,
+}
+
 const UNIT: &str = "unit";
 const LANGUAGE: &str = "language";
+const FORMULA: &str = "formula";
+const DISPLAY_NAME: &str = "display_name";
+/// The most characters of a display name.
+const MAX_DISPLAY_NAME: usize = 40;
 /// Which app version last wrote the built-in plans into the database.
 const BUILT_IN_PLANS: &str = "built_in_plans";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -174,6 +187,22 @@ impl Core {
                 self.restore_backup(&name)?;
                 Response::Home(self.home()?)
             }
+            Request::Program { id } => Response::Program(self.program_view(&id)?),
+            Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
+            Request::SetFormula { formula } => {
+                let now = self.now_ms();
+                self.store.set_setting(FORMULA, convert::core_formula(formula).key(), now)?;
+                Response::Settings(self.settings()?)
+            }
+            Request::SetDisplayName { name } => {
+                let name = name.trim();
+                if name.chars().count() > MAX_DISPLAY_NAME {
+                    return Err(bad(format!("a name has at most {MAX_DISPLAY_NAME} characters")));
+                }
+                let now = self.now_ms();
+                self.store.set_setting(DISPLAY_NAME, name, now)?;
+                Response::Settings(self.settings()?)
+            }
         })
     }
 
@@ -185,7 +214,24 @@ impl Core {
                 return Err(Failure::Storage { detail: format!("unknown unit setting {other:?}") });
             }
         };
-        Ok(Settings { unit, language: self.language()? })
+        let formula = OneRepMaxFormula::from_key(self.store.setting(FORMULA)?.as_deref());
+        let display_name = self.store.setting(DISPLAY_NAME)?.filter(|name| !name.is_empty());
+        Ok(Settings {
+            unit,
+            language: self.language()?,
+            formula: convert::formula(formula),
+            display_name,
+        })
+    }
+
+    /// What every number and name is shown with.
+    fn shown(&self) -> Result<Shown, Failure> {
+        let settings = self.settings()?;
+        Ok(Shown {
+            unit: convert::core_unit(settings.unit),
+            formula: convert::core_formula(settings.formula),
+            language: settings.language,
+        })
     }
 
     /// The language of the names the core sends.

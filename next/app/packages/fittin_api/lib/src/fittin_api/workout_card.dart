@@ -11,6 +11,7 @@ class WorkoutCard {
     this.discardedAt,
     required this.title,
     required this.lines,
+    required this.totals,
   });
 
   static WorkoutCard deserialize(BinaryDeserializer deserializer) {
@@ -23,6 +24,7 @@ class WorkoutCard {
       discardedAt: TraitHelpers.deserializeOptionF64(deserializer),
       title: deserializer.deserializeString(),
       lines: TraitHelpers.deserializeVectorCardLine(deserializer),
+      totals: Totals.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -44,6 +46,7 @@ class WorkoutCard {
   final double? discardedAt;
   final String title;
   final List<CardLine> lines;
+  final Totals totals;
 
   WorkoutCard copyWith({
     String? id,
@@ -53,6 +56,7 @@ class WorkoutCard {
     double? Function()? discardedAt,
     String? title,
     List<CardLine>? lines,
+    Totals? totals,
   }) {
     return WorkoutCard(
       id: id ?? this.id,
@@ -62,6 +66,7 @@ class WorkoutCard {
       discardedAt: discardedAt == null ? this.discardedAt : discardedAt(),
       title: title ?? this.title,
       lines: lines ?? this.lines,
+      totals: totals ?? this.totals,
     );
   }
 
@@ -74,6 +79,7 @@ class WorkoutCard {
     TraitHelpers.serializeOptionF64(discardedAt, serializer);
     serializer.serializeString(title);
     TraitHelpers.serializeVectorCardLine(lines, serializer);
+    totals.serialize(serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -95,7 +101,8 @@ class WorkoutCard {
       && finishedAt == other.finishedAt
       && discardedAt == other.discardedAt
       && title == other.title
-      && listEquals(lines, other.lines);
+      && listEquals(lines, other.lines)
+      && totals == other.totals;
   }
 
   @override
@@ -107,6 +114,7 @@ class WorkoutCard {
         discardedAt,
         title,
         lines,
+        totals,
       );
 
   @override
@@ -121,7 +129,8 @@ class WorkoutCard {
         'finishedAt: $finishedAt, '
         'discardedAt: $discardedAt, '
         'title: $title, '
-        'lines: $lines'
+        'lines: $lines, '
+        'totals: $totals'
         ')';
       return true;
     }());

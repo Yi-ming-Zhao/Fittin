@@ -11,6 +11,10 @@ class ProgramCard {
     required this.weeks,
     required this.daysAWeek,
     required this.ends,
+    required this.builtin,
+    required this.active,
+    required this.dayNames,
+    required this.exercises,
   });
 
   static ProgramCard deserialize(BinaryDeserializer deserializer) {
@@ -23,6 +27,10 @@ class ProgramCard {
       weeks: deserializer.deserializeUint32(),
       daysAWeek: deserializer.deserializeUint32(),
       ends: deserializer.deserializeBool(),
+      builtin: deserializer.deserializeBool(),
+      active: deserializer.deserializeBool(),
+      dayNames: TraitHelpers.deserializeVectorStr(deserializer),
+      exercises: deserializer.deserializeUint32(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -44,6 +52,10 @@ class ProgramCard {
   final int weeks;
   final int daysAWeek;
   final bool ends;
+  final bool builtin;
+  final bool active;
+  final List<String> dayNames;
+  final int exercises;
 
   ProgramCard copyWith({
     String? id,
@@ -53,6 +65,10 @@ class ProgramCard {
     int? weeks,
     int? daysAWeek,
     bool? ends,
+    bool? builtin,
+    bool? active,
+    List<String>? dayNames,
+    int? exercises,
   }) {
     return ProgramCard(
       id: id ?? this.id,
@@ -62,6 +78,10 @@ class ProgramCard {
       weeks: weeks ?? this.weeks,
       daysAWeek: daysAWeek ?? this.daysAWeek,
       ends: ends ?? this.ends,
+      builtin: builtin ?? this.builtin,
+      active: active ?? this.active,
+      dayNames: dayNames ?? this.dayNames,
+      exercises: exercises ?? this.exercises,
     );
   }
 
@@ -74,6 +94,10 @@ class ProgramCard {
     serializer.serializeUint32(weeks);
     serializer.serializeUint32(daysAWeek);
     serializer.serializeBool(ends);
+    serializer.serializeBool(builtin);
+    serializer.serializeBool(active);
+    TraitHelpers.serializeVectorStr(dayNames, serializer);
+    serializer.serializeUint32(exercises);
     serializer.decreaseContainerDepth();
   }
 
@@ -95,7 +119,11 @@ class ProgramCard {
       && blocks == other.blocks
       && weeks == other.weeks
       && daysAWeek == other.daysAWeek
-      && ends == other.ends;
+      && ends == other.ends
+      && builtin == other.builtin
+      && active == other.active
+      && listEquals(dayNames, other.dayNames)
+      && exercises == other.exercises;
   }
 
   @override
@@ -107,6 +135,10 @@ class ProgramCard {
         weeks,
         daysAWeek,
         ends,
+        builtin,
+        active,
+        dayNames,
+        exercises,
       );
 
   @override
@@ -121,7 +153,11 @@ class ProgramCard {
         'blocks: $blocks, '
         'weeks: $weeks, '
         'daysAWeek: $daysAWeek, '
-        'ends: $ends'
+        'ends: $ends, '
+        'builtin: $builtin, '
+        'active: $active, '
+        'dayNames: $dayNames, '
+        'exercises: $exercises'
         ')';
       return true;
     }());

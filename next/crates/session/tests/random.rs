@@ -196,7 +196,8 @@ fn any_change(
             let entries = (0..count).map(|_| entry_id(random, known)).collect();
             Change::Superset { entries, label: label(random) }
         }
-        29 | 30 => Change::Skip { entry: entry_id(random, known), skipped: !random.one_in(3) },
+        29 => Change::Skip { entry: entry_id(random, known), skipped: !random.one_in(3) },
+        30 => Change::SkipSet { set: set_id(random, known), skipped: !random.one_in(3) },
         31 | 32 => {
             let on = match random.below(3) {
                 0 => On::Workout,
@@ -260,6 +261,7 @@ fn kind(change: &Change) -> &'static str {
         Change::Swap { .. } => "swap",
         Change::Superset { .. } => "superset",
         Change::Skip { .. } => "skip",
+        Change::SkipSet { .. } => "skip_set",
         Change::Note { .. } => "note",
         Change::StartedAt { .. } => "started_at",
         Change::Finish => "finish",
@@ -282,6 +284,8 @@ fn check_workout(workout: &Workout) {
             assert!(sets.insert(set.id.as_str()), "set {} twice", set.id);
             // A set is done at a time, and only when it is done.
             assert_eq!(set.done.is_some(), set.done_at.is_some(), "{}", set.id);
+            // A set is done or skipped, never both.
+            assert!(!(set.skipped && set.done.is_some()), "{}", set.id);
             assert!(set.note.chars().count() <= MAX_NOTE);
             // Only a planned set can be a back-off.
             if set.planned.is_none() {
@@ -480,6 +484,7 @@ fn any_commands_give_a_workout_that_keeps_every_promise() {
         "swap",
         "superset",
         "skip",
+        "skip_set",
         "note",
         "started_at",
         "finish",
@@ -502,6 +507,7 @@ fn any_commands_give_a_workout_that_keeps_every_promise() {
         Why::NotFinished,
         Why::AlreadyFinished,
         Why::NothingLeft,
+        Why::AlreadyDone,
     ] {
         assert!(ignored(why) >= 10, "{why:?} {} times: {:?}", ignored(why), seen.ignored);
     }
