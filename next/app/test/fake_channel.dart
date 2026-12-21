@@ -25,13 +25,13 @@ class FakeChannel implements CoreChannel {
       ),
     ),
     RequestSettings() => ResponseSettings(
-      value: Settings(unit: unit, language: language),
+      value: Settings(unit: unit, language: language, formula: const FormulaEpley()),
     ),
     RequestSetUnit(unit: final chosen) => ResponseSettings(
-      value: Settings(unit: unit = chosen, language: language),
+      value: Settings(unit: unit = chosen, language: language, formula: const FormulaEpley()),
     ),
     RequestSetLanguage(language: final chosen) => ResponseSettings(
-      value: Settings(unit: unit, language: language = chosen),
+      value: Settings(unit: unit, language: language = chosen, formula: const FormulaEpley()),
     ),
     RequestLoadBar(:final wanted) => _load(wanted),
     _ => throw StateError('the fake does not know ${request.runtimeType}'),
