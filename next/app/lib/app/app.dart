@@ -22,6 +22,7 @@ class FittinApp extends StatefulWidget {
 class _FittinAppState extends State<FittinApp> {
   ThemeData? _theme;
   DesignData? _themeOf;
+  late final _toastObserver = ToastRouteObserver(widget.state.toasts);
 
   @override
   void initState() {
@@ -57,6 +58,7 @@ class _FittinAppState extends State<FittinApp> {
                 theme: _materialTheme(context.design),
                 themeAnimationDuration: Duration.zero,
                 navigatorKey: app.navigator,
+                navigatorObservers: [_toastObserver],
                 builder: (context, child) => AppFrame(
                   textScale: widget.preview.textScale,
                   toasts: app.toasts,

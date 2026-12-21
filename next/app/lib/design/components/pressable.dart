@@ -123,6 +123,11 @@ class _PressableState extends State<Pressable> {
       cursor: widget.enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       child: child,
     );
+    if (widget.tooltip != null) {
+      // Inside the node, so the button is named once; its semantics tooltip is still set
+      // (what `find.byTooltip` looks for).
+      child = Tooltip(message: widget.tooltip!, child: child);
+    }
     child = Semantics(
       container: true,
       button: widget.button,
@@ -134,9 +139,6 @@ class _PressableState extends State<Pressable> {
       excludeSemantics: widget.excludeChildSemantics,
       child: child,
     );
-    if (widget.tooltip != null) {
-      child = Tooltip(message: widget.tooltip!, excludeFromSemantics: true, child: child);
-    }
     return child;
   }
 }

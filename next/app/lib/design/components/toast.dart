@@ -48,6 +48,19 @@ class ToastController extends ChangeNotifier {
   }
 }
 
+/// Hides the toast when a sheet or dialog opens: it would sit over the sheet's buttons
+/// (a Material snack bar was covered by the sheet instead).
+class ToastRouteObserver extends NavigatorObserver {
+  ToastRouteObserver(this.controller);
+
+  final ToastController controller;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) controller.hide();
+  }
+}
+
 /// Shows the controller's toast over [child]. The timer lives here, so it ends with the
 /// widget.
 class ToastHost extends StatefulWidget {

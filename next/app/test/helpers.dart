@@ -104,7 +104,8 @@ class Harness {
 
   Future<void> tap(Finder finder) async {
     await show(finder);
-    await tester.ensureVisible(finder);
+    // Into the middle of the list, not its bottom edge, where the tab bar floats over it.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
     await tester.pump();
     await tester.tap(finder);
     await settle();
