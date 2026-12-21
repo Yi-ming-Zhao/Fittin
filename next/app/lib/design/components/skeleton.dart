@@ -1,5 +1,5 @@
 /// What a screen shows while it loads: hairline cards with blocks the size of the content
-/// to come, under a slow shimmer of `surfaceHi` (1.2 s). Still when animations are off.
+/// to come, under a slow shimmer of ink (`inkFill`, 1.2 s). Still when animations are off.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -44,8 +44,8 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final base = t.surfaceHi.withValues(alpha: t.isDark ? 0.55 : 0.9);
-    final shine = Color.lerp(t.surfaceHi, t.fg, t.isDark ? 0.06 : 0.03)!;
+    final base = t.inkFill;
+    final shine = t.fg.withValues(alpha: t.isDark ? 0.13 : 0.11);
     return Semantics(
       excludeSemantics: true,
       child: AnimatedBuilder(

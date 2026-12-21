@@ -565,9 +565,7 @@ class Dock extends StatelessWidget {
         color: p.surface,
         border: Border(top: BorderSide(color: p.borderSubtle)),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, -6)),
-        ],
+        boxShadow: [BoxShadow(color: p.shadowStrong, blurRadius: 24, offset: const Offset(0, -6))],
       ),
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: SafeArea(
@@ -731,7 +729,8 @@ class _RestButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.tokens;
     return Material(
-      color: over ? const Color(0x1A000000) : p.surfaceSelected,
+      // On the accent bar once the rest is over: a shade of the ink on it.
+      color: over ? p.accentInk.withValues(alpha: 0.1) : p.surfaceSelected,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),

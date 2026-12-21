@@ -73,7 +73,7 @@ class PrimaryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Space.x6),
         decoration: BoxDecoration(
           color: !(enabled || loading)
-              ? t.surfaceHi
+              ? t.inkFill
               : pressed
               ? t.accentPressed
               : t.accent,

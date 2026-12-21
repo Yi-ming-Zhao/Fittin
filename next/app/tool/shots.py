@@ -23,6 +23,7 @@ import re
 import sys
 import time
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -39,7 +40,7 @@ GALLERY_SECTIONS = [
     "states",
 ]
 APP_SCREENS = ["start", "plans", "ai", "pr", "body", "me", "setup", "today", "session"]
-TIMEOUT_MS = 60_000
+TIMEOUT_MS = 120_000  # generous: the machine is shared
 # The tallest canvas that renders right in headless Chromium here, in device pixels.
 MAX_CANVAS = 8000
 
@@ -66,13 +67,15 @@ def address(base, query):
 
 def settle(page, ms=700):
     """Waits for the first frame and lets the entry animations end."""
-    page.wait_for_function("() => document.querySelector('flt-glass-pane, flutter-view')")
+    page.wait_for_function(
+        "() => document.querySelector('flt-semantics')", timeout=TIMEOUT_MS
+    )
     page.wait_for_timeout(ms)
 
 
 class Shooter:
-    def __init__(self, browser, out, scale):
-        self.browser, self.out, self.scale = browser, out, scale
+    def __init__(self, browser, out, scale, resume=False):
+        self.browser, self.out, self.scale, self.resume = browser, out, scale, resume
         self.taken = []  # (palette, lang, width, screen, path)
         self.problems = []
 
@@ -87,7 +90,19 @@ class Shooter:
     def keep(self, palette, lang, size, screen, path):
         self.taken.append((palette, lang, size[0], screen, path))
 
-    def gallery(self, base, palette, lang, size, section):
+    def gallery(self, base, palette, lang, size, section, tries=3):
+        """One gallery section, with a second and third try on a busy machine."""
+        if self.resume and self.path(palette, lang, size, f"gallery-{section}").exists():
+            self.keep(palette, lang, size, f"gallery-{section}", self.path(palette, lang, size, f"gallery-{section}"))
+            return
+        for attempt in range(tries):
+            try:
+                return self._gallery(base, palette, lang, size, section)
+            except PlaywrightError as error:
+                if attempt == tries - 1:
+                    self.problems.append(f"gallery {section} {palette} {lang} {size[0]}: {error}")
+
+    def _gallery(self, base, palette, lang, size, section):
         """One gallery section, whole: a window tall enough, cut at the end marker.
 
         The window stays under MAX_CANVAS device pixels: a taller canvas does not render
@@ -100,20 +115,24 @@ class Shooter:
             device_scale_factor=self.scale,
             locale="zh-CN" if lang == "zh" else "en-US",
         )
-        page = context.new_page()
-        self.watch(page, f"gallery {section} {palette} {lang} {width}")
-        query = {"screen": "gallery", "section": section, "lang": lang, "palette": palette}
-        page.goto(address(base, query))
-        settle(page, 1200)
-        end = page.evaluate(END_MARKER)
-        found = end is not None and end + 40 < tall
-        bottom = min(tall, end + 24) if found else tall
-        path = self.path(palette, lang, size, f"gallery-{section}")
-        page.screenshot(
-            path=str(path), clip={"x": 0, "y": 0, "width": width, "height": max(height, bottom)}
-        )
+        try:
+            page = context.new_page()
+            page.set_default_timeout(TIMEOUT_MS)
+            self.watch(page, f"gallery {section} {palette} {lang} {width}")
+            query = {"screen": "gallery", "section": section, "lang": lang, "palette": palette}
+            page.goto(address(base, query))
+            settle(page, 1200)
+            end = page.evaluate(END_MARKER)
+            found = end is not None and end + 40 < tall
+            bottom = min(tall, end + 24) if found else tall
+            path = self.path(palette, lang, size, f"gallery-{section}")
+            page.screenshot(
+                path=str(path),
+                clip={"x": 0, "y": 0, "width": width, "height": max(height, bottom)},
+            )
+        finally:
+            context.close()
         self.keep(palette, lang, size, f"gallery-{section}", path)
-        context.close()
         if not found:
             self.problems.append(f"gallery {section} {palette} {lang} {width}: longer than the window")
 
@@ -193,6 +212,41 @@ class Shooter:
         context.close()
 
 
+def review_sheets(out, taken, column=390, slice_height=1400):
+    """sheets/<palette>-<screen>-<n>.png: the languages and widths of one screen side by
+    side at one CSS pixel per pixel, cut into slices a reviewer can read as images.
+    Needs Pillow; without it there are no sheets."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return []
+    folder = out / "sheets"
+    folder.mkdir(exist_ok=True)
+    groups = {}
+    for palette, lang, width, screen, path in taken:
+        groups.setdefault((palette, screen), []).append((lang, width, path))
+    made = []
+    for (palette, screen), shots in groups.items():
+        images = []
+        for _, width, path in shots:
+            image = Image.open(path).convert("RGB")
+            scale = width / image.width
+            images.append(image.resize((width, round(image.height * scale)), Image.LANCZOS))
+        tallest = max(image.height for image in images)
+        wide = sum(column + 12 for _ in images)
+        for n, top in enumerate(range(0, tallest, slice_height)):
+            sheet = Image.new("RGB", (wide, min(slice_height, tallest - top)), (40, 40, 44))
+            x = 0
+            for image in images:
+                if top < image.height:
+                    sheet.paste(image.crop((0, top, image.width, min(top + slice_height, image.height))), (x, 0))
+                x += column + 12
+            target = folder / f"{palette}-{screen}-{n}.png"
+            sheet.save(target)
+            made.append(target)
+    return made
+
+
 def contact_sheet(out, taken, problems):
     """index.html: rows are screens, columns are language and width, one block per palette."""
     palettes = list(dict.fromkeys(p for p, *_ in taken))
@@ -239,10 +293,23 @@ def main():
     parser.add_argument("--sections", default=",".join(GALLERY_SECTIONS))
     parser.add_argument("--app-screens", default=",".join(APP_SCREENS))
     parser.add_argument("--scale", type=float, default=2, help="device pixel ratio")
+    parser.add_argument("--resume", action="store_true", help="keep the shots already taken")
+    parser.add_argument(
+        "--index-only", action="store_true", help="only remake index.html and the sheets"
+    )
     args = parser.parse_args()
 
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    if args.index_only:
+        taken = [
+            (shot.parent.parent.name, *shot.parent.name.split("-"), shot.stem, shot)
+            for shot in sorted(out.glob("*/*-*/*.png"))
+        ]
+        taken = [(p, lang, int(width), screen, path) for p, lang, width, screen, path in taken]
+        contact_sheet(out, taken, [])
+        print(len(review_sheets(out, taken)), "review sheets")
+        return
     langs = args.langs.split(",")
     sizes = [tuple(int(n) for n in size.split("x")) for size in args.sizes.split(",")]
     palettes = args.palettes.split(",")
@@ -251,7 +318,7 @@ def main():
     server, base = serve()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        shooter = Shooter(browser, out, args.scale)
+        shooter = Shooter(browser, out, args.scale, resume=args.resume)
         if "gallery" in which:
             for palette in palettes:
                 for lang in langs:
@@ -265,6 +332,9 @@ def main():
         browser.close()
     server.shutdown()
     contact_sheet(out, shooter.taken, shooter.problems)
+    sheets = review_sheets(out, shooter.taken)
+    if sheets:
+        print(f"{len(sheets)} review sheets in {out / 'sheets'} (columns as in index.html)")
     print(f"{len(shooter.taken)} shots, {len(shooter.problems)} page errors: {out / 'index.html'}")
     for problem in shooter.problems:
         print("  ", problem)

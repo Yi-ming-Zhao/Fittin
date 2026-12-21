@@ -174,7 +174,9 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   `GlassIconButton` — 44 px round glass inside a 48 px target (1.6 `GlassActionButton`),
   optional `active` (accent icon) and unread dot; `TextAction` — 48 px tall text button,
   `fgDim` (or `accent`). Pressed = `accentPressed` fill (primary) or the card press
-  overlay; disabled = `surfaceHi` + `fgFaint`, no glow; loading = a spinner before the label.
+  overlay; disabled = `inkFill` (`fg` at 7 %, 6 % on light palettes; `surfaceHi` is white
+  on Porcelain Ink and looked live) + `fgFaint`, no glow; skeletons use the same ink;
+  loading = a spinner before the label.
 - `Stepper` — round 56 px −/+ buttons around a `BigNum`; long press repeats (every 90 ms
   after 400 ms).
 - `NumberPad` sheet — 3×4 keys 64 px, decimal key, backspace, a unit toggle and a row of

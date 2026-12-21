@@ -320,6 +320,10 @@ class FittinTheme {
   /// (4 % and 2 % on light palettes).
   Color get glowTop => accent.withValues(alpha: isDark ? 0.07 : 0.04);
   Color get glowBottom => chartSeries[1].withValues(alpha: isDark ? 0.04 : 0.02);
+
+  /// A little ink over whatever is under it: disabled buttons and loading placeholders.
+  /// (`surfaceHi` is white on the light palette, so a disabled button looked like a live one.)
+  Color get inkFill => fg.withValues(alpha: isDark ? 0.07 : 0.06);
 }
 
 /// The 4-point spacing scale. Nothing else is used for gaps and padding.
