@@ -46,7 +46,13 @@ class FittinTabBar extends StatelessWidget {
     final duration = Motion.of(context, Motion.card);
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, gap),
+      // 12 at the sides below 360 px, so each of the six tabs is still 48 wide at 320.
+      minimum: EdgeInsets.fromLTRB(
+        screen < 360 ? Space.x3 : Space.x4,
+        0,
+        screen < 360 ? Space.x3 : Space.x4,
+        gap,
+      ),
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,

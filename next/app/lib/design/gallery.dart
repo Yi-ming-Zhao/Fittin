@@ -937,20 +937,23 @@ List<Widget> _overlays(BuildContext context, _G g) {
     SectionLabel(g('Tab bar', '标签栏')),
     _Sample(
       'FittinTabBar · ${width < 400 ? 'under 400 px: inactive labels hidden' : 'wide: all labels'}',
-      _Backdrop(
+      _FullBleed(
         height: 216,
-        child: MediaQuery.removePadding(
-          context: context,
-          removeBottom: true,
-          child: _TabBarDemo(
-            labels: [
-              s.t('tabToday'),
-              s.t('tabPlans'),
-              s.t('tabAi'),
-              s.t('tabPr'),
-              s.t('tabBody'),
-              s.t('tabMe'),
-            ],
+        child: _Backdrop(
+          height: 216,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: _TabBarDemo(
+              labels: [
+                s.t('tabToday'),
+                s.t('tabPlans'),
+                s.t('tabAi'),
+                s.t('tabPr'),
+                s.t('tabBody'),
+                s.t('tabMe'),
+              ],
+            ),
           ),
         ),
       ),
@@ -960,7 +963,6 @@ List<Widget> _overlays(BuildContext context, _G g) {
     _Sample(
       'SheetFrame',
       _Backdrop(
-        height: 300,
         alignment: Alignment.bottomCenter,
         child: SheetFrame(
           eyebrow: g('Exercise 1 of 4', '第 1 个动作，共 4 个'),
@@ -991,7 +993,6 @@ List<Widget> _overlays(BuildContext context, _G g) {
     _Sample(
       'FittinDialog · destructive',
       _Backdrop(
-        height: 280,
         alignment: Alignment.center,
         scrim: true,
         child: FittinDialog(
@@ -1013,7 +1014,6 @@ List<Widget> _overlays(BuildContext context, _G g) {
     _Sample(
       'Toast · with action / plain',
       _Backdrop(
-        height: 150,
         alignment: Alignment.center,
         content: false,
         child: Column(
@@ -1067,17 +1067,41 @@ class _TabBarDemoState extends State<_TabBarDemo> {
   );
 }
 
+/// [child] as wide as the screen, out of the page's side padding: the tab bar is laid out
+/// for the screen's width, not the column's.
+class _FullBleed extends StatelessWidget {
+  const _FullBleed({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = Space.side(MediaQuery.sizeOf(context).width);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth + 2 * side;
+        return SizedBox(
+          height: height,
+          child: OverflowBox(minWidth: width, maxWidth: width, child: child),
+        );
+      },
+    );
+  }
+}
+
 /// A piece of a screen behind a floating thing: some content to blur, on the canvas.
 class _Backdrop extends StatelessWidget {
   const _Backdrop({
-    required this.height,
+    this.height,
     required this.child,
     this.alignment = Alignment.bottomCenter,
     this.scrim = false,
     this.content = true,
   });
 
-  final double height;
+  /// Null: as tall as [child] with room around it.
+  final double? height;
   final Widget child;
   final Alignment alignment;
   final bool scrim;
@@ -1142,9 +1166,18 @@ class _Backdrop extends StatelessWidget {
               Positioned.fill(
                 child: ColoredBox(color: t.scrim.withValues(alpha: t.isDark ? 0.62 : 0.4)),
               ),
-            Positioned.fill(
-              child: Align(alignment: alignment, child: child),
-            ),
+            if (height != null)
+              Positioned.fill(
+                child: Align(alignment: alignment, child: child),
+              )
+            else
+              Padding(
+                padding: EdgeInsets.only(
+                  top: Space.x14,
+                  bottom: alignment == Alignment.bottomCenter ? 0 : Space.x8,
+                ),
+                child: Align(alignment: alignment, heightFactor: 1, child: child),
+              ),
           ],
         ),
       ),

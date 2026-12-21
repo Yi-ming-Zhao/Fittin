@@ -199,7 +199,9 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
   `accentInk` icon and label; inactive labels hidden below 400 px width. Labels are
   sentence case as in 1.6 (10 px, 600, tracking 0.4; Chinese 11 px). The capsule fills its
-  sixth of the bar and slides to the new tab over 320 ms with a soft accent shadow.
+  sixth of the bar and slides to the new tab over 320 ms with a soft accent shadow. Below
+  360 px wide the bar keeps 12 px (not 16) from the screen's sides, so each tab is still
+  48 px wide on a 320 px phone.
 - `Sheet` — glass, radius 28 top, grab handle 38 × 4, title in `title`, max 0.9 height.
 - `Dialog` — glass card, title `title`, body `body`, actions right-aligned; destructive
   action in `danger`.
