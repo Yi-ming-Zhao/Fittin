@@ -262,7 +262,7 @@ fn everything() -> Program {
             on("pull_up", "Pull-up", None, Some("pull"), ""),
             plank,
             on("dip", "Dip", None, Some("dip"), ""),
-            on("front_squat", "Front Squat", Some("squat"), Some("front"), ""),
+            on("front_squat", "Front Squat", Some("pause"), Some("front"), ""),
         ],
     };
     let light = Day {
@@ -390,7 +390,7 @@ fn the_view_of_everything() -> ProgramView {
         vec![Condition::TotalRepsDone],
         vec![Action::GoToStage { stage: "only".into() }],
     )];
-    let front = vec![group(Role::Work, 3, fixed(5), of_max(0.7, "Squat", OneRepMax))];
+    let front = vec![group(Role::Work, 3, fixed(5), of_max(0.7, "Pause Squat", OneRepMax))];
     let day = DayView {
         name: "A".into(),
         // 9 squat sets with 3 minutes of rest, 3 sets of pause squats, 1 warm-up and 2
@@ -557,7 +557,8 @@ fn the_view_of_everything() -> ProgramView {
                 TrackStart::Ask,
                 only(vec![group(Role::Work, 3, fixed(8), working(1.0))]),
             ),
-            // A share of a max in a stage is of the lift of the slot on the track.
+            // A share of a max in a stage is of the lift of the slot on the track, not of
+            // the first slot.
             track("front", "Front Squat", TrackStart::Ask, only(front)),
         ],
         maxes: vec![
