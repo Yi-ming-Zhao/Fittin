@@ -221,13 +221,13 @@ fn names_come_in_the_language_of_the_settings() {
     let english = (home(&mut core), day(&mut core, 0), programs(&mut core));
     assert_eq!(
         english.0.settings,
-        Settings { unit: fittin_api::WeightUnit::Kg, language: "en".into() }
+        Settings { language: "en".into(), ..settings(fittin_api::WeightUnit::Kg) }
     );
     assert_eq!(english.1.name, "Squat Focus");
     assert_eq!(english.1.slots[0].exercise.name, "Squat");
     assert_eq!(english.0.run.as_ref().unwrap().days[0].exercises[0], "Squat");
 
-    let zh = Settings { unit: fittin_api::WeightUnit::Kg, language: "zh".into() };
+    let zh = Settings { language: "zh".into(), ..settings(fittin_api::WeightUnit::Kg) };
     assert_eq!(
         core.answer(Request::SetLanguage { language: "zh".into() }),
         Response::Settings(zh.clone())

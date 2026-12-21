@@ -5,8 +5,8 @@ use fittin_engine::run::{self, Performed, PlannedCopy};
 use fittin_plan::program as plan;
 
 use crate::wire::{
-    DoneSet, Failure, Load, MaxKind, Missing, Pick, PlateCount, Plates, Reps, Role, Target,
-    WeekKind, Weight, WeightUnit, Why,
+    DoneSet, Failure, Formula, Load, MaxKind, Missing, Pick, PlateCount, Plates, Reps, Role,
+    Target, WeekKind, Weight, WeightUnit, Why,
 };
 
 pub(crate) fn core_unit(unit: WeightUnit) -> fittin_core::WeightUnit {
@@ -16,12 +16,41 @@ pub(crate) fn core_unit(unit: WeightUnit) -> fittin_core::WeightUnit {
     }
 }
 
-pub(crate) fn weight(weight: fittin_core::Weight) -> Weight {
-    let unit = match weight.unit() {
+pub(crate) fn wire_unit(unit: fittin_core::WeightUnit) -> WeightUnit {
+    match unit {
         fittin_core::WeightUnit::Kg => WeightUnit::Kg,
         fittin_core::WeightUnit::Lbs => WeightUnit::Lbs,
-    };
-    Weight { value: weight.value(), unit }
+    }
+}
+
+pub(crate) fn formula(formula: fittin_core::OneRepMaxFormula) -> Formula {
+    use fittin_core::OneRepMaxFormula as Core;
+    match formula {
+        Core::Epley => Formula::Epley,
+        Core::Brzycki => Formula::Brzycki,
+        Core::Landers => Formula::Landers,
+        Core::Lombardi => Formula::Lombardi,
+        Core::Mayhew => Formula::Mayhew,
+        Core::Oconner => Formula::Oconner,
+        Core::Wathan => Formula::Wathan,
+    }
+}
+
+pub(crate) fn core_formula(formula: Formula) -> fittin_core::OneRepMaxFormula {
+    use fittin_core::OneRepMaxFormula as Core;
+    match formula {
+        Formula::Epley => Core::Epley,
+        Formula::Brzycki => Core::Brzycki,
+        Formula::Landers => Core::Landers,
+        Formula::Lombardi => Core::Lombardi,
+        Formula::Mayhew => Core::Mayhew,
+        Formula::Oconner => Core::Oconner,
+        Formula::Wathan => Core::Wathan,
+    }
+}
+
+pub(crate) fn weight(weight: fittin_core::Weight) -> Weight {
+    Weight { value: weight.value(), unit: wire_unit(weight.unit()) }
 }
 
 /// A weight the app sent. Not every number is one.

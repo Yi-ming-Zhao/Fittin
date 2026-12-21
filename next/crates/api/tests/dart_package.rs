@@ -24,6 +24,7 @@ fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
     // Enums first: the tracer must see every variant before a type that contains them.
     tracer.trace_simple_type::<WeightUnit>().unwrap();
+    tracer.trace_simple_type::<wire::Formula>().unwrap();
     tracer.trace_simple_type::<Failure>().unwrap();
     tracer.trace_simple_type::<wire::WeekKind>().unwrap();
     tracer.trace_simple_type::<wire::MaxKind>().unwrap();
@@ -39,6 +40,10 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Change>().unwrap();
     tracer.trace_simple_type::<wire::BackupWhy>().unwrap();
     tracer.trace_simple_type::<wire::Difference>().unwrap();
+    tracer.trace_simple_type::<wire::PlanLoad>().unwrap();
+    tracer.trace_simple_type::<wire::TrackStart>().unwrap();
+    tracer.trace_simple_type::<wire::Condition>().unwrap();
+    tracer.trace_simple_type::<wire::Action>().unwrap();
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -239,6 +244,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
             name: "Squat Focus".into(),
             done: true,
             exercises: vec!["Squat".into(), "Barbell Row".into()],
+            minutes: 65,
         }],
         next_day: Some(1),
         maxes: vec![
@@ -247,6 +253,30 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
             max("deadlift", OneRepMax, Some(lbs(405.0))),
         ],
         proposals: vec![proposal()],
+    }
+}
+
+/// What a workout adds up to, or nothing at all.
+fn totals(some: bool) -> wire::Totals {
+    if !some {
+        return wire::Totals {
+            volume: kg(0.0),
+            sets_done: 0,
+            sets_planned: 0,
+            duration: None,
+            best: None,
+        };
+    }
+    wire::Totals {
+        volume: lbs(18_520.5),
+        sets_done: 17,
+        sets_planned: 18,
+        duration: Some(4_320_000.0),
+        best: Some(wire::BestSet {
+            exercise: name("squat", "深蹲"),
+            done: wire::DoneSet { weight: Some(kg(120.0)), reps: 5, rpe: Some(8.0) },
+            e1rm: kg(147.965),
+        }),
     }
 }
 
@@ -268,9 +298,11 @@ fn card(
                 sets_done: 3,
                 sets: 5,
                 best: Some(wire::DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None }),
+                e1rm: Some(kg(116.667)),
             },
-            wire::CardLine { name: "Plank".into(), sets_done: 0, sets: 1, best: None },
+            wire::CardLine { name: "Plank".into(), sets_done: 0, sets: 1, best: None, e1rm: None },
         ],
+        totals: totals(finished_at.is_some()),
     }
 }
 
@@ -327,6 +359,7 @@ fn planned_day() -> wire::PlannedDay {
         day: 2,
         name: "Deadlift Focus".into(),
         done: false,
+        minutes: 0,
         slots: vec![wire::PlannedSlot {
             exercise: name("deadlift", "Deadlift"),
             hint: "Rest 3 min".into(),
@@ -373,6 +406,7 @@ fn workout_view() -> wire::WorkoutView {
         plates: Some(plates()),
         done: Some(wire::DoneSet { weight: Some(kg(102.5)), reps: 5, rpe: Some(9.0) }),
         done_at: Some(1_766_000_100_000.0),
+        e1rm: Some(kg(126.167)),
         note: "fast".into(),
         same_after: vec!["e1s2".into(), "e1s3".into()],
     };
@@ -386,6 +420,7 @@ fn workout_view() -> wire::WorkoutView {
         plates: None,
         done: None,
         done_at: None,
+        e1rm: None,
         note: String::new(),
         same_after: vec![],
     };
@@ -427,6 +462,127 @@ fn workout_view() -> wire::WorkoutView {
             Effect::WeekDone,
             Effect::ProgramDone,
         ],
+        totals: totals(true),
+    }
+}
+
+/// A program with every kind of load, start, condition and action.
+fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
+    use wire::MaxKind::{FiveRepMax, OneRepMax, TrainingMax};
+    use wire::{Action, Condition, GroupView, PlanLoad, Reps, Role, RuleView, TrackStart};
+    let group = |role, sets, until_rpe, reps, rpe, load| GroupView {
+        role,
+        sets,
+        until_rpe,
+        reps,
+        rpe,
+        load,
+    };
+    let groups = vec![
+        group(Role::Warmup, 2, false, Reps::Fixed { reps: 5 }, None, PlanLoad::Open),
+        group(
+            Role::Work,
+            1,
+            false,
+            Reps::Amrap { min: 5, cap: None },
+            Some(8.5),
+            PlanLoad::Fixed { weight: lbs(225.0) },
+        ),
+        group(
+            Role::Work,
+            3,
+            false,
+            Reps::Range { min: 8, max: 12 },
+            None,
+            PlanLoad::OfMax { share: 0.85, lift: "Squat".into(), kind: TrainingMax },
+        ),
+        group(
+            Role::Work,
+            6,
+            true,
+            Reps::Fixed { reps: 3 },
+            Some(9.0),
+            PlanLoad::OfTopSet { share: 0.9 },
+        ),
+        group(
+            Role::Work,
+            3,
+            false,
+            Reps::Seconds { seconds: 30 },
+            None,
+            PlanLoad::OfWorking { share: 1.0 },
+        ),
+    ];
+    let rules = vec![
+        RuleView {
+            when: vec![
+                Condition::AllSetsDone,
+                Condition::TopOfRange,
+                Condition::LastSetReps { at_least: 8 },
+                Condition::RpeAtMost { rpe: 8.5 },
+                Condition::RpeAsPlanned,
+                Condition::TotalRepsDone,
+            ],
+            then: vec![
+                Action::Add { weight: kg(2.5) },
+                Action::Scale { share: 0.9 },
+                Action::TakeLifted { share: 0.85 },
+                Action::GoToStage { stage: "5x3".into() },
+                Action::RaiseMax { lift: "Bench press".into(), kind: OneRepMax, by: lbs(5.0) },
+            ],
+        },
+        RuleView { when: vec![Condition::AnySetMissed], then: vec![] },
+        RuleView {
+            when: vec![Condition::Always],
+            then: vec![Action::Subtract { weight: kg(5.0) }],
+        },
+    ];
+    let slot = wire::SlotView {
+        exercise: name("squat", "Squat"),
+        rest_seconds: Some(180),
+        note: "Brace".into(),
+        superset: Some("A".into()),
+        track: Some("t1".into()),
+        stage: Some("3x5".into()),
+        groups: groups.clone(),
+        rules: rules.clone(),
+    };
+    let bare = wire::SlotView {
+        exercise: name("plank", "Plank"),
+        rest_seconds: None,
+        note: String::new(),
+        superset: None,
+        track: None,
+        stage: None,
+        groups: vec![],
+        rules: vec![],
+    };
+    let day = wire::DayView { name: "Squat Focus".into(), minutes: 65, slots: vec![slot, bare] };
+    let week = |kind| wire::WeekView { name: "Week 1".into(), kind, days: vec![day.clone()] };
+    let track = |id: &str, start| wire::TrackView {
+        id: id.into(),
+        name: "Squat".into(),
+        start,
+        stages: vec![wire::StageView {
+            id: "t1-3x5".into(),
+            name: "3x5".into(),
+            groups: groups.clone(),
+            rules: rules.clone(),
+        }],
+    };
+    wire::ProgramView {
+        program,
+        blocks: vec![wire::BlockView {
+            name: "Block 1".into(),
+            weeks: vec![week(wire::WeekKind::Normal), week(wire::WeekKind::Test)],
+        }],
+        tracks: vec![
+            track("t1", TrackStart::Ask),
+            track("t2", TrackStart::Weight { weight: kg(60.0) }),
+            track("t3", TrackStart::OfMax { share: 0.85, lift: "Squat".into(), kind: FiveRepMax }),
+            track("t4", TrackStart::OfTrack { share: 0.595, track: "Bench".into() }),
+        ],
+        maxes: run_view(wire::WeekKind::Normal).maxes,
     }
 }
 
@@ -506,6 +662,12 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             },
         ),
         ("exercises", Request::Exercises { search: "卧推".into() }),
+        ("program", Request::Program { id: "gzclp".into() }),
+        ("months", Request::Months { offset_minutes: -300 }),
+        ("months-utc", Request::Months { offset_minutes: 0 }),
+        ("set-formula", Request::SetFormula { formula: wire::Formula::Brzycki }),
+        ("set-display-name", Request::SetDisplayName { name: " 小明 ".into() }),
+        ("set-display-name-none", Request::SetDisplayName { name: String::new() }),
         ("backups", Request::Backups),
         ("make-backup", Request::MakeBackup),
         (
@@ -513,11 +675,25 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Request::RestoreBackup { name: "fittin-0001766000000000-v3-asked.db".into() },
         ),
     ];
-    let settings = Settings { unit: WeightUnit::Kg, language: "zh".to_string() };
+    let settings = Settings {
+        unit: WeightUnit::Kg,
+        language: "zh".to_string(),
+        formula: wire::Formula::Epley,
+        display_name: Some("小明".into()),
+    };
+    let trend = |change_30d| wire::LiftTrend {
+        exercise: name("squat", "Squat"),
+        e1rm: kg(152.5),
+        change_30d,
+        sessions: 4,
+        last_at: 1_766_000_000_000.0,
+    };
     let home = |week_kind| Home {
         settings: settings.clone(),
         run: Some(run_view(week_kind)),
         open: vec![card(Status::Open, None, None)],
+        recent: vec![card(Status::Finished, Some(1_766_003_600_000.0), None)],
+        trends: vec![trend(Some(kg(-2.5))), trend(None)],
     };
     let program = ProgramCard {
         id: "gzclp".into(),
@@ -527,6 +703,10 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         weeks: 12,
         days_a_week: 4,
         ends: true,
+        builtin: true,
+        active: false,
+        day_names: vec!["Squat Focus".into(), "卧推日".into()],
+        exercises: 13,
     };
     let backup = |why, at: f64| BackupCard {
         name: format!("fittin-{at}-v3.db"),
@@ -537,6 +717,14 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     };
     let place =
         |week, done_days, finished| PlaceView { round: 0, block: 1, week, done_days, finished };
+    let formula = |formula, display_name| {
+        Response::Settings(Settings {
+            unit: WeightUnit::Lbs,
+            language: "en".to_string(),
+            formula,
+            display_name,
+        })
+    };
     let responses = vec![
         (
             "about",
@@ -553,10 +741,13 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             "about-empty",
             Response::About(About { version: String::new(), schema: 0, plans: vec![] }),
         ),
-        (
-            "settings",
-            Response::Settings(Settings { unit: WeightUnit::Lbs, language: "en".to_string() }),
-        ),
+        ("settings", formula(wire::Formula::Epley, None)),
+        ("settings-brzycki", formula(wire::Formula::Brzycki, Some("Sam".into()))),
+        ("settings-landers", formula(wire::Formula::Landers, None)),
+        ("settings-lombardi", formula(wire::Formula::Lombardi, None)),
+        ("settings-mayhew", formula(wire::Formula::Mayhew, None)),
+        ("settings-oconner", formula(wire::Formula::Oconner, None)),
+        ("settings-wathan", formula(wire::Formula::Wathan, None)),
         (
             "bar-load",
             Response::BarLoad(BarLoad {
@@ -579,8 +770,25 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("home-deload", Response::Home(home(WeekKind::Deload))),
         ("home-taper", Response::Home(home(WeekKind::Taper))),
         ("home-test", Response::Home(home(WeekKind::Test))),
-        ("home-empty", Response::Home(Home { settings, run: None, open: vec![] })),
+        (
+            "home-empty",
+            Response::Home(Home {
+                settings,
+                run: None,
+                open: vec![],
+                recent: vec![],
+                trends: vec![],
+            }),
+        ),
         ("programs", Response::Programs(vec![program.clone()])),
+        ("program", Response::Program(program_view(program.clone()))),
+        (
+            "months",
+            Response::Months(vec![
+                wire::MonthView { year: 2026, month: 12, sessions: 12, volume: kg(96_000.5) },
+                wire::MonthView { year: -1, month: 1, sessions: 0, volume: lbs(0.0) },
+            ]),
+        ),
         ("setup", Response::Setup(Setup { program, maxes: run_view(WeekKind::Normal).maxes })),
         ("day", Response::Day(planned_day())),
         ("workout", Response::Workout(workout_view())),

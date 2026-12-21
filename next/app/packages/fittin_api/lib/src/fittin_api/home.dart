@@ -7,6 +7,8 @@ class Home {
     required this.settings,
     this.run,
     required this.open,
+    required this.recent,
+    required this.trends,
   });
 
   static Home deserialize(BinaryDeserializer deserializer) {
@@ -15,6 +17,8 @@ class Home {
       settings: Settings.deserialize(deserializer),
       run: TraitHelpers.deserializeOptionRunView(deserializer),
       open: TraitHelpers.deserializeVectorWorkoutCard(deserializer),
+      recent: TraitHelpers.deserializeVectorWorkoutCard(deserializer),
+      trends: TraitHelpers.deserializeVectorLiftTrend(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -32,16 +36,22 @@ class Home {
   final Settings settings;
   final RunView? run;
   final List<WorkoutCard> open;
+  final List<WorkoutCard> recent;
+  final List<LiftTrend> trends;
 
   Home copyWith({
     Settings? settings,
     RunView? Function()? run,
     List<WorkoutCard>? open,
+    List<WorkoutCard>? recent,
+    List<LiftTrend>? trends,
   }) {
     return Home(
       settings: settings ?? this.settings,
       run: run == null ? this.run : run(),
       open: open ?? this.open,
+      recent: recent ?? this.recent,
+      trends: trends ?? this.trends,
     );
   }
 
@@ -50,6 +60,8 @@ class Home {
     settings.serialize(serializer);
     TraitHelpers.serializeOptionRunView(run, serializer);
     TraitHelpers.serializeVectorWorkoutCard(open, serializer);
+    TraitHelpers.serializeVectorWorkoutCard(recent, serializer);
+    TraitHelpers.serializeVectorLiftTrend(trends, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -67,7 +79,9 @@ class Home {
     return other is Home
       && settings == other.settings
       && run == other.run
-      && listEquals(open, other.open);
+      && listEquals(open, other.open)
+      && listEquals(recent, other.recent)
+      && listEquals(trends, other.trends);
   }
 
   @override
@@ -75,6 +89,8 @@ class Home {
         settings,
         run,
         open,
+        recent,
+        trends,
       );
 
   @override
@@ -85,7 +101,9 @@ class Home {
       fullString = '$runtimeType('
         'settings: $settings, '
         'run: $run, '
-        'open: $open'
+        'open: $open, '
+        'recent: $recent, '
+        'trends: $trends'
         ')';
       return true;
     }());

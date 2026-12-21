@@ -13,6 +13,7 @@ class SetView {
     this.plates,
     this.done,
     this.doneAt,
+    this.e1rm,
     required this.note,
     required this.sameAfter,
   });
@@ -29,6 +30,7 @@ class SetView {
       plates: TraitHelpers.deserializeOptionPlates(deserializer),
       done: TraitHelpers.deserializeOptionDoneSet(deserializer),
       doneAt: TraitHelpers.deserializeOptionF64(deserializer),
+      e1rm: TraitHelpers.deserializeOptionWeight(deserializer),
       note: deserializer.deserializeString(),
       sameAfter: TraitHelpers.deserializeVectorStr(deserializer),
     );
@@ -54,6 +56,7 @@ class SetView {
   final Plates? plates;
   final DoneSet? done;
   final double? doneAt;
+  final Weight? e1rm;
   final String note;
   final List<String> sameAfter;
 
@@ -67,6 +70,7 @@ class SetView {
     Plates? Function()? plates,
     DoneSet? Function()? done,
     double? Function()? doneAt,
+    Weight? Function()? e1rm,
     String? note,
     List<String>? sameAfter,
   }) {
@@ -80,6 +84,7 @@ class SetView {
       plates: plates == null ? this.plates : plates(),
       done: done == null ? this.done : done(),
       doneAt: doneAt == null ? this.doneAt : doneAt(),
+      e1rm: e1rm == null ? this.e1rm : e1rm(),
       note: note ?? this.note,
       sameAfter: sameAfter ?? this.sameAfter,
     );
@@ -96,6 +101,7 @@ class SetView {
     TraitHelpers.serializeOptionPlates(plates, serializer);
     TraitHelpers.serializeOptionDoneSet(done, serializer);
     TraitHelpers.serializeOptionF64(doneAt, serializer);
+    TraitHelpers.serializeOptionWeight(e1rm, serializer);
     serializer.serializeString(note);
     TraitHelpers.serializeVectorStr(sameAfter, serializer);
     serializer.decreaseContainerDepth();
@@ -122,6 +128,7 @@ class SetView {
       && plates == other.plates
       && done == other.done
       && doneAt == other.doneAt
+      && e1rm == other.e1rm
       && note == other.note
       && listEquals(sameAfter, other.sameAfter);
   }
@@ -137,6 +144,7 @@ class SetView {
         plates,
         done,
         doneAt,
+        e1rm,
         note,
         sameAfter,
       );
@@ -156,6 +164,7 @@ class SetView {
         'plates: $plates, '
         'done: $done, '
         'doneAt: $doneAt, '
+        'e1rm: $e1rm, '
         'note: $note, '
         'sameAfter: $sameAfter'
         ')';

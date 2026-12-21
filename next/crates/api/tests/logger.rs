@@ -101,7 +101,11 @@ fn a_day_of_gzclp_from_start_to_what_the_program_does_next() {
         Request::CommandKeeping { workout: "w-1".into(), id: "c-2".into(), changes: fix.clone() };
     let Response::Workout(corrected) = core.answer(keep) else { panic!() };
     assert_eq!(corrected.entries[0].sets.last().unwrap().done.unwrap().reps, 1);
-    assert_eq!(core.answer(Request::Home), Response::Home(before));
+    // The program is where it was; the workout on the first screen is the corrected one.
+    let Response::Home(after) = core.answer(Request::Home) else { panic!() };
+    assert_eq!(after.run, before.run);
+    assert_eq!(after.recent[0].totals.sets_done, before.recent[0].totals.sets_done);
+    assert!(after.recent[0].totals.volume.value < before.recent[0].totals.volume.value);
     let Response::Day(day_after) = core.answer(Request::Day { day: 1 }) else { panic!() };
     assert_eq!(
         day_after.slots.iter().map(|slot| &slot.sets).collect::<Vec<_>>(),

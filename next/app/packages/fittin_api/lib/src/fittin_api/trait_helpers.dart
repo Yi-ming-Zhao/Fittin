@@ -1,6 +1,24 @@
 // ignore_for_file: type=lint, type=warning
 part of 'fittin_api.dart';
 class TraitHelpers {
+  static void serializeOptionBestSet(BestSet? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static BestSet? deserializeOptionBestSet(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return BestSet.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionDoneSet(DoneSet? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -163,6 +181,18 @@ class TraitHelpers {
     }
   }
 
+  static void serializeVectorAction(List<Action> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<Action> deserializeVectorAction(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => Action.deserialize(deserializer));
+  }
+
   static void serializeVectorBackupCard(List<BackupCard> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -173,6 +203,18 @@ class TraitHelpers {
   static List<BackupCard> deserializeVectorBackupCard(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => BackupCard.deserialize(deserializer));
+  }
+
+  static void serializeVectorBlockView(List<BlockView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<BlockView> deserializeVectorBlockView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => BlockView.deserialize(deserializer));
   }
 
   static void serializeVectorCardLine(List<CardLine> value, BinarySerializer serializer) {
@@ -199,6 +241,18 @@ class TraitHelpers {
     return List.generate(length, (_) => Change.deserialize(deserializer));
   }
 
+  static void serializeVectorCondition(List<Condition> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<Condition> deserializeVectorCondition(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => Condition.deserialize(deserializer));
+  }
+
   static void serializeVectorDayCard(List<DayCard> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -209,6 +263,18 @@ class TraitHelpers {
   static List<DayCard> deserializeVectorDayCard(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => DayCard.deserialize(deserializer));
+  }
+
+  static void serializeVectorDayView(List<DayView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<DayView> deserializeVectorDayView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => DayView.deserialize(deserializer));
   }
 
   static void serializeVectorDifference(List<Difference> value, BinarySerializer serializer) {
@@ -271,6 +337,18 @@ class TraitHelpers {
     return List.generate(length, (_) => ExerciseName.deserialize(deserializer));
   }
 
+  static void serializeVectorGroupView(List<GroupView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<GroupView> deserializeVectorGroupView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => GroupView.deserialize(deserializer));
+  }
+
   static void serializeVectorIgnoredChange(List<IgnoredChange> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -295,6 +373,18 @@ class TraitHelpers {
     return List.generate(length, (_) => LiftMax.deserialize(deserializer));
   }
 
+  static void serializeVectorLiftTrend(List<LiftTrend> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<LiftTrend> deserializeVectorLiftTrend(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => LiftTrend.deserialize(deserializer));
+  }
+
   static void serializeVectorMaxView(List<MaxView> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -305,6 +395,18 @@ class TraitHelpers {
   static List<MaxView> deserializeVectorMaxView(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => MaxView.deserialize(deserializer));
+  }
+
+  static void serializeVectorMonthView(List<MonthView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<MonthView> deserializeVectorMonthView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => MonthView.deserialize(deserializer));
   }
 
   static void serializeVectorPlanName(List<PlanName> value, BinarySerializer serializer) {
@@ -379,6 +481,18 @@ class TraitHelpers {
     return List.generate(length, (_) => ProposalView.deserialize(deserializer));
   }
 
+  static void serializeVectorRuleView(List<RuleView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<RuleView> deserializeVectorRuleView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => RuleView.deserialize(deserializer));
+  }
+
   static void serializeVectorSetView(List<SetView> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -389,6 +503,54 @@ class TraitHelpers {
   static List<SetView> deserializeVectorSetView(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => SetView.deserialize(deserializer));
+  }
+
+  static void serializeVectorSlotView(List<SlotView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<SlotView> deserializeVectorSlotView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => SlotView.deserialize(deserializer));
+  }
+
+  static void serializeVectorStageView(List<StageView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<StageView> deserializeVectorStageView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => StageView.deserialize(deserializer));
+  }
+
+  static void serializeVectorTrackView(List<TrackView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<TrackView> deserializeVectorTrackView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => TrackView.deserialize(deserializer));
+  }
+
+  static void serializeVectorWeekView(List<WeekView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<WeekView> deserializeVectorWeekView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => WeekView.deserialize(deserializer));
   }
 
   static void serializeVectorWorkoutCard(List<WorkoutCard> value, BinarySerializer serializer) {

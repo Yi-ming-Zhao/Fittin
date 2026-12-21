@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, Failure, Home, LiftMax, PlannedDay, PlannedSet, ProgramCard, Reps, Request,
-    Response, RunView, Setup, Target, Weight, WeightUnit, WorkoutCard, WorkoutView,
+    Change, DoneSet, Failure, Formula, Home, LiftMax, PlannedDay, PlannedSet, ProgramCard, Reps,
+    Request, Response, RunView, Settings, Setup, Target, Weight, WeightUnit, WorkoutCard,
+    WorkoutView,
 };
 
 /// 2025-12-17, a Wednesday.
@@ -48,6 +49,11 @@ pub fn kg(value: f64) -> Weight {
 
 pub fn lbs(value: f64) -> Weight {
     Weight { value, unit: WeightUnit::Lbs }
+}
+
+/// The settings as they are before the lifter changes more than the unit.
+pub fn settings(unit: WeightUnit) -> Settings {
+    Settings { unit, language: "en".into(), formula: Formula::Epley, display_name: None }
 }
 
 /// A new core in memory, at the start of the clock.
