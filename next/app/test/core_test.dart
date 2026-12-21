@@ -55,7 +55,7 @@ void main() {
     final core = Core(
       _Scripted(
         const ResponseSettings(
-          value: Settings(unit: WeightUnitKg(), language: 'en'),
+          value: Settings(unit: WeightUnitKg(), language: 'en', formula: FormulaEpley()),
         ),
       ),
     );
