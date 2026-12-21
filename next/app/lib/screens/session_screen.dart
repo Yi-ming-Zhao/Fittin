@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import '../widgets/why_sheet.dart';
@@ -745,7 +745,7 @@ class SessionState extends State<SessionScreen> {
             onPressed: view.undo == null ? null : undo,
             icon: const Icon(Icons.undo_rounded),
             label: Text(s.t('undo')),
-            style: TextButton.styleFrom(foregroundColor: context.palette.tx2),
+            style: TextButton.styleFrom(foregroundColor: context.tokens.fgDim),
           )
         else
           IconButton(
@@ -763,8 +763,8 @@ class SessionState extends State<SessionScreen> {
           child: OutlinedButton(
             key: const Key('finish'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: context.palette.acTx,
-              side: BorderSide(color: context.palette.acLine, width: 1.5),
+              foregroundColor: context.tokens.accent,
+              side: BorderSide(color: context.tokens.accent.withValues(alpha: 0.55), width: 1.5),
               minimumSize: const Size(44, 44),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),

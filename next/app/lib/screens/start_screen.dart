@@ -4,7 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'setup_screen.dart';
@@ -47,7 +47,6 @@ class _StartScreenState extends State<StartScreen> {
       title: s.t('chooseProgram'),
       subtitle: Text(s.t('chooseProgramSub')),
       back: false,
-      actions: const [SettingsButton()],
       body: Scroll(
         children: [
           for (final card in app.home?.open ?? const <WorkoutCard>[]) OpenWorkoutBanner(card: card),
@@ -75,7 +74,7 @@ class ProgramTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     return Panel(
       onTap: !showChevron
           ? null
@@ -107,7 +106,7 @@ class ProgramTile extends StatelessWidget {
                     program.description,
                     maxLines: showChevron ? 3 : null,
                     overflow: showChevron ? TextOverflow.ellipsis : null,
-                    style: TextStyle(fontSize: 14, color: p.tx2, height: 1.35),
+                    style: TextStyle(fontSize: 14, color: p.fgDim, height: 1.35),
                   ),
                 ],
                 const SizedBox(height: 4),
@@ -115,7 +114,7 @@ class ProgramTile extends StatelessWidget {
               ],
             ),
           ),
-          if (showChevron) Icon(Icons.chevron_right_rounded, color: p.tx3),
+          if (showChevron) Icon(Icons.chevron_right_rounded, color: p.fgMuted),
         ],
       ),
     );

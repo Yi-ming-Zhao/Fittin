@@ -20,7 +20,10 @@ class Skeleton extends StatefulWidget {
 }
 
 class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final _shimmer = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+  late final _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
 
   @override
   void didChangeDependencies() {
@@ -69,7 +72,12 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
 /// A card of skeleton lines, the shape of a list row or a card that is loading.
 class SkeletonCard extends StatelessWidget {
-  const SkeletonCard({super.key, this.lines = const [0.42, 0.86, 0.64], this.leading = false, this.height});
+  const SkeletonCard({
+    super.key,
+    this.lines = const [0.42, 0.86, 0.64],
+    this.leading = false,
+    this.height,
+  });
 
   /// The width of each line as a share of the card's.
   final List<double> lines;
@@ -91,7 +99,10 @@ class SkeletonCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (leading) ...[const Skeleton(width: 40, height: 40, radius: Radii.inner), const SizedBox(width: Space.x4)],
+          if (leading) ...[
+            const Skeleton(width: 40, height: 40, radius: Radii.inner),
+            const SizedBox(width: Space.x4),
+          ],
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) => Column(

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import 'common.dart';
 import 'why_sheet.dart';
@@ -18,7 +18,7 @@ class PlanView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -26,7 +26,7 @@ class PlanView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(
-              border: i == 0 ? null : Border(top: BorderSide(color: p.line)),
+              border: i == 0 ? null : Border(top: BorderSide(color: p.borderSubtle)),
             ),
             child: SlotSummary(slot: day.slots[i]),
           ),
@@ -100,13 +100,13 @@ class _RunLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final set = run.first;
     final reps = set.reps;
     final rpe = set.rpe == null ? '' : ' @${number(set.rpe!)}';
     final head = '${run.count} × ${repsText(reps)}';
     final target = set.target;
-    final style = TextStyle(fontSize: 14.5, color: p.tx, fontFeatures: tabular);
+    final style = TextStyle(fontSize: 14.5, color: p.fg, fontFeatures: tabular);
     final Widget weight = switch (target) {
       TargetLoad(:final value) => InkWell(
         key: const Key('why-link'),
@@ -116,10 +116,10 @@ class _RunLine extends StatelessWidget {
           child: Text(
             weightText(value.weight),
             style: style.copyWith(
-              color: p.acTx,
+              color: p.accent,
               fontWeight: FontWeight.w700,
               decoration: TextDecoration.underline,
-              decorationColor: p.acTx,
+              decorationColor: p.accent,
               decorationThickness: 1.5,
             ),
           ),
@@ -127,17 +127,17 @@ class _RunLine extends StatelessWidget {
       ),
       TargetMissing(what: MissingMax()) => Text(
         s.t('weightFromMax'),
-        style: style.copyWith(color: p.tx2),
+        style: style.copyWith(color: p.fgDim),
       ),
       TargetMissing(what: MissingWorkingWeight()) => Text(
         s.t('weightFirstTime'),
-        style: style.copyWith(color: p.tx2),
+        style: style.copyWith(color: p.fgDim),
       ),
       TargetMissing(what: MissingTopSet()) => Text(
         s.t('weightFromTop'),
-        style: style.copyWith(color: p.tx2),
+        style: style.copyWith(color: p.fgDim),
       ),
-      _ => Text(s.t('yourWeight'), style: style.copyWith(color: p.tx2)),
+      _ => Text(s.t('yourWeight'), style: style.copyWith(color: p.fgDim)),
     };
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -148,10 +148,10 @@ class _RunLine extends StatelessWidget {
         if (reps is RepsAmrap)
           Text(
             '  ${s.t('amrapShort', {'min': reps.min})}',
-            style: style.copyWith(color: p.tx2, fontSize: 13),
+            style: style.copyWith(color: p.fgDim, fontSize: 13),
           ),
         if (set.optional)
-          Text('  (${s.t('optional')})', style: style.copyWith(color: p.tx2, fontSize: 13)),
+          Text('  (${s.t('optional')})', style: style.copyWith(color: p.fgDim, fontSize: 13)),
       ],
     );
   }

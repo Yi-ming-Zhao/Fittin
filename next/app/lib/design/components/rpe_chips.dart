@@ -16,7 +16,13 @@ const rpeValues = [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0];
 String rpeText(double rpe) => rpe == rpe.roundToDouble() ? '${rpe.round()}' : '$rpe';
 
 class RpeChips extends StatelessWidget {
-  const RpeChips({super.key, required this.value, required this.onChanged, this.onHelp, this.header = true});
+  const RpeChips({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.onHelp,
+    this.header = true,
+  });
 
   final double? value;
   final ValueChanged<double?>? onChanged;
@@ -54,9 +60,7 @@ class RpeChips extends StatelessWidget {
                 tooltip: s.t('rpeWhat'),
                 semanticLabel: s.t('rpeWhat'),
                 excludeChildSemantics: true,
-                child: Center(
-                  child: Icon(Icons.help_outline_rounded, size: 20, color: t.fgMuted),
-                ),
+                child: Center(child: Icon(Icons.help_outline_rounded, size: 20, color: t.fgMuted)),
               ),
             ),
           ],
@@ -133,8 +137,11 @@ class _RpeCell extends StatelessWidget {
           child: Text(
             label,
             maxLines: 1,
-            style: context.type
-                .numberAt(15, weight: selected ? FontWeight.w600 : FontWeight.w500, color: ink),
+            style: context.type.numberAt(
+              15,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: ink,
+            ),
           ),
         ),
       ),

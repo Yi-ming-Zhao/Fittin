@@ -546,8 +546,7 @@ FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
   final success = palette.color('success');
   final warning = palette.color('warning');
   final danger = palette.color('danger');
-  Color mix(Color left, Color right, double amount) =>
-      Color.lerp(left, right, amount)!;
+  Color mix(Color left, Color right, double amount) => Color.lerp(left, right, amount)!;
   final surfaceHi = mix(surface, fg, dark ? 0.09 : 0.045);
   final border = mix(surface, fg, dark ? 0.22 : 0.18);
   final borderHi = mix(surface, fg, dark ? 0.48 : 0.54);
@@ -686,7 +685,8 @@ class CustomThemePalette {
       throw const FormatException('Custom palette must contain exactly the supported color roles.');
     }
     for (final entry in colors.entries) {
-      if (entry.value.trim() != entry.value || !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(entry.value)) {
+      if (entry.value.trim() != entry.value ||
+          !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(entry.value)) {
         throw FormatException('Custom palette colors must be opaque #RRGGBB values: ${entry.key}.');
       }
       if (isFittinCyanOrTeal(parseHexColor(entry.value))) {

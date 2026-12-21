@@ -83,10 +83,16 @@ class SettingsRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(label, style: type.body.copyWith(color: ink, fontWeight: FontWeight.w500)),
+                  Text(
+                    label,
+                    style: type.body.copyWith(color: ink, fontWeight: FontWeight.w500),
+                  ),
                   if (sub != null) ...[
                     const SizedBox(height: 2),
-                    Text(sub!, style: type.label.copyWith(color: t.fgMuted, fontWeight: FontWeight.w400)),
+                    Text(
+                      sub!,
+                      style: type.label.copyWith(color: t.fgMuted, fontWeight: FontWeight.w400),
+                    ),
                   ],
                 ],
               ),
@@ -95,11 +101,16 @@ class SettingsRow extends StatelessWidget {
               const SizedBox(width: Space.x2),
               Text(
                 value!,
-                style: type.label.copyWith(color: t.fgMuted, fontFeatures: type.numInline.fontFeatures),
+                style: type.label.copyWith(
+                  color: t.fgMuted,
+                  fontFeatures: type.numInline.fontFeatures,
+                ),
               ),
             ],
-            if (trailing != null) ...[const SizedBox(width: Space.x2), trailing!]
-            else if (onTap != null && chevron) ...[
+            if (trailing != null) ...[
+              const SizedBox(width: Space.x2),
+              trailing!,
+            ] else if (onTap != null && chevron) ...[
               const SizedBox(width: Space.x1),
               Icon(Icons.chevron_right_rounded, size: 22, color: t.fgFaint),
             ],

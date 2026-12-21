@@ -66,13 +66,17 @@ class PrimaryButton extends StatelessWidget {
       pressedScale: 0.98,
       semanticLabel: label,
       excludeChildSemantics: true,
-      child: AnimatedContainer(
+      builder: (context, pressed) => AnimatedContainer(
         duration: Motion.of(context, Motion.small),
         curve: Motion.enter,
         constraints: BoxConstraints(minHeight: height, minWidth: height),
         padding: const EdgeInsets.symmetric(horizontal: Space.x6),
         decoration: BoxDecoration(
-          color: enabled || loading ? t.accent : t.surfaceHi,
+          color: !(enabled || loading)
+              ? t.surfaceHi
+              : pressed
+              ? t.accentPressed
+              : t.accent,
           borderRadius: BorderRadius.circular(Radii.pill),
           border: enabled || loading
               ? null

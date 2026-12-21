@@ -8,8 +8,8 @@ import '../theme_scope.dart';
 import '../tokens.dart';
 import 'pressable.dart';
 
-class Segmented<T> extends StatelessWidget {
-  const Segmented({
+class FittinSegmented<T> extends StatelessWidget {
+  const FittinSegmented({
     super.key,
     required this.value,
     required this.options,
@@ -116,11 +116,7 @@ class Segmented<T> extends StatelessWidget {
                                       ? t.accent
                                       : t.fgDim,
                                 ),
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             ),
                           ),

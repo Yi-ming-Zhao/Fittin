@@ -80,7 +80,12 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: Space.x6),
             primary
                 ? PrimaryButton(label: action!, onPressed: onAction, expand: false)
-                : SecondaryButton(label: action!, onPressed: onAction, expand: false, height: Targets.min),
+                : SecondaryButton(
+                    label: action!,
+                    onPressed: onAction,
+                    expand: false,
+                    height: Targets.min,
+                  ),
           ],
         ],
       ),

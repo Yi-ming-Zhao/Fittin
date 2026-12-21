@@ -44,7 +44,11 @@ Future<T?> showFittinDialog<T>(
       ),
     ),
     transitionBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(parent: animation, curve: Motion.enter, reverseCurve: Motion.leave);
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Motion.enter,
+        reverseCurve: Motion.leave,
+      );
       return FadeTransition(
         opacity: curved,
         child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(curved), child: child),
@@ -123,7 +127,11 @@ class _DialogButton<T> extends StatelessWidget {
             widthFactor: 1,
             child: Text(
               action.label,
-              style: context.type.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: t.danger),
+              style: context.type.label.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: t.danger,
+              ),
             ),
           ),
         ),

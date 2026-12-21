@@ -27,3 +27,33 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/fonts/OFL-Fraunces.txt
+    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-InstrumentSans.txt
+    - assets/fonts/OFL-InstrumentSerif.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
+    - assets/fonts/OFL-NotoSansSC.txt
+
+  # The fonts of 1.6 (DESIGN.md §2 Type). NotoSansSC is a subset made by
+  # tool/subset_cjk_font.py.
+  fonts:
+    - family: NotoSansSC
+      fonts:
+        - asset: assets/fonts/NotoSansSC-AppSubset.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Variable.ttf
+    - family: Instrument Serif
+      fonts:
+        - asset: assets/fonts/InstrumentSerif-Regular.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Variable.ttf

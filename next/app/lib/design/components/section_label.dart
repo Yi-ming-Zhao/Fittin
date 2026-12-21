@@ -10,7 +10,14 @@ import 'eyebrow.dart';
 import 'pressable.dart';
 
 class SectionLabel extends StatelessWidget {
-  const SectionLabel(this.text, {super.key, this.link, this.onLink, this.trailing, this.top = Space.section});
+  const SectionLabel(
+    this.text, {
+    super.key,
+    this.link,
+    this.onLink,
+    this.trailing,
+    this.top = Space.section,
+  });
 
   final String text;
   final String? link;

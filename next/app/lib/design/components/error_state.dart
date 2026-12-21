@@ -9,7 +9,13 @@ import '../theme_scope.dart';
 import 'empty_state.dart';
 
 class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.title, required this.body, this.onRetry, this.icon = Icons.cloud_off_rounded});
+  const ErrorState({
+    super.key,
+    required this.title,
+    required this.body,
+    this.onRetry,
+    this.icon = Icons.cloud_off_rounded,
+  });
 
   final String title;
   final String body;

@@ -17,6 +17,7 @@ class ScreenHeader extends StatelessWidget {
     this.eyebrow,
     required this.title,
     this.subtitle,
+    this.subtitleWidget,
     this.trailing = const [],
     this.back = false,
     this.onBack,
@@ -26,6 +27,9 @@ class ScreenHeader extends StatelessWidget {
   final String? eyebrow;
   final String title;
   final String? subtitle;
+
+  /// Instead of [subtitle]: a live line (an elapsed time).
+  final Widget? subtitleWidget;
 
   /// Usually [GlassIconButton]s, 4 px apart.
   final List<Widget> trailing;
@@ -49,6 +53,12 @@ class ScreenHeader extends StatelessWidget {
           if (subtitle != null && subtitle!.isNotEmpty) ...[
             const SizedBox(height: Space.x2),
             Text(subtitle!, style: type.body.copyWith(color: t.fgDim)),
+          ] else if (subtitleWidget != null) ...[
+            const SizedBox(height: Space.x2),
+            DefaultTextStyle(
+              style: type.body.copyWith(color: t.fgDim, fontFeatures: type.numInline.fontFeatures),
+              child: subtitleWidget!,
+            ),
           ],
         ],
       ),
@@ -98,10 +108,7 @@ class ScreenHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (eyebrow != null) ...[
-                  Eyebrow(eyebrow!),
-                  const SizedBox(height: Space.x2),
-                ],
+                if (eyebrow != null) ...[Eyebrow(eyebrow!), const SizedBox(height: Space.x2)],
                 titleBlock,
               ],
             ),
@@ -111,9 +118,9 @@ class ScreenHeader extends StatelessWidget {
             Padding(
               // The buttons centred on the title's first line.
               padding: EdgeInsets.only(
-                top: ((eyebrow == null ? 0 : eyebrowLine + Space.x2) +
-                        (titleLine - Targets.min) / 2)
-                    .clamp(0, 200),
+                top:
+                    ((eyebrow == null ? 0 : eyebrowLine + Space.x2) + (titleLine - Targets.min) / 2)
+                        .clamp(0, 200),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: actions),
             ),
@@ -121,6 +128,9 @@ class ScreenHeader extends StatelessWidget {
         ],
       );
     }
-    return Padding(padding: EdgeInsets.only(bottom: bottom), child: content);
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: content,
+    );
   }
 }

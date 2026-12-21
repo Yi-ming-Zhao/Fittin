@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart' hide RpeChips;
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'session_logic.dart';
@@ -205,7 +205,7 @@ class _CorrectSetState extends State<CorrectSet> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final logged = set.done;
     final changes = this.changes;
     final differences = this.differences;
@@ -223,7 +223,7 @@ class _CorrectSetState extends State<CorrectSet> {
             ),
           ],
         ),
-        style: TextStyle(fontSize: 15, color: p.tx2, fontFeatures: tabular),
+        style: TextStyle(fontSize: 15, color: p.fgDim, fontFeatures: tabular),
       ),
       const SizedBox(height: 8),
     ];
@@ -338,19 +338,19 @@ class _Preview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: neutral ? p.s2 : p.acSoft,
+        color: neutral ? p.surfaceHi : p.accentDim,
         borderRadius: BorderRadius.circular(12),
-        border: neutral ? null : Border.all(color: p.acLine),
+        border: neutral ? null : Border.all(color: p.accent.withValues(alpha: 0.55)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!neutral) ...[
-            Icon(Icons.info_outline_rounded, size: 20, color: p.acTx),
+            Icon(Icons.info_outline_rounded, size: 20, color: p.accent),
             const SizedBox(width: 8),
           ],
           Expanded(
@@ -361,7 +361,7 @@ class _Preview extends StatelessWidget {
                   text,
                   style: TextStyle(
                     fontSize: 14.5,
-                    color: neutral ? p.tx2 : p.tx,
+                    color: neutral ? p.fgDim : p.fg,
                     fontWeight: lines.isEmpty ? FontWeight.w500 : FontWeight.w700,
                   ),
                 ),
@@ -370,7 +370,7 @@ class _Preview extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       '· $line',
-                      style: TextStyle(fontSize: 14.5, color: p.tx, fontFeatures: tabular),
+                      style: TextStyle(fontSize: 14.5, color: p.fg, fontFeatures: tabular),
                     ),
                   ),
               ],

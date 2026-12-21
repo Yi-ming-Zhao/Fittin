@@ -73,10 +73,7 @@ class FittinChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 18, color: ink),
-                  const SizedBox(width: 6),
-                ],
+                if (icon != null) ...[Icon(icon, size: 18, color: ink), const SizedBox(width: 6)],
                 Flexible(
                   child: Text(
                     label,

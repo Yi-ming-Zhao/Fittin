@@ -62,7 +62,13 @@ class PalettePicker extends StatelessWidget {
 
 /// One palette drawn in its own colours and fonts.
 class PaletteTile extends StatelessWidget {
-  const PaletteTile({super.key, required this.theme, required this.name, required this.selected, this.onTap});
+  const PaletteTile({
+    super.key,
+    required this.theme,
+    required this.name,
+    required this.selected,
+    this.onTap,
+  });
 
   final FittinTheme theme;
   final String name;
@@ -107,10 +113,7 @@ class PaletteTile extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Aa',
-                        style: type.title.copyWith(fontSize: 28, height: 1, color: p.fg),
-                      ),
+                      Text('Aa', style: type.title.copyWith(fontSize: 28, height: 1, color: p.fg)),
                       const Spacer(),
                       Text(
                         '142.5',

@@ -1,13 +1,16 @@
 /// Unit, language, theme, backups, about, and ending the program.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
+import '../design/gallery.dart';
+import '../app/preview.dart';
 
 /// The version of the app, from pubspec.yaml.
 const appVersion = '2.0.0-alpha';
@@ -115,6 +118,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     return Screen(
       title: s.t('settings'),
+      eyebrow: Navigator.of(context).canPop() ? null : s.t('eyebrowMe'),
+      back: Navigator.of(context).canPop(),
       body: Scroll(
         children: [
           Panel(
@@ -140,18 +145,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onChanged: app.setLanguage,
                   ),
                 ),
-                row(
-                  s.t('theme'),
-                  Segmented<bool>(
-                    key: const Key('theme'),
-                    value: app.dark,
-                    options: [(true, s.t('dark')), (false, s.t('light'))],
-                    onChanged: app.setDark,
-                  ),
+              ],
+            ),
+          ),
+          Panel(
+            key: const Key('appearance'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Heading(s.t('appearance')),
+                const SizedBox(height: 4),
+                const PalettePicker(),
+                const SizedBox(height: 16),
+                Text(s.t('glassOpacity'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                Muted(s.t('glassOpacitySub')),
+                Slider(
+                  key: const Key('glass-opacity'),
+                  value: context.design.glassOpacity,
+                  min: Glass.minOpacity,
+                  max: Glass.maxOpacity,
+                  onChanged: context.design.controller?.setGlassOpacity,
                 ),
               ],
             ),
           ),
+          if (kDebugMode || showGalleryLink)
+            LinkGroup(
+              children: [
+                LinkRow(
+                  icon: Icons.palette_outlined,
+                  label: s.t('designGallery'),
+                  onTap: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => const GalleryScreen())),
+                ),
+              ],
+            ),
           if (run != null)
             Panel(
               child: Column(
@@ -226,7 +255,7 @@ class _BackupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final why = s.t(backupWhyKey(backup.why));
     final kb = backup.bytes / 1024;
     final size = kb < 1024
@@ -242,7 +271,7 @@ class _BackupRow extends StatelessWidget {
               children: [
                 Text(
                   '${dateText(s, backup.at)} · ${timeText(backup.at)}',
-                  style: TextStyle(fontWeight: FontWeight.w600, color: p.tx, fontFeatures: tabular),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: p.fg, fontFeatures: tabular),
                 ),
                 Muted('$why · $size', size: 12.5),
               ],

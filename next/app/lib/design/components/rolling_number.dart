@@ -83,13 +83,8 @@ class _SlotState extends State<_Slot> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
-  Widget _text(String char) => Text(
-    char,
-    style: widget.style,
-    textAlign: TextAlign.center,
-    maxLines: 1,
-    softWrap: false,
-  );
+  Widget _text(String char) =>
+      Text(char, style: widget.style, textAlign: TextAlign.center, maxLines: 1, softWrap: false);
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +112,9 @@ class _SlotState extends State<_Slot> with SingleTickerProviderStateMixin {
       },
     );
     if (widget.width == null) return slot;
-    return SizedBox(width: widget.width, child: Center(widthFactor: 1, child: slot));
+    return SizedBox(
+      width: widget.width,
+      child: Center(widthFactor: 1, child: slot),
+    );
   }
 }

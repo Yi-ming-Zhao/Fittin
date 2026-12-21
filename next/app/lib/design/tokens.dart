@@ -314,8 +314,7 @@ class FittinTheme {
   Color get glassHairline => borderHi.withValues(alpha: 0.35);
 
   /// The highlight at the top of glass: white 6 % on dark palettes, black 3 % on light.
-  Color get glassHighlight =>
-      isDark ? const Color(0x0FFFFFFF) : const Color(0x08000000);
+  Color get glassHighlight => isDark ? const Color(0x0FFFFFFF) : const Color(0x08000000);
 
   /// The glow of the canvas: accent 7 % top right, the second series 4 % bottom left
   /// (4 % and 2 % on light palettes).

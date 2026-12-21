@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'correct_sheet.dart';
@@ -149,7 +149,7 @@ class _EntryRecord extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     return Panel(
       padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
       child: Column(
@@ -193,7 +193,7 @@ class _EntryRecord extends StatelessWidget {
                               kindWord(s, kindOf(entry, set)),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: p.tx2,
+                                color: p.fgDim,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -229,7 +229,7 @@ class _EntryRecord extends StatelessWidget {
                               size: 13,
                             )
                           else
-                            Icon(Icons.check_rounded, color: p.acTx, size: 22),
+                            Icon(Icons.check_rounded, color: p.accent, size: 22),
                         ],
                       ),
                     ),

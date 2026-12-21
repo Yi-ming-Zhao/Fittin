@@ -7,7 +7,13 @@ import '../theme_scope.dart';
 import '../tokens.dart';
 
 class ProgressStrip extends StatelessWidget {
-  const ProgressStrip({super.key, required this.value, this.height = 3, this.color, this.semanticsLabel});
+  const ProgressStrip({
+    super.key,
+    required this.value,
+    this.height = 3,
+    this.color,
+    this.semanticsLabel,
+  });
 
   /// 0 to 1.
   final double value;

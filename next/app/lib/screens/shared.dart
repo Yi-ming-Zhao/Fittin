@@ -7,13 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'discarded_screen.dart';
 import 'history_screen.dart';
 import 'session_screen.dart';
-import 'settings_screen.dart';
 
 /// The title of a workout: its day, or "Your own workout".
 String workoutTitle(BuildContext context, String title) =>
@@ -63,7 +62,7 @@ class OpenWorkoutBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final twelveHours = DateTime.now().millisecondsSinceEpoch - card.startedAt > 12 * 3600e3;
     final when = twelveHours
         ? s.t('startedOn', {'date': dateText(s, card.startedAt)})
@@ -80,7 +79,7 @@ class OpenWorkoutBanner extends StatelessWidget {
                 Text(s.t('inProgress'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(
                   '$when · ${workoutTitle(context, card.title)}',
-                  style: TextStyle(fontSize: 14, color: p.tx2),
+                  style: TextStyle(fontSize: 14, color: p.fgDim),
                 ),
               ],
             ),
@@ -126,13 +125,13 @@ class _ProposalCardState extends State<ProposalCard> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final fromTo = proposalFromTo(s, widget.proposal);
     if (_answer != null) {
       return Panel(
         child: Row(
           children: [
-            Icon(Icons.check_rounded, color: p.acTx),
+            Icon(Icons.check_rounded, color: p.accent),
             const SizedBox(width: 10),
             Expanded(child: Text(s.t(_answer! ? 'propYes' : 'propNo'))),
           ],
@@ -168,7 +167,7 @@ class _ProposalCardState extends State<ProposalCard> {
   }
 }
 
-/// History, Discarded, Settings and an empty workout.
+/// History, Discarded and an empty workout. Settings are the Me tab.
 class HomeLinks extends StatelessWidget {
   const HomeLinks({super.key, required this.starter, this.empty = true});
 
@@ -200,27 +199,7 @@ class HomeLinks extends StatelessWidget {
           label: s.t('discarded'),
           onTap: () => go(const DiscardedScreen()),
         ),
-        LinkRow(
-          icon: Icons.settings_outlined,
-          label: s.t('settings'),
-          onTap: () => go(const SettingsScreen()),
-        ),
       ],
     );
   }
-}
-
-/// The settings button of a bar.
-class SettingsButton extends StatelessWidget {
-  const SettingsButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: context.s.t('settings'),
-    icon: const Icon(Icons.settings_outlined),
-    onPressed: () =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()))
-            .then((_) => context.mounted ? context.appRead.refreshHome() : null),
-  );
 }

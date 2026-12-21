@@ -36,9 +36,8 @@ ThemeData buildMaterialTheme(FittinTheme t, FittinType type) {
     labelSmall: type.eyebrow,
   );
   WidgetStateProperty<Color?> overlay(Color base) => WidgetStateProperty.resolveWith(
-    (states) => states.contains(WidgetState.pressed) || states.contains(WidgetState.hovered)
-        ? base
-        : null,
+    (states) =>
+        states.contains(WidgetState.pressed) || states.contains(WidgetState.hovered) ? base : null,
   );
   return base.copyWith(
     scaffoldBackgroundColor: Colors.transparent,

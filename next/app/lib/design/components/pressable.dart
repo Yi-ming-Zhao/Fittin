@@ -10,10 +10,22 @@ import '../tokens.dart';
 
 enum Haptic { none, selection, light, medium }
 
+/// Shows every [Pressable] below it as pressed: for the gallery's "pressed" samples.
+class PressPreview extends InheritedWidget {
+  const PressPreview({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PressPreview>() != null;
+
+  @override
+  bool updateShouldNotify(PressPreview oldWidget) => false;
+}
+
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
-    required this.child,
+    this.child,
+    this.builder,
     this.onTap,
     this.onLongPress,
     this.borderRadius = BorderRadius.zero,
@@ -27,7 +39,10 @@ class Pressable extends StatefulWidget {
     this.excludeChildSemantics = false,
   });
 
-  final Widget child;
+  final Widget? child;
+
+  /// Instead of [child], for content that changes while pressed.
+  final Widget Function(BuildContext context, bool pressed)? builder;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final BorderRadius borderRadius;
@@ -73,7 +88,7 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final duration = Motion.of(context, Motion.press);
-    final pressed = _down && widget.enabled;
+    final pressed = (_down || PressPreview.of(context)) && widget.enabled;
     Widget child = AnimatedScale(
       scale: pressed ? widget.pressedScale : 1,
       duration: duration,
@@ -82,9 +97,11 @@ class _PressableState extends State<Pressable> {
         duration: duration,
         foregroundDecoration: BoxDecoration(
           borderRadius: widget.borderRadius,
-          color: pressed && widget.overlay ? t.pressedOverlay : t.pressedOverlay.withValues(alpha: 0),
+          color: pressed && widget.overlay
+              ? t.pressedOverlay
+              : t.pressedOverlay.withValues(alpha: 0),
         ),
-        child: widget.child,
+        child: widget.builder?.call(context, pressed) ?? widget.child,
       ),
     );
     child = GestureDetector(

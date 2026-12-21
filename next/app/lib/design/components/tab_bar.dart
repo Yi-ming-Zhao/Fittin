@@ -20,7 +20,12 @@ class TabItem {
 }
 
 class FittinTabBar extends StatelessWidget {
-  const FittinTabBar({super.key, required this.items, required this.index, required this.onChanged});
+  const FittinTabBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
 
   static const height = 64.0;
   static const gap = 12.0;
@@ -93,7 +98,11 @@ class FittinTabBar extends StatelessWidget {
                                   onTap: () => onChanged(i),
                                   textStyle: type.zh
                                       ? type.label.copyWith(fontSize: 11, height: 1.1)
-                                      : type.eyebrow.copyWith(fontSize: 9.5, letterSpacing: 0.6, height: 1.1),
+                                      : type.eyebrow.copyWith(
+                                          fontSize: 9.5,
+                                          letterSpacing: 0.6,
+                                          height: 1.1,
+                                        ),
                                   upper: !type.zh,
                                 ),
                               ),

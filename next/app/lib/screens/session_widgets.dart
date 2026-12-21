@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart' hide RpeChips;
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'session_logic.dart';
@@ -126,11 +126,11 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Container(
       margin: const EdgeInsets.only(right: 8),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(color: p.s3, borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: p.surfaceSelected, borderRadius: BorderRadius.circular(6)),
       child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
@@ -154,7 +154,7 @@ class _Superset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final isOpen = entries.any((entry) => entry.id == open);
     return Panel(
       margin: const EdgeInsets.only(bottom: 8),
@@ -165,12 +165,12 @@ class _Superset extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.swap_vert_rounded, size: 16, color: p.tx2),
+              Icon(Icons.swap_vert_rounded, size: 16, color: p.fgDim),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   s.t('supersetAlt', {'g': entries.first.superset}),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.tx2),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.fgDim),
                 ),
               ),
             ],
@@ -212,7 +212,7 @@ class _ClosedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final next = firstOpen(entry);
     return Panel(
       margin: const EdgeInsets.only(bottom: 8),
@@ -233,7 +233,7 @@ class _ClosedCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
-                      color: entry.skipped ? p.tx2 : p.tx,
+                      color: entry.skipped ? p.fgDim : p.fg,
                     ),
                   ),
                   if (next != null) Muted(aimText(s, next), size: 13, maxLines: 1),
@@ -246,7 +246,7 @@ class _ClosedCard extends StatelessWidget {
               Tag(s.t('skippedTag'))
             else if (_allDone(entry))
               const Tag('', icon: Icons.check_rounded, accent: true),
-            Icon(Icons.expand_more_rounded, color: p.tx3),
+            Icon(Icons.expand_more_rounded, color: p.fgMuted),
           ],
         ),
       ),
@@ -261,13 +261,13 @@ class _NoteLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.sticky_note_2_outlined, size: 17, color: p.tx2),
+          Icon(Icons.sticky_note_2_outlined, size: 17, color: p.fgDim),
           const SizedBox(width: 6),
           Expanded(child: Muted(text)),
         ],
@@ -295,7 +295,7 @@ class ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final label = _groupLabel(view, entry);
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,7 +310,7 @@ class ExerciseCard extends StatelessWidget {
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   height: 1.25,
-                  color: entry.skipped ? p.tx2 : p.tx,
+                  color: entry.skipped ? p.fgDim : p.fg,
                 ),
               ),
             ),
@@ -377,7 +377,7 @@ class ExerciseCard extends StatelessWidget {
         margin: const EdgeInsets.only(top: 4),
         padding: const EdgeInsets.only(top: 6, bottom: 8),
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: p.line)),
+          border: Border(top: BorderSide(color: p.borderSubtle)),
         ),
         child: content,
       );
@@ -407,7 +407,7 @@ class SetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final done = set.done;
     final leftOut = done == null && entry.skipped;
     final suggested = targetWeight(set.planned?.target);
@@ -437,23 +437,23 @@ class SetRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: p.tx3, width: 1.5),
+                border: Border.all(color: p.fgMuted, width: 1.5),
               ),
               child: Text(
                 s.t('repsOf', {'n': done.reps, 'of': minReps(set.planned?.reps)}),
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             )
-          : Icon(Icons.check_rounded, color: p.acTx, size: 24, semanticLabel: s.t('doneTag'));
+          : Icon(Icons.check_rounded, color: p.accent, size: 24, semanticLabel: s.t('doneTag'));
     } else if (leftOut) {
       status = Muted(s.t('leftOut'), size: 13);
     } else if (isCurrent) {
       status = Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
-        decoration: BoxDecoration(color: p.ac, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(999)),
         child: Text(
           s.t('now'),
-          style: TextStyle(color: p.acInk, fontWeight: FontWeight.w700, fontSize: 13),
+          style: TextStyle(color: p.accentInk, fontWeight: FontWeight.w700, fontSize: 13),
         ),
       );
     } else {
@@ -463,10 +463,10 @@ class SetRow extends StatelessWidget {
     return Opacity(
       opacity: leftOut ? 0.55 : 1,
       child: Material(
-        color: isCurrent ? p.acSoft : p.bg,
+        color: isCurrent ? p.accentDim : p.bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: isCurrent ? p.ac : Colors.transparent, width: 1.5),
+          side: BorderSide(color: isCurrent ? p.accent : Colors.transparent, width: 1.5),
         ),
         child: InkWell(
           key: Key('set-row-${set.id}'),
@@ -478,7 +478,7 @@ class SetRow extends StatelessWidget {
             duration: const Duration(milliseconds: 600),
             builder: (context, glow, child) => DecoratedBox(
               decoration: BoxDecoration(
-                color: p.ac.withValues(alpha: glow * 0.6),
+                color: p.accent.withValues(alpha: glow * 0.6),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: child,
@@ -498,12 +498,15 @@ class SetRow extends StatelessWidget {
                             kindWord(s, kindOf(entry, set)),
                             style: TextStyle(
                               fontSize: 13,
-                              color: p.tx2,
+                              color: p.fgDim,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           if (set.planned?.optional ?? false)
-                            Text(s.t('optional'), style: TextStyle(fontSize: 11.5, color: p.tx3)),
+                            Text(
+                              s.t('optional'),
+                              style: TextStyle(fontSize: 11.5, color: p.fgMuted),
+                            ),
                         ],
                       ),
                     ),
@@ -552,15 +555,15 @@ class Dock extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final s = app.s;
-    final p = context.palette;
+    final p = context.tokens;
     final rest = app.rest;
     final now = current;
     final open = openCount(view);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.72;
     return Container(
       decoration: BoxDecoration(
-        color: p.s1,
-        border: Border(top: BorderSide(color: p.line)),
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.borderSubtle)),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
         boxShadow: const [
           BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, -6)),
@@ -588,7 +591,7 @@ class Dock extends StatelessWidget {
                         ? s.n('noOpenSets', open)
                         : s.t('allDone'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: p.tx2),
+                    style: TextStyle(fontSize: 15, color: p.fgDim),
                   ),
                 ),
                 if (view.entries.isEmpty)
@@ -642,18 +645,21 @@ class _RestBarState extends State<RestBar> {
   Widget build(BuildContext context) {
     final app = context.app;
     final s = app.s;
-    final p = context.palette;
+    final p = context.tokens;
     final left = (widget.rest.end - DateTime.now().millisecondsSinceEpoch) / 1000;
     final over = left <= 0;
     final share = widget.rest.seconds <= 0 ? 0.0 : (left / widget.rest.seconds).clamp(0.0, 1.0);
-    final ink = over ? p.acInk : p.tx;
+    final ink = over ? p.accentInk : p.fg;
     final compact = MediaQuery.sizeOf(context).height < 700;
     return Container(
       key: const Key('rest'),
       margin: const EdgeInsets.only(bottom: 8),
       constraints: BoxConstraints(minHeight: compact ? 48 : 52),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: over ? p.ac : p.s2, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: over ? p.accent : p.surfaceHi,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Stack(
         children: [
           if (!over)
@@ -663,8 +669,8 @@ class _RestBarState extends State<RestBar> {
                 widthFactor: share,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: p.acSoft,
-                    border: Border(right: BorderSide(color: p.ac, width: 2)),
+                    color: p.accentDim,
+                    border: Border(right: BorderSide(color: p.accent, width: 2)),
                   ),
                 ),
               ),
@@ -673,7 +679,7 @@ class _RestBarState extends State<RestBar> {
             padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
             child: Row(
               children: [
-                Icon(Icons.timer_outlined, size: 18, color: over ? p.acInk : p.tx2),
+                Icon(Icons.timer_outlined, size: 18, color: over ? p.accentInk : p.fgDim),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -683,7 +689,7 @@ class _RestBarState extends State<RestBar> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: over ? p.acInk : p.tx2,
+                      color: over ? p.accentInk : p.fgDim,
                     ),
                   ),
                 ),
@@ -723,9 +729,9 @@ class _RestButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Material(
-      color: over ? const Color(0x1A000000) : p.s3,
+      color: over ? const Color(0x1A000000) : p.surfaceSelected,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -739,7 +745,7 @@ class _RestButton extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
-              color: over ? p.acInk : p.tx,
+              color: over ? p.accentInk : p.fg,
             ),
           ),
         ),
@@ -758,7 +764,7 @@ class SetPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final entry = found.entry;
     final set = found.set;
     final done = set.done;
@@ -835,7 +841,7 @@ class SetPanel extends StatelessWidget {
                     if (done != null)
                       Row(
                         children: [
-                          Icon(Icons.check_rounded, size: 16, color: p.acTx),
+                          Icon(Icons.check_rounded, size: 16, color: p.accent),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -843,7 +849,7 @@ class SetPanel extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: p.acTx,
+                                color: p.accent,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13.5,
                               ),
@@ -910,9 +916,9 @@ class SetPanel extends StatelessWidget {
             margin: const EdgeInsets.only(top: 8),
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
             decoration: BoxDecoration(
-              color: p.acSoft,
+              color: p.accentDim,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.acLine),
+              border: Border.all(color: p.accent.withValues(alpha: 0.55)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -927,8 +933,8 @@ class SetPanel extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: p.acTx,
-                          side: BorderSide(color: p.acLine, width: 1.5),
+                          foregroundColor: p.accent,
+                          side: BorderSide(color: p.accent.withValues(alpha: 0.55), width: 1.5),
                         ),
                         onPressed: () => state.answerOffer(true),
                         child: Text(s.t('changeThem'), textAlign: TextAlign.center),
@@ -997,18 +1003,18 @@ class ValueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     final height = compact ? 56.0 : 64.0;
     Widget stepper(IconData icon, String label, VoidCallback onTap) => SizedBox(
       width: 60,
       height: height,
       child: Material(
-        color: p.s2,
+        color: p.surfaceHi,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: onTap,
-          child: Icon(icon, size: 28, color: p.tx, semanticLabel: label),
+          child: Icon(icon, size: 28, color: p.fg, semanticLabel: label),
         ),
       ),
     );
@@ -1030,7 +1036,7 @@ class ValueRow extends StatelessWidget {
                   decoration: need
                       ? BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: p.acLine, width: 2),
+                          border: Border.all(color: p.accent.withValues(alpha: 0.55), width: 2),
                         )
                       : null,
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -1048,7 +1054,7 @@ class ValueRow extends StatelessWidget {
                                   fontSize: compact ? 36 : 44,
                                   height: 1.02,
                                   fontWeight: FontWeight.w800,
-                                  color: value == null ? p.tx3 : p.tx,
+                                  color: value == null ? p.fgMuted : p.fg,
                                   fontFeatures: tabular,
                                 ),
                               ),
@@ -1058,7 +1064,7 @@ class ValueRow extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    color: p.tx2,
+                                    color: p.fgDim,
                                   ),
                                 ),
                             ],
@@ -1073,7 +1079,7 @@ class ValueRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: need ? p.acTx : p.tx2,
+                            color: need ? p.accent : p.fgDim,
                             fontWeight: need ? FontWeight.w600 : FontWeight.w400,
                             fontFeatures: tabular,
                           ),
@@ -1102,7 +1108,7 @@ class RpeChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final label = Padding(
       padding: const EdgeInsets.only(right: 4),
       child: FittedBox(
@@ -1112,9 +1118,9 @@ class RpeChips extends StatelessWidget {
           children: [
             Text(
               'RPE',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.tx2),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: p.fgDim),
             ),
-            Text(s.t('optional'), style: TextStyle(fontSize: 11, color: p.tx3)),
+            Text(s.t('optional'), style: TextStyle(fontSize: 11, color: p.fgMuted)),
           ],
         ),
       ),
@@ -1413,7 +1419,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final typed = _search.text.trim();
     final found = (_found ?? const <ExerciseName>[]).where((e) => e.id != widget.leaveOut).toList();
     final exact = found.any((e) => e.name.toLowerCase() == typed.toLowerCase());
@@ -1424,11 +1430,11 @@ class _ExercisePickerState extends State<_ExercisePicker> {
           Container(
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: p.s2, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: p.surfaceHi, borderRadius: BorderRadius.circular(12)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline_rounded, size: 18, color: p.acTx),
+                Icon(Icons.info_outline_rounded, size: 18, color: p.accent),
                 const SizedBox(width: 8),
                 Expanded(child: Text(widget.info!, style: const TextStyle(fontSize: 14))),
               ],
@@ -1443,7 +1449,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
           },
           decoration: InputDecoration(
             hintText: s.t('searchEx'),
-            prefixIcon: Icon(Icons.search_rounded, color: p.tx2),
+            prefixIcon: Icon(Icons.search_rounded, color: p.fgDim),
           ),
         ),
         const SizedBox(height: 8),
@@ -1466,7 +1472,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
               for (final exercise in found)
                 Container(
                   decoration: BoxDecoration(
-                    border: Border(bottom: BorderSide(color: p.line)),
+                    border: Border(bottom: BorderSide(color: p.borderSubtle)),
                   ),
                   child: MenuItem(
                     icon: Icons.fitness_center_rounded,

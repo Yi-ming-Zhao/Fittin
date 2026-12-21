@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../bridge/core.dart';
+import '../design/design.dart';
 import '../platform/platform.dart';
 import 'format.dart';
 import 'strings.dart';
@@ -52,7 +53,13 @@ class RestTimer {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({required this.core, required this.device, required this.deviceLanguage});
+  AppState({
+    required this.core,
+    required this.device,
+    required this.deviceLanguage,
+    this.forcedLanguage,
+    String? forcedPalette,
+  }) : design = DesignController(device, forcedPalette: forcedPalette);
 
   final Core core;
   final Device device;
@@ -60,7 +67,14 @@ class AppState extends ChangeNotifier {
   /// `en` or `zh`: what the device prefers, used until the lifter chooses.
   final String deviceLanguage;
 
-  final messenger = GlobalKey<ScaffoldMessengerState>();
+  /// A preview build's `?lang=`: used instead of the lifter's choice, never saved.
+  final String? forcedLanguage;
+
+  /// The palette and the glass.
+  final DesignController design;
+
+  /// Short messages at the bottom of every screen.
+  final toasts = ToastController();
   final navigator = GlobalKey<NavigatorState>();
 
   Phase phase = Phase.starting;
@@ -75,7 +89,6 @@ class AppState extends ChangeNotifier {
   String get language => settings?.language ?? deviceLanguage;
   Strings get s => Strings(language);
   WeightUnit get unit => settings?.unit ?? const WeightUnitKg();
-  bool get dark => device.prefs['theme'] != 'light';
 
   RestTimer? get rest => RestTimer.fromJson(device.prefs['rest']);
 
@@ -108,7 +121,7 @@ class AppState extends ChangeNotifier {
   Future<void> start() async {
     try {
       var settings = await core.settings();
-      final chosen = device.prefs['language'];
+      final chosen = forcedLanguage ?? device.prefs['language'];
       final wanted = chosen is String && (chosen == 'en' || chosen == 'zh')
           ? chosen
           : deviceLanguage;
@@ -154,7 +167,7 @@ class AppState extends ChangeNotifier {
     final settings = await attempt(core.settings, retry: () => reloadAll(restored));
     if (settings == null) return;
     this.settings = settings;
-    final chosen = device.prefs['language'];
+    final chosen = forcedLanguage ?? device.prefs['language'];
     final wanted = chosen == 'en' || chosen == 'zh' ? chosen as String : deviceLanguage;
     if (settings.language != wanted) {
       final changed = await attempt(() => core.setLanguage(wanted));
@@ -184,19 +197,14 @@ class AppState extends ChangeNotifier {
   }
 
   void say(String text, {String? action, VoidCallback? onAction}) {
-    final messenger = this.messenger.currentState;
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: const Duration(seconds: 4),
-          action: action == null || onAction == null
-              ? null
-              : SnackBarAction(label: action, onPressed: onAction),
-        ),
-      );
+    toasts.show(
+      ToastMessage(
+        text,
+        action: onAction == null ? null : action,
+        onAction: onAction,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   Future<void> setLanguage(String language) async {
@@ -219,12 +227,6 @@ class AppState extends ChangeNotifier {
     this.settings = settings;
     notifyListeners();
     await refreshHome();
-  }
-
-  void setDark(bool dark) {
-    device.prefs['theme'] = dark ? 'dark' : 'light';
-    device.savePrefs();
-    notifyListeners();
   }
 
   void startRest(String workout, int seconds, {String? set}) {

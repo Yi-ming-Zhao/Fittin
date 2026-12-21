@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'start_screen.dart';
@@ -86,7 +86,7 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final setup = _setup;
     // One help line for each kind of max the program asks for.
     final helps = {for (final max in setup?.maxes ?? const <MaxView>[]) kindHelp(s, max.kind)};
@@ -110,7 +110,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         const SizedBox(height: 8),
                         for (final help in helps) Muted(help),
                         const SizedBox(height: 4),
-                        Text(s.t('maxBlank'), style: TextStyle(fontSize: 13.5, color: p.tx3)),
+                        Text(s.t('maxBlank'), style: TextStyle(fontSize: 13.5, color: p.fgMuted)),
                       ],
                     ),
                   ),
@@ -137,7 +137,7 @@ class _MaxRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -163,11 +163,11 @@ class _MaxRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: value == null ? 15 : 22,
                 fontWeight: FontWeight.w700,
-                color: value == null ? p.acTx : p.tx,
+                color: value == null ? p.accent : p.fg,
                 fontFeatures: tabular,
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: p.tx3),
+            Icon(Icons.chevron_right_rounded, color: p.fgMuted),
           ],
         ),
       ),

@@ -15,7 +15,12 @@ import 'text_action.dart';
 
 @immutable
 class ToastMessage {
-  const ToastMessage(this.text, {this.action, this.onAction, this.duration = const Duration(seconds: 3)});
+  const ToastMessage(
+    this.text, {
+    this.action,
+    this.onAction,
+    this.duration = const Duration(seconds: 3),
+  });
 
   final String text;
   final String? action;
@@ -154,7 +159,12 @@ class Toast extends StatelessWidget {
           child: GlassSurface(
             floating: true,
             borderRadius: BorderRadius.circular(26),
-            padding: EdgeInsets.fromLTRB(Space.x5, 2, message.action == null ? Space.x5 : Space.x1, 2),
+            padding: EdgeInsets.fromLTRB(
+              Space.x5,
+              2,
+              message.action == null ? Space.x5 : Space.x1,
+              2,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Row(

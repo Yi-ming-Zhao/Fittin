@@ -40,11 +40,12 @@ class Delta extends StatelessWidget {
     );
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return Semantics(
-      label: '${switch (trend) {
-        Trend.up => '+',
-        Trend.down => '−',
-        Trend.flat => '±',
-      }}$amount${over == null ? '' : ' $over'}',
+      label:
+          '${switch (trend) {
+            Trend.up => '+',
+            Trend.down => '−',
+            Trend.flat => '±',
+          }}$amount${over == null ? '' : ' $over'}',
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(

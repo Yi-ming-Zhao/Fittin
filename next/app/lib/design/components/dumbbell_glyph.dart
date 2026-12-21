@@ -117,4 +117,3 @@ class _DumbbellPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DumbbellPainter old) => !identical(old.t, t);
 }
-

@@ -59,12 +59,7 @@ class PageScaffold extends StatelessWidget {
     if (children != null) {
       content = ListView(
         controller: controller,
-        padding: EdgeInsets.fromLTRB(
-          side,
-          top,
-          side,
-          Space.x6 + (bottomBar == null ? shell : 0),
-        ),
+        padding: EdgeInsets.fromLTRB(side, top, side, Space.x6 + (bottomBar == null ? shell : 0)),
         children: children!,
       );
     } else {

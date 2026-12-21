@@ -1,23 +1,23 @@
-/// The pieces every screen is made of, in the look of the prototype.
+/// The pieces every screen is made of, built from the design system (`lib/design`).
+/// Their names and parameters are those of the alpha, so the screens did not change.
 library;
 
-import 'dart:math' as math;
-
-import 'package:flutter/services.dart';
+import 'package:fittin_api/fittin_api.dart' show Plates, Weight;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
-import '../bridge/core.dart';
+import '../design/design.dart';
 
-/// A screen: a phone-wide column in the middle, a bar on top, and something pinned at
-/// the bottom when [bottom] is given.
+/// A screen. With a [Scroll] as its [body] the header (back, title, subtitle, actions)
+/// scrolls with the content; any other body gets a compact 56 px bar on top instead.
+/// [bottom] is pinned at the bottom over a fade, [dock] as it is.
 class Screen extends StatelessWidget {
   const Screen({
     super.key,
     required this.title,
     this.subtitle,
+    this.eyebrow,
     this.back = true,
     this.actions = const [],
     required this.body,
@@ -27,77 +27,155 @@ class Screen extends StatelessWidget {
 
   final String title;
   final Widget? subtitle;
+  final String? eyebrow;
   final bool back;
   final List<Widget> actions;
   final Widget body;
   final Widget? bottom;
 
-  /// Pinned at the bottom as it is, without the bar around [bottom].
+  /// Pinned at the bottom as it is, without the fade around [bottom].
   final Widget? dock;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final pinned = dock != null || bottom != null;
-    return ColoredBox(
-      color: p.outer,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: columnWidth),
-          child: Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              leading: back
-                  ? IconButton(
-                      tooltip: context.s.t('back'),
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    )
-                  : null,
-              titleSpacing: back ? 0 : 16,
-              toolbarHeight: 58,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+    final type = context.type;
+    final t = context.tokens;
+    final side = Space.side(MediaQuery.sizeOf(context).width);
+    final subtitleStyle = type.label.copyWith(color: t.fgDim, fontFeatures: tabular);
+    final trailing = [for (final action in actions) _GlassAction(child: action)];
+    final Widget content;
+    if (body is Scroll) {
+      final header = Padding(
+        padding: EdgeInsets.only(top: back ? 0 : Space.x4),
+        child: ScreenHeader(
+          eyebrow: eyebrow,
+          title: title,
+          back: back,
+          trailing: trailing,
+          subtitleWidget: subtitle,
+        ),
+      );
+      content = _HeaderSlot(header: header, child: body);
+    } else {
+      content = Column(
+        children: [
+          SizedBox(
+            height: 56,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: side - 6),
+              child: Row(
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (subtitle != null)
-                    DefaultTextStyle(
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: p.tx2,
-                        fontWeight: FontWeight.w400,
-                        fontFeatures: tabular,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      child: subtitle!,
+                  if (back)
+                    GlassIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      tooltip: context.s.t('back'),
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
+                  const SizedBox(width: Space.x2),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: type.heading,
+                          ),
+                          if (subtitle != null)
+                            DefaultTextStyle(
+                              style: subtitleStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              child: subtitle!,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  ...actions,
                 ],
               ),
-              actions: [...actions, const SizedBox(width: 4)],
             ),
-            body: SafeArea(top: false, bottom: !pinned, child: body),
-            bottomNavigationBar:
-                dock ??
-                (bottom == null
-                    ? null
-                    : Container(
-                        decoration: BoxDecoration(
-                          color: p.bg,
-                          border: Border(top: BorderSide(color: p.line)),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                        child: SafeArea(top: false, child: bottom!),
-                      )),
           ),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return PageScaffold.body(
+      layout: back ? PageLayout.detail : PageLayout.root,
+      body: content,
+      bottomBar: dock ?? (bottom == null ? null : _BottomBar(child: bottom!)),
+    );
+  }
+}
+
+/// An action of a scrolling header on a round glass background.
+class _GlassAction extends StatelessWidget {
+  const _GlassAction({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (child is! IconButton) return child;
+    return Padding(
+      padding: const EdgeInsets.only(left: Space.x1),
+      child: SizedBox.square(
+        dimension: Targets.min,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox.square(
+              dimension: 44,
+              child: GlassSurface(borderRadius: BorderRadius.circular(22), child: const SizedBox()),
+            ),
+            child,
+          ],
         ),
       ),
     );
   }
 }
 
-/// A list with the padding of every screen.
+/// The header a [Screen] hands to its [Scroll].
+class _HeaderSlot extends InheritedWidget {
+  const _HeaderSlot({required this.header, required super.child});
+
+  final Widget header;
+
+  @override
+  bool updateShouldNotify(_HeaderSlot oldWidget) => oldWidget.header != header;
+}
+
+/// The main button of a screen, pinned at the bottom over a fade of the canvas.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final side = Space.side(MediaQuery.sizeOf(context).width);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [t.bg.withValues(alpha: 0), t.bg.withValues(alpha: 0.92)],
+          stops: const [0, 0.38],
+        ),
+      ),
+      child: Padding(padding: EdgeInsets.fromLTRB(side, Space.x5, side, Space.x3), child: child),
+    );
+  }
+}
+
+/// The scrolling list of a screen, with the screen's header first.
 class Scroll extends StatelessWidget {
   const Scroll({super.key, required this.children, this.controller});
 
@@ -105,22 +183,27 @@ class Scroll extends StatelessWidget {
   final ScrollController? controller;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    controller: controller,
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 28),
-    children: children,
-  );
+  Widget build(BuildContext context) {
+    final header = context.dependOnInheritedWidgetOfExactType<_HeaderSlot>()?.header;
+    final side = Space.side(MediaQuery.sizeOf(context).width);
+    return ListView(
+      controller: controller,
+      padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x8 + ShellInsets.bottomOf(context)),
+      children: [?header, ...children],
+    );
+  }
 }
 
-/// A rounded card on the second surface.
+/// A card. [accent] marks the one that needs the lifter now (an open workout, a
+/// question): an accent hairline and glow.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(Space.card),
     this.accent = false,
     this.onTap,
-    this.margin = const EdgeInsets.only(bottom: 12),
+    this.margin = const EdgeInsets.only(bottom: Space.cardGap),
   });
 
   final Widget child;
@@ -130,30 +213,13 @@ class Panel extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: BorderSide(color: accent ? p.acLine : p.line, width: accent ? 1.5 : 1),
-    );
-    return Padding(
-      padding: margin,
-      child: Material(
-        color: accent ? p.acSoft : p.s1,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? Padding(padding: padding, child: child)
-            : InkWell(
-                onTap: onTap,
-                child: Padding(padding: padding, child: child),
-              ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: FittinCard(padding: padding, selected: accent, glow: accent, onTap: onTap, child: child),
+  );
 }
 
-/// The main button of a screen: wide, tall, amber.
+/// The main button of a screen; [quiet] for the second one.
 class BigButton extends StatelessWidget {
   const BigButton({
     super.key,
@@ -161,7 +227,7 @@ class BigButton extends StatelessWidget {
     this.icon,
     required this.onPressed,
     this.quiet = false,
-    this.height = 56,
+    this.height = Targets.gym,
   });
 
   final String label;
@@ -171,31 +237,9 @@ class BigButton extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final style = FilledButton.styleFrom(
-      minimumSize: Size.fromHeight(height),
-      backgroundColor: quiet ? p.s2 : p.ac,
-      foregroundColor: quiet ? p.tx : p.acInk,
-      textStyle: TextStyle(fontSize: height >= 56 ? 18 : 16, fontWeight: FontWeight.w700),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    );
-    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
-    return FilledButton(
-      style: style,
-      onPressed: onPressed,
-      child: icon == null
-          ? text
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 24),
-                const SizedBox(width: 8),
-                Flexible(child: text),
-              ],
-            ),
-    );
-  }
+  Widget build(BuildContext context) => quiet
+      ? SecondaryButton(label: label, icon: icon, onPressed: onPressed, height: height)
+      : PrimaryButton(label: label, icon: icon, onPressed: onPressed, height: height);
 }
 
 /// A row that leads to another screen.
@@ -214,58 +258,24 @@ class LinkRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 12, 0),
-          child: Row(
-            children: [
-              Icon(icon, color: p.tx2, size: 22),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-              ),
-              if (trailing != null)
-                Text(
-                  trailing!,
-                  style: TextStyle(color: p.tx2, fontFeatures: tabular),
-                ),
-              Icon(Icons.chevron_right_rounded, color: p.tx2),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SettingsRow(icon: icon, label: label, value: trailing, onTap: onTap);
 }
 
-/// Rows in one card, with lines between them.
+/// Rows in one card, with hairlines between them.
 class LinkGroup extends StatelessWidget {
   const LinkGroup({super.key, required this.children});
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Panel(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: p.line),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.cardGap),
+    child: RowGroup(children: children),
+  );
 }
 
+/// A small label in a hairline pill.
 class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, this.accent = false, this.icon});
 
@@ -275,26 +285,31 @@ class Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.tokens;
+    final ink = accent ? t.accent : t.fgDim;
     return Container(
       constraints: const BoxConstraints(minHeight: 24),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
       decoration: BoxDecoration(
-        color: accent ? p.acSoft : p.s2,
-        borderRadius: BorderRadius.circular(999),
+        color: accent ? t.accentDim : null,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(
+          color: accent ? t.accent.withValues(alpha: 0.4) : t.border,
+          width: hairline(context),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) Icon(icon, size: 16, color: accent ? p.acTx : p.tx2),
+          if (icon != null) Icon(icon, size: 15, color: ink),
           if (icon != null && text.isNotEmpty) const SizedBox(width: 4),
           if (text.isNotEmpty)
             Text(
               text,
-              style: TextStyle(
-                fontSize: 12.5,
+              style: context.type.label.copyWith(
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: accent ? p.acTx : p.tx2,
+                color: ink,
               ),
             ),
         ],
@@ -303,7 +318,7 @@ class Tag extends StatelessWidget {
   }
 }
 
-/// Two or more choices side by side, the chosen one amber.
+/// Two or more choices side by side.
 class Segmented<T> extends StatelessWidget {
   const Segmented({super.key, required this.value, required this.options, required this.onChanged});
 
@@ -312,46 +327,10 @@ class Segmented<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: p.s2, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (option, label) in options)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1.5),
-              child: Semantics(
-                selected: option == value,
-                button: true,
-                child: Material(
-                  color: option == value ? p.ac : Colors.transparent,
-                  borderRadius: BorderRadius.circular(9),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(9),
-                    onTap: () => onChanged(option),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 44, minWidth: 72),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: option == value ? p.acInk : p.tx2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: FittinSegmented<T>(value: value, options: options, onChanged: onChanged, expand: false),
+  );
 }
 
 /// A sheet from the bottom with a title and a close button.
@@ -360,51 +339,7 @@ Future<T?> showSheet<T>(
   required String title,
   required Widget Function(BuildContext context) builder,
   bool tall = false,
-}) {
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) {
-      final p = context.palette;
-      final height = MediaQuery.sizeOf(context).height;
-      final body = Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 6, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: p.tx),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: context.s.t('close'),
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-                child: builder(context),
-              ),
-            ),
-          ],
-        ),
-      );
-      return tall ? SizedBox(height: height * 0.86, child: body) : body;
-    },
-  );
-}
+}) => showFittinSheet<T>(context, title: title, builder: builder, tall: tall);
 
 /// An item of a menu in a sheet.
 class MenuItem extends StatelessWidget {
@@ -423,30 +358,32 @@ class MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final color = danger ? p.bad : p.tx;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
+    final t = context.tokens;
+    final enabled = onTap != null;
+    final ink = !enabled
+        ? t.fgFaint
+        : danger
+        ? t.danger
+        : t.fg;
+    return Pressable(
       onTap: onTap,
-      child: Opacity(
-        opacity: onTap == null ? 0.35 : 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                Icon(icon, color: danger ? p.bad : p.tx2, size: 22),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(fontWeight: FontWeight.w600, color: color),
-                  ),
-                ),
-              ],
+      pressedScale: 1,
+      borderRadius: BorderRadius.circular(Radii.inner),
+      semanticLabel: label,
+      excludeChildSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Targets.gym),
+        child: Row(
+          children: [
+            Icon(icon, color: !enabled ? t.fgFaint : (danger ? t.danger : t.fgDim), size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: context.type.body.copyWith(fontWeight: FontWeight.w500, color: ink),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -461,26 +398,18 @@ Future<bool> confirm(
   required String yes,
   required String no,
 }) async {
-  final answer = await showSheet<bool>(
+  final answer = await showFittinSheet<bool>(
     context,
     title: title,
     builder: (context) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(body, style: const TextStyle(fontSize: 16, height: 1.4)),
-        const SizedBox(height: 14),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: context.palette.bad,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(56),
-          ),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(yes),
-        ),
-        const SizedBox(height: 8),
-        BigButton(label: no, quiet: true, onPressed: () => Navigator.of(context).pop(false)),
+        Text(body, style: context.type.body.copyWith(color: context.tokens.fgDim)),
+        const SizedBox(height: Space.x6),
+        SecondaryButton(label: yes, danger: true, onPressed: () => Navigator.of(context).pop(true)),
+        const SizedBox(height: Space.x3),
+        SecondaryButton(label: no, onPressed: () => Navigator.of(context).pop(false)),
       ],
     ),
   );
@@ -510,202 +439,31 @@ Future<PadResult?> showPad(
   List<(double, String)> chips = const [],
   bool allowBlank = false,
 }) {
-  return showSheet<PadResult>(
+  return showFittinSheet<PadResult>(
     context,
     title: title,
-    builder: (context) => _Pad(
-      kind: kind,
-      line: line,
-      message: message,
-      start: value,
-      unit: unit,
-      chips: chips,
-      allowBlank: allowBlank,
+    builder: (context) => SingleChildScrollView(
+      child: NumberPad(
+        initial: value == null ? null : number(value),
+        decimal: kind == PadKind.weight,
+        maxDigits: kind == PadKind.weight ? 4 : 3,
+        unit: unit,
+        line: line,
+        message: message,
+        quick: [for (final (v, label) in chips) (label, v)],
+        doneLabel: context.s.t('set'),
+        onQuick: (v) => Navigator.of(context).pop(PadResult(v)),
+        onDone: (text) {
+          final parsed = double.tryParse(text);
+          Navigator.of(context).pop(
+            parsed != null
+                ? PadResult(parsed)
+                : (allowBlank && text.isEmpty ? PadResult.blank : null),
+          );
+        },
+      ),
     ),
   );
-}
-
-class _Pad extends StatefulWidget {
-  const _Pad({
-    required this.kind,
-    required this.line,
-    required this.message,
-    required this.start,
-    required this.unit,
-    required this.chips,
-    required this.allowBlank,
-  });
-
-  final PadKind kind;
-  final String? line;
-  final String? message;
-  final double? start;
-  final String unit;
-  final List<(double, String)> chips;
-  final bool allowBlank;
-
-  @override
-  State<_Pad> createState() => _PadState();
-}
-
-class _PadState extends State<_Pad> {
-  late String _buffer = widget.start == null ? '' : number(widget.start!);
-
-  /// The first key replaces what was there.
-  bool _fresh = true;
-
-  void _key(String key) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      var text = _fresh ? '' : _buffer;
-      if (key == 'del') {
-        text = (_fresh ? _buffer : text);
-        text = text.isEmpty ? '' : text.substring(0, text.length - 1);
-      } else if (key == '.') {
-        if (widget.kind == PadKind.weight && !text.contains('.')) {
-          text = '${text.isEmpty ? '0' : text}.';
-        }
-      } else {
-        final next = text == '0' ? key : text + key;
-        final parts = next.split('.');
-        final whole = parts[0].length <= 4;
-        final decimals = parts.length < 2 || parts[1].length <= 2;
-        final short = widget.kind == PadKind.weight || next.length <= 3;
-        if (whole && decimals && short) text = next;
-      }
-      _buffer = text;
-      _fresh = false;
-    });
-  }
-
-  void _ok([double? chip]) {
-    if (chip != null) {
-      Navigator.of(context).pop(PadResult(chip));
-      return;
-    }
-    final value = double.tryParse(_buffer);
-    if (value == null) {
-      Navigator.of(context).pop(widget.allowBlank && _buffer.isEmpty ? PadResult.blank : null);
-      return;
-    }
-    Navigator.of(context).pop(PadResult(value));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final s = context.s;
-    final compact = MediaQuery.sizeOf(context).height < 700;
-    final keys = [
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '6',
-      '7',
-      '8',
-      '9',
-      if (widget.kind == PadKind.weight) '.' else '',
-      '0',
-      'del',
-    ];
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.message != null)
-            Text(
-              widget.message!,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.acTx),
-            ),
-          if (widget.line != null)
-            Text(widget.line!, style: TextStyle(fontSize: 13.5, color: p.tx2)),
-          SizedBox(
-            height: compact ? 64 : 76,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _buffer.isEmpty ? '0' : _buffer,
-                    key: const Key('pad-value'),
-                    style: TextStyle(
-                      fontSize: compact ? 46 : 56,
-                      fontWeight: FontWeight.w800,
-                      color: _buffer.isEmpty ? p.tx3 : p.tx,
-                      fontFeatures: tabular,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  widget.unit,
-                  style: TextStyle(fontSize: 18, color: p.tx2, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
-          if (widget.chips.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final (value, label) in widget.chips)
-                    SmallChip(label: label, onTap: () => _ok(value)),
-                ],
-              ),
-            ),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: compact ? 2.6 : 2.2,
-            children: [
-              for (final key in keys)
-                key.isEmpty
-                    ? const SizedBox.shrink()
-                    : Material(
-                        color: p.s2,
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => _key(key),
-                          child: Center(
-                            child: key == 'del'
-                                ? Icon(
-                                    Icons.backspace_outlined,
-                                    semanticLabel: s.t('delete'),
-                                    color: p.tx,
-                                  )
-                                : Text(
-                                    key,
-                                    style: TextStyle(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w600,
-                                      color: p.tx,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          BigButton(label: s.t('set'), onPressed: _ok),
-        ],
-      ),
-    );
-  }
 }
 
 /// A small rounded choice.
@@ -717,106 +475,22 @@ class SmallChip extends StatelessWidget {
   final bool on;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      selected: on,
-      button: true,
-      child: Material(
-        color: on ? p.ac : p.s2,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: on ? p.acInk : p.tx,
-                fontFeatures: tabular,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FittinChip(label: label, selected: on, onTap: onTap);
 }
 
 // ---- Plates ----
 
-/// The bar seen from the front: the sleeve with its plates, heaviest inside.
+/// The bar seen from the front with its plates.
 class PlatesDrawing extends StatelessWidget {
   const PlatesDrawing({super.key, required this.plates});
 
   final Plates plates;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      label: platesText(context.s, plates),
-      child: SizedBox(
-        height: 100,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _PlatesPainter(plates, bar: p.tx3, plate: p.tx),
-        ),
-      ),
-    );
-  }
-}
-
-class _PlatesPainter extends CustomPainter {
-  _PlatesPainter(this.plates, {required this.bar, required this.plate});
-
-  final Plates plates;
-  final Color bar, plate;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final barPaint = Paint()..color = bar;
-    final platePaint = Paint()..color = plate;
-    final mid = size.height / 2;
-    final kg = isKg(plates.bar.unit);
-    final biggest = kg ? 25.0 : 45.0;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(0, mid - 4, 52, 8), const Radius.circular(2)),
-      barPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(52, mid - 14, 7, 28), const Radius.circular(1.5)),
-      barPaint,
-    );
-    var x = 64.0;
-    final rects = <Rect>[];
-    for (final count in plates.perSide) {
-      final share = math.sqrt((count.plate.value / biggest).clamp(0.02, 1.2));
-      final height = (26 + 58 * share).clamp(20.0, 90.0);
-      final width = (4 + 11 * share).clamp(4.0, 16.0);
-      for (var i = 0; i < count.count && x < size.width - 20; i++) {
-        rects.add(Rect.fromLTWH(x, mid - height / 2, width, height));
-        x += width + 2;
-      }
-    }
-    final end = math.max(x + 18, 150.0).clamp(0.0, size.width);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(59, mid - 5, end - 59, 10), const Radius.circular(2)),
-      barPaint,
-    );
-    for (final rect in rects) {
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(1.5)), platePaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PlatesPainter old) =>
-      old.plates != plates || old.bar != bar || old.plate != plate;
+  Widget build(BuildContext context) => Semantics(
+    label: platesText(context.s, plates),
+    child: PlateBar(plates: plates, caption: false),
+  );
 }
 
 /// The plates of a weight in words and as a drawing, with the sum.
@@ -828,7 +502,8 @@ class PlatesFigure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final t = context.tokens;
+    final type = context.type;
     final s = context.s;
     final side = Weight(value: sideTotal(plates), unit: plates.bar.unit);
     final sum = plates.perSide.isEmpty
@@ -841,19 +516,21 @@ class PlatesFigure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (plates.bothSides) PlatesDrawing(plates: plates),
-        Text(
-          platesText(s, plates),
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.tx),
-        ),
+        if (plates.bothSides)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.x3),
+            child: PlatesDrawing(plates: plates),
+          ),
+        Text(platesText(s, plates), style: type.heading),
+        const SizedBox(height: 2),
         Text(
           sum,
-          style: TextStyle(fontSize: 14, color: p.tx2, fontFeatures: tabular),
+          style: type.label.copyWith(color: t.fgDim, fontFeatures: tabular),
         ),
         if (plates.collarEach.value > 0)
           Text(
             s.t('collars', {'w': weightText(plates.collarEach)}),
-            style: TextStyle(fontSize: 14, color: p.tx2),
+            style: type.label.copyWith(color: t.fgMuted),
           ),
       ],
     );
@@ -868,12 +545,12 @@ class Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.only(bottom: Space.x2),
+    child: Text(text, style: context.type.heading),
   );
 }
 
-/// Smaller grey text.
+/// Smaller, dimmer text.
 class Muted extends StatelessWidget {
   const Muted(this.text, {super.key, this.size = 13.5, this.maxLines});
 
@@ -886,6 +563,12 @@ class Muted extends StatelessWidget {
     text,
     maxLines: maxLines,
     overflow: maxLines == null ? null : TextOverflow.ellipsis,
-    style: TextStyle(fontSize: size, color: context.palette.tx2, fontFeatures: tabular),
+    style: context.type.label.copyWith(
+      fontSize: size,
+      height: 1.4,
+      fontWeight: FontWeight.w400,
+      color: context.tokens.fgDim,
+      fontFeatures: tabular,
+    ),
   );
 }

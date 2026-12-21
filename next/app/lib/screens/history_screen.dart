@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'record_screen.dart';
@@ -103,7 +103,7 @@ class WorkoutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final end = card.finishedAt;
     final facts = [
       timeText(card.startedAt),
@@ -135,7 +135,7 @@ class WorkoutRow extends StatelessWidget {
                           text:
                               '  ${s.t('setsOf', {'done': line.setsDone, 'all': line.sets})}'
                               '${line.best == null ? '' : ' · ${doneText(s, line.best!)}'}',
-                          style: TextStyle(color: p.tx2),
+                          style: TextStyle(color: p.fgDim),
                         ),
                       ],
                     ),
@@ -147,7 +147,8 @@ class WorkoutRow extends StatelessWidget {
             ),
           ),
           ?trailing,
-          if (onTap != null && trailing == null) Icon(Icons.chevron_right_rounded, color: p.tx3),
+          if (onTap != null && trailing == null)
+            Icon(Icons.chevron_right_rounded, color: p.fgMuted),
         ],
       ),
     );

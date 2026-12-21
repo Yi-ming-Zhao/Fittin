@@ -156,7 +156,12 @@ class FittinType {
 /// - Inter: weight and optical size (14–32).
 /// - Instrument Sans (400–700) and JetBrains Mono (100–800): weight.
 /// - Instrument Serif is a single static style.
-List<FontVariation>? fontAxes(String family, double size, FontWeight weight, {bool number = false}) {
+List<FontVariation>? fontAxes(
+  String family,
+  double size,
+  FontWeight weight, {
+  bool number = false,
+}) {
   final w = weight.value.toDouble();
   return switch (family) {
     'Fraunces' => [
@@ -164,9 +169,15 @@ List<FontVariation>? fontAxes(String family, double size, FontWeight weight, {bo
       FontVariation('opsz', size.clamp(9, 144)),
       FontVariation('SOFT', number ? 50 : 0),
     ],
-    'Inter' => [FontVariation('wght', w.clamp(100, 900)), FontVariation('opsz', size.clamp(14, 32))],
+    'Inter' => [
+      FontVariation('wght', w.clamp(100, 900)),
+      FontVariation('opsz', size.clamp(14, 32)),
+    ],
     'Instrument Sans' => [FontVariation('wght', w.clamp(400, 700))],
     'JetBrains Mono' => [FontVariation('wght', w.clamp(100, 800))],
     _ => null,
   };
 }
+
+/// Figures of one width, for numbers in text that is not set in a number style.
+const tabular = [FontFeature.tabularFigures()];

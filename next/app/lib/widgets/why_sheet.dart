@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import 'common.dart';
 
@@ -49,7 +49,7 @@ class _WhyBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final target = planned?.target;
     final load = target is TargetLoad ? target.value : null;
     final set = this.set;
@@ -100,7 +100,7 @@ class _WhyBody extends StatelessWidget {
         ] else if (total != null && set != null && set.plates == null && aim != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(s.t('notLoadable'), style: TextStyle(color: p.tx2, fontSize: 14)),
+            child: Text(s.t('notLoadable'), style: TextStyle(color: p.fgDim, fontSize: 14)),
           ),
         const SizedBox(height: 12),
         Muted(s.t('sugNeverChanges')),
@@ -118,11 +118,11 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    final p = context.tokens;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: p.line)),
+        border: Border(bottom: BorderSide(color: p.borderSubtle)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,7 +133,7 @@ class _Row extends StatelessWidget {
               padding: const EdgeInsets.only(top: 3),
               child: Text(
                 label,
-                style: TextStyle(fontSize: 13, color: p.tx2, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 13, color: p.fgDim, fontWeight: FontWeight.w600),
               ),
             ),
           ),

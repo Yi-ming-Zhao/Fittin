@@ -36,7 +36,14 @@ Future<T?> showFittinSheet<T>(
 }
 
 class SheetFrame extends StatelessWidget {
-  const SheetFrame({super.key, required this.title, this.eyebrow, required this.child, this.tall = false, this.onClose});
+  const SheetFrame({
+    super.key,
+    required this.title,
+    this.eyebrow,
+    required this.child,
+    this.tall = false,
+    this.onClose,
+  });
 
   final String title;
   final String? eyebrow;
@@ -78,7 +85,12 @@ class SheetFrame extends StatelessWidget {
                     if (eyebrow != null) ...[Eyebrow(eyebrow!), const SizedBox(height: 6)],
                     Semantics(
                       header: true,
-                      child: Text(title, style: type.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        title,
+                        style: type.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),

@@ -117,8 +117,9 @@ class _PlateBarState extends State<PlateBar> with SingleTickerProviderStateMixin
       for (var i = 0; i < count.count; i++) count.plate.value,
   ]..sort((a, b) => b.compareTo(a));
 
-  static String _count(PlateCount count) =>
-      count.count == 1 ? _number(count.plate.value) : '${_number(count.plate.value)} × ${count.count}';
+  static String _count(PlateCount count) => count.count == 1
+      ? _number(count.plate.value)
+      : '${_number(count.plate.value)} × ${count.count}';
 }
 
 String _number(double value) {
@@ -238,12 +239,11 @@ class _BarPainter extends CustomPainter {
     canvas.translate(-total / 2, 0);
 
     // The whole shaft behind everything.
-    _pill(
-      canvas,
-      Rect.fromLTRB(3 * s, -1.75 * s, total - 3 * s, 1.75 * s),
-      const [OlympicEquipmentPalette.shaftDark, OlympicEquipmentPalette.shaftLight, OlympicEquipmentPalette.shaftDark],
-      vertical: true,
-    );
+    _pill(canvas, Rect.fromLTRB(3 * s, -1.75 * s, total - 3 * s, 1.75 * s), const [
+      OlympicEquipmentPalette.shaftDark,
+      OlympicEquipmentPalette.shaftLight,
+      OlympicEquipmentPalette.shaftDark,
+    ], vertical: true);
 
     void side(double innerX, double dir) {
       // Shoulder (the sleeve's stop), then plates heaviest first, collar, sleeve end.
@@ -268,7 +268,11 @@ class _BarPainter extends CustomPainter {
       x += dir * 2 * s;
       _box(
         canvas,
-        Rect.fromCenter(center: Offset(x + dir * shoulderW / 2, 0), width: shoulderW, height: h * 0.56),
+        Rect.fromCenter(
+          center: Offset(x + dir * shoulderW / 2, 0),
+          width: shoulderW,
+          height: h * 0.56,
+        ),
         OlympicEquipmentPalette.collar,
       );
       x += dir * (shoulderW + 2 * s);
@@ -279,7 +283,14 @@ class _BarPainter extends CustomPainter {
         final shift = fresh ? (1 - progress) * dir * 34 * s : 0.0;
         final opacity = fresh ? progress : 1.0;
         final left = dir > 0 ? x : x - spec.width;
-        _plate(canvas, Rect.fromLTWH(left + shift, -spec.height / 2, spec.width, spec.height), spec, plates[i], s, opacity);
+        _plate(
+          canvas,
+          Rect.fromLTWH(left + shift, -spec.height / 2, spec.width, spec.height),
+          spec,
+          plates[i],
+          s,
+          opacity,
+        );
         x += dir * (spec.width + 0.8 * s);
       }
       final collarW = 8 * s;
@@ -327,7 +338,9 @@ class _BarPainter extends CustomPainter {
     if (opacity <= 0) return;
     final radius = Radius.circular((spec.width * 0.22).clamp(1.5, 3));
     final rrect = RRect.fromRectAndRadius(rect, radius);
-    if (opacity < 1) canvas.saveLayer(rect.inflate(6 * s), Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    if (opacity < 1) {
+      canvas.saveLayer(rect.inflate(6 * s), Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+    }
     // Shadow, then the bevelled face, then the hairline and the highlight.
     canvas.drawRRect(
       rrect.shift(Offset(0, 1.5 * s)),
@@ -353,7 +366,11 @@ class _BarPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [_white.withValues(alpha: 0.10), _white.withValues(alpha: 0), _dark.withValues(alpha: 0.16)],
+          colors: [
+            _white.withValues(alpha: 0.10),
+            _white.withValues(alpha: 0),
+            _dark.withValues(alpha: 0.16),
+          ],
           stops: const [0, 0.45, 1],
         ).createShader(rect),
     );
@@ -396,7 +413,10 @@ class _BarPainter extends CustomPainter {
   }
 
   void _box(Canvas canvas, Rect rect, Color color) {
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), Paint()..color = color);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(2)),
+      Paint()..color = color,
+    );
   }
 
   void _gradientBox(Canvas canvas, Rect rect, List<Color> colors) {
@@ -411,7 +431,13 @@ class _BarPainter extends CustomPainter {
     );
   }
 
-  void _pill(Canvas canvas, Rect rect, List<Color> colors, {bool vertical = false, bool edge = false}) {
+  void _pill(
+    Canvas canvas,
+    Rect rect,
+    List<Color> colors, {
+    bool vertical = false,
+    bool edge = false,
+  }) {
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
     canvas.drawRRect(
       rrect,

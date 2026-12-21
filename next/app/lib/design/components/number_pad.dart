@@ -98,7 +98,20 @@ class _NumberPadState extends State<NumberPad> {
     final s = Strings(design.language);
     final compact = MediaQuery.sizeOf(context).height < 700;
     final keyHeight = compact ? 56.0 : 64.0;
-    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', if (widget.decimal) '.' else '', '0', 'del'];
+    final keys = [
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      if (widget.decimal) '.' else '',
+      '0',
+      'del',
+    ];
     final empty = _buffer.isEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -140,7 +153,7 @@ class _NumberPadState extends State<NumberPad> {
             child: Center(
               child: SizedBox(
                 width: 64.0 * widget.units.length + 8,
-                child: Segmented<String>(
+                child: FittinSegmented<String>(
                   value: widget.unit,
                   options: [for (final unit in widget.units) (unit, unit)],
                   onChanged: widget.onUnit,

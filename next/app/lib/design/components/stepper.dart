@@ -96,7 +96,13 @@ class FittinStepper extends StatelessWidget {
 
 /// A round 56 px button that repeats while held.
 class StepButton extends StatefulWidget {
-  const StepButton({super.key, required this.icon, required this.label, this.onStep, this.size = Targets.gym});
+  const StepButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onStep,
+    this.size = Targets.gym,
+  });
 
   final IconData icon;
   final String label;
@@ -154,6 +160,7 @@ class _StepButtonState extends State<StepButton> {
     final t = context.tokens;
     final enabled = widget.onStep != null;
     final duration = Motion.of(context, Motion.press);
+    final down = enabled && (_down || PressPreview.of(context));
     return Semantics(
       button: true,
       enabled: enabled,
@@ -171,7 +178,7 @@ class _StepButtonState extends State<StepButton> {
             onTapUp: enabled ? (_) => _stop(tap: true) : null,
             onTapCancel: _stop,
             child: AnimatedScale(
-              scale: _down ? 0.93 : 1,
+              scale: down ? 0.93 : 1,
               duration: duration,
               curve: Motion.enter,
               child: AnimatedContainer(
@@ -180,11 +187,8 @@ class _StepButtonState extends State<StepButton> {
                 height: widget.size,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _down ? t.pressedOverlay : t.pressedOverlay.withValues(alpha: 0),
-                  border: Border.all(
-                    color: enabled ? t.cardHairline : t.borderSubtle,
-                    width: 1,
-                  ),
+                  color: down ? t.pressedOverlay : t.pressedOverlay.withValues(alpha: 0),
+                  border: Border.all(color: enabled ? t.cardHairline : t.borderSubtle, width: 1),
                 ),
                 child: Icon(widget.icon, size: 26, color: enabled ? t.fg : t.fgFaint),
               ),

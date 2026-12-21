@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'session_logic.dart';
@@ -90,7 +90,7 @@ class WorkoutOutcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final done = doneCount(view);
     final left = openCount(view);
     final leftOut = [
@@ -139,14 +139,14 @@ class WorkoutOutcome extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    border: i == 0 ? null : Border(top: BorderSide(color: p.line)),
+                    border: i == 0 ? null : Border(top: BorderSide(color: p.borderSubtle)),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         lines[i].up ? Icons.arrow_upward_rounded : Icons.remove_rounded,
                         size: 20,
-                        color: lines[i].up ? p.acTx : p.tx3,
+                        color: lines[i].up ? p.accent : p.fgMuted,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

@@ -8,7 +8,7 @@ import '../app/format.dart';
 import '../app/ids.dart';
 import '../app/state.dart';
 import '../app/strings.dart';
-import '../app/theme.dart';
+import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import '../widgets/plan_view.dart';
@@ -91,10 +91,10 @@ class _TodayScreenState extends State<TodayScreen> {
       bottom = null;
     }
     return Screen(
+      eyebrow: dateText(s, DateTime.now().millisecondsSinceEpoch.toDouble()),
       title: s.t('today'),
       subtitle: Text(run.program),
       back: false,
-      actions: const [SettingsButton()],
       body: Scroll(
         children: [
           for (final card in home.open) OpenWorkoutBanner(card: card),
@@ -148,7 +148,7 @@ class _WeekCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final kind = switch (run.weekKind) {
       WeekKindDeload() => s.t('kind_deload'),
       WeekKindTaper() => s.t('kind_taper'),
@@ -221,7 +221,7 @@ class _WeekCard extends StatelessWidget {
           ],
           if (run.days.isEmpty)
             Padding(padding: const EdgeInsets.all(12), child: Muted(s.t('programDoneSub'))),
-          SizedBox(height: 0, child: ColoredBox(color: p.line)),
+          SizedBox(height: 0, child: ColoredBox(color: p.borderSubtle)),
         ],
       ),
     );
@@ -239,10 +239,10 @@ class _DayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     final number = s.t('dayN', {'n': card.day + 1});
     return Material(
-      color: on ? p.s2 : Colors.transparent,
+      color: on ? p.surfaceHi : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -257,9 +257,12 @@ class _DayRow extends StatelessWidget {
                   width: 34,
                   height: 34,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: card.done ? p.ac : p.s3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: card.done ? p.accent : p.surfaceSelected,
+                  ),
                   child: card.done
-                      ? Icon(Icons.check_rounded, size: 20, color: p.acInk)
+                      ? Icon(Icons.check_rounded, size: 20, color: p.accentInk)
                       : Text(
                           '${card.day + 1}',
                           style: const TextStyle(fontWeight: FontWeight.w700),
@@ -276,7 +279,7 @@ class _DayRow extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: card.done ? FontWeight.w600 : FontWeight.w700,
-                          color: card.done ? p.tx2 : p.tx,
+                          color: card.done ? p.fgDim : p.fg,
                         ),
                       ),
                       if (!on && card.exercises.isNotEmpty)
@@ -291,11 +294,11 @@ class _DayRow extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: p.acLine, width: 1.5),
+                      border: Border.all(color: p.accent.withValues(alpha: 0.55), width: 1.5),
                     ),
                     child: Text(
                       s.t('next'),
-                      style: TextStyle(color: p.acTx, fontWeight: FontWeight.w700, fontSize: 13),
+                      style: TextStyle(color: p.accent, fontWeight: FontWeight.w700, fontSize: 13),
                     ),
                   ),
               ],
@@ -341,7 +344,7 @@ class _MaxesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = context.palette;
+    final p = context.tokens;
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -365,7 +368,7 @@ class _MaxesCard extends StatelessWidget {
                             ),
                             TextSpan(
                               text: '  ${kindText(s, max.kind)}',
-                              style: TextStyle(color: p.tx2, fontSize: 13),
+                              style: TextStyle(color: p.fgDim, fontSize: 13),
                             ),
                           ],
                         ),
@@ -375,11 +378,11 @@ class _MaxesCard extends StatelessWidget {
                       max.max == null ? s.t('notSet') : weightText(max.max!),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: max.max == null ? p.acTx : p.tx,
+                        color: max.max == null ? p.accent : p.fg,
                         fontFeatures: tabular,
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: p.tx3),
+                    Icon(Icons.chevron_right_rounded, color: p.fgMuted),
                   ],
                 ),
               ),
