@@ -3,8 +3,6 @@
 /// for numbers, and the rules for Chinese (no case change, no tracking).
 library;
 
-import 'dart:ui' show FontFeature, FontVariation;
-
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
@@ -27,7 +25,7 @@ class FittinType {
     required this.numStat,
     required this.numInline,
     required FittinTheme tokens,
-  }) : _tokens = tokens;
+  }) : _tokens = tokens; // ignore: prefer_initializing_formals
 
   factory FittinType.of(FittinTheme t, {required String language}) {
     final zh = language == 'zh';

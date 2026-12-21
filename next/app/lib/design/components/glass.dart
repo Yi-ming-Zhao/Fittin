@@ -16,7 +16,7 @@ class GlassSurface extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(Radii.card)),
     this.padding = EdgeInsets.zero,
     this.floating = false,
-    this.hairline = true,
+    this.bordered = true,
     this.tint,
   });
 
@@ -26,7 +26,7 @@ class GlassSurface extends StatelessWidget {
 
   /// A soft shadow under it, for things that float over content (tab bar, toast).
   final bool floating;
-  final bool hairline;
+  final bool bordered;
 
   /// Replaces the hairline colour, e.g. while the set card is dragged toward a gesture.
   final Color? tint;
@@ -51,8 +51,8 @@ class GlassSurface extends StatelessWidget {
                 colors: [t.glassHighlight, t.glassHighlight.withValues(alpha: 0)],
                 stops: const [0, 0.4],
               ),
-              border: hairline
-                  ? Border.all(color: tint ?? t.glassHairline, width: hairlineWidth(context))
+              border: bordered
+                  ? Border.all(color: tint ?? t.glassHairline, width: hairline(context))
                   : null,
             ),
             child: Padding(padding: padding, child: child),
@@ -77,5 +77,3 @@ class GlassSurface extends StatelessWidget {
   }
 }
 
-/// The hairline width for this screen (0.75, or 1 below pixel ratio 2).
-double hairlineWidth(BuildContext context) => hairline(context);

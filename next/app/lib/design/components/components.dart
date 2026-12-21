@@ -1,0 +1,38 @@
+/// Every component of DESIGN.md §3.
+library;
+
+export 'big_num.dart';
+export 'bodyweight_glyph.dart';
+export 'canvas.dart';
+export 'card.dart';
+export 'chip.dart';
+export 'delta.dart';
+export 'dialog.dart';
+export 'dumbbell_glyph.dart';
+export 'empty_state.dart';
+export 'error_state.dart';
+export 'eyebrow.dart';
+export 'glass.dart';
+export 'glass_icon_button.dart';
+export 'number_pad.dart';
+export 'page_scaffold.dart';
+export 'palette_picker.dart';
+export 'plate_bar.dart';
+export 'pressable.dart';
+export 'primary_button.dart';
+export 'progress_strip.dart';
+export 'rolling_number.dart';
+export 'rpe_chips.dart';
+export 'screen_header.dart';
+export 'secondary_button.dart';
+export 'section_label.dart';
+export 'segmented.dart';
+export 'set_rail.dart';
+export 'settings_row.dart';
+export 'sheet.dart';
+export 'skeleton.dart';
+export 'stat_card.dart';
+export 'stepper.dart';
+export 'tab_bar.dart';
+export 'text_action.dart';
+export 'toast.dart';
