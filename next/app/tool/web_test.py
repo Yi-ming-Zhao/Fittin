@@ -91,14 +91,22 @@ def button(page, name):
 
 
 def heading(page, start):
-    """The bar of a screen: its title and subtitle are one heading."""
-    return page.get_by_role("heading", name=re.compile("^" + re.escape(start)))
+    """The top of a screen: its small line, title and subtitle are one heading, which the
+    browsers call a heading or a banner."""
+    name = re.compile(r"(^|\s)" + re.escape(start))
+    return page.get_by_role("heading", name=name).or_(page.get_by_role("banner", name=name)).first
 
 
-def type_on_pad(page, digits):
-    for digit in digits:
-        button(page, digit).click()
-    button(page, "Set").click()
+def current_set(page):
+    """The set the card in front is for, as a screen reader says it: "Warm-up 1 of 3"."""
+    card = page.get_by_label(re.compile(r"\. Swipe up to log it")).first
+    expect(card).to_be_visible()
+    return card.get_attribute("aria-label").split(". Swipe up")[0]
+
+
+def expect_set(page, name):
+    card = re.compile("^" + re.escape(name) + r"\. Swipe up to log it")
+    expect(page.get_by_label(card).first).to_be_visible()
 
 
 def shot(page, shots, name):
@@ -171,17 +179,15 @@ def main():
         shot(page, args.shots, "3-today")
         button(page, "Start workout").click()
 
-        # The first set is recorded as aimed; the panel moves on to the next one.
+        # The first set is recorded as aimed; the next card comes and the rest runs.
         problems.step = "first set"
-        aim = page.get_by_text(re.compile(r" · aim "))
-        expect(aim).to_be_visible()
-        first = aim.inner_text()
+        first = current_set(page)
         shot(page, args.shots, "4-session")
         button(page, "Done").click()
-        expect(page.get_by_text("Rest", exact=True)).to_be_visible()
-        expect(page.get_by_text(first, exact=True)).to_have_count(0)
-        expect(aim).to_be_visible()
-        second = aim.inner_text()
+        expect(button(page, "Skip rest")).to_be_visible()
+        expect(page.get_by_label(re.compile("^" + re.escape(first) + r"\. "))).to_have_count(0)
+        second = current_set(page)
+        assert first != second, first
         report["sets"] = [first, second]
         shot(page, args.shots, "5-done")
 
@@ -198,8 +204,9 @@ def main():
         problems.step = "reload"
         page.reload()
         button(page, re.compile(r"^Resume")).click()
-        expect(page.get_by_text(second, exact=True)).to_be_visible()
-        expect(page.get_by_text("Rest", exact=True)).to_be_visible()
+        expect_set(page, second)
+        # Still running, or over by now on a slow machine.
+        expect(button(page, re.compile("^(Skip rest|Close)$"))).to_be_visible()
         problems.step = "browser closed"
         context.close()
 
@@ -208,7 +215,7 @@ def main():
         context = launch()
         page, started = open_app(context, url, problems, "first tab")
         button(page, re.compile(r"^Resume")).click()
-        expect(page.get_by_text(second, exact=True)).to_be_visible()
+        expect_set(page, second)
         report["start after browser restart, seconds"] = round(time.monotonic() - started, 2)
         problems.step = "browser closed again"
         context.close()
