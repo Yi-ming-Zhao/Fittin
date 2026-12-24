@@ -6,6 +6,7 @@ library;
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,17 +54,22 @@ void main() {
     expect(view.entries.expand((entry) => entry.sets).first.done, isNull);
     expect(find.byKey(const Key('rest')), findsNothing, reason: 'the rest goes with the set');
 
-    // Record it again with RPE 8, then finish.
+    // Record the first work set (warm-ups have no RPE) with RPE 8, then finish.
+    final sets = view.entries.first.sets;
+    final work = sets.firstWhere((set) => set.role is RoleWork);
+    for (var i = 0; i < sets.indexOf(work); i++) {
+      await app.swipe(SwipeDirection.left);
+    }
     await app.tap(find.text('8').last);
     await app.tap(find.byKey(const Key('done')));
     view = (await tester.runAsync(() => app.core.workout(workout.id)))!;
-    expect(view.entries.expand((entry) => entry.sets).first.done!.rpe, 8);
+    expect(view.entries.first.sets.firstWhere((set) => set.id == work.id).done!.rpe, 8);
     await app.finish();
 
     // The summary says what the program does with it.
     expect(find.text(app.state.s.su('complete')), findsOneWidget, reason: screenText());
     expect(find.byKey(const Key('effects')), findsOneWidget);
-    expect(find.textContaining('/ ${view.totals.setsPlanned}', findRichText: true), findsWidgets);
+    expect(find.textContaining('1 / ${view.totals.setsPlanned}', findRichText: true), findsWidgets);
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.

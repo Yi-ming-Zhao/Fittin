@@ -83,7 +83,10 @@ class _DumbbellPainter extends CustomPainter {
     final mid = Offset(size.width / 2, size.height / 2 - 1);
     final left = Rect.fromLTWH(1, mid.dy - _headH / 2, _headW, _headH);
     final right = Rect.fromLTWH(size.width - 1 - _headW, mid.dy - _headH / 2, _headW, _headH);
-    _handle(canvas, Rect.fromLTRB(left.right - 4, mid.dy - _handleH / 2, right.left + 4, mid.dy + _handleH / 2));
+    _handle(
+      canvas,
+      Rect.fromLTRB(left.right - 4, mid.dy - _handleH / 2, right.left + 4, mid.dy + _handleH / 2),
+    );
     for (final x in [left.right + _ringW / 2 - 1, right.left - _ringW / 2 + 1]) {
       final ring = Rect.fromCenter(center: Offset(x, mid.dy), width: _ringW, height: _ringH);
       canvas.drawRRect(
@@ -189,14 +192,14 @@ class _DumbbellPainter extends CustomPainter {
     // Engraved: a light lower edge under a slightly dimmed number.
     void text(Offset by, Color color) {
       final painter = TextPainter(
-        text: TextSpan(text: label, style: labelStyle.copyWith(color: color, height: 1)),
+        text: TextSpan(
+          text: label,
+          style: labelStyle.copyWith(color: color, height: 1),
+        ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout(maxWidth: rect.width - 6);
-      painter.paint(
-        canvas,
-        rect.center - Offset(painter.width / 2, painter.height / 2) + by,
-      );
+      painter.paint(canvas, rect.center - Offset(painter.width / 2, painter.height / 2) + by);
       painter.dispose();
     }
 

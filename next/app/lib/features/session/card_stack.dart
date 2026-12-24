@@ -199,14 +199,19 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
 
   // ---- Drawing ----
 
-  Widget _card(Found now, {bool frozen = false, RestTimer? rest, bool over = false}) => SetCardBody(
+  /// The rest as it was drawn last: a card flies off as it was.
+  RestTimer? _rest;
+  bool _over = false;
+
+  Widget _card(Found now, {bool frozen = false}) => SetCardBody(
     key: frozen ? null : const Key('set-panel'),
     state: widget.state,
     view: widget.view,
     found: now,
     rpe: widget.state.rpeOf(now.set),
-    rest: frozen ? null : rest,
-    restOver: over,
+    rest: _rest,
+    restOver: _over,
+    last: findSet(widget.view, _rest?.set),
     onDone: () => commit(SwipeDirection.up),
     onSkip: () => commit(SwipeDirection.down),
   );
@@ -218,6 +223,8 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
     final s = context.s;
     final t = context.tokens;
     final now = widget.current;
+    _rest = rest;
+    _over = over;
     if (now == null) return NoSetCard(state: widget.state, view: widget.view);
     final way = _way(_drag);
     final allowed = way != null && _can(way, now);
@@ -296,7 +303,7 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
                           : Color.lerp(t.borderHi, _gestureColor(t, way), progress),
                       ring: rest == null ? null : RestRing(rest: rest, over: over),
                       stamp: way == null || !allowed ? null : _Stamp(way: way, progress: progress),
-                      child: _card(now, rest: rest, over: over),
+                      child: _card(now),
                     ),
                   ),
                 ),
