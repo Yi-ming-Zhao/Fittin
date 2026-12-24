@@ -9,6 +9,7 @@ import 'package:fittin/app/format.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/plans/plan_start.dart';
 import 'package:fittin/features/plans/plan_words.dart';
 import 'package:fittin/features/plans/plans_api.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
@@ -235,6 +236,29 @@ void main() {
     );
     expect(find.textContaining('3 × 5+ · 85% of your 5RM'), findsWidgets);
     expect(find.textContaining(app.p('reviewSome')), findsOneWidget);
+    expect(find.textContaining('5RM not entered'), findsWidgets, reason: 'bench was left out');
+    // A heading of its own, not one node with the back button.
+    expect(
+      tester.getSemantics(find.text(app.p('reviewTitle'))),
+      isSemantics(isHeader: true, isButton: false),
+    );
+    expect(
+      tester.getSemantics(find.text(app.p('reviewTitle'))).label,
+      startsWith(app.p('reviewTitle')),
+    );
+    final page = find
+        .descendant(of: find.byType(StartReviewScreen), matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(find.text('OHP'), 200, scrollable: page);
+    expect(find.textContaining('Overhead press'), findsNothing, reason: 'OHP is that lift');
+    await tester.scrollUntilVisible(
+      find.descendant(
+        of: find.byType(StartReviewScreen),
+        matching: find.byKey(const Key('header-back')),
+      ),
+      -300,
+      scrollable: page,
+    );
     expect((await tester.runAsync(app.core.home))!.run, isNull, reason: 'nothing is saved yet');
 
     // Back to the maxes, as they were typed; then start.
@@ -270,6 +294,7 @@ void main() {
     await tester.tap(find.byKey(const Key('plan-start')));
     await app.settle(frames: const Duration(milliseconds: 1000));
     expect(find.byKey(const Key('review-day-1')), findsOneWidget, reason: screenText());
+    expect(find.text(app.p('reviewAll')), findsOneWidget);
   });
 
   for (final language in ['en', 'zh']) {

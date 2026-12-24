@@ -329,12 +329,19 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
 
   /// The line under the title: what these weights are, and once for all rows what a dash is.
   String _subtitle(Strings s, RunView? running) {
-    final first = [
-      for (final day in _days ?? const <PlannedDay>[])
-        for (final slot in day.slots) ?slot.sets.where((set) => set.role is RoleWork).firstOrNull,
-    ];
-    final chosen = first.where((set) => set.rpe == null && targetWeight(set.target) == null);
-    final all = first.isNotEmpty && chosen.length == first.length;
+    var rows = 0, chosen = 0, missing = 0;
+    for (final (i, day) in (_days ?? const <PlannedDay>[]).indexed) {
+      for (final (j, slot) in day.slots.indexed) {
+        final first = slot.sets.where((set) => set.role is RoleWork).firstOrNull;
+        if (first == null) continue;
+        rows++;
+        if (first.rpe != null || targetWeight(first.target) != null) continue;
+        chosen++;
+        final plan = _planned(i, j);
+        if (plan != null && missingMax(s, widget.program, plan, widget.maxes) != null) missing++;
+      }
+    }
+    final all = rows > 0 && chosen == rows && missing == 0;
     return [
       if (running != null)
         s.ps(widget.program.program.active ? 'reviewSubRestart' : 'reviewSubSwitch', {
@@ -342,8 +349,8 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
         })
       else if (!all)
         s.ps('reviewSub'),
-      if (chosen.isNotEmpty) s.ps(all ? 'reviewAll' : 'reviewSome'),
-    ].join(s.zh ? '' : ' ');
+      if (chosen > 0) s.ps(all ? 'reviewAll' : 'reviewSome'),
+    ].join('\n');
   }
 
   Future<void> _start() async {
@@ -427,7 +434,12 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
                   const SizedBox(height: Space.x3),
                   const PlanDivider(),
                   for (final (j, slot) in day.slots.indexed)
-                    _LoadRow(program: widget.program, slot: slot, plan: _planned(i, j)),
+                    _LoadRow(
+                      program: widget.program,
+                      slot: slot,
+                      plan: _planned(i, j),
+                      maxes: widget.maxes,
+                    ),
                 ],
               ),
             ),
@@ -438,7 +450,12 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
 }
 
 class _LoadRow extends StatelessWidget {
-  const _LoadRow({required this.program, required this.slot, required this.plan});
+  const _LoadRow({
+    required this.program,
+    required this.slot,
+    required this.plan,
+    required this.maxes,
+  });
 
   final ProgramView program;
 
@@ -446,6 +463,9 @@ class _LoadRow extends StatelessWidget {
   final SlotView? plan;
 
   final PlannedSlot slot;
+
+  /// What the lifter entered.
+  final List<LiftMax> maxes;
 
   @override
   Widget build(BuildContext context) {
@@ -455,6 +475,10 @@ class _LoadRow extends StatelessWidget {
     final work = [...slot.sets.where((set) => set.role is RoleWork)];
     if (work.isEmpty) return const SizedBox.shrink();
     final weight = targetWeight(work.first.target);
+    final plan = this.plan;
+    final source =
+        sourceText(s, program, plan, work.first) ??
+        (plan == null ? null : missingMax(s, program, plan, maxes));
     return Padding(
       padding: const EdgeInsets.only(top: Space.x3),
       child: Row(
@@ -466,7 +490,7 @@ class _LoadRow extends StatelessWidget {
               children: [
                 Text(slot.exercise.name, style: type.body.copyWith(fontWeight: FontWeight.w500)),
                 Text(
-                  [plannedSets(s, work), ?sourceText(s, program, plan, work.first)].join(' · '),
+                  [plannedSets(s, work), ?source].join(' · '),
                   style: type.label.copyWith(color: t.fgMuted),
                 ),
               ],

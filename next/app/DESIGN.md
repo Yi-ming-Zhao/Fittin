@@ -358,7 +358,8 @@ docked under the rows; "Next" goes to the next lift and is "Review loads" on the
 that only help to suggest accessory weights are folded behind "13 accessory maxes
 (optional)". Then the review, a page: per day each exercise, its sets, the source of its
 first weight, and the weight right in `numInline`. Without a weight a row has its sets and
-"—"; the subtitle says once that a dash is chosen in the first workout. Back returns to the maxes as typed; "Start plan" → Today.
+"—"; one line under the intro says once that a dash is chosen in the first workout (the only
+line when no exercise has a weight). A lift whose max was left out says "5RM not entered". Back returns to the maxes as typed; "Start plan" → Today.
 **Later steps** (editor, paste, scan, share): their buttons open a sheet with an `EmptyState`
 that says what comes.
 
