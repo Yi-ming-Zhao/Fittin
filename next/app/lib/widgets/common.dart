@@ -131,7 +131,11 @@ class _GlassAction extends StatelessWidget {
           children: [
             SizedBox.square(
               dimension: 44,
-              child: GlassSurface(borderRadius: BorderRadius.circular(22), child: const SizedBox()),
+              child: GlassSurface(
+                frosted: false,
+                borderRadius: BorderRadius.circular(22),
+                child: const SizedBox(),
+              ),
             ),
             child,
           ],

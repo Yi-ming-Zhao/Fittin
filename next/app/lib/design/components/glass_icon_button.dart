@@ -50,6 +50,7 @@ class GlassIconButton extends StatelessWidget {
               SizedBox.square(
                 dimension: 44,
                 child: GlassSurface(
+                  frosted: false,
                   borderRadius: BorderRadius.circular(22),
                   child: Center(
                     child: Icon(

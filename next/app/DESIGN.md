@@ -68,6 +68,11 @@ scrolls under it): `surfaceSolid` at the user's glass opacity (Me → Appearance
 0.72) over a backdrop blur of 24, a hairline `borderHi` at 35%, and a top inner highlight
 (linear gradient white 6% → 0 over the first 40% of the height; on light palettes black
 3% → 0). The glass-opacity setting from 1.6 must really change this.
+Only a surface that floats over content that moves or shows under it blurs (tab bar, sheets,
+dialogs, toasts, pinned bars, the rest pill): the phone draws a blur again in every frame.
+The set card, header buttons and filled cards lie on the canvas, so they use the same fill
+mixed with the canvas (`GlassSurface(frosted: false)`); it looks the same and swiping stays
+smooth.
 
 ### Shape and space
 - Radius: cards 18 (`radius`), inner elements 10 (`radiusSm`), pills 999, the set card 28,
@@ -181,10 +186,9 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `Card` (`FittinCard`) — 1.6 `DashboardSurfaceCard`: a line drawing on the canvas, no
   fill, a hairline of `borderHi` at full strength (0.75 px), radius 18, padding 18.
   `highlight` (the hero of Today, a selected card) fills with `surface` at 0.6 × the glass
-  opacity (clamped 0.35–1) over a blur of 20, as 1.6, so the glass slider also moves these
+  opacity (clamped 0.35–1), without 1.6's blur, so the glass slider also moves these
   cards; `glow` adds a faint `accent` radial glow in the top-right corner over that fill;
-  `selected` = highlight + an `accent` hairline at 60%. Only filled cards blur (a blur per
-  line-drawn card is costly on the web and has nothing to frost). `flat` (solid, no line)
+  `selected` = highlight + an `accent` hairline at 60%. Cards never blur. `flat` (solid, no line)
   and `glass` are for sheets and overlays. `onTap` shows a `pressedOverlay` and scales to
   0.985 over 120 ms. Hairlines elsewhere: 1 px controls (stepper buttons, secondary and
   outlined buttons) use `border` as 1.6; card-like frames (glyph discs, tags) `borderHi`.
@@ -293,7 +297,7 @@ Scroll view on the canvas. Top to bottom:
    (1.6 computed it but never showed it). Right side: the milestone trophy `GlassIconButton`
    only when there are unread milestones (1.6), and the share button when a plan is active.
 2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A highlighted `Card`
-   (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
+   (the `surface` fill) with a faint accent glow in its top-right corner:
    - eyebrow "Next session · Week 3 · Day 2" with an `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
    - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.

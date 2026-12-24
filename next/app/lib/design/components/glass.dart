@@ -17,6 +17,7 @@ class GlassSurface extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.floating = false,
     this.bordered = true,
+    this.frosted = true,
     this.tint,
   });
 
@@ -28,6 +29,11 @@ class GlassSurface extends StatelessWidget {
   final bool floating;
   final bool bordered;
 
+  /// Blurs what lies behind. Only for a surface that floats over content that scrolls or
+  /// shows under it (tab bar, sheet, pinned bar): the phone redraws the blur in every frame.
+  /// Without it the glass is mixed with the canvas, which looks the same over the canvas.
+  final bool frosted;
+
   /// Replaces the hairline colour, e.g. while the set card is dragged toward a gesture.
   final Color? tint;
 
@@ -35,30 +41,33 @@ class GlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = context.design;
     final t = design.tokens;
-    final fill = t.surfaceSolid.withValues(alpha: design.glassOpacity);
+    final see = t.surfaceSolid.withValues(alpha: design.glassOpacity);
+    final fill = DecoratedBox(
+      decoration: BoxDecoration(color: frosted ? see : Color.alphaBlend(see, t.bg)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [t.glassHighlight, t.glassHighlight.withValues(alpha: 0)],
+            stops: const [0, 0.4],
+          ),
+          border: bordered
+              ? Border.all(color: tint ?? t.glassHairline, width: hairline(context))
+              : null,
+        ),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
     final glass = ClipRRect(
       borderRadius: borderRadius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: Glass.blur, sigmaY: Glass.blur),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: fill),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [t.glassHighlight, t.glassHighlight.withValues(alpha: 0)],
-                stops: const [0, 0.4],
-              ),
-              border: bordered
-                  ? Border.all(color: tint ?? t.glassHairline, width: hairline(context))
-                  : null,
-            ),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
-      ),
+      child: frosted
+          ? BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: Glass.blur, sigmaY: Glass.blur),
+              child: fill,
+            )
+          : fill,
     );
     if (!floating) return glass;
     return DecoratedBox(

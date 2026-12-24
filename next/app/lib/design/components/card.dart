@@ -1,10 +1,8 @@
 /// A card, drawn as in 1.6 (`DashboardSurfaceCard`): a hairline of `borderHi` at full
 /// strength around the canvas, no fill. A highlighted card (the hero of Today, the
-/// selected plan) fills with `surface` at 0.6 × the glass opacity over a blur of 20.
+/// selected plan) fills with `surface` at 0.6 × the glass opacity.
 /// Radius 18, padding 18. Tappable cards press in.
 library;
-
-import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -39,7 +37,7 @@ class FittinCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final String? semanticLabel;
 
-  /// The 1.6 highlight: a translucent `surface` fill over a blur.
+  /// The 1.6 highlight: a translucent `surface` fill.
   final bool highlight;
 
   /// The open workout, the active plan: the highlight fill and an accent hairline.
@@ -113,7 +111,9 @@ class FittinCard extends StatelessWidget {
           child: content,
         );
       case CardStyle.bordered:
-        final box = DecoratedBox(
+        // No blur, not even under a filled card: behind it is only the canvas, and a blur
+        // per card is redrawn in every frame.
+        card = DecoratedBox(
           decoration: BoxDecoration(
             color: filled ? highlightFill(context) : null,
             borderRadius: shape,
@@ -121,14 +121,6 @@ class FittinCard extends StatelessWidget {
           ),
           child: content,
         );
-        // Only a filled card blurs what lies behind it; a line-drawn card has nothing
-        // to frost, and a blur per card is costly on the web.
-        card = filled
-            ? ClipRRect(
-                borderRadius: shape,
-                child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: box),
-              )
-            : box;
     }
     if (onTap == null && onLongPress == null) {
       return semanticLabel == null ? card : Semantics(label: semanticLabel, child: card);

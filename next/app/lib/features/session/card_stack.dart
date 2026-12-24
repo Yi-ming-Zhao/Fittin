@@ -396,6 +396,7 @@ class _Frame extends StatelessWidget {
       children: [
         GlassSurface(
           floating: true,
+          frosted: false,
           borderRadius: shape,
           tint: tint ?? t.borderHi,
           child: DecoratedBox(

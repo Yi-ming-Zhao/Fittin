@@ -835,6 +835,7 @@ class NoSetCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.x4),
       child: GlassSurface(
+        frosted: false,
         borderRadius: BorderRadius.circular(Radii.setCard),
         tint: t.borderHi,
         child: LayoutBuilder(
