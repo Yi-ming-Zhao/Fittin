@@ -1,15 +1,44 @@
 /// Overrides for preview and screenshot builds, read from the page's address on the web
 /// (and in debug builds): `?screen=gallery&section=numbers`, `?lang=zh`,
-/// `?palette=porcelainInk`, `?textScale=1.3`, `?tab=me`. Nothing here is ever saved.
+/// `?palette=porcelainInk`, `?textScale=1.3`, `?tab=me`, `?demo=1` (see [Demo]). Nothing
+/// here is ever saved.
 library;
 
 import 'package:flutter/foundation.dart';
 
 import '../design/palettes.dart';
 
+/// A made-up lifter in memory, in web builds with FITTIN_DEMO=1. The site's own database
+/// and prefs are not touched.
+enum Demo {
+  /// `?demo=1`: nine weeks of training and a workout open since 25 minutes.
+  open,
+
+  /// `?demo=next`: the same without the open workout.
+  next,
+
+  /// `?demo=empty`: nothing yet, as after installing.
+  empty;
+
+  static Demo? parse(String? text) => switch (text) {
+    null => null,
+    'next' => next,
+    'empty' => empty,
+    _ => open,
+  };
+}
+
 @immutable
 class Preview {
-  const Preview({this.screen, this.section, this.language, this.palette, this.textScale, this.tab});
+  const Preview({
+    this.screen,
+    this.section,
+    this.language,
+    this.palette,
+    this.textScale,
+    this.tab,
+    this.demo,
+  });
 
   /// `gallery`, or null for the app.
   final String? screen;
@@ -23,8 +52,16 @@ class Preview {
   /// The tab the shell opens on: today, plans, ai, pr, body, me.
   final String? tab;
 
+  /// Web only.
+  final Demo? demo;
+
   bool get any =>
-      screen != null || language != null || palette != null || textScale != null || tab != null;
+      screen != null ||
+      language != null ||
+      palette != null ||
+      textScale != null ||
+      tab != null ||
+      demo != null;
 
   static const none = Preview();
 
@@ -43,6 +80,7 @@ class Preview {
       palette: palette != null && FittinPaletteRegistry.tryDecode(palette) != null ? palette : null,
       textScale: scale != null && scale >= 0.8 && scale <= 2 ? scale : null,
       tab: query['tab'],
+      demo: kIsWeb ? Demo.parse(query['demo']) : null,
     );
   }
 }

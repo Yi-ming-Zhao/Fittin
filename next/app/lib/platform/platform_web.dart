@@ -7,8 +7,9 @@ import 'platform.dart';
 
 const _key = 'fittin.prefs';
 
-Future<Device> openDevice(String? folder) async {
+Future<Device> openDevice(String? folder, {bool keep = true}) async {
   var prefs = <String, Object?>{};
+  if (!keep) return _WebDevice(prefs, keep: false);
   try {
     final text = web.window.localStorage.getItem(_key);
     if (text != null) prefs = (jsonDecode(text) as Map).cast<String, Object?>();
@@ -19,7 +20,9 @@ Future<Device> openDevice(String? folder) async {
 }
 
 class _WebDevice implements Device {
-  _WebDevice(this.prefs);
+  _WebDevice(this.prefs, {this.keep = true});
+
+  final bool keep;
 
   @override
   final Map<String, Object?> prefs;
@@ -29,6 +32,7 @@ class _WebDevice implements Device {
 
   @override
   void savePrefs() {
+    if (!keep) return;
     try {
       web.window.localStorage.setItem(_key, jsonEncode(prefs));
     } on Object {

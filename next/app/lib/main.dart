@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
+import 'app/demo.dart';
 import 'app/preview.dart';
 import 'app/state.dart';
 import 'bridge/channel.dart';
@@ -21,14 +22,18 @@ Future<void> main() async {
   _addFontLicenses();
   final preview = Preview.current;
   final folder = kIsWeb ? null : await appFolder();
-  final device = await openDevice(folder);
+  final demo = preview.demo;
+  final device = await openDevice(folder, keep: demo == null);
   if (preview.screen == 'gallery') {
     // The components alone, without the core: for design review and screenshots.
     runApp(GalleryApp(device: device, preview: preview, deviceLanguage: deviceLanguage()));
     return;
   }
   final core = Core(
-    openCoreChannel(databasePath: folder == null ? 'fittin.db' : '$folder/fittin.db'),
+    openCoreChannel(
+      databasePath: folder == null ? 'fittin.db' : '$folder/fittin.db',
+      demo: demo != null,
+    ),
   );
   runApp(
     FittinApp(
@@ -39,6 +44,7 @@ Future<void> main() async {
         deviceLanguage: deviceLanguage(),
         forcedLanguage: preview.language,
         forcedPalette: preview.palette,
+        prepare: demo == null ? null : () => fillDemo(demo, core, device),
       ),
     ),
   );
