@@ -217,7 +217,10 @@ class SessionState extends State<SessionScreen> {
       final found = findSet(view, setId);
       if (found == null) return null;
       final set = found.set;
-      final now = weightOf(set);
+      // From bodyweight, "+" goes to the lightest load that can be added.
+      final now =
+          weightOf(set) ??
+          (needsWeight(found.entry, set) ? null : Weight(value: 0, unit: app.unit));
       if (now == null) return null;
       final loaded = await app.attempt(
         () => app.core.load(exercise: found.entry.exercise.id, wanted: now, pick: pick),

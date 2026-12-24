@@ -12,6 +12,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../design/design.dart';
 import 'session_strings.dart';
+import 'slot_button.dart';
 
 /// Seconds left of [rest]; negative once it is over.
 double restLeft(RestTimer rest) => (rest.end - DateTime.now().millisecondsSinceEpoch) / 1000;
@@ -176,7 +177,7 @@ class RestActions extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: SecondaryButton(
+          child: SlotButton(
             key: const Key('rest-plus'),
             label: s.ss('restPlus'),
             onPressed: () => app.addRest(30),
@@ -184,7 +185,7 @@ class RestActions extends StatelessWidget {
         ),
         const SizedBox(width: Space.x2),
         Expanded(
-          child: SecondaryButton(
+          child: SlotButton(
             key: const Key('rest-skip'),
             label: s.ss('restSkip'),
             onPressed: app.stopRest,
