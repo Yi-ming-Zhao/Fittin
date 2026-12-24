@@ -158,6 +158,7 @@ void main() {
         for (final group in progression(s, view)) {
           for (final move in group.moves) {
             expect(move.text, isNot(contains('{')));
+            expect(move.text, isNot(contains('） ')));
           }
         }
         expect(cycleText(s, view), isNot(contains('{')));

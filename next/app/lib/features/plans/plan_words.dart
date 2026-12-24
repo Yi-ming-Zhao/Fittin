@@ -94,8 +94,9 @@ String shortKind(Strings s, MaxKind kind) => s.ps(switch (kind) {
   _ => 'kOther',
 });
 
-/// Chinese kinds carry spaces for the middle of a sentence; they go at its edges.
-String _tidy(String text) => text.trim().replaceAll(RegExp(' {2,}'), ' ');
+/// Chinese kinds carry spaces for the middle of a sentence; they go at its edges, and after
+/// a full-width bracket, which has its own room ("做 3 × 10（重新开始）时").
+String _tidy(String text) => text.trim().replaceAll(RegExp(' {2,}'), ' ').replaceAll('） ', '）');
 
 /// The maxes the program cannot do without, and those that only help to suggest a weight
 /// where the lifter chooses it: lifts whose sets are all open.
@@ -426,11 +427,13 @@ List<Move> trackMoves(Strings s, TrackView track) {
         one.kind,
         one.at.length > 1 || stages.length == 1
             ? s.ps('sentence', {'when': one.when, 'then': one.then})
-            : s.ps('atStage', {
-                'stage': stageText(stages[one.at.single].name),
-                'when': s.zh ? one.when : one.when[0].toLowerCase() + one.when.substring(1),
-                'then': one.then,
-              }),
+            : _tidy(
+                s.ps('atStage', {
+                  'stage': stageText(stages[one.at.single].name),
+                  'when': s.zh ? one.when : one.when[0].toLowerCase() + one.when.substring(1),
+                  'then': one.then,
+                }),
+              ),
       ),
   ];
 }
