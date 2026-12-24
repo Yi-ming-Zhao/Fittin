@@ -1,9 +1,34 @@
 /// Fills the core of a `?demo=` preview through the core's own demo request.
 library;
 
+import 'dart:async';
+import 'dart:typed_data';
+
 import '../bridge/core.dart';
 import '../platform/platform.dart';
 import 'preview.dart';
+
+/// `?demo=next&loading=1`: what a screen asks for itself never comes, so its loading state
+/// stays and can be looked at. The first screen's own data still comes.
+class LoadingChannel implements CoreChannel {
+  LoadingChannel(this._real);
+
+  final CoreChannel _real;
+
+  @override
+  Future<Uint8List> send(Uint8List request) => switch (Request.bincodeDeserialize(request)) {
+    RequestDay() ||
+    RequestHistory() ||
+    RequestMonths() ||
+    RequestWorkout() ||
+    RequestPrograms() ||
+    RequestProgram() => Completer<Uint8List>().future,
+    _ => _real.send(request),
+  };
+
+  @override
+  Future<void> close() => _real.close();
+}
 
 /// The workout the core's demo leaves open.
 const _open = 'demo-today';
