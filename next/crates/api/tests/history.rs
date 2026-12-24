@@ -266,9 +266,9 @@ fn a_barbell_is_loaded_with_plates_and_the_rest_in_steps() {
     );
     assert_eq!(load(&mut core, "deadlift", kg(700.0), Pick::Nearest).weight, Some(kg(627.5)));
 
-    // A machine or a dumbbell: whole kilograms, no plates.
+    // A machine: whole kilograms, no plates.
     let raise =
-        |core: &mut Core, wanted: f64, pick: Pick| load(core, "lateral_raises", kg(wanted), pick);
+        |core: &mut Core, wanted: f64, pick: Pick| load(core, "leg_press", kg(wanted), pick);
     assert_eq!(
         raise(&mut core, 10.4, Pick::Nearest),
         Loaded { weight: Some(kg(10.0)), plates: None }
@@ -286,7 +286,14 @@ fn a_barbell_is_loaded_with_plates_and_the_rest_in_steps() {
         Loaded { weight: Some(kg(9.0)), plates: None }
     );
     assert_eq!(raise(&mut core, 0.0, Pick::Lighter), Loaded { weight: None, plates: None });
-    assert_eq!(load(&mut core, "incline_db_bench", kg(22.6), Pick::Nearest).weight, Some(kg(23.0)));
+    // Dumbbells: the ones there are, up to the heaviest.
+    let dumbbell = |core: &mut Core, wanted: f64, pick: Pick| {
+        load(core, "incline_db_bench", kg(wanted), pick).weight
+    };
+    assert_eq!(dumbbell(&mut core, 23.6, Pick::Nearest), Some(kg(22.5)));
+    assert_eq!(dumbbell(&mut core, 22.5, Pick::Heavier), Some(kg(25.0)));
+    assert_eq!(dumbbell(&mut core, 10.0, Pick::Lighter), Some(kg(9.0)));
+    assert_eq!(dumbbell(&mut core, 100.0, Pick::Heavier), None);
     // Bodyweight work is not rounded at all.
     assert_eq!(
         load(&mut core, "pull_up", kg(7.3), Pick::Heavier),

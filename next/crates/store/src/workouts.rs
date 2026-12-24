@@ -91,6 +91,7 @@ impl Store {
     /// Saves a new workout with the commands it has. `false` when a workout with this id
     /// is there already; nothing is changed then.
     pub fn add_workout(&mut self, record: &Record) -> Result<bool> {
+        self.known.forget(&record.id);
         let tx = self.conn.transaction()?;
         let added = tx.execute(
             "INSERT INTO workouts (id, start, started_at_ms) VALUES (?1, ?2, ?3)
@@ -127,6 +128,7 @@ impl Store {
         run: &str,
         keep: &[(String, i64, fittin_engine::run::Change)],
     ) -> Result<Pushed> {
+        self.known.forget(workout);
         let tx = self.conn.transaction()?;
         let Some(mut record) = load(&tx, workout)? else { return Ok(Pushed::NoSuchWorkout) };
         if !record.push(command.clone()) {
@@ -179,6 +181,7 @@ impl Store {
     /// Removes for good the workouts that were put away before `before_ms`, and says how
     /// many. Their rows stay as empty markers until sync has passed the removal on.
     pub fn purge_discarded(&mut self, before_ms: i64) -> Result<usize> {
+        self.known.forget_all();
         let tx = self.conn.transaction()?;
         tx.execute(
             "DELETE FROM workout_commands WHERE workout_id IN (SELECT id FROM workouts

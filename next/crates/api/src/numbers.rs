@@ -243,8 +243,7 @@ impl Core {
         let shown = self.shown()?;
         let mut months: BTreeMap<(i32, u32), (u32, i128)> = BTreeMap::new();
         for row in self.store.finished_workouts()? {
-            let Some(record) = self.store.workout(&row.id)? else { continue };
-            let workout = record.workout();
+            let Some(workout) = self.store.workout_now(&row.id)? else { continue };
             let local = workout.started_at + offset;
             let month = months.entry(civil(local.div_euclid(DAY_MS))).or_default();
             month.0 += 1;
@@ -268,14 +267,13 @@ impl Core {
         running: Option<&Running>,
         shown: &Shown,
     ) -> Result<Vec<LiftTrend>, Failure> {
-        let wanted = milestones(running.map(|running| &running.program));
+        let wanted = milestones(running.map(|running| running.program.as_ref()));
         let now = self.now_ms();
         let mut found: BTreeMap<String, Found> = BTreeMap::new();
         let rows = self.store.finished_workouts()?;
         let rows = rows.iter().rev().take_while(|row| row.started_at_ms >= now - 2 * WINDOW_MS);
         for row in rows {
-            let Some(record) = self.store.workout(&row.id)? else { continue };
-            let workout = record.workout();
+            let Some(workout) = self.store.workout_now(&row.id)? else { continue };
             // The best estimate of each milestone in this workout.
             let mut best: BTreeMap<&str, (&Entry, Mass)> = BTreeMap::new();
             for entry in workout.entries.iter().filter(|entry| !entry.skipped) {

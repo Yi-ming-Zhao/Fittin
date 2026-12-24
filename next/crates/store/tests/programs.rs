@@ -35,9 +35,9 @@ fn saving_the_same_program_again_makes_no_new_version_and_a_changed_one_makes_th
         assert_eq!(store.newest_program_version(&id).unwrap(), Some(3), "{id}");
         assert_eq!(store.save_program(&first, 6).unwrap(), 3, "{id}: identical");
 
-        assert_eq!(store.program(&id, 1).unwrap().as_ref(), Some(&first), "{id}");
-        assert_eq!(store.program(&id, 2).unwrap().as_ref(), Some(&second), "{id}");
-        assert_eq!(store.program(&id, 3).unwrap().as_ref(), Some(&first), "{id}");
+        assert_eq!(store.program(&id, 1).unwrap().as_deref(), Some(&first), "{id}");
+        assert_eq!(store.program(&id, 2).unwrap().as_deref(), Some(&second), "{id}");
+        assert_eq!(store.program(&id, 3).unwrap().as_deref(), Some(&first), "{id}");
         assert_eq!(store.program(&id, 4).unwrap(), None, "{id}");
         assert_eq!(store.program(&id, 0).unwrap(), None, "{id}");
     }
@@ -47,7 +47,7 @@ fn saving_the_same_program_again_makes_no_new_version_and_a_changed_one_makes_th
     let store = Store::open(&path).unwrap();
     for program in built_in() {
         assert_eq!(store.newest_program_version(&program.id).unwrap(), Some(3));
-        assert_eq!(store.program(&program.id, 3).unwrap(), Some(program));
+        assert_eq!(store.program(&program.id, 3).unwrap().as_deref(), Some(&program));
     }
 }
 
@@ -64,7 +64,7 @@ fn the_versions_of_one_program_are_its_own() {
     assert_eq!(store.newest_program_version("a").unwrap(), Some(1));
     assert_eq!(store.newest_program_version("b").unwrap(), Some(2));
     assert_eq!(store.program("a", 2).unwrap(), None);
-    assert_eq!(store.program("b", 2).unwrap(), Some(b));
+    assert_eq!(store.program("b", 2).unwrap().as_deref(), Some(&b));
     assert_eq!(store.program("c", 1).unwrap(), None);
     assert_eq!(store.newest_program_version("c").unwrap(), None);
 }
@@ -78,6 +78,6 @@ fn a_small_change_deep_in_a_program_is_a_new_version() {
     let mut second = first.clone();
     second.blocks[0].weeks[0].days[1].slots[0].rest_seconds = Some(180);
     assert_eq!(store.save_program(&second, 2).unwrap(), 2);
-    assert_eq!(store.program("p", 1).unwrap(), Some(first));
-    assert_eq!(store.program("p", 2).unwrap(), Some(second));
+    assert_eq!(store.program("p", 1).unwrap().as_deref(), Some(&first));
+    assert_eq!(store.program("p", 2).unwrap().as_deref(), Some(&second));
 }

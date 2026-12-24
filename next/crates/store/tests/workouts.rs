@@ -246,3 +246,59 @@ fn purging_removes_only_workouts_discarded_before_the_time_with_all_their_comman
                   AND start = '{\"at\":0}'";
     assert_eq!(count(&path, marker), 3);
 }
+
+/// What is kept in memory is what a store that has just been opened reads.
+#[test]
+fn a_workout_as_it_stands_is_never_an_old_one() {
+    let dir = TempDir::new("workout-now");
+    let path = dir.file("app.db");
+    let mut store = Store::open(&path).unwrap();
+    let now = |store: &Store, id: &str| store.workout_now(id).unwrap().map(|w| (*w).clone());
+    let fresh = |id: &str| now(&Store::open(&path).unwrap(), id);
+
+    assert_eq!(now(&store, "w"), None);
+    let start = record("w", 1_000);
+    store.add_workout(&start).unwrap();
+    assert_eq!(now(&store, "w"), Some(start.workout()));
+    // Read twice: the same copy, not read again.
+    let (one, two) = (store.workout_now("w").unwrap(), store.workout_now("w").unwrap());
+    assert!(std::sync::Arc::ptr_eq(&one.unwrap(), &two.unwrap()));
+
+    let finish = done_and_finished(&start, "c", 2_000, 5);
+    store.push_command("w", &finish).unwrap();
+    assert_eq!(now(&store, "w").unwrap().status(), Status::Finished);
+    assert_eq!(now(&store, "w"), fresh("w"));
+
+    // Another store writes to the same file.
+    let mut other = Store::open(&path).unwrap();
+    other.push_command("w", &command("d", 3_000, vec![Change::Discard])).unwrap();
+    assert_eq!(now(&store, "w").unwrap().status(), Status::Discarded);
+    drop(other);
+
+    assert_eq!(store.purge_discarded(4_000).unwrap(), 1);
+    assert_eq!(now(&store, "w"), None);
+}
+
+#[test]
+fn a_restore_forgets_what_was_read_before() {
+    use fittin_store::backup::{Backups, Why};
+    let dir = TempDir::new("known-restore");
+    let mut store = Store::open(dir.file("app.db")).unwrap();
+    let start = record("w", 1_000);
+    store.add_workout(&start).unwrap();
+    store.save_program(&program("p"), 1).unwrap();
+    let backups = Backups::new(dir.file("backups"));
+    let backup = backups.make(&store, 1_000, Why::Daily).unwrap();
+
+    store.push_command("w", &done_and_finished(&start, "c", 2_000, 5)).unwrap();
+    let mut second = program("p");
+    second.description = fittin_plan::program::Text::plain("changed");
+    store.save_program(&second, 2).unwrap();
+    assert_eq!(store.workout_now("w").unwrap().unwrap().status(), Status::Finished);
+    assert!(store.program("p", 2).unwrap().is_some());
+
+    backups.restore(&mut store, &backup.path, 3_000).unwrap();
+    assert_eq!(store.workout_now("w").unwrap().unwrap().status(), Status::Open);
+    assert_eq!(store.program("p", 2).unwrap(), None);
+    assert_eq!(store.program("p", 1).unwrap().as_deref(), Some(&program("p")));
+}
