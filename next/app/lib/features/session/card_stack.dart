@@ -150,6 +150,8 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
         0,
         1,
         0,
+        // Half a pixel off is back.
+        tolerance: const Tolerance(distance: 0.004, velocity: 0.05),
         snapToEnd: true,
       ),
     );

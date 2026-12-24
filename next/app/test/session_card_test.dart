@@ -265,6 +265,7 @@ void main() {
       expect(find.byKey(const Key('rest-plus')), findsOneWidget);
       await app.tap(find.byKey(const Key('exercise-title')));
       await app.tap(find.byTooltip(app.t('close')).last);
+      await app.tap(find.byKey(const Key('rest-skip')));
       await app.tap(find.byKey(const Key('prescribed')));
       await app.tap(find.byTooltip(app.t('close')).last);
       // Every exercise once, then the classic list.
