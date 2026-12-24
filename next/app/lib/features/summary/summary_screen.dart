@@ -671,6 +671,7 @@ class _SetLine extends StatelessWidget {
     final String what;
     if (done == null) {
       what = shortAim(
+        s,
         set,
         bodyweight: equipmentOf(entry, set) == Equipment.bodyweight ? s.su('bw') : '—',
       );

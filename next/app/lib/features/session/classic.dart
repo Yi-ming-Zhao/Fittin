@@ -181,7 +181,7 @@ class _SetRow extends StatelessWidget {
     final body = equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—';
     final String numbers;
     if (done == null) {
-      numbers = shortAim(set, bodyweight: body);
+      numbers = shortAim(s, set, bodyweight: body);
     } else if (isTimed(set)) {
       numbers = shortDone(done, timed: true).split(' @').first;
     } else {
@@ -190,7 +190,7 @@ class _SetRow extends StatelessWidget {
     final small = [
       if (kind == SetKind.top || kind == SetKind.back) kindWord(s, kind),
       if (done != null && set.planned != null && differsFromPlan(set, done.weight, done.reps))
-        '${s.ss('prescribed')} ${planShort(set)}',
+        '${s.ss('prescribed')} ${planShort(s, set)}',
     ].join(' · ');
     return Pressable(
       key: Key('set-row-${set.id}'),

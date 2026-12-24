@@ -164,7 +164,11 @@ int minutesBetween(double from, double to) => ((to - from) / 60000).round().clam
 // ---- Sets ----
 
 /// "5", "8–12", "5+" or "30 s": what the plan asks for.
-String repsText(Reps reps) => switch (reps) {
+///
+/// As many as possible without a least number is "max", the same words everywhere. In a row
+/// of sets where only the last is open ([afterFixed]) it keeps its number: "5/3/1+".
+String repsText(Strings s, Reps reps, {bool afterFixed = false}) => switch (reps) {
+  RepsAmrap(:final min) when min <= 1 && !afterFixed => s.t('maxReps'),
   RepsFixed(:final reps) => '$reps',
   RepsRange(:final min, :final max) => '$min–$max',
   RepsAmrap(:final min) => '$min+',
@@ -198,7 +202,7 @@ String aimText(Strings s, SetView set) {
       ? '${set.aimReps}'
       : planned == null
       ? '–'
-      : repsText(planned.reps);
+      : repsText(s, planned.reps);
   final weight = set.aimWeight;
   return '$reps × ${weight == null ? s.t('yourWeight') : weightText(weight)}$rpe';
 }

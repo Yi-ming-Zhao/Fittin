@@ -274,11 +274,8 @@ class _WorkRow extends StatelessWidget {
           child: Text(w.enterMax, style: quiet.copyWith(color: t.accent)),
         ),
       ),
-      TargetMissing(what: MissingWorkingWeight()) => _WeightBox(
-        child: Text(w.enterWeight, style: quiet),
-      ),
       TargetMissing(what: MissingTopSet()) => _WeightBox(child: Text(w.fromTopSet, style: quiet)),
-      _ => _WeightBox(child: Text(w.yourWeight, style: quiet)),
+      _ => _WeightBox(child: Text(s.t('yourChoice'), style: quiet)),
     };
     return _Ledger(
       first: first,

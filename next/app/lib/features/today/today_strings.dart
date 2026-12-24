@@ -39,8 +39,6 @@ class TodayStrings {
   String resumeSets(int done, int all) => _('Resume · $done of $all sets', '继续 · 已完成 $done/$all 组');
   String startedAt(String time) => _('Started $time', '$time 开始');
   String get enterMax => _('Enter max', '填写最大重量');
-  String get enterWeight => _('Enter weight', '填写重量');
-  String get yourWeight => _('Your choice', '自选重量');
   String get fromTopSet => _('From top set', '按顶组计算');
   String get whyWeight => _('why this weight', '查看重量依据');
   String get dayPlan => _('The whole session', '完整安排');

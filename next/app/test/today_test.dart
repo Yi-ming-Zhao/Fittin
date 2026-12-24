@@ -80,6 +80,8 @@ void main() {
       ]),
       '1 × 1 + 4 × 5 @8',
     );
+    // Without a least number, as Plans says it.
+    expect(_scheme([for (var i = 0; i < 4; i++) _set(const RepsAmrap(min: 1))]), '4 × max');
     expect(_scheme([_set(const RepsRange(min: 8, max: 12))]), '1 × 8–12');
   });
 
