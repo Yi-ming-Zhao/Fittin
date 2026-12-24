@@ -25,16 +25,19 @@ class Prescription {
         top = set;
       }
     }
-    return Prescription(scheme: _scheme(TodayStrings(s), sets, top), set: top);
+    return Prescription(scheme: _scheme(s, sets, top), set: top);
   }
 
-  static String _scheme(TodayStrings t, List<PlannedSet> sets, PlannedSet top) {
+  static String _scheme(Strings s, List<PlannedSet> sets, PlannedSet top) {
+    final t = TodayStrings(s);
+    // "4 × max", but "5/3/1+": see [repsText].
+    final afterFixed = sets.first.reps is! RepsAmrap;
     final rpe = top.rpe == null ? '' : ' @${number(top.rpe!)}';
     final n = sets.length;
     final last = sets.last.reps;
     final runs = <(int, String)>[];
     for (final set in sets) {
-      final reps = repsText(set.reps);
+      final reps = repsText(s, set.reps, afterFixed: afterFixed);
       if (runs.isNotEmpty && runs.last.$2 == reps) {
         runs.last = (runs.last.$1 + 1, reps);
       } else {

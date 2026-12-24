@@ -2,6 +2,7 @@
 library;
 
 import '../../app/strings.dart';
+import '../../widgets/workout_strings.dart';
 
 class HistoryStrings {
   const HistoryStrings(this.s);
@@ -13,7 +14,6 @@ class HistoryStrings {
   String get eyebrow => _('Training log', '训练日志');
   String get title => s.t('history');
   String sessions(int n) => _('$n session${n == 1 ? '' : 's'}', '$n 次');
-  String get freeTraining => _('Free training', '自由训练');
   String get emptyTitle => _('No workouts yet', '还没有训练记录');
   String get emptyBody => _('Your finished workouts appear here.', '完成的训练会显示在这里。');
   String get errorTitle => _('History could not be read', '无法读取历史记录');
@@ -21,7 +21,7 @@ class HistoryStrings {
   String get more => _('More', '更多');
   String get end => _('That is everything.', '已显示全部记录。');
 
-  String get putAway => _('Put away', '已放弃');
+  String get putAway => WorkoutStrings(s).putAway;
   String get putAwaySub => _(
     'Workouts you discarded are kept for 30 days. A restored one opens again where you left it.',
     '放弃的训练会保留 30 天。恢复后可以从中断处继续。',

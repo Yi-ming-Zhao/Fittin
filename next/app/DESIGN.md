@@ -26,7 +26,7 @@ Seven rules:
 4. **Eyebrow, title, content.** Every screen and card opens with a small letter-spaced
    eyebrow (where am I), a title in the display font (what is this), then content.
 5. **Thumb first in the gym.** In the session every action a lifter needs between sets is
-   in the lower 55 % of the screen and at least 56 px tall. Elsewhere at least 48 px.
+   in the lower 55% of the screen and at least 56 px tall. Elsewhere at least 48 px.
 6. **Honest states.** Every screen has a designed empty, loading and error state. Nothing
    is ever shown as 0 when it is unknown: unknown is "—" or an invitation ("Enter your
    max"), never a made-up number.
@@ -58,16 +58,16 @@ Role use:
 ### Canvas
 Every root screen sits on the **canvas**: a vertical gradient `bgDeep → bg → mix(bg,
 bgDeep, .48)` (1.6 `DashboardPageScaffold`) plus two very soft radial glows that do not
-scroll: top-right `accent` at 7 % opacity, radius 0.9 × width; bottom-left `chartSeries[1]`
-at 4 %, radius 0.8 × width. On light palettes the glows are 4 % and 2 %. The glows are what
+scroll: top-right `accent` at 7% opacity, radius 0.9 × width; bottom-left `chartSeries[1]`
+at 4%, radius 0.8 × width. On light palettes the glows are 4% and 2%. The glows are what
 make the black feel warm and deep instead of flat; keep them subtle.
 
 ### Glass
 Floating surfaces (tab bar, bottom sheets, the session set card, the top bar once content
 scrolls under it): `surfaceSolid` at the user's glass opacity (Me → Appearance, default
-0.72) over a backdrop blur of 24, a hairline `borderHi` at 35 %, and a top inner highlight
-(linear gradient white 6 % → 0 over the first 40 % of the height; on light palettes black
-3 % → 0). The glass-opacity setting from 1.6 must really change this.
+0.72) over a backdrop blur of 24, a hairline `borderHi` at 35%, and a top inner highlight
+(linear gradient white 6% → 0 over the first 40% of the height; on light palettes black
+3% → 0). The glass-opacity setting from 1.6 must really change this.
 
 ### Shape and space
 - Radius: cards 18 (`radius`), inner elements 10 (`radiusSm`), pills 999, the set card 28,
@@ -110,6 +110,8 @@ Six text sizes plus three number sizes, nothing else:
 - Units sit on the number's baseline at 0.42 × its size (min 11), `fgMuted`, one space
   before: `102.5 kg` (the bundled fonts have no thin space U+2009/U+202F, so it is a normal
   space at the unit's smaller size). Bodyweight sets show "BW" or "自重", never "0 kg".
+  A percent sign in running text has no space before it, in both languages: "85% of your
+  5RM", "Back-off −10%". Only a `BigNum` sets it as a unit (63 with a small %).
   Delta triangles ▲ ▼ are painted, not typed (only Inter and JetBrains Mono have them).
 - Chinese: the bundled `NotoSansSC-AppSubset.ttf` (≈ 345 KB, every Han character the app's
   sources, plans and the 1.6 subset use; made by `tool/subset_cjk_font.py`, rerun after
@@ -147,6 +149,9 @@ colour `fgDim` unless active. No emoji.
 - Numbers that change (weight stepper, rest countdown, cycle %) roll vertically digit by
   digit over 220 ms.
 - Plates slide onto the bar from the sleeve end when the weight changes (as 1.6's splash).
+- A screen at rest schedules no frames; clocks tick once a second. Nothing loops except the
+  shimmer while something loads: the dot of an open workout pulses twice when its card
+  appears, then stays still. What ticks (the rest pill) is a `RepaintBoundary`.
 - `MediaQuery.disableAnimations` turns every one of these into an instant change.
 - Haptics: light impact on Done/Log, selection click on steppers and chips, medium impact
   when a rest ends.
@@ -178,7 +183,7 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   `highlight` (the hero of Today, a selected card) fills with `surface` at 0.6 × the glass
   opacity (clamped 0.35–1) over a blur of 20, as 1.6, so the glass slider also moves these
   cards; `glow` adds a faint `accent` radial glow in the top-right corner over that fill;
-  `selected` = highlight + an `accent` hairline at 60 %. Only filled cards blur (a blur per
+  `selected` = highlight + an `accent` hairline at 60%. Only filled cards blur (a blur per
   line-drawn card is costly on the web and has nothing to frost). `flat` (solid, no line)
   and `glass` are for sheets and overlays. `onTap` shows a `pressedOverlay` and scales to
   0.985 over 120 ms. Hairlines elsewhere: 1 px controls (stepper buttons, secondary and
@@ -196,11 +201,11 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   the segmented control is a 40 px hairline track with a sliding `accentDim` thumb, equal
   segments.
 - `PrimaryButton` — accent pill, 56 px tall, label 15/600 `accentInk`, a soft accent glow
-  (blur 32, 22 %) under it (1.6 `PremiumPrimaryButton`); `SecondaryButton` — hairline pill;
+  (blur 32, 22%) under it (1.6 `PremiumPrimaryButton`); `SecondaryButton` — hairline pill;
   `GlassIconButton` — 44 px round glass inside a 48 px target (1.6 `GlassActionButton`),
   optional `active` (accent icon) and unread dot; `TextAction` — 48 px tall text button,
   `fgDim` (or `accent`). Pressed = `accentPressed` fill (primary) or the card press
-  overlay; disabled = `inkFill` (`fg` at 7 %, 6 % on light palettes; `surfaceHi` is white
+  overlay; disabled = `inkFill` (`fg` at 7%, 6% on light palettes; `surfaceHi` is white
   on Porcelain Ink and looked live) + `fgFaint`, no glow; skeletons use the same ink;
   loading = a spinner before the label.
 - `Stepper` — round 56 px −/+ buttons around a `BigNum`; long press repeats (every 90 ms
@@ -216,7 +221,7 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `SetRail` — one segment per set, 6 px tall, 3 px gaps, states coloured by role; the current
   set has a 2 px `setCurrent` ring and is 10 px tall; tap selects; long press shows
   "102.5 × 5 @8". Warm-up segments are narrower (6 : 10); upcoming sets are `setUpcoming`
-  at 34 % (warm-ups 22 %). The rail is one 48 px tall touch target; screen readers hear
+  at 34% (warm-ups 22%). The rail is one 48 px tall touch target; screen readers hear
   "set 4 of 6" and can step through it.
 - `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
   `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
@@ -224,7 +229,7 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   vertical bevel gradient; collar, sleeve, shaft, knurl marks; caption "per side 20 · 15 ·
   2.5". Draws what the core's `Plates` says, never computes its own. Geometry (1.6's): the
   drawing is 96 px tall in the set card (`compact` 64 px for lists, no plate labels); the
-  bar spans the width, sleeve ends and collars stay near the ends (≈ 13 % in) and the plates
+  bar spans the width, sleeve ends and collars stay near the ends (≈ 13% in) and the plates
   fill inward to the shoulders. Plate heights 25/20 kg 72 px, 15 → 62, 10 → 52, 5 → 40,
   2.5 → 32, 1.25 → 26 (lb by the kg plate they stand in for: 45 → 72, 35 → 62, 25 → 52, 10
   → 40, 5 → 32, 2.5 → 26); thickness 25 → 12, 20 → 11, 15 → 10, 10 → 8, 5 → 6, 2.5 → 5,
@@ -289,7 +294,7 @@ Scroll view on the canvas. Top to bottom:
    only when there are unread milestones (1.6), and the share button when a plan is active.
 2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A highlighted `Card`
    (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
-   - eyebrow "Next session · Week 3 · Day 2" with a pulsing `accent` dot + "In progress"
+   - eyebrow "Next session · Week 3 · Day 2" with an `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
    - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.
    - The week as a strip of equal segments, one per training day (done, today, to come),
@@ -298,7 +303,9 @@ Scroll view on the canvas. Top to bottom:
    - **The day's work** (new in 2.0): one row per exercise, at least 54 px, hairlines
      between: name in `heading` with the scheme under it in `label` ("3 × 5", AMRAP
      "4 × 3+", a range "3 × 8–12"), the weight right in `numInline`; unknown weights as
-     "Enter max" or "Your choice" in `fgMuted`. No T1/T2/T3 tag: the core does not send a
+     "Enter max" or "Your choice" ("自选") in `fgMuted`. Sets of as many reps as
+     possible without a least number are "4 × max" ("力竭"), but "5/3/1+" after fixed sets
+     (`repsText`, shared by every screen). No T1/T2/T3 tag: the core does not send a
      tier. A tap on a weight opens "Why this weight". At most 5 rows, then
      "+ 2 more" (the whole day with every set in a sheet). While the core works the weights
      out they are skeletons beside the names, which are there at once; when they cannot be
@@ -313,7 +320,7 @@ Scroll view on the canvas. Top to bottom:
      one marked, done ones checked.
    - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
      plan", body line, buttons Browse plans (primary), Free training, Record cardio (1.6).
-3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42 %",
+3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42%",
    `ProgressStrip`, "week 5 of 12"; e1RM — a pager over the milestone lifts: eyebrow
    "Squat e1RM", `numStat` "152.5 kg", delta "▲ 5 kg in 30 days" ("▲ 5 kg · 30 d" when
    narrow), dots. Hidden when there is
@@ -355,8 +362,8 @@ the active row has an accent hairline and, while empty, "I don't know". `NumberK
 docked under the rows; "Next" goes to the next lift and is "Review loads" on the last. Maxes
 that only help to suggest accessory weights are folded behind "13 accessory maxes
 (optional)". Then the review, a page: per day each exercise, its sets, the source of its
-first weight, and the weight right in `numInline` ("—" and "You choose it in the first
-workout" when there is none); back returns to the maxes as typed; "Start plan" → Today.
+first weight, and the weight right in `numInline`. Without a weight a row has its sets and
+"—"; the subtitle says once that a dash is chosen in the first workout. Back returns to the maxes as typed; "Start plan" → Today.
 **Later steps** (editor, paste, scan, share): their buttons open a sheet with an `EmptyState`
 that says what comes.
 
@@ -377,7 +384,7 @@ Full screen, no tab bar, on the canvas. Layout from top:
    a full `borderHi` hairline, radius 28; it fills the rest of the screen. Behind it the edges
    of the next two set cards peek out 8 and 16 px below (1.6 stack). Inside, top to bottom:
    - **head** (48 px): the pill in caps "SET 1 / 4" or "WARM-UP 2 / 3"; beside it in sentence
-     case only what the pill does not say ("Back-off −10 %", "Top set", "AMRAP", "Done"); in
+     case only what the pill does not say ("Back-off −10%", "Top set", "AMRAP", "Done"); in
      the corner "Last 100 × 5 @8" (tap → last time), or the gesture hint, or nothing.
      **A set is counted one way everywhere** (card, pad, sheets, classic, summary): work sets
      among the work sets, whatever their kind, warm-ups among the warm-ups.

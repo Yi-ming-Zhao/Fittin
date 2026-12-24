@@ -23,7 +23,7 @@ class Delta extends StatelessWidget {
 
   final Trend trend;
 
-  /// "5 kg", "2 reps", "3 %".
+  /// "5 kg", "2 reps", "3%".
   final String amount;
 
   /// "in 30 days", "vs last week".

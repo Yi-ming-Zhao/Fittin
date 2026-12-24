@@ -29,7 +29,7 @@ const sessionEn = <String, String>{
   // The card
   'pillSet': 'SET {i} / {n}',
   'pillWarm': 'WARM-UP {i} / {n}',
-  'roleBack': 'Back-off −{pct} %',
+  'roleBack': 'Back-off −{pct}%',
   'roleAmrap': 'AMRAP',
   'roleOptional': 'Optional',
   'roleDone': 'Done',

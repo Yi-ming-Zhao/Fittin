@@ -427,8 +427,8 @@ List<Widget> _surfaces(BuildContext context, _G g) {
         child: cardBody(
           g('Glass', '磨砂玻璃'),
           g(
-            '${(context.design.glassOpacity * 100).round()} % opacity',
-            '不透明度 ${(context.design.glassOpacity * 100).round()} %',
+            '${(context.design.glassOpacity * 100).round()}% opacity',
+            '不透明度 ${(context.design.glassOpacity * 100).round()}%',
           ),
         ),
       ),
@@ -693,7 +693,7 @@ List<Widget> _numbers(BuildContext context, _G g) {
                 SizedBox(
                   width: 44,
                   child: Text(
-                    '${(value * 100).round()} %',
+                    '${(value * 100).round()}%',
                     textAlign: TextAlign.right,
                     style: context.type.label.copyWith(fontFeatures: tabular),
                   ),

@@ -2,6 +2,8 @@
 /// session, the workout that is open, a program that is over, or no plan at all.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -272,11 +274,8 @@ class _WorkRow extends StatelessWidget {
           child: Text(w.enterMax, style: quiet.copyWith(color: t.accent)),
         ),
       ),
-      TargetMissing(what: MissingWorkingWeight()) => _WeightBox(
-        child: Text(w.enterWeight, style: quiet),
-      ),
       TargetMissing(what: MissingTopSet()) => _WeightBox(child: Text(w.fromTopSet, style: quiet)),
-      _ => _WeightBox(child: Text(w.yourWeight, style: quiet)),
+      _ => _WeightBox(child: Text(s.t('yourChoice'), style: quiet)),
     };
     return _Ledger(
       first: first,
@@ -552,7 +551,8 @@ class ResumeHero extends StatelessWidget {
   /// What was done of exercise [i]: "97.5 × 3, 3, 3, 4", every weight when they fit, else
   /// the last one. A line never breaks inside a set.
   List<String> _done(Strings s, int i, CardLine line) {
-    final entry = sets?.entries.elementAtOrNull(i);
+    // The core's lines leave out skipped exercises.
+    final entry = sets?.entries.where((entry) => !entry.skipped).elementAtOrNull(i);
     final done = [
       if (entry != null && entry.exercise.name == line.name)
         for (final set in entry.sets)
@@ -619,7 +619,8 @@ class ChooseHero extends StatelessWidget {
   }
 }
 
-/// A small accent dot that breathes while a workout is open; still without animations.
+/// A small accent dot that pulses twice when it appears, then stays still, so an open
+/// workout does not keep the screen repainting. Still from the start without animations.
 class PulsingDot extends StatefulWidget {
   const PulsingDot({super.key});
 
@@ -630,20 +631,21 @@ class PulsingDot extends StatefulWidget {
 class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateMixin {
   late final _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 2800),
     value: 1,
   );
+
+  bool _greeted = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (Motion.off(context)) {
-      _pulse
-        ..stop()
-        ..value = 1;
-    } else if (!_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
+      _pulse.value = 1;
+    } else if (!_greeted) {
+      _pulse.forward(from: 0);
     }
+    _greeted = true;
   }
 
   @override
@@ -655,22 +657,25 @@ class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final color = context.tokens.accent;
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, _) {
-        final x = Curves.easeInOut.transform(_pulse.value);
-        return Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: 0.45 + 0.55 * x),
-            boxShadow: [
-              BoxShadow(color: color.withValues(alpha: 0.45 * x), blurRadius: 8, spreadRadius: 1),
-            ],
-          ),
-        );
-      },
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          // Bright at both ends, dim twice in between.
+          final x = (math.cos(_pulse.value * 4 * math.pi) + 1) / 2;
+          return Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.withValues(alpha: 0.45 + 0.55 * x),
+              boxShadow: [
+                BoxShadow(color: color.withValues(alpha: 0.45 * x), blurRadius: 8, spreadRadius: 1),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

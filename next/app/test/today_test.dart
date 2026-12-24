@@ -10,7 +10,8 @@ import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
-import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/widgets/workout_row.dart';
+import 'package:fittin/features/today/hero_card.dart';
 import 'package:fittin/features/today/prescription.dart';
 import 'package:fittin/features/today/today_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,8 @@ void main() {
       ]),
       '1 × 1 + 4 × 5 @8',
     );
+    // Without a least number, as Plans says it.
+    expect(_scheme([for (var i = 0; i < 4; i++) _set(const RepsAmrap(min: 1))]), '4 × max');
     expect(_scheme([_set(const RepsRange(min: 8, max: 12))]), '1 × 8–12');
   });
 
@@ -125,6 +128,19 @@ void main() {
     await app.tap(find.byKey(const Key('day-retry')));
     expect(find.byKey(const Key('day-retry')), findsNothing);
     expect(find.byKey(const Key('why-link')), findsWidgets, reason: screenText());
+  });
+
+  testWidgets('Today with an open workout comes to rest', (tester) async {
+    final app = await Harness.start(tester);
+    await app.startProgram();
+    await app.tap(find.byKey(const Key('start-day')));
+    await app.tap(find.byTooltip(app.t('back')).last);
+    expect(find.byKey(const Key('continue-workout')), findsOneWidget, reason: screenText());
+    expect(find.byType(PulsingDot), findsOneWidget);
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('without a finished workout there is no link to History', (tester) async {

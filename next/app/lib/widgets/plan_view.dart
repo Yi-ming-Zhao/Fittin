@@ -104,7 +104,7 @@ class _RunLine extends StatelessWidget {
     final set = run.first;
     final reps = set.reps;
     final rpe = set.rpe == null ? '' : ' @${number(set.rpe!)}';
-    final head = '${run.count} × ${repsText(reps)}';
+    final head = '${run.count} × ${repsText(s, reps)}';
     final target = set.target;
     final style = TextStyle(fontSize: 14.5, color: p.fg, fontFeatures: tabular);
     final Widget weight = switch (target) {
@@ -130,14 +130,14 @@ class _RunLine extends StatelessWidget {
         style: style.copyWith(color: p.fgDim),
       ),
       TargetMissing(what: MissingWorkingWeight()) => Text(
-        s.t('weightFirstTime'),
+        s.t('yourChoice'),
         style: style.copyWith(color: p.fgDim),
       ),
       TargetMissing(what: MissingTopSet()) => Text(
         s.t('weightFromTop'),
         style: style.copyWith(color: p.fgDim),
       ),
-      _ => Text(s.t('yourWeight'), style: style.copyWith(color: p.fgDim)),
+      _ => Text(s.t('yourChoice'), style: style.copyWith(color: p.fgDim)),
     };
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,

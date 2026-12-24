@@ -124,10 +124,7 @@ void main() {
 
     await app.reveal(find.byKey(const Key('plan-day-1')));
     expect(find.text(view.blocks.first.weeks.first.days.first.name), findsWidgets);
-    expect(
-      find.text('Starts at 85\u00a0% of your 5RM · last set as many as you can'),
-      findsWidgets,
-    );
+    expect(find.text('Starts at 85% of your 5RM · last set as many as you can'), findsWidgets);
     expect(find.text('3 × 5+'), findsWidgets);
 
     await app.reveal(find.byKey(const Key('plan-progression')));
@@ -181,7 +178,7 @@ void main() {
             'All reps done: add 5 kg.',
             'Reps missed: same weight, next step.',
             'At 5 × 2+, reps missed: do 5RM with a weight you choose.',
-            'At 5RM, all reps done: back to 3 × 5+ at 85 % of what you lifted.',
+            'At 5RM, all reps done: back to 3 × 5+ at 85% of what you lifted.',
           ],
         );
       }
@@ -222,7 +219,7 @@ void main() {
     await type('60');
     await next();
 
-    // The review: 85 % of 140 kg is 119, loaded as 120 or 117.5 by the core.
+    // The review: 85% of 140 kg is 119, loaded as 120 or 117.5 by the core.
     final maxes = [
       LiftMax(lift: 'squat', max: kg(140)),
       LiftMax(lift: 'deadlift', max: kg(182.5)),
@@ -236,8 +233,8 @@ void main() {
       findsWidgets,
       reason: screenText(),
     );
-    expect(find.textContaining('3 × 5+ · 85\u00a0% of your 5RM'), findsWidgets);
-    expect(find.textContaining(app.p('srcChoose')), findsWidgets);
+    expect(find.textContaining('3 × 5+ · 85% of your 5RM'), findsWidgets);
+    expect(find.textContaining(app.p('reviewSome')), findsOneWidget);
     expect((await tester.runAsync(app.core.home))!.run, isNull, reason: 'nothing is saved yet');
 
     // Back to the maxes, as they were typed; then start.

@@ -22,7 +22,7 @@ String pillText(Strings s, EntryView entry, SetView set) {
   return s.ss(set.role is RoleWarmup ? 'pillWarm' : 'pillSet', {'i': i, 'n': n});
 }
 
-/// What the pill does not say, when there is something: "Done", "AMRAP", "Back-off −10 %",
+/// What the pill does not say, when there is something: "Done", "AMRAP", "Back-off −10%",
 /// "Top set", "Optional".
 String? roleText(Strings s, EntryView entry, SetView set) {
   if (set.done != null) return s.ss('roleDone');
@@ -55,11 +55,11 @@ bool differsFromPlan(SetView set, Weight? weight, int? reps) {
 }
 
 /// "102.5 kg × 5 @8" as the plan has it, or what it asks for without a weight.
-String planShort(SetView set) {
+String planShort(Strings s, SetView set) {
   final planned = set.planned!;
   final weight = targetWeight(planned.target);
   final rpe = planned.rpe == null ? '' : ' @${number(planned.rpe!)}';
-  final reps = repsText(planned.reps);
+  final reps = repsText(s, planned.reps);
   if (weight == null) return planned.reps is RepsSeconds ? reps : '× $reps$rpe';
   return '${number(weight.value)} × $reps$rpe';
 }
@@ -296,7 +296,8 @@ class SetCardBody extends StatelessWidget {
       size: NumSize.stat,
       prefix: timed ? null : '×',
       // Without an aim the plan stands there, quieter: nothing is counted yet.
-      value: reps?.toString() ?? (planned == null ? '—' : repsText(planned).replaceAll(' s', '')),
+      value:
+          reps?.toString() ?? (planned == null ? '—' : repsText(s, planned).replaceAll(' s', '')),
       dim: reps == null,
       unit: timed ? s.ss('secsUnit') : null,
       minusLabel: s.t(timed ? 'lessTime' : 'fewerReps'),
@@ -615,7 +616,7 @@ class _Stage extends StatelessWidget {
             overlay: false,
             pressedScale: 0.98,
             tooltip: s.t('whyWeight'),
-            semanticLabel: '${s.ss('prescribed')} ${planShort(set)}. ${s.t('whyWeight')}',
+            semanticLabel: '${s.ss('prescribed')} ${planShort(s, set)}. ${s.t('whyWeight')}',
             excludeChildSemantics: true,
             child: SizedBox(
               height: 40,
@@ -630,7 +631,7 @@ class _Stage extends StatelessWidget {
                         style: type.label.copyWith(color: differs ? t.fgDim : t.fgMuted),
                       ),
                       Text(
-                        planShort(set),
+                        planShort(s, set),
                         style: type.label.copyWith(
                           color: differs ? t.accent : t.fgMuted,
                           fontWeight: differs ? FontWeight.w600 : FontWeight.w500,
