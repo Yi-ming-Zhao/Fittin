@@ -493,7 +493,7 @@ class _Progression extends StatelessWidget {
               const PlanDivider(),
               const SizedBox(height: Space.x4),
             ],
-            Text(group.title(s), style: type.heading),
+            _GroupTitle(group),
             if (group.steps.isNotEmpty) ...[const SizedBox(height: Space.x2), _Ladder(group.steps)],
             const SizedBox(height: Space.x2),
             for (final move in group.moves)
@@ -529,6 +529,49 @@ class _Progression extends StatelessWidget {
     MoveKind.reset => Icons.replay_rounded,
     MoveKind.note => Icons.remove_rounded,
   };
+}
+
+/// Who moves this way. A long list opens on a tap, in place.
+class _GroupTitle extends StatefulWidget {
+  const _GroupTitle(this.group);
+
+  final ProgressGroup group;
+
+  @override
+  State<_GroupTitle> createState() => _GroupTitleState();
+}
+
+class _GroupTitleState extends State<_GroupTitle> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final group = widget.group;
+    final text = Text(group.title(s, all: _open), style: context.type.heading);
+    if (!group.isLong) return text;
+    return Pressable(
+      onTap: () => setState(() => _open = !_open),
+      haptic: Haptic.selection,
+      overlay: false,
+      semanticLabel: group.title(s, all: true),
+      excludeChildSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Targets.min),
+        child: Row(
+          children: [
+            Expanded(child: text),
+            const SizedBox(width: Space.x2),
+            Icon(
+              _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              size: 22,
+              color: context.tokens.fgMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The steps of a ladder: 3 × 5+ › 4 × 3+ › 5 × 2+.
@@ -585,6 +628,7 @@ class _Maxes extends StatelessWidget {
         child: Text(s.ps('noMaxes'), style: type.body.copyWith(color: t.fgDim)),
       );
     }
+    final known = active || needed.any((max) => max.max != null);
     final kinds = <MaxKind>[];
     for (final max in needed) {
       if (!kinds.contains(max.kind)) kinds.add(max.kind);
@@ -598,37 +642,52 @@ class _Maxes extends StatelessWidget {
             Text(kindHelp(s, kind), style: type.label.copyWith(color: t.fgDim)),
             const SizedBox(height: Space.x2),
           ],
-          for (final max in needed) ...[
-            const PlanDivider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.x3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(liftName(max.name), style: type.heading),
-                        const SizedBox(height: 2),
-                        Text(_kindTitle(s, max.kind), style: type.label.copyWith(color: t.fgMuted)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Space.x3),
-                  if (max.max != null)
-                    BigNum(number(max.max!.value), unit: unitText(max.max!.unit))
-                  else
-                    Flexible(
-                      child: Text(
-                        s.ps(active ? 'maxUnknown' : 'maxNeeded'),
-                        textAlign: TextAlign.end,
-                        style: type.label.copyWith(color: t.fgMuted),
+          if (!known) ...[
+            Text(
+              [
+                for (final (i, max) in needed.indexed)
+                  i == 0 || s.zh ? liftName(max.name) : liftName(max.name).toLowerCase(),
+              ].join(s.zh ? '、' : ', '),
+              style: type.heading,
+            ),
+            const SizedBox(height: Space.x1),
+            Text(s.ps('maxesAsked'), style: type.label.copyWith(color: t.fgMuted)),
+            const SizedBox(height: Space.x3),
+          ] else
+            for (final max in needed) ...[
+              const PlanDivider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.x3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(liftName(max.name), style: type.heading),
+                          const SizedBox(height: 2),
+                          Text(
+                            _kindTitle(s, max.kind),
+                            style: type.label.copyWith(color: t.fgMuted),
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                    const SizedBox(width: Space.x3),
+                    if (max.max != null)
+                      BigNum(number(max.max!.value), unit: unitText(max.max!.unit))
+                    else
+                      Flexible(
+                        child: Text(
+                          s.ps('maxUnknown'),
+                          textAlign: TextAlign.end,
+                          style: type.label.copyWith(color: t.fgMuted),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
           if (optional.isNotEmpty) ...[
             const PlanDivider(),
             const SizedBox(height: Space.x3),

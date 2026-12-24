@@ -16,9 +16,7 @@ void main() {
   testWidgets('a set recorded without a max is there after the core starts again', (tester) async {
     final app = await Harness.start(tester);
     await app.openPrograms();
-    await app.choosePlan('GZCLP 4-Day 12-Week');
-    expect(find.text('Your maxes'), findsOneWidget);
-    await app.tapText('Start the program');
+    await app.startFromPlans('gzclp-4day-12week', max: '');
     await app.tap(find.byKey(const Key('start-day')));
     await app.tap(find.byKey(const Key('done')));
     expect(find.text('Enter the weight first.'), findsOneWidget, reason: 'no weight is made up');

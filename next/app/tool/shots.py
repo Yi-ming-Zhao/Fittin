@@ -39,7 +39,7 @@ GALLERY_SECTIONS = [
     "overlays",
     "states",
 ]
-APP_SCREENS = ["start", "plans", "ai", "pr", "body", "me", "setup", "today", "session"]
+APP_SCREENS = ["start", "plans", "ai", "pr", "body", "me", "plan", "today", "session"]
 TIMEOUT_MS = 120_000  # generous: the machine is shared
 # The tallest canvas that renders right in headless Chromium here, in device pixels.
 MAX_CANVAS = 8000
@@ -166,34 +166,31 @@ class Shooter:
 
         expect.set_options(timeout=TIMEOUT_MS)
         page.goto(address(base, {"lang": "en"}))
-        expect(page.get_by_role("heading", name=re.compile("^Choose a program"))).to_be_visible()
+        expect(button("Browse plans")).to_be_visible()
 
         shoot_all("start")
         for tab in ["plans", "ai", "pr", "body", "me"]:
             shoot_all(tab, tab=tab)
 
-        def open_setup(_lang):
-            page.get_by_role("button", name=re.compile("^GZCLP")).first.click()
+        def open_plan(_lang):
+            page.get_by_role("button", name=re.compile("GZCLP")).first.click()
 
-        shoot_all("setup", then=open_setup)
+        shoot_all("plan", then=open_plan, tab="plans")
 
-        # The first run, in English: a program with every max, then Today.
+        # The first run, in English: a plan with every max, then Today.
         page.set_viewport_size({"width": 390, "height": 844})
-        page.goto(address(base, {"lang": "en"}))
+        page.goto(address(base, {"lang": "en", "tab": "plans"}))
         settle(page, 1500)
-        open_setup("en")
-        blank = page.get_by_role("button", name=re.compile("Not entered"))
-        expect(blank.first).to_be_visible()
-        for _ in range(8):
-            if blank.count() == 0:
-                break
-            blank.first.click()
+        open_plan("en")
+        button("Start plan").click()
+        for action in ["Next", "Next", "Next", "Review loads"]:
+            expect(button(action)).to_be_visible()
             for digit in "100":
                 button(digit).click()
-            button("Set").click()
-            page.wait_for_timeout(300)
-        button("Start the program").click()
-        expect(page.get_by_role("heading", name=re.compile("^Today"))).to_be_visible()
+            button(action).click()
+        expect(page.get_by_role("heading", name=re.compile("^Your first weights"))).to_be_visible()
+        button("Start plan").click()
+        expect(page.get_by_role("heading", name=re.compile("^Good "))).to_be_visible()
         shoot_all("today")
 
         # A workout with one set done: the session screen.

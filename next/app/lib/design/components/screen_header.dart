@@ -70,8 +70,7 @@ class ScreenHeader extends StatelessWidget {
       ],
     ];
     // Back, eyebrow and actions on one 48 px line, the title under it: detail screens, and
-    // root screens narrower than 320 (1.6's compact header), where the actions beside the
-    // title would break it into short lines.
+    // root screens where title and actions do not fit on one line (1.6's compact header).
     Widget stacked({required bool withBack}) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -137,7 +136,25 @@ class ScreenHeader extends StatelessWidget {
         : actions.isEmpty
         ? beside()
         : LayoutBuilder(
-            builder: (context, box) => box.maxWidth < 320 ? stacked(withBack: false) : beside(),
+            builder: (context, box) {
+              // A title never breaks because of the buttons: when both do not fit on one
+              // line, the buttons go up to the eyebrow's line.
+              final painter = TextPainter(
+                text: TextSpan(text: title, style: type.display),
+                textDirection: TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout();
+              final wide =
+                  painter.width +
+                  Space.x3 +
+                  trailing.length * Targets.min +
+                  (trailing.length - 1) * Space.x1;
+              painter.dispose();
+              return box.maxWidth < 320 || wide > box.maxWidth
+                  ? stacked(withBack: false)
+                  : beside();
+            },
           );
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),

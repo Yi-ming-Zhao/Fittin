@@ -47,10 +47,12 @@ void main() {
     var state = AppState(core: core, device: device, deviceLanguage: 'en');
     await tester.pumpWidget(FittinApp(state: state));
     await tapWhenThere(tester, find.byKey(const Key('browse-plans')));
-    await waitFor(tester, find.text('Choose a program'));
-    await tapWhenThere(tester, find.textContaining('GZCLP'));
-    await waitFor(tester, find.text('Your maxes'));
-    await tapWhenThere(tester, find.text('Start the program'));
+    await tapWhenThere(tester, find.byKey(const Key('plan-gzclp-4day-12week')));
+    await tapWhenThere(tester, find.byKey(const Key('plan-start')));
+    for (var i = 0; i < 4; i++) {
+      await tapWhenThere(tester, find.byKey(const Key('max-next')));
+    }
+    await tapWhenThere(tester, find.byKey(const Key('review-start')));
     await waitFor(tester, find.byKey(const Key('start-day')));
     await tapWhenThere(tester, find.byKey(const Key('start-day')));
     await waitFor(tester, find.byKey(const Key('set-panel')));

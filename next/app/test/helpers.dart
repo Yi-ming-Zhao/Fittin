@@ -139,10 +139,24 @@ class Harness {
   /// From Today without a plan: the plan library, on its own tab.
   Future<void> openPrograms() => tap(find.byKey(const Key('browse-plans')));
 
-  /// From the library: the plan [name], and its Start.
-  Future<void> choosePlan(String name) async {
-    await tapText(name);
-    await tap(find.byKey(const Key('plan-start')));
+  /// Plans tab → the plan [id] → the same [max] for every lift → review → Today.
+  /// An empty [max] leaves every lift unknown.
+  Future<void> startFromPlans(String id, {required String max}) async {
+    await openTab('plans');
+    await tap(find.byKey(Key('plan-$id')));
+    await tester.tap(find.byKey(const Key('plan-start')));
+    await settle();
+    final lifts = (await tester.runAsync(() => core.program(id)))!.maxes.length;
+    for (var i = 0; i < lifts; i++) {
+      for (final digit in max.split('')) {
+        await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const Key('max-next')));
+      await settle();
+    }
+    await tester.tap(find.byKey(const Key('review-start')));
+    await settle(frames: const Duration(milliseconds: 1000));
   }
 
   Future<void> openHistory() => tapText(t('history'));

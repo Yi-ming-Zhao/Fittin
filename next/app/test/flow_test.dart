@@ -3,7 +3,6 @@
 @TestOn('vm')
 library;
 
-import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/session/card_stack.dart';
@@ -23,15 +22,7 @@ void main() {
     expect(programs, hasLength(5));
     final gzclp = programs!.firstWhere((program) => program.id.contains('gzclp'));
 
-    await app.choosePlan(gzclp.name);
-    expect(find.text(app.t('yourMaxes')), findsOneWidget, reason: screenText());
-    final setup = await tester.runAsync(() => app.core.setup(gzclp.id));
-    for (final max in setup!.maxes) {
-      await app.tapText(liftName(max.name));
-      await app.pad('100');
-    }
-    expect(find.text('100 kg'), findsNWidgets(setup.maxes.length));
-    await app.tapText(app.t('startProgram'));
+    await app.startFromPlans(gzclp.id, max: '100');
 
     // Today.
     expect(find.byType(TodayScreen), findsOneWidget, reason: screenText());
