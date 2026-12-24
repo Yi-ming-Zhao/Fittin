@@ -45,6 +45,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
+    # Flutter's web engine fetches Roboto from Google at every start when no family has the name.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Variable.ttf
