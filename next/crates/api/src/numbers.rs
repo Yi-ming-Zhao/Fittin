@@ -154,6 +154,14 @@ const DAY_MS: i64 = 86_400_000;
 /// The furthest a time zone is from UTC, in minutes, as far as dates of the app go.
 const MAX_OFFSET_MINUTES: u32 = 18 * 60;
 
+/// The offset of a time zone from UTC in milliseconds.
+pub(crate) fn offset_ms(minutes: i32) -> Result<i64, Failure> {
+    if minutes.unsigned_abs() > MAX_OFFSET_MINUTES {
+        return Err(bad(format!("{minutes} minutes is not the offset of a time zone")));
+    }
+    Ok(i64::from(minutes) * MINUTE_MS)
+}
+
 /// The year and the month (from 1) of a day counted from 1970-01-01, in the calendar
 /// used today, also before it was. Howard Hinnant's `civil_from_days`, without the day.
 fn civil(days: i64) -> (i32, u32) {
@@ -231,15 +239,13 @@ const WINDOW_MS: i64 = 30 * DAY_MS;
 
 impl Core {
     pub(crate) fn months(&self, offset_minutes: i32) -> Result<Vec<MonthView>, Failure> {
-        if offset_minutes.unsigned_abs() > MAX_OFFSET_MINUTES {
-            return Err(bad(format!("{offset_minutes} minutes is not the offset of a time zone")));
-        }
+        let offset = offset_ms(offset_minutes)?;
         let shown = self.shown()?;
         let mut months: BTreeMap<(i32, u32), (u32, i128)> = BTreeMap::new();
         for row in self.store.finished_workouts()? {
             let Some(record) = self.store.workout(&row.id)? else { continue };
             let workout = record.workout();
-            let local = workout.started_at + i64::from(offset_minutes) * MINUTE_MS;
+            let local = workout.started_at + offset;
             let month = months.entry(civil(local.div_euclid(DAY_MS))).or_default();
             month.0 += 1;
             month.1 += tally(&workout, shown.formula).volume;

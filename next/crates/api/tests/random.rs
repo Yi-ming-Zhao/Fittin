@@ -312,6 +312,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         96 => Request::SetFormula {
             formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
         },
+        98 => Request::Demo { now: clock(), offset_minutes: 0 },
         97 => Request::SetDisplayName {
             name: random.pick(&["", " Sam ", "小明", &"x".repeat(41)]).into(),
         },
@@ -357,6 +358,7 @@ fn name(request: &Request) -> &'static str {
         Request::RestoreBackup { .. } => "RestoreBackup",
         Request::Program { .. } => "Program",
         Request::Months { .. } => "Months",
+        Request::Demo { .. } => "Demo",
         Request::SetFormula { .. } => "SetFormula",
         Request::SetDisplayName { .. } => "SetDisplayName",
     }
@@ -497,16 +499,17 @@ fn random_requests_never_break_the_core() {
     println!("changes (done, ignored): {changes:?}");
     println!("finished workouts: {}, refusals checked: {checked}", finished.len());
 
-    // Every request was answered at least once; a core in memory makes no backups.
+    // Every request was answered at least once; a core in memory makes no backups, and
+    // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        let wanted = if ["MakeBackup", "RestoreBackup"].contains(name) {
+        let wanted = if ["MakeBackup", "RestoreBackup", "Demo"].contains(name) {
             *answered == 0
         } else {
             *answered > 0
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 29, "{requests:?}");
+    assert_eq!(requests.len(), 30, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 21, "{changes:?}");
     for (name, (done, _)) in &changes {

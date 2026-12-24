@@ -17,6 +17,11 @@ bincode.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[features]
+# `Request::Demo`: a made-up lifter for screenshots and previews. Off in the app; the
+# unit tests of this crate always have it.
+demo = []
+
 [dev-dependencies]
 serde-generate = { version = "0.35", default-features = false, features = ["dart"] }
 serde-reflection = "0.7"
