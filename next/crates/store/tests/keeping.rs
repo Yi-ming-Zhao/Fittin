@@ -132,7 +132,11 @@ fn a_change_that_cannot_be_saved_takes_the_command_and_the_other_changes_with_it
         .unwrap();
     let clear = command("k1", 5_000, vec![Change::Clear { set: "e1s1".into() }]);
     let kept = [keep("k1-keep-0", 6_000, 120.0), keep("k1-keep-1", 6_000, 125.0)];
+    // What is kept in memory is not touched by it either, read before or not.
+    let now = |store: &Store| (*store.workout_now("w1").unwrap().unwrap()).clone();
+    assert_eq!(now(&store), record.workout());
     let error = store.push_command_keeping("w1", &clear, "r", &kept).unwrap_err();
+    assert_eq!(now(&store), record.workout());
     assert!(error.to_string().contains("refused"), "{error}");
     assert_eq!(saved(&store, "w1"), record);
     assert_eq!(changes(&store, "r"), []);
@@ -143,6 +147,8 @@ fn a_change_that_cannot_be_saved_takes_the_command_and_the_other_changes_with_it
     other.execute_batch("DROP TRIGGER refuse;").unwrap();
     assert_eq!(store.push_command_keeping("w1", &clear, "r", &kept).unwrap(), Pushed::Added);
     assert_eq!(saved(&store, "w1").commands.len(), record.commands.len() + 1);
+    assert_eq!(now(&store), saved(&store, "w1").workout());
+    assert_ne!(now(&store), record.workout());
     assert_eq!(changes(&store, "r"), kept);
 }
 

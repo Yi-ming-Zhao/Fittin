@@ -8,6 +8,7 @@
 use std::cell::Cell;
 
 use fittin_core::Loads;
+use fittin_engine::run::next_day;
 
 use crate::convert::{self, bad, core_ms};
 use crate::place::Place;
@@ -171,12 +172,12 @@ impl Core {
             let id = format!("demo-{day}");
             if put_away {
                 self.train(&clock, &mut dice, &id, day, (start, end), Some(2))?;
-                self.change(&id, "put-away", vec![Change::Discard])?;
+                self.save_command(&id, "put-away", &[Change::Discard])?;
                 continue;
             }
             self.train(&clock, &mut dice, &id, day, (start, end), None)?;
             clock.at(end);
-            self.change(&id, "finish", vec![Change::Finish])?;
+            self.save_command(&id, "finish", &[Change::Finish])?;
         }
         // Today: 7 sets in, the last a minute ago.
         let today = (now - 25 * MINUTE, now - MINUTE);
@@ -199,16 +200,6 @@ impl Core {
             && self.store.discarded_workouts()?.is_empty())
     }
 
-    fn change(
-        &mut self,
-        workout: &str,
-        id: &str,
-        changes: Vec<Change>,
-    ) -> Result<WorkoutView, Failure> {
-        let request = Request::Command { workout: workout.into(), id: id.into(), changes };
-        workout_in(self.try_answer(request)?)
-    }
-
     /// Starts the next day of the program and does its sets between the two times: all of
     /// them, or the first `only`.
     fn train(
@@ -221,8 +212,9 @@ impl Core {
         only: Option<usize>,
     ) -> Result<(), Failure> {
         clock.at(start);
-        let next = self.home()?.run.and_then(|run| run.next_day);
-        let mut view =
+        let running = self.current()?;
+        let next = running.and_then(|run| next_day(&run.program, run.state())).map(|at| at.day);
+        let view =
             workout_in(self.try_answer(Request::StartWorkout { id: id.into(), day: next })?)?;
         let sets = view.entries.iter().enumerate();
         let sets = sets.flat_map(|(at, entry)| (0..entry.sets.len()).map(move |set| (at, set)));
@@ -233,8 +225,9 @@ impl Core {
         };
         let whole: i64 = sets.iter().map(|(at, _)| takes(&view, *at)).sum();
         let skips = only.is_none() && dice.one_in(7);
-        // Sets of a workout of the past are sent an exercise at a time, which is quicker and
-        // gives the same workout; those of today one by one, as they are lifted.
+        // Sets of a workout of the past are sent an exercise at a time, those of today one
+        // by one, as they are lifted. The program has no back-offs, so no set changes what
+        // another one asks for, and the view of the start serves for all.
         let mut changes = Vec::new();
         let mut taken = 0;
         for (number, (at, place)) in sets.iter().copied().enumerate() {
@@ -255,7 +248,7 @@ impl Core {
             let next = sets.get(number + 1);
             if only.is_some() || next.is_none_or(|(entry, _)| *entry != at) {
                 let sent = std::mem::take(&mut changes);
-                view = self.change(id, &format!("sets-{number}"), sent)?;
+                self.save_command(id, &format!("sets-{number}"), &sent)?;
             }
         }
         Ok(())
