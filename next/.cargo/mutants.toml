@@ -7,6 +7,10 @@ exclude_globs = [
     # Compiled only for browsers, where `cargo test` does not run. It is tested in Chromium
     # by the "Web in three browsers" job (.github/workflows/next-app.yml).
     "crates/web/**",
+    # The made-up lifter of the design page (feature `demo`, in no build that ships). Its
+    # weights and times only have to look real; what the core answers about them is tested
+    # where it is made.
+    "crates/api/src/demo.rs",
 ]
 
 exclude_re = [
