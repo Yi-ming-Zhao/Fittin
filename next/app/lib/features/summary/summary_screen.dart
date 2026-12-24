@@ -14,6 +14,7 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/question_card.dart';
 import '../../widgets/set_sheets.dart';
+import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
 import 'correct_sheet.dart';
@@ -569,7 +570,6 @@ class _ExerciseTable extends StatelessWidget {
     final type = context.type;
     final head = type.eyebrow.copyWith(letterSpacing: type.zh ? 0 : 0.4);
     final weighted = entry.sets.any((set) => set.e1rm != null);
-    var work = 0;
     return FittinCard(
       padding: const EdgeInsets.fromLTRB(0, Space.card, 0, Space.x2),
       child: Column(
@@ -607,7 +607,9 @@ class _ExerciseTable extends StatelessWidget {
             _SetLine(
               entry: entry,
               set: set,
-              label: set.role is RoleWarmup ? s.su('warmShort') : '${++work}',
+              label: set.role is RoleWarmup
+                  ? s.ss('warmShort', {'i': placeOf(entry, set).$1})
+                  : '${placeOf(entry, set).$1}',
               best: set.id == best,
               onTap: onSet == null ? null : () => onSet!(set),
             ),

@@ -234,8 +234,6 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
     final allowed = way != null && _can(way, now);
     final progress = allowed ? (_drag.distance / _commitDistance).clamp(0.0, 1.0) : 0.0;
     final behind = _behind(now);
-    final all = orderedSets(widget.view);
-    final at = all.indexWhere((found) => found.set.id == now.set.id) + 1;
 
     CustomSemanticsAction action(String key) => CustomSemanticsAction(label: s.ss(key));
     return LayoutBuilder(
@@ -280,7 +278,7 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
-                label: s.ss('cardSemantics', {'i': at}),
+                label: s.ss('cardSemantics', {'what': setLabel(s, now.entry, now.set)}),
                 customSemanticsActions: {
                   if (_can(SwipeDirection.up, now))
                     action('logSet'): () => commit(SwipeDirection.up),

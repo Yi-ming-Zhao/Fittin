@@ -46,6 +46,7 @@ void main() {
     final workout = await app.openDay();
     final before = await app.sets(workout);
     expect(app.now, before.first.id);
+    expect(find.textContaining(RegExp(r'^WARM-UP 1 / \d$')), findsOneWidget, reason: screenText());
     await app.tap(find.byKey(const Key('done')));
     final after = await app.sets(workout);
     expect(after.first.done?.weight, before.first.aimWeight);

@@ -101,7 +101,6 @@ class _ClassicListState extends State<ClassicList> {
                         KeyedSubtree(
                           key: set.id == now.set.id ? _currentRow : ValueKey(set.id),
                           child: _SetRow(
-                            index: i + 1,
                             entry: entry,
                             set: set,
                             current: set.id == now.set.id,
@@ -153,10 +152,9 @@ class _ClassicListState extends State<ClassicList> {
   }
 }
 
-/// # | aim | done "102.5 × 5 @8" | ✓
+/// 1 (a warm-up: W1) | aim | done "102.5 × 5 @8" | ✓
 class _SetRow extends StatelessWidget {
   const _SetRow({
-    required this.index,
     required this.entry,
     required this.set,
     required this.current,
@@ -164,7 +162,6 @@ class _SetRow extends StatelessWidget {
     required this.onMenu,
   });
 
-  final int index;
   final EntryView entry;
   final SetView set;
   final bool current;
@@ -179,6 +176,7 @@ class _SetRow extends StatelessWidget {
     final done = set.done;
     final skipped = isSkipped(set);
     final kind = kindOf(entry, set);
+    final at = placeOf(entry, set).$1;
     final aim = shortAim(
       set,
       bodyweight: equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—',
@@ -202,9 +200,16 @@ class _SetRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 26,
-              child: Text(
-                '$index',
-                style: type.numInline.copyWith(fontSize: 14, color: current ? t.accent : t.fgMuted),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  kind == SetKind.warm ? s.ss('warmShort', {'i': at}) : '$at',
+                  style: type.numInline.copyWith(
+                    fontSize: 14,
+                    color: current ? t.accent : t.fgMuted,
+                  ),
+                ),
               ),
             ),
             Expanded(
@@ -223,7 +228,7 @@ class _SetRow extends StatelessWidget {
                       decorationColor: t.setSkipped,
                     ),
                   ),
-                  if (kind != SetKind.work)
+                  if (kind == SetKind.top || kind == SetKind.back)
                     Text(
                       kindWord(s, kind),
                       maxLines: 1,
