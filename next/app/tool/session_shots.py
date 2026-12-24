@@ -22,7 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from shots import address, settle  # noqa: E402
 import web_test  # noqa: E402
 
-TIMEOUT_MS = 15_000
+TIMEOUT_MS = 60_000
 STATES = [
     "card", "pad", "swipe", "rest", "rest-rpe", "exercises", "dumbbell", "bodyweight",
     "finish", "classic", "summary", "summary-scrolled",
@@ -179,14 +179,16 @@ class Run:
             self.add_exercise("Dumbbell row")
             self.click(self.say("enter"))
             self.type_digits("22.5")
-            for _ in range(2):
-                self.click(self.say("more"))
+            for _ in range(8):
+                self.button(self.say("more")).first.click()
+            page.mouse.move(2, 2)
             page.wait_for_timeout(3000)  # the toast leaves
             shoot("dumbbell")
         if want("bodyweight"):
             self.add_exercise("Pull-up")
-            for _ in range(2):
-                self.click(self.say("more"))
+            for _ in range(8):
+                self.button(self.say("more")).first.click()
+            page.mouse.move(2, 2)
             page.wait_for_timeout(3000)
             shoot("bodyweight")
         if want("summary", "summary-scrolled"):
