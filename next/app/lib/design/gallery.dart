@@ -662,7 +662,7 @@ List<Widget> _numbers(BuildContext context, _G g) {
         label: g('Bodyweight', '体重'),
         value: '81.2',
         unit: 'kg',
-        delta: Delta(Trend.down, '0.6 kg', over: g('this week', '本周')),
+        delta: Delta(Trend.down, '0.6 kg', over: g('this week', '本周'), neutral: true),
       ),
       StatCard(
         label: g('Volume', '训练量'),

@@ -180,7 +180,8 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   ▼ danger, = fgMuted) and a caption. The delta is one line: when "▲ 5 kg in 30 days" does
   not fit, it takes its short form "▲ 5 kg · 30 d" / "▲ 5 kg · 30 天" (`overShort`), and
   failing that the measure goes whole to a line of its own (`FirstFit`) — never a ragged
-  wrap, never an ellipsis.
+  wrap, never an ellipsis. A bodyweight change is neither good nor bad: `neutral`,
+  arrow and number in `fgDim`; green and red are for e1RM and volume.
 - `BigNum` — number + unit on one baseline (1.6 `FittinBigNum`), sizes `numHero`,
   `numStat`, `numInline`.
 - `Chip`, `Segmented` (1.6 `FittinChip`, `FittinSegmented`): pill, 36 px tall, selected =

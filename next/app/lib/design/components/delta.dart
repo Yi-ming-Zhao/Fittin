@@ -18,6 +18,7 @@ class Delta extends StatelessWidget {
     this.over,
     this.overShort,
     this.goodWhenDown = false,
+    this.neutral = false,
   });
 
   final Trend trend;
@@ -31,8 +32,11 @@ class Delta extends StatelessWidget {
   /// The same, shorter, for narrow cards: "30 d" ("▲ 5 kg · 30 d").
   final String? overShort;
 
-  /// For things that are better lower (bodyweight on a cut, rest time).
+  /// For things that are better lower (rest time).
   final bool goodWhenDown;
+
+  /// Neither good nor bad (bodyweight): arrow and number in `fgDim`.
+  final bool neutral;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,9 @@ class Delta extends StatelessWidget {
     final type = context.type;
     final good = goodWhenDown ? Trend.down : Trend.up;
     final bad = goodWhenDown ? Trend.up : Trend.down;
-    final color = trend == good
+    final color = neutral
+        ? t.fgDim
+        : trend == good
         ? t.success
         : trend == bad
         ? t.danger
