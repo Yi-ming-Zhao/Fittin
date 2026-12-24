@@ -7,7 +7,9 @@
 set -euo pipefail
 app="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$app/.."
-cargo build --release --locked -p fittin-web --target wasm32-unknown-unknown
+# FITTIN_DEMO=1 adds the made-up lifter of `?demo=1`: for previews and screenshots only.
+cargo build --release --locked -p fittin-web --target wasm32-unknown-unknown \
+  ${FITTIN_DEMO:+--features demo}
 rm -rf "$app/web/core"
 mkdir -p "$app/web/core"
 wasm-bindgen --target web --no-typescript --out-dir "$app/web/core" \

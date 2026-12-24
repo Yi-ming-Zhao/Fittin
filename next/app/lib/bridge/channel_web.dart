@@ -9,7 +9,8 @@ import 'core.dart';
 /// Built by tool/build_web_core.sh into web/core/.
 const _workerUrl = 'core/worker.js';
 
-CoreChannel openCoreChannel({required String databasePath}) => WebCoreChannel();
+CoreChannel openCoreChannel({required String databasePath, bool demo = false}) =>
+    WebCoreChannel(demo: demo);
 
 extension type _Reply._(JSObject _) implements JSObject {
   external int get id;
@@ -24,7 +25,12 @@ extension type _Ask._(JSObject _) implements JSObject {
 /// The core in a worker of this page (`next/crates/web/js/worker.js`). The database is
 /// held by one tab at a time; in a second tab every request fails with [CoreUnavailable].
 class WebCoreChannel implements CoreChannel {
-  WebCoreChannel() : _worker = web.Worker(_workerUrl.toJS, web.WorkerOptions(type: 'module')) {
+  /// With [demo] the core runs in memory and leaves the site's database alone.
+  WebCoreChannel({bool demo = false})
+    : _worker = web.Worker(
+        (demo ? '$_workerUrl?demo=1' : _workerUrl).toJS,
+        web.WorkerOptions(type: 'module'),
+      ) {
     _worker.onmessage = ((web.MessageEvent event) => _onReply(event.data as _Reply)).toJS;
     _worker.onerror = ((web.Event event) {
       _fail('the core worker stopped: ${_describe(event)}');
