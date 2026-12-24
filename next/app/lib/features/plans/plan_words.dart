@@ -202,6 +202,38 @@ String loadText(
   }
 }
 
+/// The max the first weight of [slot] needs when it is not in [entered]: "5RM not entered".
+/// Null when the slot needs none, or has it.
+String? missingMax(Strings s, ProgramView program, SlotView slot, List<LiftMax> entered) {
+  final group = slot.groups.where((group) => group.role is RoleWork).firstOrNull;
+  if (group == null) return null;
+  String? missing(String lift, MaxKind kind) {
+    final max = program.maxes.where((max) => max.name == lift).firstOrNull;
+    if (max == null || entered.any((own) => own.lift == max.lift)) return null;
+    return _tidy(
+      s.ps(_isOwn(program, slot.exercise, lift) ? 'srcMissing' : 'srcMissingLift', {
+        'kind': shortKind(s, kind),
+        'lift': liftName(lift),
+      }),
+    );
+  }
+
+  String? ofTrack(String? id, Set<String> seen) {
+    if (id == null || !seen.add(id)) return null;
+    return switch (trackOf(program, id)?.start) {
+      TrackStartOfMax(:final lift, :final kind) => missing(lift, kind),
+      TrackStartOfTrack(:final track) => ofTrack(track, seen),
+      _ => null,
+    };
+  }
+
+  return switch (group.load) {
+    PlanLoadOfMax(:final lift, :final kind) => missing(lift, kind),
+    PlanLoadOfWorking() => ofTrack(slot.track, {}),
+    _ => null,
+  };
+}
+
 /// Whether the max called [lift] is the exercise's own: by id ("OHP" is `overhead_press`), or
 /// by name.
 bool _isOwn(ProgramView program, ExerciseName exercise, String lift) {

@@ -44,7 +44,9 @@ class ScreenHeader extends StatelessWidget {
     final design = context.design;
     final type = design.type;
     final t = design.tokens;
+    // Its own node: merged with the back button it would not be a heading on the web.
     final titleBlock = Semantics(
+      container: true,
       header: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
