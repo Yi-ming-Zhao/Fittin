@@ -262,17 +262,19 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
             child: AnimatedBuilder(
               animation: _rise,
               builder: (context, child) {
+                // The same widgets at rest as on the way: a swipe that begins while the card
+                // still comes forward must not lose its detector when the card arrives.
                 final risen = Motion.enter.transform(_rise.value);
-                if (risen >= 1) return child!;
-                if (_fromAbove) {
-                  return Transform.translate(
-                    offset: Offset(0, -box.maxHeight * 0.4 * (1 - risen)),
-                    child: Opacity(opacity: risen.clamp(0.0, 1.0), child: child),
-                  );
-                }
-                return Transform.translate(
-                  offset: Offset(0, _peek * (1 - risen)),
-                  child: Transform.scale(scale: 0.95 + 0.05 * risen, child: child),
+                final y = _fromAbove ? -box.maxHeight * 0.4 : _peek;
+                return Opacity(
+                  opacity: _fromAbove ? risen.clamp(0.0, 1.0) : 1,
+                  child: Transform.translate(
+                    offset: Offset(0, y * (1 - risen)),
+                    child: Transform.scale(
+                      scale: _fromAbove ? 1 : 0.95 + 0.05 * risen,
+                      child: child,
+                    ),
+                  ),
                 );
               },
               child: Semantics(

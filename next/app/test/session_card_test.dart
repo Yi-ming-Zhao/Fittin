@@ -10,6 +10,7 @@ import 'package:fittin/widgets/set_words.dart';
 import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/widgets/set_strings.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,6 +54,50 @@ void main() {
     expect(after.first.done?.reps, before.first.aimReps);
     expect(app.now, before[1].id);
     expect(find.byKey(const Key('rest')), findsOneWidget);
+  });
+
+  testWidgets('quick flicks, all their moves in one frame, each go one card on', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final order = [for (final set in await app.sets(workout)) set.id];
+    final at = tester.getCenter(find.byKey(const Key('set-card')));
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      for (var i = 0; i < 2; i++) {
+        final before = order.indexOf(app.now!);
+        final gesture = await tester.startGesture(at, kind: kind);
+        for (var step = 0; step < 4; step++) {
+          await gesture.moveBy(
+            const Offset(-37.5, 0),
+            timeStamp: Duration(milliseconds: 4 * step + 4),
+          );
+        }
+        await gesture.up(timeStamp: const Duration(milliseconds: 18));
+        await tester.pump(const Duration(milliseconds: 16));
+        await app.settle();
+        expect(order.indexOf(app.now!), before + 1, reason: '$kind, flick ${i + 1}');
+        expect(tester.getCenter(find.byKey(const Key('set-panel'))).dx, closeTo(at.dx, 0.5));
+      }
+    }
+  });
+
+  testWidgets('a swipe that begins while the next card still comes forward counts', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final order = [for (final set in await app.sets(workout)) set.id];
+    final at = tester.getCenter(find.byKey(const Key('set-card')));
+    for (var flick = 0; flick < 3; flick++) {
+      final gesture = await tester.startGesture(at);
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(const Offset(-15, 0));
+        // Long enough that the card before it arrives with the finger still down.
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await app.settle();
+    expect(app.now, order[3]);
+    expect(tester.getCenter(find.byKey(const Key('set-panel'))).dx, closeTo(at.dx, 0.5));
   });
 
   testWidgets('swipes: up logs, down skips, left and right move, a short one does nothing', (
