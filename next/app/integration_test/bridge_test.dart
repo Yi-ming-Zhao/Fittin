@@ -74,7 +74,10 @@ void main() {
     await tester.pumpWidget(FittinApp(key: UniqueKey(), state: state));
     await waitFor(tester, find.byKey(const Key('continue-workout')));
     await tapWhenThere(tester, find.byKey(const Key('continue-workout')));
-    await waitFor(tester, find.textContaining('60 kg'));
+    await waitFor(tester, find.byKey(const Key('set-panel')));
+    final open = (await core.home()).open.single;
+    final sets = (await core.workout(open.id)).entries.expand((entry) => entry.sets);
+    expect(sets.map((set) => set.done?.weight?.value).whereType<double>(), [60]);
     state.close();
     await core.close();
   });
