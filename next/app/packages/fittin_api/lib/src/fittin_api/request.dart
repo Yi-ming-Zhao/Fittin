@@ -38,6 +38,7 @@ abstract class Request {
       case 26: return RequestMonths.load(deserializer);
       case 27: return RequestSetFormula.load(deserializer);
       case 28: return RequestSetDisplayName.load(deserializer);
+      case 29: return RequestDemo.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -1815,5 +1816,75 @@ class RequestSetDisplayName extends Request {
     }());
 
     return fullString ?? 'RequestSetDisplayName';
+  }
+}
+
+@immutable
+class RequestDemo extends Request {
+  const RequestDemo({
+    required this.now,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestDemo load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDemo(
+      now: deserializer.deserializeFloat64(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double now;
+  final int offsetMinutes;
+
+  RequestDemo copyWith({
+    double? now,
+    int? offsetMinutes,
+  }) {
+    return RequestDemo(
+      now: now ?? this.now,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(29);
+    serializer.serializeFloat64(now);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDemo
+      && now == other.now
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        now,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'now: $now, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDemo';
   }
 }

@@ -143,6 +143,15 @@ pub enum Request {
     SetDisplayName {
         name: String,
     },
+    /// Fills an empty database with a made-up lifter, for screenshots and previews:
+    /// nine weeks of a program up to `now`, with a workout open. Refused when anything was
+    /// started before, and in a build without the feature `demo`, as every build of the
+    /// app is. `offset_minutes` is as in [`Request::Months`], so that the lifter trains by
+    /// day. Answered with [`Response::Home`].
+    Demo {
+        now: f64,
+        offset_minutes: i32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

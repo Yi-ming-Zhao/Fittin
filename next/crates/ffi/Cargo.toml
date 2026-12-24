@@ -10,6 +10,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
+[features]
+# See `fittin-api`: off in the app.
+demo = ["fittin-api/demo"]
+
 [dependencies]
 fittin-api.workspace = true
 
