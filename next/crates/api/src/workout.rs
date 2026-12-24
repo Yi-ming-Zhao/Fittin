@@ -45,8 +45,7 @@ pub(crate) fn last_times<'a>(
         if found.len() == wanted.len() {
             break;
         }
-        let Some(record) = store.workout(&row.id)? else { continue };
-        let workout = record.workout();
+        let Some(workout) = store.workout_now(&row.id)? else { continue };
         for entry in &workout.entries {
             let Some(&id) = wanted.get(entry.exercise.id.as_str()) else { continue };
             let sets: Vec<DoneSet> = entry
@@ -399,7 +398,11 @@ impl Core {
             started_at: ms(workout.started_at),
             finished_at: workout.finished_at.map(ms),
             discarded_at: workout.discarded_at.map(ms),
-            title: title(workout, running.as_ref().map(|running| &running.program), language),
+            title: title(
+                workout,
+                running.as_ref().map(|running| running.program.as_ref()),
+                language,
+            ),
             entries: entries.collect(),
             note: workout.note.clone(),
             undo: workout.undo.clone(),
@@ -423,8 +426,7 @@ impl Core {
         shown: &Shown,
     ) -> Result<Option<WorkoutCard>, Failure> {
         let language = shown.language.as_str();
-        let Some(record) = self.store.workout(id)? else { return Ok(None) };
-        let workout = record.workout();
+        let Some(workout) = self.store.workout_now(id)? else { return Ok(None) };
         let program = match &workout.source {
             Some(source) => match self.store.run(&source.run)? {
                 Some(run) => self.store.program(&run.program_id, run.program_version)?,
@@ -453,7 +455,7 @@ impl Core {
             started_at: ms(workout.started_at),
             finished_at: workout.finished_at.map(ms),
             discarded_at: workout.discarded_at.map(ms),
-            title: title(&workout, program.as_ref(), language),
+            title: title(&workout, program.as_deref(), language),
             lines: lines.collect(),
             totals: totals(&workout, shown),
         }))
@@ -510,8 +512,8 @@ impl Core {
             slots.for_each(|slot| add(&slot.exercise));
         }
         for row in self.store.finished_workouts()?.iter().rev().take(LAST_TIME_REACH) {
-            if let Some(record) = self.store.workout(&row.id)? {
-                record.workout().entries.iter().for_each(|entry| add(&entry.exercise));
+            if let Some(workout) = self.store.workout_now(&row.id)? {
+                workout.entries.iter().for_each(|entry| add(&entry.exercise));
             }
         }
         let mut found: Vec<_> = found.into_values().collect();

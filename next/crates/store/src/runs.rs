@@ -47,7 +47,7 @@ impl Store {
         Ok(version)
     }
 
-    pub fn program(&self, id: &str, version: i64) -> Result<Option<Program>> {
+    pub(crate) fn read_program(&self, id: &str, version: i64) -> Result<Option<Program>> {
         let doc: Option<String> = self
             .conn
             .query_row(
@@ -203,7 +203,7 @@ impl Store {
         let ids: Vec<String> =
             select.query_map([run], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         for id in ids {
-            let done = self.workout(&id)?.map(|record| record.workout());
+            let done = self.workout_now(&id)?;
             if let Some((at, done)) = done.and_then(|w| Some((w.started_at, w.done()?))) {
                 events.push(Timed { at, id, event: Event::Workout(done) });
             }

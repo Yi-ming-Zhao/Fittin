@@ -378,6 +378,17 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "prints how long the demo takes; run it in a release build"]
+    fn how_long_the_demo_takes() {
+        for _ in 0..3 {
+            let mut core = fresh();
+            let start = std::time::Instant::now();
+            fill(&mut core);
+            println!("demo: {:.0} ms", start.elapsed().as_secs_f64() * 1000.0);
+        }
+    }
+
+    #[test]
     fn the_demo_is_the_same_every_time() {
         // The numbers themselves are kept here: another run of the tests finds the same.
         let mut core = fresh();

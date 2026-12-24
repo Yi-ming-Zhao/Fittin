@@ -1,6 +1,7 @@
 //! The run in progress: where it is, what it suggests, and the programs to start.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use fittin_engine::run::{
     self, Change, Checkpoint, DayRef, NoRack, Proposal, ProposalId, Replay, State, Timeline,
@@ -23,7 +24,7 @@ use crate::{Core, workout};
 /// A run with everything that is calculated from it.
 pub(crate) struct Running {
     pub(crate) run: Run,
-    pub(crate) program: Program,
+    pub(crate) program: Arc<Program>,
     pub(crate) timeline: Timeline,
     pub(crate) replay: Replay,
 }

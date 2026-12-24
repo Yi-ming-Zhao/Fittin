@@ -7,11 +7,13 @@
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
 //!   start plus its commands, a run is its checkpoint plus its events. Writing is adding a
 //!   row, so there is no moment at which a kill leaves half a workout.
+//! * What has been read is kept in memory (`known`), as parsing it is the slow part.
 //! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
 pub mod backup;
+mod known;
 pub mod migrations;
 pub mod plans;
 pub mod programs;
@@ -46,6 +48,7 @@ pub type Result<T> = std::result::Result<T, StoreError>;
 #[derive(Debug)]
 pub struct Store {
     conn: Connection,
+    known: known::Known,
 }
 
 impl Store {
@@ -76,7 +79,7 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         migrations::migrate(&mut conn)?;
-        Ok(Self { conn })
+        Ok(Self { conn, known: known::Known::default() })
     }
 
     /// Current schema version (`PRAGMA user_version`).

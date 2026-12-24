@@ -373,6 +373,7 @@ mod files {
             from.execute_batch("VACUUM")?;
         }
         // All pages in one step: one transaction, which is undone when the step fails.
+        store.known.forget_all();
         let step = rusqlite::backup::Backup::new(&from, &mut store.conn)?.step(-1)?;
         match step {
             StepResult::Done => {

@@ -1,5 +1,7 @@
 //! A whole program for its page, without a run (`Request::Program`).
 
+use std::sync::Arc;
+
 use fittin_core::Rpe;
 use fittin_engine::run::State;
 use fittin_plan::program::{
@@ -20,7 +22,7 @@ impl Core {
     pub(crate) fn program_view(&self, id: &str) -> Result<ProgramView, Failure> {
         let language = self.language()?;
         let program = match self.startable_one(id)? {
-            Some(program) => program,
+            Some(program) => Arc::new(program),
             None => self.saved(id)?.ok_or_else(|| bad(format!("there is no program {id}")))?,
         };
         let running = self.current()?.filter(|running| running.run.program_id == id);
@@ -54,7 +56,7 @@ impl Core {
     }
 
     /// The newest saved version of a program.
-    fn saved(&self, id: &str) -> Result<Option<Program>, Failure> {
+    fn saved(&self, id: &str) -> Result<Option<Arc<Program>>, Failure> {
         match self.store.newest_program_version(id)? {
             Some(version) => Ok(self.store.program(id, version)?),
             None => Ok(None),
