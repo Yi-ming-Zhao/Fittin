@@ -33,7 +33,11 @@ Future<void> main() async {
     databasePath: folder == null ? 'fittin.db' : '$folder/fittin.db',
     demo: demo != null,
   );
-  final core = Core(demo != null && preview.loading ? LoadingChannel(channel) : channel);
+  final core = Core(
+    demo != null && (preview.loading || preview.failing)
+        ? LoadingChannel(channel, failing: preview.failing)
+        : channel,
+  );
   runApp(
     FittinApp(
       preview: preview,

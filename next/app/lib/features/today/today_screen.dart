@@ -30,6 +30,12 @@ class _TodayScreenState extends State<TodayScreen> {
   final _starter = WorkoutStarter();
   final _days = <int, PlannedDay>{};
   int _version = -1;
+
+  /// The day whose weights could not be read.
+  int? _failedDay;
+
+  /// The open workout with its sets.
+  WorkoutView? _open;
   int? _shown;
 
   /// The lifter chose a day; otherwise the next day is shown.
@@ -50,6 +56,8 @@ class _TodayScreenState extends State<TodayScreen> {
     if (app.homeVersion == _version) return;
     _version = app.homeVersion;
     _days.clear();
+    final open = app.home?.open.firstOrNull;
+    if (open != null) _loadOpen(open.id);
     if (app.home?.recent.isEmpty ?? false) _loadPutAway();
     final run = app.home?.run;
     if (run != null) {
@@ -69,7 +77,22 @@ class _TodayScreenState extends State<TodayScreen> {
     final app = context.appRead;
     final version = _version;
     final planned = await app.attempt(() => app.core.day(day), retry: again(_loadDay));
-    if (planned != null && mounted && version == _version) setState(() => _days[day] = planned);
+    if (!mounted || version != _version) return;
+    setState(() {
+      _failedDay = planned == null ? day : null;
+      if (planned != null) _days[day] = planned;
+    });
+  }
+
+  /// Asked quietly: until it is there, or when it fails, the card shows the best sets.
+  Future<void> _loadOpen(String id) async {
+    final version = _version;
+    try {
+      final view = await context.appRead.core.workout(id);
+      if (mounted && version == _version) setState(() => _open = view);
+    } on Exception {
+      // The session itself says what is wrong when it is opened.
+    }
   }
 
   /// Asked quietly: when it fails there is just no link to them.
@@ -133,6 +156,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (open.isNotEmpty) {
       hero = ResumeHero(
         card: open.first,
+        sets: _open?.id == open.first.id ? _open : null,
         program: run?.program,
         onResume: () => openSession(context, id: open.first.id),
       );
@@ -159,6 +183,12 @@ class _TodayScreenState extends State<TodayScreen> {
           );
         },
         onMax: () => showMaxes(context),
+        onRetry: planned == null && _failedDay == card.day
+            ? () {
+                setState(() => _failedDay = null);
+                _loadDay();
+              }
+            : null,
       );
     }
 
