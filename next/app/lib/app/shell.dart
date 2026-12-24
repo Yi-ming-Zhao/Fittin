@@ -11,7 +11,7 @@ import '../features/plans/plans_screen.dart';
 import '../features/session/rest.dart';
 import '../features/today/today_screen.dart';
 import '../screens/settings_screen.dart';
-import '../screens/shared.dart' show openSession;
+import 'open_workout.dart';
 import 'state.dart';
 
 const shellTabs = ['today', 'plans', 'ai', 'pr', 'body', 'me'];

@@ -10,8 +10,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/shared.dart' show workoutTitle;
-import 'session_logic.dart';
+import '../../widgets/set_words.dart';
 import 'session_screen.dart';
 import 'session_sheets.dart';
 
@@ -51,7 +50,7 @@ class SessionTopBar extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            workoutTitle(context, view.title),
+                            workoutTitle(s, view.title),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: type.label,
@@ -153,11 +152,15 @@ class _ElapsedState extends State<Elapsed> {
     final type = context.type;
     final ms = DateTime.now().millisecondsSinceEpoch - widget.startedAt;
     final old = ms > 12 * 3600e3;
-    return Text(
-      old ? s.t('startedOn', {'date': dateText(s, widget.startedAt)}) : clock((ms / 1000).floor()),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: old ? type.label.copyWith(color: context.tokens.fgMuted) : type.numInline,
+    return RepaintBoundary(
+      child: Text(
+        old
+            ? s.t('startedOn', {'date': dateText(s, widget.startedAt)})
+            : clock((ms / 1000).floor()),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: old ? type.label.copyWith(color: context.tokens.fgMuted) : type.numInline,
+      ),
     );
   }
 }

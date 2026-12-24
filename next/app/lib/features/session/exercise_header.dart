@@ -8,10 +8,10 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import 'session_logic.dart';
+import '../../widgets/set_strings.dart';
+import '../../widgets/set_words.dart';
 import 'session_screen.dart';
 import 'session_sheets.dart';
-import 'session_strings.dart';
 
 class ExerciseHeader extends StatelessWidget {
   const ExerciseHeader({

@@ -5,16 +5,18 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/open_workout.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/shared.dart';
-import '../summary/summary_screen.dart';
+import '../../widgets/question_card.dart';
 import '../history/history_screen.dart';
 import '../history/history_strings.dart';
 import '../history/put_away_screen.dart';
 import '../history/workout_row.dart';
+import '../summary/summary_screen.dart';
 import 'hero_card.dart';
+import 'open_workout_banner.dart';
 import 'today_sheets.dart';
 import 'today_stats.dart';
 import 'today_strings.dart';
@@ -186,7 +188,7 @@ class _TodayScreenState extends State<TodayScreen> {
           Padding(
             key: ValueKey(proposal.key),
             padding: const EdgeInsets.only(top: Space.cardGap),
-            child: ProposalCard(proposal: proposal),
+            child: QuestionCard(proposal: proposal),
           ),
         if (hasStats) ...[
           const SizedBox(height: Space.cardGap),

@@ -113,6 +113,9 @@ String timeText(double ms) {
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 }
 
+/// The title of a workout: its day, or "Your own workout".
+String workoutTitle(Strings s, String title) => title.isEmpty ? s.t('ownWorkout') : title;
+
 /// 75 seconds as "1:15", an hour and more as "1:02:05".
 String clock(int seconds) {
   final s = seconds < 0 ? 0 : seconds;

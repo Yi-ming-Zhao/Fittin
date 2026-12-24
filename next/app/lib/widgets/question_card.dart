@@ -4,11 +4,11 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/format.dart';
-import '../../app/ids.dart';
-import '../../app/state.dart';
-import '../../bridge/core.dart';
-import '../../design/design.dart';
+import '../app/format.dart';
+import '../app/ids.dart';
+import '../app/state.dart';
+import '../bridge/core.dart';
+import '../design/design.dart';
 
 class QuestionCard extends StatefulWidget {
   const QuestionCard({super.key, required this.proposal});

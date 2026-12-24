@@ -12,12 +12,11 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/shared.dart' show workoutTitle;
-import '../session/session_logic.dart';
+import '../../widgets/question_card.dart';
+import '../../widgets/set_sheets.dart';
+import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
-import '../session/session_sheets.dart';
 import 'correct_sheet.dart';
-import 'question_card.dart';
 import 'summary_strings.dart';
 
 /// [finished]: just now, after Finish. [record]: from the history.
@@ -149,7 +148,7 @@ class SummaryScreenState extends State<SummaryScreen> {
     final s = context.appRead.s;
     showMenuSheet(
       context,
-      title: workoutTitle(context, view!.title),
+      title: workoutTitle(s, view!.title),
       lines: [
         menuLine(
           Icons.play_arrow_rounded,
@@ -222,7 +221,7 @@ class SummaryScreenState extends State<SummaryScreen> {
         ScreenHeader(
           back: record,
           eyebrow: record ? day : s.su('complete'),
-          title: workoutTitle(context, view.title),
+          title: workoutTitle(s, view.title),
           subtitle: [
             if (record) timeText(view.startedAt) else day,
             if (duration != null) durationText(s, duration),
