@@ -1,0 +1,968 @@
+/// A workout being trained (DESIGN.md §4.3): the top bar, the exercise header with its
+/// rail, and the set card stack (or the classic list). Every tap that changes the workout
+/// is one command; the core answers with the whole workout, which is what is drawn. The
+/// card animates while the core answers, so nothing ever waits on screen.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/format.dart';
+import '../../app/ids.dart';
+import '../../app/state.dart';
+import '../../bridge/core.dart';
+import '../../design/design.dart';
+import '../summary/summary_screen.dart';
+import 'card_stack.dart';
+import 'classic.dart';
+import 'exercise_header.dart';
+import 'session_logic.dart';
+import 'session_sheets.dart';
+import 'session_strings.dart';
+import 'top_bar.dart';
+import 'why_sheet.dart';
+
+/// How the sets are logged: one card at a time, or the classic list (1.6 "traditional").
+enum LogMode { card, classic }
+
+/// The device pref that keeps the mode (Me will set it too): `card` or `classic`.
+const logModePref = 'logMode';
+
+class SessionScreen extends StatefulWidget {
+  const SessionScreen({super.key, required this.workoutId, this.initial});
+
+  final String workoutId;
+  final WorkoutView? initial;
+
+  @override
+  State<SessionScreen> createState() => SessionState();
+}
+
+/// An offer to change the remaining sets like the one just changed.
+typedef Offer = ({String set, Weight weight, List<String> ids});
+
+class SessionState extends State<SessionScreen> {
+  WorkoutView? view;
+  bool failed = false;
+
+  /// The set the lifter went to. Without one, the first open set is current.
+  String? picked;
+
+  /// The exercise shown, when it has no set to show (empty, skipped, or done).
+  String? openEntry;
+  Offer? offer;
+
+  /// RPE chosen for a set that is not done yet: it goes with the set when it is done.
+  final rpe = <String, double?>{};
+
+  /// Weight or reps typed for a set that had none, kept until the set is logged.
+  final _typed = <String, ({Weight? weight, int? reps})>{};
+
+  final stackKey = GlobalKey<SetCardStackState>();
+
+  /// One command at a time, each built from the newest workout.
+  Future<void> _queue = Future.value();
+  bool _leaving = false;
+
+  /// Kept, because [dispose] cannot look it up.
+  late final AppState app;
+
+  @override
+  void initState() {
+    super.initState();
+    app = context.appRead;
+    view = widget.initial;
+    if (view == null) _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) app.device.keepAwake(true);
+    });
+  }
+
+  @override
+  void dispose() {
+    app.device.keepAwake(false);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (failed) setState(() => failed = false);
+    final loaded = await app.attempt(() => app.core.workout(widget.workoutId));
+    if (!mounted) return;
+    setState(() {
+      view = loaded ?? view;
+      failed = loaded == null && view == null;
+    });
+  }
+
+  LogMode get mode => app.device.prefs[logModePref] == 'classic' ? LogMode.classic : LogMode.card;
+
+  void setMode(LogMode mode) {
+    app.device.prefs[logModePref] = mode == LogMode.classic ? 'classic' : 'card';
+    app.device.savePrefs();
+    setState(() {});
+  }
+
+  /// The first three workouts show how to swipe.
+  bool get showHint => (app.home?.recent.length ?? 0) < 3;
+
+  // ---- What is current ----
+
+  Found? get current {
+    final view = this.view;
+    if (view == null) return null;
+    final found = findSet(view, picked);
+    if (found != null && !found.entry.skipped) return found;
+    final entry = findEntry(view, openEntry);
+    if (entry != null) {
+      if (entry.skipped || entry.sets.isEmpty) return null;
+      final open = firstOpen(entry);
+      if (open != null) return (entry: entry, set: open);
+    }
+    final open = firstOpenOf(view);
+    return open == null ? null : findSet(view, open.id);
+  }
+
+  /// The exercise on screen: the current set's, or the one gone to.
+  EntryView? get shownEntry {
+    final view = this.view;
+    if (view == null) return null;
+    final now = current;
+    if (now != null) return now.entry;
+    return findEntry(view, openEntry) ?? view.entries.lastOrNull;
+  }
+
+  void pick(String setId) {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null || found.entry.skipped) return;
+    setState(() {
+      picked = setId;
+      openEntry = found.entry.id;
+      offer = null;
+    });
+  }
+
+  /// Goes to [entryId]: its first open set, else its last set, else the exercise alone.
+  void openExercise(String entryId) {
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    final open = firstOpen(entry);
+    setState(() {
+      openEntry = entry.id;
+      offer = null;
+      picked = entry.skipped ? null : (open ?? entry.sets.lastOrNull)?.id;
+    });
+  }
+
+  /// The set after (1) or before (−1) the current one, as swiping left or right goes.
+  Found? neighbourOf(int by) {
+    final view = this.view, now = current;
+    if (view == null || now == null) return null;
+    return neighbour(view, now.set.id, by);
+  }
+
+  void go(int by) {
+    final to = neighbourOf(by);
+    if (to == null) return;
+    HapticFeedback.selectionClick();
+    pick(to.set.id);
+  }
+
+  // ---- Sending ----
+
+  /// Sends the changes [build] makes from the newest workout, after every command before
+  /// it. Nothing is sent when it makes none.
+  Future<WorkoutView?> send(FutureOr<List<Change>?> Function(WorkoutView view) build) {
+    final done = Completer<WorkoutView?>();
+    _queue = _queue.then((_) async {
+      try {
+        final view = this.view;
+        if (view == null || !mounted) return done.complete(null);
+        final changes = await build(view);
+        if (changes == null || changes.isEmpty || !mounted) return done.complete(null);
+        final next = await _command(view.id, newId(), changes);
+        done.complete(next);
+      } on Object catch (error, stack) {
+        FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack));
+        if (!done.isCompleted) done.complete(null);
+      }
+    });
+    return done.future;
+  }
+
+  /// One command. Trying again after a failure sends it once more with the same id, after
+  /// whatever was sent since.
+  Future<WorkoutView?> _command(String workout, String id, List<Change> changes) async {
+    final next = await app.attempt(
+      () => app.core.command(workout: workout, id: id, changes: changes),
+      retry: again(() => _queue = _queue.then((_) => _command(workout, id, changes))),
+    );
+    if (next != null && mounted) setState(() => view = next);
+    return next;
+  }
+
+  // ---- The weight and the reps ----
+
+  /// The weight the card shows for [set]: done, aimed, or typed before it was logged.
+  Weight? weightOf(SetView set) => shownWeight(set) ?? _typed[set.id]?.weight;
+
+  /// The reps the card shows for [set].
+  int? repsOf(SetView set) => shownReps(set) ?? _typed[set.id]?.reps;
+
+  Future<void> stepWeight(String setId, Pick pick) async {
+    final next = await send((view) async {
+      final found = findSet(view, setId);
+      if (found == null) return null;
+      final set = found.set;
+      final now = weightOf(set);
+      if (now == null) return null;
+      final loaded = await app.attempt(
+        () => app.core.load(exercise: found.entry.exercise.id, wanted: now, pick: pick),
+      );
+      final weight = loaded?.weight;
+      if (weight == null) {
+        HapticFeedback.heavyImpact();
+        return null;
+      }
+      return _weightChanges(set, weight);
+    });
+    if (next != null) _afterAim(next, setId);
+  }
+
+  Future<void> typeWeight(String setId) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    final weight = await askWeight(found, message: null);
+    if (weight == null) return;
+    final next = await send((view) {
+      final found = findSet(view, setId);
+      return found == null ? null : _weightChanges(found.set, weight);
+    });
+    if (next != null) _afterAim(next, setId);
+  }
+
+  List<Change>? _weightChanges(SetView set, Weight weight) {
+    final done = set.done;
+    if (done != null) {
+      if (done.weight != null && sameWeight(done.weight!, weight)) return null;
+      return [
+        ChangeRecord(
+          set: set.id,
+          done: DoneSet(weight: weight, reps: done.reps, rpe: done.rpe),
+        ),
+      ];
+    }
+    if (set.aimWeight != null && sameWeight(set.aimWeight!, weight)) return null;
+    return [ChangeAim(set: set.id, weight: weight, reps: set.aimReps ?? _typed[set.id]?.reps)];
+  }
+
+  /// After the weight of a set changed: offer the same for the remaining sets like it.
+  void _afterAim(WorkoutView view, String setId) {
+    final found = findSet(view, setId);
+    final weight = found?.set.aimWeight;
+    if (found == null || found.set.done != null || weight == null || !mounted) return;
+    final others = sameAfter(view, found.set, weight);
+    setState(() {
+      offer = others.isEmpty
+          ? null
+          : (set: setId, weight: weight, ids: [for (final o in others) o.id]);
+    });
+  }
+
+  Future<void> answerOffer(bool yes) async {
+    final offer = this.offer;
+    setState(() => this.offer = null);
+    if (!yes || offer == null) return;
+    final next = await send((view) {
+      return [
+        for (final id in offer.ids)
+          if (findSet(view, id) case final found? when found.set.done == null)
+            ChangeAim(set: id, weight: offer.weight, reps: found.set.aimReps),
+      ];
+    });
+    if (next != null) {
+      app.say(app.s.t('setsChanged', {'n': offer.ids.length, 'w': weightText(offer.weight)}));
+    }
+  }
+
+  Future<void> stepReps(String setId, int by) async {
+    await send((view) {
+      final found = findSet(view, setId);
+      if (found == null) return null;
+      final set = found.set;
+      final step = isTimed(set) ? 5 * by : by;
+      final now = repsOf(set);
+      final int value;
+      if (now == null) {
+        final least =
+            minReps(set.planned?.reps) ??
+            (set.planned?.reps is RepsSeconds ? (set.planned!.reps as RepsSeconds).seconds : null);
+        value = least == null ? (by > 0 ? 1 : 0) : (by > 0 ? least : least - 1);
+      } else {
+        value = now + step;
+      }
+      return _repsChanges(set, value.clamp(0, isTimed(set) ? 3600 : 99));
+    });
+  }
+
+  Future<void> typeReps(String setId) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    final reps = await askReps(found, message: null);
+    if (reps == null) return;
+    await send((view) {
+      final found = findSet(view, setId);
+      return found == null ? null : _repsChanges(found.set, reps);
+    });
+  }
+
+  List<Change>? _repsChanges(SetView set, int reps) {
+    final done = set.done;
+    if (done != null) {
+      if (done.reps == reps) return null;
+      return [
+        ChangeRecord(
+          set: set.id,
+          done: DoneSet(weight: done.weight, reps: reps, rpe: done.rpe),
+        ),
+      ];
+    }
+    if (set.aimReps == reps) return null;
+    return [ChangeAim(set: set.id, weight: set.aimWeight ?? _typed[set.id]?.weight, reps: reps)];
+  }
+
+  /// [value] null clears it.
+  Future<void> chooseRpe(String setId, double? value) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    if (found.set.done == null) {
+      setState(() => rpe[setId] = value);
+      return;
+    }
+    await send((view) {
+      final found = findSet(view, setId);
+      final done = found?.set.done;
+      if (done == null || done.rpe == value) return null;
+      return [
+        ChangeRecord(
+          set: setId,
+          done: DoneSet(weight: done.weight, reps: done.reps, rpe: value),
+        ),
+      ];
+    });
+  }
+
+  /// The RPE of [set] as it shows: what was done, or what was chosen for it.
+  double? rpeOf(SetView set) => set.done != null ? set.done!.rpe : rpe[set.id];
+
+  /// The whole RPE scale, in a sheet.
+  Future<void> pickRpe(String setId) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    final chosen = await showRpePicker(context, value: rpeOf(found.set));
+    if (chosen == null || !mounted) return;
+    await chooseRpe(setId, chosen.value);
+  }
+
+  // ---- Logging, skipping ----
+
+  /// Done can record [found] as it shows: no number it needs is missing.
+  bool readyToLog(Found found) {
+    final set = found.set;
+    if (set.done != null) return true;
+    if (weightOf(set) == null && needsWeight(found.entry, set)) return false;
+    return repsOf(set) != null;
+  }
+
+  bool _asking = false;
+
+  /// Done on a set that misses a number: asks for it (nothing is made up), then logs it
+  /// with the card flying up as usual.
+  Future<void> askThenLog(Found found) async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      app.device.unlockSound();
+      final set = found.set;
+      var weight = weightOf(set);
+      if (weight == null && needsWeight(found.entry, set)) {
+        weight = await askWeight(found, message: app.s.t('needW'));
+        if (weight == null || !mounted) return;
+      }
+      var reps = repsOf(set);
+      if (reps == null) {
+        reps = await askReps(found, message: _repsMessage(set));
+        if (reps == null || !mounted) return;
+      }
+      setState(() => _typed[set.id] = (weight: weight, reps: reps));
+      final stack = stackKey.currentState;
+      if (stack != null && mode == LogMode.card) {
+        stack.commit(SwipeDirection.up);
+      } else {
+        await logCurrent();
+      }
+    } finally {
+      _asking = false;
+    }
+  }
+
+  String _repsMessage(SetView set) {
+    final s = app.s;
+    return switch (set.planned?.reps) {
+      RepsAmrap(:final min) => s.t('needAmrap', {'min': min}),
+      RepsRange(:final min, :final max) => s.t('needRange', {'min': min, 'max': max}),
+      _ => s.t('needReps'),
+    };
+  }
+
+  /// Done: records the current set as it shows, goes on to the next one at once, and
+  /// starts the rest when the core has it. A set already done goes on to the next.
+  Future<void> logCurrent() async {
+    final now = current;
+    final view = this.view;
+    if (now == null || view == null) return;
+    app.device.unlockSound();
+    final following = nextAfter(view, now.entry.id, now.set.id);
+    if (now.set.done != null) {
+      final after = neighbour(view, now.set.id, 1);
+      if (after != null) pick(after.set.id);
+      return;
+    }
+    final set = now.set;
+    final weight = weightOf(set);
+    final reps = repsOf(set);
+    if (reps == null) return;
+    final chosen = rpe[set.id];
+    // The next set is current at once; the core's answer only confirms it.
+    _goTo(view, following, now.entry.id);
+    final next = await send((view) {
+      final found = findSet(view, set.id);
+      if (found == null || found.set.done != null) return null;
+      return [
+        ChangeRecord(
+          set: set.id,
+          done: DoneSet(weight: weight, reps: reps, rpe: chosen),
+        ),
+      ];
+    });
+    if (next == null || !mounted) return;
+    final found = findSet(next, set.id);
+    if (found == null) return;
+    final after = nextAfter(next, found.entry.id, set.id);
+    setState(() {
+      rpe.remove(set.id);
+      _typed.remove(set.id);
+      if (picked == following?.id) {
+        picked = after?.id;
+        openEntry = after == null ? found.entry.id : findSet(next, after.id)?.entry.id;
+      }
+    });
+    final seconds = after == null ? 0 : restAfter(next, found.entry, found.set);
+    if (seconds > 0) {
+      app.startRest(next.id, seconds, set: set.id);
+    } else {
+      app.stopRest();
+    }
+  }
+
+  void _goTo(WorkoutView view, SetView? set, String fallbackEntry) {
+    setState(() {
+      picked = set?.id;
+      openEntry = set == null ? fallbackEntry : findSet(view, set.id)?.entry.id;
+      offer = null;
+    });
+  }
+
+  /// Skip: the current set is left out today (it counts as not done, as a set still
+  /// open at the finish) and the next open set is current at once.
+  Future<void> skipSet() async {
+    final now = current;
+    final view = this.view;
+    if (now == null || view == null || !isOpen(now.set)) return;
+    final following = nextAfter(view, now.entry.id, now.set.id);
+    _goTo(view, following, now.entry.id);
+    final next = await send((view) => [ChangeSkipSet(set: now.set.id, skipped: true)]);
+    if (next == null || !mounted) return;
+    rpe.remove(now.set.id);
+  }
+
+  /// A skipped set is open again.
+  Future<void> unskipSet(String setId) async {
+    final next = await send((view) => [ChangeSkipSet(set: setId, skipped: false)]);
+    if (next != null && mounted) pick(setId);
+  }
+
+  // ---- Asking for numbers ----
+
+  Future<Weight?> askWeight(Found found, {required String? message}) async {
+    final s = app.s;
+    final set = found.set;
+    final shown = weightOf(set);
+    var unit = shown?.unit ?? app.unit;
+    final kg = unit is WeightUnitKg;
+    final quick = <QuickValue>[];
+    final last = lastWeight(found.entry, set);
+    if (last != null && last.unit == unit) {
+      quick.add((s.ss('quickLast', {'w': number(last.value)}), last.value));
+    }
+    final aim = set.aimWeight ?? targetWeight(set.planned?.target);
+    if (aim != null && aim.unit == unit && (last == null || !sameWeight(last, aim))) {
+      quick.add((s.ss('quickAim', {'w': number(aim.value)}), aim.value));
+    }
+    if (shown != null) {
+      final step = kg ? 2.5 : 5.0;
+      if (shown.value - step >= 0) quick.add(('−${number(step)}', shown.value - step));
+      quick.add(('+${number(step)}', shown.value + step));
+    }
+    final result = await showWeightPad(
+      context,
+      title: s.t('padWeight'),
+      eyebrow: '${found.entry.exercise.name} · ${setLabel(s, found.entry, set)}',
+      message: message,
+      value: shown?.value,
+      unit: unitText(unit),
+      quick: quick,
+    );
+    if (result == null || result.value < 0) return null;
+    unit = result.unit == 'lb' ? const WeightUnitLbs() : const WeightUnitKg();
+    return Weight(value: result.value, unit: unit);
+  }
+
+  Future<int?> askReps(Found found, {required String? message}) async {
+    final s = app.s;
+    final set = found.set;
+    final timed = isTimed(set);
+    final reps = set.planned?.reps;
+    final quick = <QuickValue>[
+      if (reps is RepsAmrap)
+        for (var n = reps.min; n <= reps.min + 4; n++) ('$n', n.toDouble()),
+      if (reps is RepsRange)
+        for (var n = reps.min; n <= reps.max && n <= reps.min + 6; n++) ('$n', n.toDouble()),
+    ];
+    final value = await showRepsPad(
+      context,
+      title: s.t(timed ? 'padTime' : 'padReps'),
+      eyebrow: '${found.entry.exercise.name} · ${setLabel(s, found.entry, set)}',
+      message: message,
+      value: repsOf(set)?.toDouble(),
+      unit: timed ? s.ss('secsUnit') : s.t('repsUnit'),
+      quick: quick,
+    );
+    if (value == null || value < 0) return null;
+    return value.round();
+  }
+
+  // ---- Sheets ----
+
+  void showWhyOf(String setId) {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    showWhy(
+      context,
+      exercise: found.entry.exercise.name,
+      setLabel: setLabel(app.s, found.entry, found.set),
+      planned: found.set.planned,
+      set: found.set,
+    );
+  }
+
+  void showLastTimeOf(String entryId) {
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    showLastTime(context, entry: entry);
+  }
+
+  // ---- The workout ----
+
+  Future<void> undo() async {
+    final s = app.s;
+    final rest = app.rest;
+    final before = view;
+    final next = await send((view) {
+      final undo = view.undo;
+      return undo == null ? null : [ChangeUndo(command: undo)];
+    });
+    if (next == null) {
+      app.say(s.t('nothingToUndo'));
+      return;
+    }
+    // A rest that a set started goes with the set.
+    final set = rest?.set;
+    if (rest != null &&
+        rest.workout == next.id &&
+        set != null &&
+        findSet(next, set)?.set.done == null) {
+      app.stopRest();
+    }
+    // A set that is open again (it was done or skipped) is where the lifter goes on.
+    final undone = before?.entries
+        .expand((entry) => entry.sets)
+        .where((set) => !isOpen(set))
+        .where((set) {
+          final now = findSet(next, set.id)?.set;
+          return now != null && isOpen(now);
+        })
+        .firstOrNull;
+    setState(() {
+      offer = null;
+      if (undone != null && findSet(next, undone.id) != null) {
+        picked = undone.id;
+        openEntry = findSet(next, undone.id)!.entry.id;
+      } else if (findSet(next, picked) == null) {
+        picked = null;
+      }
+    });
+    stackKey.currentState?.rise(fromAbove: true);
+    app.say(s.t('undone'));
+  }
+
+  Future<void> finish() async {
+    final view = this.view;
+    if (_leaving || view == null) return;
+    final yes = await confirmFinish(context, view: view);
+    if (!yes || !mounted) return;
+    final next = await send((view) => [const ChangeFinish()]);
+    if (next == null || !mounted || next.status is! StatusFinished) return;
+    _leaving = true;
+    app.stopRest();
+    await Navigator.of(context).pushReplacement(
+      summaryRoute(context, SummaryScreen(workoutId: next.id, initial: next)),
+    );
+  }
+
+  Future<void> discard() async {
+    final s = app.s;
+    final view = this.view;
+    if (view == null) return;
+    final yes = await confirmDiscard(context, done: doneCount(view));
+    if (!yes || !mounted) return;
+    final next = await send((view) => [const ChangeDiscard()]);
+    if (next == null || !mounted) return;
+    _leaving = true;
+    app.stopRest();
+    final app_ = app;
+    final command = next.undo;
+    Navigator.of(context).pop();
+    app_.say(
+      s.t('discardedSnack'),
+      action: command == null ? null : s.t('undo'),
+      onAction: command == null
+          ? null
+          : () async {
+              final back = await app_.attempt(
+                () => app_.core.command(
+                  workout: next.id,
+                  id: newId(),
+                  changes: [ChangeUndo(command: command)],
+                ),
+              );
+              if (back != null) await app_.refreshHome();
+            },
+    );
+  }
+
+  Future<void> addExercise() async {
+    final s = app.s;
+    final exercise = await pickExercise(context, title: s.t('addExercise'));
+    if (exercise == null) return;
+    final entry = newId();
+    final set = newId();
+    final next = await send(
+      (view) => [
+        ChangeAddEntry(
+          entry: entry,
+          after: view.entries.isEmpty ? null : view.entries.last.id,
+          exercise: exercise,
+        ),
+        ChangeAddSet(entry: entry, set: set, role: const RoleWork()),
+      ],
+    );
+    if (next == null || !mounted) return;
+    setState(() {
+      picked = set;
+      openEntry = entry;
+    });
+    app.say(s.t('exAdded', {'name': exercise.name}));
+  }
+
+  Future<void> addSet(String entryId, {String? after}) async {
+    final set = newId();
+    final next = await send((view) {
+      final entry = findEntry(view, entryId);
+      if (entry == null) return null;
+      final from = after == null
+          ? entry.sets.lastOrNull
+          : entry.sets.where((other) => other.id == after).firstOrNull;
+      return [
+        ChangeAddSet(
+          entry: entryId,
+          set: set,
+          after: from?.id,
+          role: from?.role ?? const RoleWork(),
+          weight: from?.done?.weight ?? from?.aimWeight,
+          reps: from?.done?.reps ?? from?.aimReps,
+        ),
+        if (entry.skipped) ChangeSkip(entry: entryId, skipped: false),
+      ];
+    });
+    if (next != null && mounted) {
+      setState(() {
+        picked = set;
+        openEntry = entryId;
+      });
+    }
+  }
+
+  Future<void> note({String? entry, String? set}) async {
+    final s = app.s;
+    final view = this.view;
+    if (view == null) return;
+    final String now;
+    final String title;
+    if (set != null) {
+      final found = findSet(view, set);
+      if (found == null) return;
+      now = found.set.note;
+      title = s.t('setNote');
+    } else if (entry != null) {
+      final found = findEntry(view, entry);
+      if (found == null) return;
+      now = found.note;
+      title = s.t('exNote');
+    } else {
+      now = view.note;
+      title = s.t('workoutNote');
+    }
+    final text = await askNote(context, title: title, text: now);
+    if (text == null || text == now) return;
+    final next = await send(
+      (view) => [
+        if (set != null)
+          ChangeNoteSet(set: set, text: text)
+        else if (entry != null)
+          ChangeNoteEntry(entry: entry, text: text)
+        else
+          ChangeNoteWorkout(text: text),
+      ],
+    );
+    if (next != null) app.say(s.t('noteSaved'));
+  }
+
+  Future<void> swap(String entryId) async {
+    final s = app.s;
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    final done = entry.sets.where((set) => set.done != null).length;
+    final info = [
+      s.t('swapRule'),
+      if (done > 0) s.n('swapSplit', done, {'name': entry.exercise.name}),
+    ].join(' ');
+    final exercise = await pickExercise(
+      context,
+      title: s.t('swapTitle', {'name': entry.exercise.name}),
+      info: info,
+      leaveOut: entry.exercise.id,
+    );
+    if (exercise == null) return;
+    final rest = newId();
+    final next = await send((view) => [ChangeSwap(entry: entryId, exercise: exercise, rest: rest)]);
+    if (next == null || !mounted) return;
+    final moved = findEntry(next, rest) ?? findEntry(next, entryId);
+    final open = moved == null ? null : firstOpen(moved);
+    setState(() {
+      picked = open?.id;
+      openEntry = moved?.id;
+    });
+    app.say(s.t('swapped', {'name': exercise.name}));
+  }
+
+  Future<void> skipExercise(String entryId) async {
+    final s = app.s;
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    final skipped = !entry.skipped;
+    final next = await send((view) => [ChangeSkip(entry: entryId, skipped: skipped)]);
+    if (next == null || !mounted) return;
+    if (!skipped) {
+      final back = findEntry(next, entryId);
+      final open = back == null ? null : firstOpen(back);
+      setState(() {
+        picked = open?.id ?? picked;
+        openEntry = entryId;
+      });
+    } else if (findSet(next, picked)?.entry.id == entryId || openEntry == entryId) {
+      setState(() {
+        picked = null;
+        openEntry = null;
+      });
+    }
+    app.say(s.t(skipped ? 'skipped' : 'unskipped', {'name': entry.exercise.name}));
+  }
+
+  Future<void> move(String entryId, int by) async {
+    await send((view) {
+      final entries = view.entries;
+      final at = entries.indexWhere((entry) => entry.id == entryId);
+      final to = at + by;
+      if (at < 0 || to < 0 || to >= entries.length) return null;
+      final String? after;
+      if (by < 0) {
+        after = to == 0 ? null : entries[to - 1].id;
+      } else {
+        after = entries[to].id;
+      }
+      return [ChangeMove(entry: entryId, after: after)];
+    });
+  }
+
+  Future<void> clearSet(String setId) async {
+    final next = await send((view) => [ChangeClear(set: setId)]);
+    if (next != null && mounted) setState(() => picked = setId);
+  }
+
+  Future<void> removeSet(String setId) async {
+    final next = await send((view) => [ChangeRemoveSet(set: setId)]);
+    if (next == null || !mounted) return;
+    if (picked == setId) setState(() => picked = null);
+    app.say(app.s.t('setRemoved'));
+  }
+
+  // ---- Screen ----
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final s = app.s;
+    final view = this.view;
+    final width = MediaQuery.sizeOf(context).width;
+    final side = Space.side(width);
+    final Widget body;
+    if (view == null) {
+      body = failed
+          ? Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: side),
+                child: ErrorState(
+                  title: s.ss('loadFailedTitle'),
+                  body: s.ss('loadFailedBody'),
+                  onRetry: _load,
+                ),
+              ),
+            )
+          : SessionSkeleton(side: side);
+    } else {
+      final now = current;
+      final entry = shownEntry;
+      body = Column(
+        children: [
+          if (entry != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, 0, side, 0),
+              child: ExerciseHeader(state: this, view: view, entry: entry, current: now),
+            ),
+          Expanded(
+            child: mode == LogMode.classic && entry != null
+                ? ClassicList(state: this, view: view, entry: entry, current: now)
+                : Padding(
+                    padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x3),
+                    child: SetCardStack(key: stackKey, state: this, view: view, current: now),
+                  ),
+          ),
+        ],
+      );
+    }
+    return Material(
+      type: MaterialType.transparency,
+      child: FittinCanvas(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Space.column + 40),
+              child: Column(
+                children: [
+                  SessionTopBar(state: this, view: view),
+                  Expanded(child: body),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The route into the summary: a gentle rise (DESIGN.md §4.4).
+Route<void> summaryRoute(BuildContext context, Widget screen) => PageRouteBuilder<void>(
+  transitionDuration: Motion.of(context, Motion.route),
+  reverseTransitionDuration: Motion.of(context, Motion.card),
+  pageBuilder: (_, _, _) => screen,
+  transitionsBuilder: (context, animation, _, child) {
+    final curved = CurvedAnimation(parent: animation, curve: Motion.enter);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
+        child: child,
+      ),
+    );
+  },
+);
+
+/// What the session shows while the workout loads: the shapes of the header and the card.
+class SessionSkeleton extends StatelessWidget {
+  const SessionSkeleton({super.key, required this.side});
+
+  final double side;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x3 + 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Skeleton(width: 150, height: 10),
+          const SizedBox(height: Space.x3),
+          const Skeleton(width: 220, height: 24),
+          const SizedBox(height: Space.x5),
+          const Skeleton(height: 6, radius: 3),
+          const SizedBox(height: Space.x5),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.setCard),
+                border: Border.all(color: t.borderSubtle, width: hairline(context)),
+              ),
+              padding: const EdgeInsets.all(Space.card),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(width: 96, height: 24, radius: 12),
+                  Spacer(),
+                  Center(child: Skeleton(width: 200, height: 56, radius: 10)),
+                  SizedBox(height: Space.x6),
+                  Center(child: Skeleton(width: 120, height: 32, radius: 10)),
+                  Spacer(),
+                  Skeleton(height: 64, radius: 32),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

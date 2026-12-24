@@ -1,6 +1,7 @@
 /// How hard the set was: RPE 6 to 10 in half steps, in a 5 × 2 grid with a "?" for what
-/// RPE means. Nothing is chosen at first; tapping the chosen one clears it. The line above
-/// says what the chosen RPE means in reps left.
+/// RPE means (or, with [RpeChips.onMore], a "…" that opens every value from 1 to 10, so
+/// 1.6's whole range stays possible). Nothing is chosen at first; tapping the chosen one
+/// clears it. The line above says what the chosen RPE means in reps left.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -21,13 +22,22 @@ class RpeChips extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.onHelp,
+    this.onMore,
     this.header = true,
+    this.cellHeight = Targets.min,
   });
 
   final double? value;
   final ValueChanged<double?>? onChanged;
   final VoidCallback? onHelp;
+
+  /// When given, the tenth cell is "…" (or a chosen value outside 6–10) and opens the
+  /// whole scale instead of the explainer.
+  final VoidCallback? onMore;
   final bool header;
+
+  /// The height of a cell's touch area: 48, or 56 in the session.
+  final double cellHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +49,9 @@ class RpeChips extends StatelessWidget {
     final grid = LayoutBuilder(
       builder: (context, box) {
         final cell = ((box.maxWidth - gap * 4) / 5).floorToDouble();
-        Widget sized(Widget child) => SizedBox(width: cell, height: Targets.min, child: child);
+        Widget sized(Widget child) => SizedBox(width: cell, height: cellHeight, child: child);
+        final outside = value != null && !rpeValues.contains(value);
+        final pill = cellHeight > Targets.min ? 42.0 : 36.0;
         return Wrap(
           spacing: gap,
           runSpacing: 0,
@@ -49,9 +61,21 @@ class RpeChips extends StatelessWidget {
                 _RpeCell(
                   label: rpeText(rpe),
                   selected: value == rpe,
+                  pill: pill,
                   onTap: onChanged == null ? null : () => onChanged!(value == rpe ? null : rpe),
                 ),
               ),
+            if (onMore != null)
+              sized(
+                _RpeCell(
+                  label: outside ? rpeText(value!) : '…',
+                  selected: outside,
+                  pill: pill,
+                  semantic: outside ? null : s.t('rpeAll'),
+                  onTap: onChanged == null ? null : onMore,
+                ),
+              )
+            else
             sized(
               Pressable(
                 onTap: onHelp,
@@ -80,7 +104,11 @@ class RpeChips extends StatelessWidget {
             const SizedBox(width: Space.x3),
             Expanded(
               child: Text(
-                value == null ? s.t('rpeNone') : s.t('rpe${rpeText(value!).replaceAll('.', '_')}'),
+                value == null
+                    ? s.t('rpeNone')
+                    : rpeValues.contains(value)
+                    ? s.t('rpe${rpeText(value!).replaceAll('.', '_')}')
+                    : s.t('rpeLow'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
@@ -97,11 +125,21 @@ class RpeChips extends StatelessWidget {
 }
 
 class _RpeCell extends StatelessWidget {
-  const _RpeCell({required this.label, required this.selected, this.onTap});
+  const _RpeCell({
+    required this.label,
+    required this.selected,
+    required this.pill,
+    this.onTap,
+    this.semantic,
+  });
 
   final String label;
   final bool selected;
+
+  /// The height of the visible pill inside the cell.
+  final double pill;
   final VoidCallback? onTap;
+  final String? semantic;
 
   @override
   Widget build(BuildContext context) {
@@ -117,13 +155,13 @@ class _RpeCell extends StatelessWidget {
       overlay: false,
       pressedScale: 0.94,
       selected: selected,
-      semanticLabel: 'RPE $label',
+      semanticLabel: semantic ?? 'RPE $label',
       excludeChildSemantics: true,
       child: Center(
         child: AnimatedContainer(
           duration: Motion.of(context, Motion.small),
           curve: Motion.enter,
-          height: 36,
+          height: pill,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
             color: selected ? t.accentDim : t.accentDim.withValues(alpha: 0),
