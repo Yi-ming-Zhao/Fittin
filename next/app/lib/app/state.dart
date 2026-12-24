@@ -156,6 +156,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Switches the shell to a tab from anywhere ("Go to today's workout").
+  void openTab(String id) {
+    tab = id;
+    notifyListeners();
+  }
+
   Future<void> refreshHome() async {
     final home = await attempt(core.home, retry: refreshHome);
     if (home != null) showHome(home);
