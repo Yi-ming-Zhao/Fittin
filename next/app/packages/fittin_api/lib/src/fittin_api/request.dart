@@ -38,6 +38,8 @@ abstract class Request {
       case 26: return RequestMonths.load(deserializer);
       case 27: return RequestSetFormula.load(deserializer);
       case 28: return RequestSetDisplayName.load(deserializer);
+      case 29: return RequestDemo.load(deserializer);
+      case 30: return RequestStartPreview.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -1815,5 +1817,145 @@ class RequestSetDisplayName extends Request {
     }());
 
     return fullString ?? 'RequestSetDisplayName';
+  }
+}
+
+@immutable
+class RequestDemo extends Request {
+  const RequestDemo({
+    required this.now,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestDemo load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDemo(
+      now: deserializer.deserializeFloat64(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double now;
+  final int offsetMinutes;
+
+  RequestDemo copyWith({
+    double? now,
+    int? offsetMinutes,
+  }) {
+    return RequestDemo(
+      now: now ?? this.now,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(29);
+    serializer.serializeFloat64(now);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDemo
+      && now == other.now
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        now,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'now: $now, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDemo';
+  }
+}
+
+@immutable
+class RequestStartPreview extends Request {
+  const RequestStartPreview({
+    required this.program,
+    required this.maxes,
+  }) : super();
+
+  static RequestStartPreview load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestStartPreview(
+      program: deserializer.deserializeString(),
+      maxes: TraitHelpers.deserializeVectorLiftMax(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String program;
+  final List<LiftMax> maxes;
+
+  RequestStartPreview copyWith({
+    String? program,
+    List<LiftMax>? maxes,
+  }) {
+    return RequestStartPreview(
+      program: program ?? this.program,
+      maxes: maxes ?? this.maxes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(30);
+    serializer.serializeString(program);
+    TraitHelpers.serializeVectorLiftMax(maxes, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestStartPreview
+      && program == other.program
+      && listEquals(maxes, other.maxes);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        program,
+        maxes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'program: $program, '
+        'maxes: $maxes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestStartPreview';
   }
 }

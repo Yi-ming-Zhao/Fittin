@@ -1,0 +1,433 @@
+//! A made-up lifter for screenshots and previews (`Request::Demo`, feature `demo`).
+//!
+//! Only what the lifter does is made up: the maxes entered, the weights and reps lifted,
+//! the times. All of it goes through the requests the app sends, so the program, the
+//! estimates, the months and the trends are the core's own answers. The dice are seeded:
+//! the same `now` gives the same lifter.
+
+use std::cell::Cell;
+
+use crate::convert::{bad, core_ms};
+use crate::wire::{
+    Change, DoneSet, EntryView, Failure, Home, LiftMax, Reps, Request, Response, Role, SetView,
+    Weight, WeightUnit, WorkoutView,
+};
+use crate::{Core, numbers};
+
+const MINUTE: i64 = 60_000;
+const DAY: i64 = 86_400_000;
+/// The run started this many days ago.
+const DAYS: i64 = 63;
+const PROGRAM: &str = "gzclp-4day-12week";
+const SEED: u64 = 9;
+
+thread_local! {
+    static NOW: Cell<Option<i64>> = const { Cell::new(None) };
+}
+
+/// What the clock says while the demo is being made; nothing at any other time.
+pub(crate) fn now() -> Option<i64> {
+    NOW.get()
+}
+
+/// While this is held the core reads [`NOW`]. Dropping it, also after an error or a panic,
+/// gives the core its own clock back.
+struct Pretend;
+
+impl Pretend {
+    fn at(&self, ms: i64) {
+        NOW.set(Some(ms));
+    }
+}
+
+impl Drop for Pretend {
+    fn drop(&mut self) {
+        NOW.set(None);
+    }
+}
+
+/// `SplitMix64`.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, sides: u64) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut mixed = self.0;
+        mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        (mixed ^ (mixed >> 31)) % sides
+    }
+
+    fn one_in(&mut self, sides: u64) -> bool {
+        self.below(sides) == 0
+    }
+}
+
+/// The five-rep maxes entered at the start, in kilograms.
+const MAXES: [(&str, f64); 4] =
+    [("squat", 140.0), ("bench", 95.0), ("deadlift", 170.0), ("overhead_press", 60.0)];
+
+/// What the lifter can lift once at the start, and chooses to begin with where the program
+/// leaves the weight open.
+fn strength(exercise: &str) -> (f64, f64) {
+    match exercise {
+        "squat" => (163.0, 100.0),
+        "bench_press" => (111.0, 65.0),
+        "deadlift" => (198.0, 120.0),
+        "overhead_press" => (70.0, 40.0),
+        "barbell_row" => (95.0, 60.0),
+        "chest_supported_row" => (75.0, 45.0),
+        "close_grip_bench_press" => (98.0, 60.0),
+        "lat_pulldowns" => (88.0, 55.0),
+        "close_grip_pulldown" => (80.0, 45.0),
+        "incline_db_bench" => (42.0, 24.0),
+        "db_seated_press" => (30.0, 16.0),
+        "bicep_curls" => (45.0, 25.0),
+        "lateral_raises" => (16.0, 8.0),
+        _ => (60.0, 30.0),
+    }
+}
+
+/// A set as it goes on `day` of the run: the weight aimed at, and as many reps as the
+/// strength of that day allows after the `before` work sets of the exercise.
+fn lift(
+    dice: &mut Dice,
+    entry: &EntryView,
+    set: &SetView,
+    day: i64,
+    before: u32,
+    warm_ups: usize,
+) -> DoneSet {
+    let (max, first) = strength(&entry.exercise.id);
+    if set.role == Role::Warmup {
+        let chosen = first * [0.6, 0.7, 0.85][warm_ups.min(2)];
+        let step = if first < 30.0 { 1.0 } else { 2.5 };
+        let chosen = Weight { value: (chosen / step).round() * step, unit: WeightUnit::Kg };
+        let weight = set.aim_weight.unwrap_or(chosen);
+        return DoneSet { weight: Some(weight), reps: set.aim_reps.unwrap_or(5), rpe: None };
+    }
+    let weight = set.aim_weight.unwrap_or(Weight { value: first, unit: WeightUnit::Kg });
+    // Stronger by 0.8 % a week; good and bad days; tired by the sets before.
+    let max = max * (1.0 + 0.008 * day as f64 / 7.0);
+    let form = dice.below(5) as f64 * 0.5 - 1.0;
+    let able = 30.0 * (max / weight.value - 1.0) + form - 0.5 * f64::from(before);
+    let whole = able.max(1.0) as u32;
+    let reps = match set.planned.as_ref().map(|planned| &planned.reps) {
+        // One rep is left in the tank.
+        Some(Reps::Amrap { min, .. }) => (whole - 1).clamp(min - 1, min + 5),
+        Some(Reps::Fixed { reps }) => whole.clamp(reps - 1, *reps),
+        _ => whole.min(10),
+    };
+    let rpe = 10.0 - (able - f64::from(reps));
+    let rpe = ((rpe * 2.0).round() / 2.0).clamp(7.0, 9.5);
+    DoneSet { weight: Some(weight), reps, rpe: (!dice.one_in(4)).then_some(rpe) }
+}
+
+impl Core {
+    pub(crate) fn demo(&mut self, now: f64, offset_minutes: i32) -> Result<Home, Failure> {
+        let now = core_ms(now)?;
+        let offset = numbers::offset_ms(offset_minutes)?;
+        if !self.is_empty()? {
+            return Err(bad("demo data only goes into an empty database"));
+        }
+        let clock = Pretend;
+        let mut dice = Dice(SEED);
+        // Midnight where the lifter lives, on the day of the start.
+        let first = (now + offset).div_euclid(DAY) * DAY - offset - DAYS * DAY;
+        clock.at(first + 6 * 60 * MINUTE);
+        self.try_answer(Request::SetUnit { unit: WeightUnit::Kg })?;
+        self.try_answer(Request::SetDisplayName { name: "Alex".into() })?;
+        let max = |(lift, value): (&str, f64)| LiftMax {
+            lift: lift.into(),
+            max: Weight { value, unit: WeightUnit::Kg },
+        };
+        let maxes = MAXES.map(max).to_vec();
+        let run = Request::StartRun { id: "demo".into(), program: PROGRAM.into(), maxes };
+        self.try_answer(run)?;
+
+        for day in 0..DAYS {
+            // Three days a week, now and then a fourth, and one workout that came to nothing.
+            let put_away = day == 48;
+            let trains = match day % 7 {
+                0 | 2 | 4 => true,
+                5 => dice.below(20) < 9,
+                _ => put_away,
+            };
+            if !trains {
+                continue;
+            }
+            // From 06:30 to 20:00, for 55 to 80 minutes.
+            let start = first + day * DAY + (390 + dice.below(811) as i64) * MINUTE;
+            let end = start + (55 + dice.below(26) as i64) * MINUTE;
+            let id = format!("demo-{day}");
+            if put_away {
+                self.train(&clock, &mut dice, &id, day, (start, end), Some(2))?;
+                self.change(&id, "put-away", vec![Change::Discard])?;
+                continue;
+            }
+            self.train(&clock, &mut dice, &id, day, (start, end), None)?;
+            clock.at(end);
+            self.change(&id, "finish", vec![Change::Finish])?;
+        }
+        // Today: 7 sets in, the last a minute ago.
+        let today = (now - 25 * MINUTE, now - MINUTE);
+        self.train(&clock, &mut dice, "demo-today", DAYS, today, Some(7))?;
+        clock.at(now);
+        self.home()
+    }
+
+    /// Whether no program was ever started and no workout made. Every start of a program
+    /// saves the program.
+    fn is_empty(&self) -> Result<bool, Failure> {
+        for (id, _) in self.store.template_names()? {
+            if self.store.newest_program_version(&id)?.is_some() {
+                return Ok(false);
+            }
+        }
+        Ok(self.store.active_run_id()?.is_none()
+            && self.store.open_workouts()?.is_empty()
+            && self.store.finished_workouts()?.is_empty()
+            && self.store.discarded_workouts()?.is_empty())
+    }
+
+    fn change(
+        &mut self,
+        workout: &str,
+        id: &str,
+        changes: Vec<Change>,
+    ) -> Result<WorkoutView, Failure> {
+        let request = Request::Command { workout: workout.into(), id: id.into(), changes };
+        workout_in(self.try_answer(request)?)
+    }
+
+    /// Starts the next day of the program and does its sets between the two times: all of
+    /// them, or the first `only`.
+    fn train(
+        &mut self,
+        clock: &Pretend,
+        dice: &mut Dice,
+        id: &str,
+        day: i64,
+        (start, end): (i64, i64),
+        only: Option<usize>,
+    ) -> Result<(), Failure> {
+        clock.at(start);
+        let next = self.home()?.run.and_then(|run| run.next_day);
+        let mut view =
+            workout_in(self.try_answer(Request::StartWorkout { id: id.into(), day: next })?)?;
+        let sets = view.entries.iter().enumerate();
+        let sets = sets.flat_map(|(at, entry)| (0..entry.sets.len()).map(move |set| (at, set)));
+        let sets: Vec<(usize, usize)> = sets.take(only.unwrap_or(usize::MAX)).collect();
+        // A set takes its time and the rest after it.
+        let takes = |view: &WorkoutView, at: usize| {
+            40 + i64::from(view.entries[at].rest_seconds.unwrap_or(120))
+        };
+        let whole: i64 = sets.iter().map(|(at, _)| takes(&view, *at)).sum();
+        let skips = only.is_none() && dice.one_in(7);
+        // Sets of a workout of the past are sent an exercise at a time, which is quicker and
+        // gives the same workout; those of today one by one, as they are lifted.
+        let mut changes = Vec::new();
+        let mut taken = 0;
+        for (number, (at, place)) in sets.iter().copied().enumerate() {
+            taken += takes(&view, at);
+            clock.at(start + (end - start) * taken / whole);
+            let entry = &view.entries[at];
+            let set = &entry.sets[place];
+            let done_before = |role| entry.sets[..place].iter().filter(|s| s.role == role).count();
+            // On some days the last set of all is let go.
+            let change = if skips && number + 1 == sets.len() {
+                Change::SkipSet { set: set.id.clone(), skipped: true }
+            } else {
+                let (work, warm) = (done_before(Role::Work) as u32, done_before(Role::Warmup));
+                let done = lift(dice, entry, set, day, work, warm);
+                Change::Record { set: set.id.clone(), done }
+            };
+            changes.push(change);
+            let next = sets.get(number + 1);
+            if only.is_some() || next.is_none_or(|(entry, _)| *entry != at) {
+                let sent = std::mem::take(&mut changes);
+                view = self.change(id, &format!("sets-{number}"), sent)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn workout_in(response: Response) -> Result<WorkoutView, Failure> {
+    match response {
+        Response::Workout(view) => Ok(view),
+        other => Err(Failure::Bug { detail: format!("not a workout: {other:?}") }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 2026-12-20 04:33:20 UTC, 13:33 in Tokyo.
+    const TODAY: f64 = 1_797_741_200_000.0;
+    const TOKYO: i32 = 540;
+
+    fn fresh() -> Core {
+        Core::in_memory(|| TODAY + 5_000.0).unwrap()
+    }
+
+    fn fill(core: &mut Core) -> Home {
+        match core.answer(Request::Demo { now: TODAY, offset_minutes: TOKYO }) {
+            Response::Home(home) => home,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn history(core: &mut Core) -> Vec<crate::wire::WorkoutCard> {
+        match core.answer(Request::History { before: None, limit: 100 }) {
+            Response::History(cards) => cards,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn refused(response: Response) -> bool {
+        matches!(response, Response::Failed(Failure::BadRequest { .. }))
+    }
+
+    #[test]
+    fn the_demo_is_a_lifter_nine_weeks_into_a_program() {
+        let mut core = fresh();
+        core.answer(Request::SetLanguage { language: "zh".into() });
+        core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
+        let home = fill(&mut core);
+        assert_eq!(home.settings.display_name.as_deref(), Some("Alex"));
+        assert_eq!((home.settings.unit, home.settings.language.as_str()), (WeightUnit::Kg, "zh"));
+        assert_eq!(home.recent.len(), 3);
+        assert_eq!(home.trends.len(), 4);
+        let up = home.trends.iter().filter(|trend| trend.change_30d.unwrap().value > 0.0);
+        assert!(up.count() >= 3, "{:?}", home.trends);
+
+        let cards = history(&mut core);
+        assert!((28..=34).contains(&cards.len()), "{}", cards.len());
+        let mut skipped = 0;
+        let mut missed = 0;
+        let (mut with_rpe, mut without) = (0, 0);
+        for card in &cards {
+            let minutes = card.totals.duration.unwrap() / MINUTE as f64;
+            assert!((55.0..=80.0).contains(&minutes), "{minutes}");
+            let local = card.started_at as i64 + i64::from(TOKYO) * MINUTE;
+            let minute = local.rem_euclid(DAY) / MINUTE;
+            assert!((390..=1200).contains(&minute), "{minute}");
+            let id = card.id.clone();
+            let view = workout_in(core.answer(Request::Workout { id })).unwrap();
+            for (at, set) in view.entries.iter().flat_map(|e| e.sets.iter().enumerate()) {
+                skipped += u32::from(set.skipped);
+                assert!(set.skipped || set.done.is_some(), "{set:?}");
+                assert!(set.done_at.is_none_or(|at| at <= card.finished_at.unwrap()));
+                let (Some(done), Role::Work) = (set.done, set.role) else { continue };
+                assert!(done.weight.is_some_and(|weight| weight.value > 0.0));
+                assert!(done.rpe.is_none_or(|rpe| (7.0..=9.5).contains(&rpe)));
+                if done.rpe.is_some() {
+                    with_rpe += 1
+                } else {
+                    without += 1
+                }
+                let min = match set.planned.as_ref().unwrap().reps {
+                    Reps::Fixed { reps } | Reps::Amrap { min: reps, .. } => reps,
+                    _ => 0,
+                };
+                missed += u32::from(done.reps < min);
+                assert!(at < 8 && done.reps + 1 >= min, "{set:?}");
+            }
+        }
+        assert!((2..=8).contains(&skipped), "{skipped}");
+        assert!((5..=80).contains(&missed), "{missed}");
+        assert!(with_rpe > 2 * without && without > 50, "{with_rpe} {without}");
+
+        // Today's workout is open, seven sets in, with the rest after the last running.
+        assert_eq!(home.open.len(), 1);
+        assert_eq!(home.open[0].started_at, TODAY - 25.0 * MINUTE as f64);
+        let id = home.open[0].id.clone();
+        let view = workout_in(core.answer(Request::Workout { id })).unwrap();
+        let sets = view.entries.iter().flat_map(|entry| &entry.sets);
+        let done: Vec<f64> = sets.filter_map(|set| set.done_at).collect();
+        assert_eq!((done.len(), done[6]), (7, TODAY - MINUTE as f64));
+        let Response::History(away) = core.answer(Request::Discarded) else { panic!() };
+        assert_eq!(away.len(), 1);
+
+        // The clock is the core's own again, and there is no second lifter on top.
+        assert_eq!((now(), core.now_ms()), (None, TODAY as i64 + 5_000));
+        let before = core.answer(Request::Home);
+        assert!(refused(core.answer(Request::Demo { now: TODAY, offset_minutes: TOKYO })));
+        assert_eq!(core.answer(Request::Home), before);
+    }
+
+    #[test]
+    fn the_demo_is_the_same_every_time() {
+        // The numbers themselves are kept here: another run of the tests finds the same.
+        let mut core = fresh();
+        let home = fill(&mut core);
+        let run = home.run.unwrap();
+        let trends: Vec<_> = home
+            .trends
+            .iter()
+            .map(|trend| {
+                (trend.exercise.id.as_str(), trend.e1rm.value, trend.change_30d.unwrap().value)
+            })
+            .collect();
+        let Response::Months(months) = core.answer(Request::Months { offset_minutes: TOKYO })
+        else {
+            panic!()
+        };
+        let months: Vec<_> =
+            months.iter().map(|m| (m.year, m.month, m.sessions, m.volume.value)).collect();
+        assert_eq!((run.week, run.next_day), (8, Some(1)));
+        assert_eq!(
+            trends,
+            [
+                ("squat", 173.812, 9.977),
+                ("bench_press", 120.865, 4.175),
+                ("deadlift", 212.766, 9.204),
+                ("overhead_press", 72.422, -0.733),
+            ]
+        );
+        assert_eq!(
+            months,
+            [(2026, 12, 10, 55488.0), (2026, 11, 15, 93520.5), (2026, 10, 8, 46412.0)]
+        );
+    }
+
+    #[test]
+    fn the_demo_only_goes_into_an_empty_database_and_leaves_the_clock_alone() {
+        let demo = |now, offset_minutes| Request::Demo { now, offset_minutes };
+        let mut core = fresh();
+        assert!(refused(core.answer(demo(f64::NAN, 0))));
+        assert!(refused(core.answer(demo(TODAY, 1081))));
+        // The clock comes back after a panic.
+        let panicked = std::panic::catch_unwind(|| {
+            let clock = Pretend;
+            clock.at(5);
+            assert_ne!(now(), Some(5));
+        });
+        assert!(panicked.is_err());
+        assert_eq!(now(), None);
+
+        // Each kind of thing that is in the way.
+        let start = |day| Request::StartWorkout { id: "w".into(), day };
+        let change = |change| Request::Command {
+            workout: "w".into(),
+            id: "c".into(),
+            changes: vec![change],
+        };
+        let run = || Request::StartRun { id: "r".into(), program: PROGRAM.into(), maxes: vec![] };
+        for steps in [
+            vec![start(None)],
+            vec![start(None), change(Change::Finish)],
+            vec![start(None), change(Change::Discard)],
+            vec![run()],
+            vec![run(), Request::EndRun { run: "r".into() }],
+        ] {
+            let mut core = fresh();
+            for step in steps {
+                assert!(!refused(core.answer(step)));
+            }
+            assert!(refused(core.answer(demo(TODAY, TOKYO))));
+        }
+    }
+}

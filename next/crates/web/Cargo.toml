@@ -11,6 +11,10 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 # Everything is for the browser; on other targets this crate is empty.
+[features]
+# See `fittin-api`: off in the app.
+demo = ["fittin-api/demo"]
+
 [target.'cfg(target_family = "wasm")'.dependencies]
 fittin-api.workspace = true
 console_error_panic_hook = "0.1"
