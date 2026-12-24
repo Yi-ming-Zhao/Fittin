@@ -222,6 +222,17 @@ impl Core {
         id: &str,
         changes: &[Change],
     ) -> Result<WorkoutView, Failure> {
+        self.save_command(workout, id, changes)?;
+        self.workout_view(workout, Some(id))
+    }
+
+    /// [`Core::command`] without the answer.
+    pub(crate) fn save_command(
+        &mut self,
+        workout: &str,
+        id: &str,
+        changes: &[Change],
+    ) -> Result<(), Failure> {
         let Some(record) = self.store.workout(workout)? else {
             return Err(bad(format!("there is no workout {workout}")));
         };
@@ -229,7 +240,7 @@ impl Core {
         if self.store.push_command(workout, &command)? == Pushed::NoSuchWorkout {
             return Err(bad(format!("there is no workout {workout}")));
         }
-        self.workout_view(workout, Some(id))
+        Ok(())
     }
 
     /// The command as it is saved: the changes of the app, and the aims of the back-offs
