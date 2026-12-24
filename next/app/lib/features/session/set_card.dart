@@ -38,6 +38,22 @@ String? roleText(Strings s, EntryView entry, SetView set) {
   return kind == SetKind.top || kind == SetKind.back ? kindWord(s, kind) : null;
 }
 
+/// The lifter's numbers, [weight] and [reps], are not what the plan asks for.
+bool differsFromPlan(SetView set, Weight? weight, int? reps) {
+  final planned = set.planned;
+  if (planned == null) return false;
+  final target = targetWeight(planned.target);
+  if (target != null && (weight == null || !sameWeight(weight, target))) return true;
+  if (reps == null) return false;
+  return switch (planned.reps) {
+    RepsFixed(reps: final n) => reps != n,
+    RepsRange(:final min, :final max) => reps < min || reps > max,
+    RepsAmrap(:final min) => reps < min,
+    RepsSeconds(:final seconds) => reps != seconds,
+    _ => false,
+  };
+}
+
 /// "102.5 kg × 5 @8" as the plan has it, or what it asks for without a weight.
 String planShort(SetView set) {
   final planned = set.planned!;
@@ -583,31 +599,13 @@ class _Stage extends StatelessWidget {
   /// Small whatever the room: a rest needs it.
   final bool small;
 
-  /// The lifter's numbers are not what the plan asks for.
-  bool get _differs {
-    final set = found.set;
-    final planned = set.planned;
-    if (planned == null) return false;
-    final target = targetWeight(planned.target), weight = state.weightOf(set);
-    if (target != null && (weight == null || !sameWeight(weight, target))) return true;
-    final reps = state.repsOf(set);
-    if (reps == null) return false;
-    return switch (planned.reps) {
-      RepsFixed(reps: final n) => reps != n,
-      RepsRange(:final min, :final max) => reps < min || reps > max,
-      RepsAmrap(:final min) => reps < min,
-      RepsSeconds(:final seconds) => reps != seconds,
-      _ => false,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final t = context.tokens;
     final type = context.type;
     final set = found.set;
-    final differs = _differs;
+    final differs = differsFromPlan(set, state.weightOf(set), state.repsOf(set));
     final plan = set.planned == null
         ? null
         : Pressable(
@@ -795,7 +793,6 @@ class NoSetCard extends StatelessWidget {
     final s = context.s;
     final t = context.tokens;
     final entry = state.shownEntry;
-    final done = doneCount(view);
     final Widget content;
     if (entry == null) {
       content = EmptyState(
@@ -829,7 +826,7 @@ class NoSetCard extends StatelessWidget {
         icon: left == 0 ? Icons.done_all_rounded : Icons.check_rounded,
         iconColor: left == 0 ? t.success : null,
         title: s.ss(left == 0 ? 'allDoneTitle' : 'nothingOpenTitle'),
-        body: left == 0 ? s.sn('allDoneBody', done) : s.sn('nothingOpenBody', left),
+        body: left == 0 ? s.sn('allDoneBody', workDone(view)) : s.sn('nothingOpenBody', left),
         action: s.t('finishWorkout'),
         onAction: state.finish,
         primary: true,
