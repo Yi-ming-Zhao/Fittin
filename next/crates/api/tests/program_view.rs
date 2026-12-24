@@ -103,7 +103,7 @@ fn a_built_in_program_is_shown_whole_without_a_run() {
 
     // The squat takes its sets from the first stage of its track.
     let first = &gzclp.blocks[0].weeks[0].days[0];
-    assert_eq!((first.name.as_str(), first.minutes), ("Squat Focus", 70));
+    assert_eq!((first.name.as_str(), first.minutes), ("Squat Focus", 55));
     let working = |share| PlanLoad::OfWorking { share };
     let warm_ups = [0.6, 0.7, 0.85].map(|share| group(Role::Warmup, 1, fixed(5), working(share)));
     let mut groups = warm_ups.to_vec();
@@ -116,6 +116,7 @@ fn a_built_in_program_is_shown_whole_without_a_run() {
             rest_seconds: Some(180),
             note: String::new(),
             superset: None,
+            tier: Some("T1".into()),
             track: Some("day1-squat".into()),
             stage: Some("3x5+".into()),
             groups: groups.clone(),
@@ -199,7 +200,13 @@ fn sets(text: &str) -> Vec<fittin_plan::program::SetGroup> {
 }
 
 fn stage(id: &str, name: &str, groups: &str, rules: Vec<Rule>) -> Stage {
-    Stage { id: id.into(), name: name.into(), groups: sets(groups), rules }
+    Stage {
+        id: id.into(),
+        name: name.into(),
+        translations: Default::default(),
+        groups: sets(groups),
+        rules,
+    }
 }
 
 fn track(id: &str, start: Start, stages: Vec<Stage>) -> Track {
@@ -216,6 +223,7 @@ fn on(exercise: &str, name: &str, lift: Option<&str>, track: Option<&str>, group
         note: Text::default(),
         rules: vec![],
         superset: None,
+        tier: None,
     }
 }
 
@@ -252,6 +260,7 @@ fn everything() -> Program {
     let mut plank = on("plank", "Plank", None, None, "3x30s");
     plank.rest_seconds = Some(60);
     let day = Day {
+        minutes: None,
         name: Text::plain("A"),
         slots: vec![
             squat,
@@ -266,6 +275,7 @@ fn everything() -> Program {
         ],
     };
     let light = Day {
+        minutes: Some(25),
         name: Text::plain("A"),
         slots: vec![on("squat", "Squat", Some("squat"), None, "3x5 70%")],
     };
@@ -360,6 +370,7 @@ fn the_view_of_everything() -> ProgramView {
         rest_seconds: None,
         note: String::new(),
         superset: None,
+        tier: None,
         track: track.map(str::to_string),
         stage: stage.map(str::to_string),
         groups,
@@ -395,8 +406,8 @@ fn the_view_of_everything() -> ProgramView {
         name: "A".into(),
         // 9 squat sets with 3 minutes of rest, 3 sets of pause squats, 1 warm-up and 2
         // work sets of bench, 3 rows with 90 seconds, 3 each of curls, pull-ups, dips and
-        // front squats, 3 planks with a minute: 5,490 seconds less the last 2 minutes of
-        // rest are 89.5 minutes.
+        // front squats, 3 planks with a minute. Each of the 3 warm-ups has a minute. 5,250
+        // seconds less the last 2 minutes of rest are 85.5 minutes.
         minutes: 90,
         slots: vec![
             SlotView {
@@ -458,8 +469,8 @@ fn the_view_of_everything() -> ProgramView {
     };
     let light = DayView {
         name: "A".into(),
-        // 3 sets with 2 minutes of rest after the first two: 6 minutes.
-        minutes: 10,
+        // What the program says, though its 3 sets would take 6 minutes.
+        minutes: 25,
         slots: vec![slot(
             name("squat", "Squat"),
             None,
@@ -604,13 +615,20 @@ fn a_program_of_every_kind_is_shown_in_parts_the_app_puts_into_words() {
 
 #[test]
 fn a_day_takes_as_long_as_its_sets_and_rests_and_follows_the_stage_of_its_tracks() {
-    let mut core = core();
-    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
-    // Squat: 6 sets with 3 minutes of rest; row and pulldowns: 6 sets with 2; curls: 7
-    // with 90 seconds. 4,150 seconds less the last rest are 67.7 minutes.
+    let gzclp = fittin_plan::builtin::all().unwrap().into_iter().find(|plan| plan.id == GZCLP);
+    let mut program = fittin_plan::program::from_v1::convert(&gzclp.unwrap()).program;
+    program.id = "own".into();
+    for day in program.blocks.iter_mut().flat_map(|b| &mut b.weeks).flat_map(|w| &mut w.days) {
+        day.minutes = None;
+    }
+    let dir = TempDir::new("minutes");
+    let mut core = core_with(&dir, &program, &[("squat", 100.0)]);
+    // Each exercise has 3 warm-ups with a minute of rest. Squat: 3 sets with 3 minutes; row
+    // and pulldowns: 3 each with 2; curls: 4 with 90 seconds. 3,340 seconds less the last
+    // rest are 54.2 minutes.
     let minutes: Vec<u32> = run(&mut core).days.iter().map(|card| card.minutes).collect();
-    assert_eq!(minutes, [70; 4]);
-    assert_eq!(day(&mut core, 0).minutes, 70);
+    assert_eq!(minutes, [55; 4]);
+    assert_eq!(day(&mut core, 0).minutes, 55);
     // A squat day with a missed set: the squat goes on to 4 x 3, one set more.
     wait(DAY);
     let started = start_workout(&mut core, "w", Some(0));
@@ -620,8 +638,44 @@ fn a_day_takes_as_long_as_its_sets_and_rests_and_follows_the_stage_of_its_tracks
         done: DoneSet { weight: Some(kg(85.0)), reps: 1, rpe: None },
     };
     send(&mut core, "w", "c", vec![missed, Change::Finish]);
-    assert_eq!(run(&mut core).days[0].minutes, 75);
-    assert_eq!(day(&mut core, 0).minutes, 75);
+    assert_eq!(run(&mut core).days[0].minutes, 60);
+    assert_eq!(day(&mut core, 0).minutes, 60);
     // The page shows the start of a run.
-    assert_eq!(view(&mut core, GZCLP).blocks[0].weeks[0].days[0].minutes, 70);
+    assert_eq!(view(&mut core, "own").blocks[0].weeks[0].days[0].minutes, 55);
+}
+
+#[test]
+fn a_day_takes_the_minutes_its_program_says() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    let minutes: Vec<u32> = run(&mut core).days.iter().map(|card| card.minutes).collect();
+    assert_eq!(minutes, [55, 50, 55, 45]);
+    assert_eq!(day(&mut core, 1).minutes, 50);
+}
+
+#[test]
+fn the_tier_of_an_exercise_is_shown_wherever_the_exercise_is() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    let expected = ["T1", "T2", "T2", "T3"].map(|tier| Some(tier.to_string()));
+    let slots = &view(&mut core, GZCLP).blocks[0].weeks[0].days[0].slots;
+    assert_eq!(slots.iter().map(|slot| slot.tier.clone()).collect::<Vec<_>>(), expected);
+    let planned = day(&mut core, 0).slots;
+    assert_eq!(planned.iter().map(|slot| slot.tier.clone()).collect::<Vec<_>>(), expected);
+    let started = start_workout(&mut core, "w", Some(0));
+    assert_eq!(started.entries.iter().map(|e| e.tier.clone()).collect::<Vec<_>>(), expected);
+}
+
+#[test]
+fn the_last_stage_of_a_gzclp_accessory_has_a_name_of_its_own_in_both_languages() {
+    let mut core = core();
+    let names = |core: &mut Core| -> Vec<String> {
+        let tracks = view(core, GZCLP).tracks;
+        let mut restarts = tracks.iter().filter(|track| track.stages.len() == 4);
+        let track = restarts.next_back().unwrap();
+        track.stages.iter().map(|stage| stage.name.clone()).collect()
+    };
+    assert_eq!(names(&mut core), ["3x10", "3x8", "3x6", "3x10 (restart)"]);
+    core.answer(Request::SetLanguage { language: "zh".into() });
+    assert_eq!(names(&mut core), ["3x10", "3x8", "3x6", "3x10（重新开始）"]);
 }

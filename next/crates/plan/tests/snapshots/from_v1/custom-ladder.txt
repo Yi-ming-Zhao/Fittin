@@ -31,18 +31,18 @@ tracks
 
 block 1 "custom-ladder", 1 weeks
   week 1 (Normal)
-    day 1 "a"
-      press "press" track=press rest=3600s
-      dips "dips" rest=120s | 3x12
-      odd "odd" track=odd
-      too-heavy "too-heavy" track=too-heavy rest=120s
-      row "row" track=row rest=120s
-      curl "curl" track=curl rest=120s
-      front "front" track=front rest=120s
-      heavy "heavy" track=heavy rest=120s
-    day 2 "b"
-      press "press" track=press rest=120s
-      more "more" track=more rest=120s
+    day 1 "a", 45 minutes
+      press "press" / press track=press rest=3600s
+      dips "dips" / dips rest=120s | 3x12
+      odd "odd" / odd track=odd
+      too-heavy "too-heavy" / too-heavy track=too-heavy rest=120s
+      row "row" / row track=row rest=120s
+      curl "curl" / curl track=curl rest=120s
+      front "front" / front track=front rest=120s
+      heavy "heavy" / heavy track=heavy rest=120s
+    day 2 "b", 45 minutes
+      press "press" / press track=press rest=120s
+      more "more" / more track=more rest=120s
 
 notes
   press, stage s2: the rule condition "when the moon is full" is not understood and its rule was left out

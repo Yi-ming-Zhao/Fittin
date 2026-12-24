@@ -296,12 +296,20 @@ fn card(
         lines: vec![
             wire::CardLine {
                 name: "Squat".into(),
+                tier: Some("T1".into()),
                 sets_done: 3,
                 sets: 5,
                 best: Some(wire::DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None }),
                 e1rm: Some(kg(116.667)),
             },
-            wire::CardLine { name: "Plank".into(), sets_done: 0, sets: 1, best: None, e1rm: None },
+            wire::CardLine {
+                name: "Plank".into(),
+                tier: None,
+                sets_done: 0,
+                sets: 1,
+                best: None,
+                e1rm: None,
+            },
         ],
         totals: totals(finished_at.is_some()),
     }
@@ -363,6 +371,7 @@ fn planned_day() -> wire::PlannedDay {
         minutes: 0,
         slots: vec![wire::PlannedSlot {
             exercise: name("deadlift", "Deadlift"),
+            tier: Some("T1".into()),
             hint: "Rest 3 min".into(),
             sets,
             last_time: vec![wire::DoneSet { weight: None, reps: 12, rpe: Some(7.0) }],
@@ -434,6 +443,7 @@ fn workout_view() -> wire::WorkoutView {
         planned: true,
         swapped_from: Some(name("front_squat", "Front Squat")),
         superset: Some("A".into()),
+        tier: Some("T1".into()),
         rest_seconds: Some(180),
         hint: "T1".into(),
         skipped: false,
@@ -546,6 +556,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         rest_seconds: Some(180),
         note: "Brace".into(),
         superset: Some("A".into()),
+        tier: Some("T1".into()),
         track: Some("t1".into()),
         stage: Some("3x5".into()),
         groups: groups.clone(),
@@ -556,6 +567,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         rest_seconds: None,
         note: String::new(),
         superset: None,
+        tier: None,
         track: None,
         stage: None,
         groups: vec![],

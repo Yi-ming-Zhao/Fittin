@@ -6,6 +6,7 @@ class EntryView {
   const EntryView({
     required this.id,
     required this.exercise,
+    this.tier,
     required this.planned,
     this.swappedFrom,
     this.superset,
@@ -23,6 +24,7 @@ class EntryView {
     final instance = EntryView(
       id: deserializer.deserializeString(),
       exercise: ExerciseName.deserialize(deserializer),
+      tier: TraitHelpers.deserializeOptionStr(deserializer),
       planned: deserializer.deserializeBool(),
       swappedFrom: TraitHelpers.deserializeOptionExerciseName(deserializer),
       superset: TraitHelpers.deserializeOptionStr(deserializer),
@@ -49,6 +51,7 @@ class EntryView {
 
   final String id;
   final ExerciseName exercise;
+  final String? tier;
   final bool planned;
   final ExerciseName? swappedFrom;
   final String? superset;
@@ -63,6 +66,7 @@ class EntryView {
   EntryView copyWith({
     String? id,
     ExerciseName? exercise,
+    String? Function()? tier,
     bool? planned,
     ExerciseName? Function()? swappedFrom,
     String? Function()? superset,
@@ -77,6 +81,7 @@ class EntryView {
     return EntryView(
       id: id ?? this.id,
       exercise: exercise ?? this.exercise,
+      tier: tier == null ? this.tier : tier(),
       planned: planned ?? this.planned,
       swappedFrom: swappedFrom == null ? this.swappedFrom : swappedFrom(),
       superset: superset == null ? this.superset : superset(),
@@ -94,6 +99,7 @@ class EntryView {
     serializer.increaseContainerDepth();
     serializer.serializeString(id);
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeBool(planned);
     TraitHelpers.serializeOptionExerciseName(swappedFrom, serializer);
     TraitHelpers.serializeOptionStr(superset, serializer);
@@ -121,6 +127,7 @@ class EntryView {
     return other is EntryView
       && id == other.id
       && exercise == other.exercise
+      && tier == other.tier
       && planned == other.planned
       && swappedFrom == other.swappedFrom
       && superset == other.superset
@@ -137,6 +144,7 @@ class EntryView {
   int get hashCode => Object.hash(
         id,
         exercise,
+        tier,
         planned,
         swappedFrom,
         superset,
@@ -157,6 +165,7 @@ class EntryView {
       fullString = '$runtimeType('
         'id: $id, '
         'exercise: $exercise, '
+        'tier: $tier, '
         'planned: $planned, '
         'swappedFrom: $swappedFrom, '
         'superset: $superset, '

@@ -59,6 +59,7 @@ fn slot(exercise: &str, track: Option<&str>, sets: &str) -> Slot {
         note: Text::default(),
         rules: vec![],
         superset: None,
+        tier: None,
     }
 }
 
@@ -66,8 +67,13 @@ fn slot(exercise: &str, track: Option<&str>, sets: &str) -> Slot {
 /// deadlift on the second day.
 pub fn program(id: &str) -> Program {
     let rules = vec![Rule { when: When::AllSetsDone, then: vec![Then::Add(kg(5.0))] }];
-    let stage =
-        Stage { id: "5x5".into(), name: String::new(), groups: parse("5x5 w").unwrap(), rules };
+    let stage = Stage {
+        id: "5x5".into(),
+        name: String::new(),
+        translations: Default::default(),
+        groups: parse("5x5 w").unwrap(),
+        rules,
+    };
     let start = TrackStart::Weight(kg(100.0));
     let track = Track { id: "squat".into(), start, stages: vec![stage] };
     let days = [
@@ -75,7 +81,11 @@ pub fn program(id: &str) -> Program {
         vec![slot("deadlift", None, "1x5 140kg")],
     ];
     let days = days.into_iter().enumerate();
-    let days = days.map(|(at, slots)| Day { name: Text::plain(format!("day {}", at + 1)), slots });
+    let days = days.map(|(at, slots)| Day {
+        name: Text::plain(format!("day {}", at + 1)),
+        minutes: None,
+        slots,
+    });
     let week = Week { name: Text::default(), kind: WeekKind::Normal, days: days.collect() };
     let block = Block { name: Text::plain("block"), weeks: vec![week], review: vec![] };
     Program {

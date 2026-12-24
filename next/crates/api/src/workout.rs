@@ -10,12 +10,13 @@ use fittin_store::Store;
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
-    bad, core_ms, core_role, core_weight_or_none, done, max_kind, ms, performed, plates_for, reps,
-    role, share, target, target_of_copy, weight,
+    bad, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for, reps, role,
+    share, target, target_of_copy, weight,
 };
 use crate::home::{Running, day_of, exercise_name, proposal_view};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
+use crate::program::lift_named;
 use crate::wire::{
     CardLine, Change, Difference, DoneSet, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
     IgnoredWhy, PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
@@ -379,6 +380,7 @@ impl Core {
                     .as_ref()
                     .map(|planned| exercise_name(planned, language)),
                 superset: entry.superset.clone(),
+                tier: entry.tier.clone(),
                 rest_seconds: entry.rest_seconds,
                 hint: entry.hint.in_language(language).to_string(),
                 skipped: entry.skipped,
@@ -437,6 +439,7 @@ impl Core {
                 .max_by_key(|set| set.done.map(|done| (done.weight.map(|w| w.mass()), done.reps)));
             CardLine {
                 name: entry.exercise.name.in_language(language).to_string(),
+                tier: entry.tier.clone(),
                 sets_done: work.clone().filter(|set| set.done.is_some()).count() as u32,
                 sets: work.count() as u32,
                 best: best.and_then(|set| set.done).map(done),
@@ -531,7 +534,7 @@ fn differences(running: &Running, correction: &Correction, language: &str) -> Ve
             Difference::Place { from: place(from), to: place(to) }
         }
         run::Difference::Max { lift, from, to } => {
-            let (name, kind) = lift_name(program, lift, language);
+            let (name, kind) = lift_named(program, Some(lift), language);
             Difference::Max { name, kind, from: from.map(weight), to: to.map(weight) }
         }
         run::Difference::Working { track, from, to } => Difference::Working {
@@ -541,8 +544,8 @@ fn differences(running: &Running, correction: &Correction, language: &str) -> Ve
         },
         run::Difference::Stage { track, from, to } => Difference::Stage {
             name: track_name(program, track, language),
-            from: stage_name(program, track, from),
-            to: stage_name(program, track, to),
+            from: stage_name(program, track, from, language),
+            to: stage_name(program, track, to, language),
         },
         run::Difference::Asked(proposal) => {
             Difference::Asked(proposal_view(program, &correction.after, proposal, language))
@@ -562,20 +565,10 @@ pub(crate) fn track_name(program: &Program, track: &str, language: &str) -> Stri
     slot.map_or(track.to_string(), |slot| slot.exercise.name.in_language(language).to_string())
 }
 
-pub(crate) fn stage_name(program: &Program, track: &str, stage: &str) -> String {
+pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: &str) -> String {
     let known = program.tracks.iter().find(|known| known.id == track);
     let stage_of = known.and_then(|known| known.stages.iter().find(|s| s.id == stage));
-    stage_of.filter(|s| !s.name.is_empty()).map_or(stage.to_string(), |s| s.name.clone())
-}
-
-fn lift_name(program: &Program, lift: &str, language: &str) -> (String, crate::wire::MaxKind) {
-    let known = program.lifts.iter().find(|known| known.id == lift);
-    let name = known.map_or(lift, |known| known.name.in_language(language)).to_string();
-    let kind = match known.map(|known| &known.max) {
-        Some(fittin_plan::program::MaxSource::Own(kind)) => max_kind(*kind),
-        _ => crate::wire::MaxKind::TrainingMax,
-    };
-    (name, kind)
+    stage_of.map_or(stage, |stage| stage.title(language)).to_string()
 }
 
 fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
@@ -649,11 +642,11 @@ fn effects(running: &Running, workout: &str, language: &str) -> Vec<Effect> {
             }),
             run::Effect::Stage { track, from, to } => Some(Effect::Stage {
                 name: track_name(program, track, language),
-                from: stage_name(program, track, from),
-                to: stage_name(program, track, to),
+                from: stage_name(program, track, from, language),
+                to: stage_name(program, track, to, language),
             }),
             run::Effect::Max { lift, from, to } => {
-                let (name, kind) = lift_name(program, lift, language);
+                let (name, kind) = lift_named(program, Some(lift), language);
                 Some(Effect::Max { name, kind, from: from.map(weight), to: weight(*to) })
             }
             run::Effect::Proposed(proposal) => {

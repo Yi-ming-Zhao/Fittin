@@ -255,6 +255,7 @@ impl Core {
                 last.remove(slot.exercise.id.as_str()).unwrap_or_default();
             PlannedSlot {
                 exercise: exercise_name(&slot.exercise, &language),
+                tier: slot.tier.clone(),
                 hint: slot.note.in_language(&language).to_string(),
                 sets: planned.sets.iter().map(|set| planned_set(equipment, set)).collect(),
                 last_time,
@@ -277,6 +278,9 @@ const RECENT: u32 = 3;
 
 /// About how long a planned day takes (see `wire::PlannedDay::minutes`).
 fn day_minutes(planned: &run::PlannedDay, day: &Day) -> u32 {
+    if let Some(minutes) = day.minutes {
+        return minutes;
+    }
     let slots = planned.slots.iter().zip(&day.slots);
     minutes(
         slots.flat_map(|(planned, slot)| {

@@ -784,6 +784,7 @@ fn a_swap_before_any_set_is_done_puts_another_exercise_in_its_place() {
     assert_eq!(new.slot, None);
     // The rest stays: superset, rest, hint, note.
     assert_eq!(new.superset.as_deref(), Some("A"));
+    assert_eq!(new.tier.as_deref(), Some("T2"));
     assert_eq!(new.rest_seconds, Some(180));
     assert_eq!(new.hint, old.hint);
     assert_eq!(new.note, "shoulder");
@@ -860,6 +861,7 @@ fn the_rest_of_a_swapped_exercise_stays_in_its_superset_with_its_rest_time() {
     let rest = replay.workout.entry("rest").unwrap();
     assert_eq!(rest.superset.as_deref(), Some("A"));
     assert_eq!(rest.rest_seconds, Some(180));
+    assert_eq!(rest.tier.as_deref(), Some("T2"));
     // The hint and the note belong to the exercise that was planned.
     assert_eq!((rest.hint.clone(), rest.note.as_str()), (Text::default(), ""));
     let old = replay.workout.entry("e2").unwrap();

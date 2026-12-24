@@ -9,96 +9,96 @@ lifts
 
 tracks
   day1-squat: starts at 85% of squat
-    t1-3x5 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +5 kg; otherwise: go to t1-4x3
-    t1-4x3 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +5 kg; otherwise: go to t1-5x2
-    t1-5x2 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +5 kg; otherwise: go to t1-retest
-    t1-retest | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
+    t1-3x5 "3x5+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +5 kg; otherwise: go to t1-4x3
+    t1-4x3 "4x3+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +5 kg; otherwise: go to t1-5x2
+    t1-5x2 "5x2+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +5 kg; otherwise: go to t1-retest
+    t1-retest "5RM" | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
   day1-barbell-row: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day1-lat-pulldowns: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day1-bicep-curls: starts at the weight the lifter enters
-    t3-4x12 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
+    t3-4x12 "4x12+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
   day2-bench: starts at 85% of bench
-    t1-3x5 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +2.5 kg; otherwise: go to t1-4x3
-    t1-4x3 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +2.5 kg; otherwise: go to t1-5x2
-    t1-5x2 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +2.5 kg; otherwise: go to t1-retest
-    t1-retest | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
+    t1-3x5 "3x5+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +2.5 kg; otherwise: go to t1-4x3
+    t1-4x3 "4x3+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +2.5 kg; otherwise: go to t1-5x2
+    t1-5x2 "5x2+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +2.5 kg; otherwise: go to t1-retest
+    t1-retest "5RM" | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
   day2-incline-db-bench: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day2-close-grip-bench: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day2-db-seated-press: starts at the weight the lifter enters
-    t3-4x12 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
+    t3-4x12 "4x12+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
   day3-deadlift: starts at 85% of deadlift
-    t1-3x5 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +5 kg; otherwise: go to t1-4x3
-    t1-4x3 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +5 kg; otherwise: go to t1-5x2
-    t1-5x2 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +5 kg; otherwise: go to t1-retest
-    t1-retest | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
+    t1-3x5 "3x5+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +5 kg; otherwise: go to t1-4x3
+    t1-4x3 "4x3+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +5 kg; otherwise: go to t1-5x2
+    t1-5x2 "5x2+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +5 kg; otherwise: go to t1-retest
+    t1-retest "5RM" | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
   day3-chest-supported-row: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day3-lat-pulldowns: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day3-close-grip-pulldown: starts at the weight the lifter enters
-    t3-4x12 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
+    t3-4x12 "4x12+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
   day4-ohp: starts at 85% of overhead_press
-    t1-3x5 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +2.5 kg; otherwise: go to t1-4x3
-    t1-4x3 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +2.5 kg; otherwise: go to t1-5x2
-    t1-5x2 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +2.5 kg; otherwise: go to t1-retest
-    t1-retest | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
+    t1-3x5 "3x5+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w | total reps done: +2.5 kg; otherwise: go to t1-4x3
+    t1-4x3 "4x3+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x3 w, 1x3+ w | total reps done: +2.5 kg; otherwise: go to t1-5x2
+    t1-5x2 "5x2+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 4x2 w, 1x2+ w | total reps done: +2.5 kg; otherwise: go to t1-retest
+    t1-retest "5RM" | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5
   day4-bench: starts at 59.5% of bench
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day4-db-seated-press: starts at the weight the lifter enters
-    t2-3x10 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
-    t2-3x8 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
-    t2-3x6 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
-    t2-restart | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
+    t2-3x10 "3x10" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x10 w | total reps done: +2.5 kg; otherwise: go to t2-3x8
+    t2-3x8 "3x8" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x8 w | total reps done: +2.5 kg; otherwise: go to t2-3x6
+    t2-3x6 "3x6" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x6 w | total reps done: +2.5 kg; otherwise: go to t2-restart
+    t2-restart "3x10 (restart)" / 3x10（重新开始） | wu 3x5, 3x10 | total reps done: take 100% of what was lifted, +2.5 kg, go to t2-3x10; otherwise: take 100% of what was lifted, go to t2-3x8
   day4-lateral-raises: starts at the weight the lifter enters
-    t3-4x12 | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
+    t3-4x12 "4x12+" | wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 3x12 w, 1x12+ w | last set 18+ reps: +5 kg
 
 block 1 "GZCLP 4-Day 12-Week", 12 weeks
   week 1 (Normal)
-    day 1 "Squat Focus"
-      squat "Squat" track=day1-squat rest=180s
-      barbell_row "Barbell Row" track=day1-barbell-row rest=120s
-      lat_pulldowns "Lat Pulldowns" track=day1-lat-pulldowns rest=120s
-      bicep_curls "Bicep Curls" track=day1-bicep-curls rest=90s
-    day 2 "Bench Focus"
-      bench_press "Bench" track=day2-bench rest=180s
-      incline_db_bench "Incline DB Bench" track=day2-incline-db-bench rest=120s
-      close_grip_bench_press "Close Grip Bench Press" track=day2-close-grip-bench rest=120s
-      db_seated_press "DB Seated Press" track=day2-db-seated-press rest=90s
-    day 3 "Deadlift Focus"
-      deadlift "Deadlift" track=day3-deadlift rest=180s
-      chest_supported_row "Chest-Supported Row" track=day3-chest-supported-row rest=120s
-      lat_pulldowns "Lat Pulldowns" track=day3-lat-pulldowns rest=120s
-      close_grip_pulldown "Close-Grip Pulldown" track=day3-close-grip-pulldown rest=90s
-    day 4 "Press Focus"
-      overhead_press "OHP" track=day4-ohp rest=180s
-      bench_press "Bench" track=day4-bench rest=120s
-      db_seated_press "DB Seated Press" track=day4-db-seated-press rest=120s
-      lateral_raises "Lateral Raises" track=day4-lateral-raises rest=90s
+    day 1 "Squat Focus", 55 minutes
+      squat "Squat" / 深蹲 T1 track=day1-squat rest=180s
+      barbell_row "Barbell Row" / 杠铃划船 T2 track=day1-barbell-row rest=120s
+      lat_pulldowns "Lat Pulldowns" / 高位下拉 T2 track=day1-lat-pulldowns rest=120s
+      bicep_curls "Bicep Curls" / 二头弯举 T3 track=day1-bicep-curls rest=90s
+    day 2 "Bench Focus", 50 minutes
+      bench_press "Bench" / 卧推 T1 track=day2-bench rest=180s
+      incline_db_bench "Incline DB Bench" / 上斜哑铃卧推 T2 track=day2-incline-db-bench rest=120s
+      close_grip_bench_press "Close Grip Bench Press" / 窄握卧推 T2 track=day2-close-grip-bench rest=120s
+      db_seated_press "DB Seated Press" / 坐姿哑铃推举 T3 track=day2-db-seated-press rest=90s
+    day 3 "Deadlift Focus", 55 minutes
+      deadlift "Deadlift" / 硬拉 T1 track=day3-deadlift rest=180s
+      chest_supported_row "Chest-Supported Row" / 胸托划船 T2 track=day3-chest-supported-row rest=120s
+      lat_pulldowns "Lat Pulldowns" / 高位下拉 T2 track=day3-lat-pulldowns rest=120s
+      close_grip_pulldown "Close-Grip Pulldown" / 窄握高位下拉 T3 track=day3-close-grip-pulldown rest=90s
+    day 4 "Press Focus", 45 minutes
+      overhead_press "OHP" / 站姿杠铃推举 T1 track=day4-ohp rest=180s
+      bench_press "Bench" / 卧推 T2 track=day4-bench rest=120s
+      db_seated_press "DB Seated Press" / 坐姿哑铃推举 T2 track=day4-db-seated-press rest=120s
+      lateral_raises "Lateral Raises" / 侧平举 T3 track=day4-lateral-raises rest=90s
   week 2 (Normal): same as week 1
   week 3 (Normal): same as week 1
   week 4 (Normal): same as week 1
@@ -114,12 +114,12 @@ block 1 "GZCLP 4-Day 12-Week", 12 weeks
 block 2 "GZCLP 4-Day 12-Week", 1 weeks
   week 1 (Test)
     day 1 "Squat Focus"
-      squat "Squat" track=day1-squat rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      squat "Squat" / 深蹲 T1 track=day1-squat rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 2 "Bench Focus"
-      bench_press "Bench" track=day2-bench rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      bench_press "Bench" / 卧推 T1 track=day2-bench rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 3 "Deadlift Focus"
-      deadlift "Deadlift" track=day3-deadlift rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      deadlift "Deadlift" / 硬拉 T1 track=day3-deadlift rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 4 "Press Focus"
-      overhead_press "OHP" track=day4-ohp rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      overhead_press "OHP" / 站姿杠铃推举 T1 track=day4-ohp rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
 
 notes

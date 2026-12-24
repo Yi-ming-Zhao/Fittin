@@ -120,12 +120,23 @@ pub struct Stage {
     pub id: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// The name in other languages.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub translations: BTreeMap<String, String>,
     /// The sets of a slot on this track that writes none of its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<SetGroup>,
     /// Checked in order after a session; the first whose condition holds is applied.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<Rule>,
+}
+
+impl Stage {
+    /// What to call the stage: its name, or its id when it has none.
+    pub fn title(&self, language: &str) -> &str {
+        let name = self.translations.get(language).unwrap_or(&self.name);
+        if name.is_empty() { &self.id } else { name }
+    }
 }
 
 /// A rule may have no actions: it then only keeps the rules after it from being applied.
@@ -218,6 +229,9 @@ pub enum WeekKind {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Day {
     pub name: Text,
+    /// How long the day takes, when the program says so itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u32>,
     pub slots: Vec<Slot>,
 }
 
@@ -243,6 +257,9 @@ pub struct Slot {
     /// Slots of a day with the same label are done in turns.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub superset: Option<String>,
+    /// What the slot is for, as a short label: "T1", "Main", "Accessory". Only shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

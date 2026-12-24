@@ -49,6 +49,9 @@ pub struct Entry {
     /// Entries with the same label are done in turns.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub superset: Option<String>,
+    /// What the slot is for in the program: "T1", "Main". It stays with a swap.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rest_seconds: Option<u32>,
     /// What the program says about the slot.
@@ -463,6 +466,7 @@ impl Workout {
             sets: open.into_iter().map(unplanned).collect(),
             swapped_from: Some(planned),
             superset: old.superset.clone(),
+            tier: old.tier.clone(),
             rest_seconds: old.rest_seconds,
             ..added(rest, exercise.clone())
         };
@@ -478,6 +482,7 @@ fn added(id: &str, exercise: Exercise) -> Entry {
         slot: None,
         swapped_from: None,
         superset: None,
+        tier: None,
         rest_seconds: None,
         hint: Text::default(),
         skipped: false,

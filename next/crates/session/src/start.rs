@@ -46,6 +46,7 @@ fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
         slot: Some(planned.slot),
         swapped_from: None,
         superset: slot.superset.clone(),
+        tier: slot.tier.clone(),
         rest_seconds: slot.rest_seconds,
         hint: slot.note.clone(),
         skipped: false,

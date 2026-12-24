@@ -5,6 +5,7 @@ part of 'fittin_api.dart';
 class PlannedSlot {
   const PlannedSlot({
     required this.exercise,
+    this.tier,
     required this.hint,
     required this.sets,
     required this.lastTime,
@@ -15,6 +16,7 @@ class PlannedSlot {
     deserializer.increaseContainerDepth();
     final instance = PlannedSlot(
       exercise: ExerciseName.deserialize(deserializer),
+      tier: TraitHelpers.deserializeOptionStr(deserializer),
       hint: deserializer.deserializeString(),
       sets: TraitHelpers.deserializeVectorPlannedSet(deserializer),
       lastTime: TraitHelpers.deserializeVectorDoneSet(deserializer),
@@ -34,6 +36,7 @@ class PlannedSlot {
   }
 
   final ExerciseName exercise;
+  final String? tier;
   final String hint;
   final List<PlannedSet> sets;
   final List<DoneSet> lastTime;
@@ -41,6 +44,7 @@ class PlannedSlot {
 
   PlannedSlot copyWith({
     ExerciseName? exercise,
+    String? Function()? tier,
     String? hint,
     List<PlannedSet>? sets,
     List<DoneSet>? lastTime,
@@ -48,6 +52,7 @@ class PlannedSlot {
   }) {
     return PlannedSlot(
       exercise: exercise ?? this.exercise,
+      tier: tier == null ? this.tier : tier(),
       hint: hint ?? this.hint,
       sets: sets ?? this.sets,
       lastTime: lastTime ?? this.lastTime,
@@ -58,6 +63,7 @@ class PlannedSlot {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeString(hint);
     TraitHelpers.serializeVectorPlannedSet(sets, serializer);
     TraitHelpers.serializeVectorDoneSet(lastTime, serializer);
@@ -78,6 +84,7 @@ class PlannedSlot {
 
     return other is PlannedSlot
       && exercise == other.exercise
+      && tier == other.tier
       && hint == other.hint
       && listEquals(sets, other.sets)
       && listEquals(lastTime, other.lastTime)
@@ -87,6 +94,7 @@ class PlannedSlot {
   @override
   int get hashCode => Object.hash(
         exercise,
+        tier,
         hint,
         sets,
         lastTime,
@@ -100,6 +108,7 @@ class PlannedSlot {
     assert(() {
       fullString = '$runtimeType('
         'exercise: $exercise, '
+        'tier: $tier, '
         'hint: $hint, '
         'sets: $sets, '
         'lastTime: $lastTime, '
