@@ -866,9 +866,14 @@ pub enum IgnoredWhy {
 /// One thing a finished workout did to the program.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum Effect {
-    /// The weight to work with next time. `name` is of the exercise.
+    /// The weight the exercise is done with next time: that of its heaviest work set on
+    /// the next day that has it, as it is loaded in the lifter's gym. Once for each
+    /// exercise. Not there when the next time has no weight, as in a test. The weight the
+    /// program keeps behind it, before rounding, is `Load::exact` of that day.
     Working {
         name: String,
+        /// That of today, as it was planned. Where the program left it open, the one
+        /// lifted. It can be the same as `to`, when the step is smaller than the plates.
         from: Option<Weight>,
         to: Weight,
     },

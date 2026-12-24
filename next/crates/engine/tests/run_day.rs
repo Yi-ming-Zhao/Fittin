@@ -10,7 +10,7 @@ use fittin_core::{Listed, Loads, OneRepMax, Rack, Ratio, TrainingMax, Weight, Wh
 use fittin_engine::run::{
     Change, Checkpoint, DayRef, Difference, Effect, Event, Gym, Max, Missing, NoRack, Performed,
     Place, PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences,
-    keep, max_of, next_day, plan_day, replay, start, working_weight,
+    keep, max_of, next_day, next_weight, plan_day, replay, start, working_weight,
 };
 use fittin_plan::program::{AtEnd, MaxChange, MaxKind, Program, Reps, Role, Start, Then, When};
 
@@ -1020,4 +1020,46 @@ fn any_program_and_any_events_give_a_state_that_can_be_stored_and_planned_from()
     );
     // (with impossible days, possible, in no week of the program, a week that is complete)
     assert!(places.0 > 40 && places.1 > 60 && places.2 > 2 && places.3 > 2, "{places:?}");
+}
+
+#[test]
+fn the_next_weight_of_a_track_is_that_of_the_next_day_that_uses_it() {
+    let tracks = vec![track("t", Start::Weight(kg(101.0)), vec![stage("only", "3x5 w", vec![])])];
+    let on = |sets: &str| slot("squat", None, Some("t"), sets);
+    let other = || slot("bench", None, None, "3x5 60kg");
+    let blocks = vec![
+        block(vec![
+            week(vec![vec![on("wu 1x5 110%w, 1x1 50%w, 3x3 80%w"), on("1x1 90%w")], vec![other()]]),
+            week(vec![vec![other()], vec![on("3x5")]]),
+        ]),
+        block(vec![week(vec![vec![on("")]])]),
+    ];
+    let rack = Rack::standard_kg();
+    for (at_end, wraps) in [(AtEnd::Finish, None), (AtEnd::Repeat, Some(kg(90.0)))] {
+        let program = program(vec![], tracks.clone(), blocks.clone(), at_end);
+        let mut state = start(&program, &Checkpoint::default());
+        let next = |state: &State| next_weight(&program, state, "t", &rack);
+        // The heaviest work set of the whole day, on the bar: 90% of 101 kg.
+        assert_eq!(next(&state), Some(kg(90.0)));
+        assert_eq!(next_weight(&program, &state, "t", &NoRack), Some(kg(90.9)));
+        assert_eq!(next_weight(&program, &state, "nothing", &rack), None);
+        // That day is done: the next one leaves the weight to the lifter.
+        state.done_days.insert(0);
+        assert_eq!(next(&state), None);
+        // The last week: the sets of the stage.
+        state.done_days.clear();
+        state.week = week_at(0, 1, 0);
+        assert_eq!(next(&state), Some(kg(100.0)));
+        // After it the program begins again, or there is no next time.
+        state.done_days.insert(0);
+        assert_eq!(next(&state), wraps);
+        state.finished = true;
+        assert_eq!(next(&state), None);
+    }
+    // One week that repeats: its days that are done come again.
+    let one = vec![block(vec![week(vec![vec![on("")], vec![other()]])])];
+    let program = program(vec![], tracks, one, AtEnd::Repeat);
+    let mut state = start(&program, &Checkpoint::default());
+    state.done_days.insert(0);
+    assert_eq!(next_weight(&program, &state, "t", &rack), Some(kg(100.0)));
 }

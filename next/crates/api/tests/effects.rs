@@ -6,7 +6,7 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, Effect, MaxKind, ProposalView, Request, Response, Target, WorkoutView,
+    Change, DoneSet, Effect, MaxKind, ProposalView, Request, Response, Role, Target, WorkoutView,
 };
 use fittin_plan::program::{AtEnd, Then, When};
 
@@ -20,7 +20,7 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
     start_with(&mut core, "r", GZCLP, &[("squat", 100.0), ("bench", 100.0)]);
     let good = train(&mut core, "w0", 0);
     // The squat goes from its start, 85% of 100 kg, up by 5 kg; the tracks the lifter
-    // chose 40 kg for start there and go up by 2.5 kg.
+    // chose 40 kg for go up by 2.5 kg from there. The stack of the pulldowns has no 42.5.
     let working = |name: &str, from: Option<f64>, to: f64| Effect::Working {
         name: name.into(),
         from: from.map(kg),
@@ -30,12 +30,10 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
         good.effects,
         [
             working("Squat", Some(85.0), 90.0),
-            working("Barbell Row", None, 40.0),
             working("Barbell Row", Some(40.0), 42.5),
-            working("Lat Pulldowns", None, 40.0),
-            working("Lat Pulldowns", Some(40.0), 42.5),
+            working("Lat Pulldowns", Some(40.0), 42.0),
             // Curls go up only after 18 reps on the last set.
-            working("Bicep Curls", None, 40.0),
+            working("Bicep Curls", Some(40.0), 40.0),
         ]
     );
     // The bench day: three of five reps on every work set of the bench.
@@ -54,11 +52,83 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
         train(&mut core, &format!("w{day}"), day);
     }
     let bench = &day(&mut core, 1).slots[0];
-    let work: Vec<_> =
-        bench.sets.iter().filter(|set| set.role == fittin_api::wire::Role::Work).collect();
+    let work: Vec<_> = bench.sets.iter().filter(|set| set.role == Role::Work).collect();
     assert_eq!(work.len(), 4);
     let Target::Load(load) = &work[0].target else { panic!() };
     assert_eq!(load.weight, kg(85.0));
+    // What the first day did is still what it did then.
+    train(&mut core, "w4", 0);
+    assert_eq!(workout(&mut core, "w0").effects, good.effects);
+}
+
+#[test]
+fn the_next_weight_of_the_summary_is_the_one_the_next_workout_asks_for() {
+    use std::collections::BTreeMap;
+    let mut compared = BTreeMap::new();
+    for template in fittin_plan::builtin::all().unwrap() {
+        let program = fittin_plan::program::from_v1::convert(&template).program;
+        // A track is called by the first exercise of the program that uses it.
+        let days = program.blocks.iter().flat_map(|block| &block.weeks).flat_map(|week| &week.days);
+        let all: Vec<_> = days.flat_map(|day| &day.slots).collect();
+        let named = |slot: &fittin_plan::program::Slot| {
+            let first = all.iter().find(|other| other.track == slot.track).unwrap();
+            first.exercise.name.in_language("en").to_string()
+        };
+        let mut core = core();
+        start_run(&mut core, "r", &program.id, Some(114.5));
+        let mut announced: BTreeMap<String, fittin_api::wire::Weight> = BTreeMap::new();
+        for number in 0..32 {
+            let now = run(&mut core);
+            let Some(at) = now.next_day else { break };
+            let week = &program.blocks[now.block as usize].weeks[now.week as usize];
+            let slots = &week.days[at as usize].slots;
+            wait(DAY);
+            let id = format!("w{number}");
+            let started = start_workout(&mut core, &id, Some(at));
+
+            // The heaviest work set the program asks for, by track.
+            let mut asked = BTreeMap::new();
+            for (slot, entry) in slots.iter().zip(&started.entries) {
+                let Some(track) = &slot.track else { continue };
+                let work = entry.sets.iter().filter(|set| set.role == Role::Work);
+                let weights = work.filter_map(|set| match &set.planned.as_ref()?.target {
+                    Target::Load(load) => Some(load.weight),
+                    _ => None,
+                });
+                let top: &mut Option<fittin_api::wire::Weight> =
+                    asked.entry(track.clone()).or_default();
+                *top = weights.chain(*top).max_by(|a, b| a.value.total_cmp(&b.value));
+            }
+            for (track, top) in &asked {
+                if let Some(said) = announced.remove(track) {
+                    assert_eq!(Some(said), *top, "{} {id} {track}", program.id);
+                    *compared.entry(program.id.clone()).or_insert(0) += 1;
+                }
+            }
+
+            // Good days, days with a rep missing everywhere, and days with many more reps.
+            let mut changes = as_planned(&started);
+            for change in &mut changes {
+                let Change::Record { done, .. } = change else { continue };
+                done.reps = [done.reps, done.reps, done.reps - 1, done.reps + 6][number % 4];
+            }
+            changes.push(Change::Finish);
+            let effects = send(&mut core, &id, "done", changes).effects;
+            let mut tracks: Vec<_> = slots.iter().filter(|slot| slot.track.is_some()).collect();
+            for effect in effects {
+                let Effect::Working { name, from, to } = effect else { continue };
+                // Two tracks of a day may have the same name; their effects are in order.
+                let at = tracks.iter().position(|slot| named(slot) == name).unwrap();
+                let track = tracks.remove(at).track.clone().unwrap();
+                assert_eq!(from, Some(asked[&track].unwrap_or(kg(40.0))), "{id} {track}");
+                announced.insert(track, to);
+            }
+        }
+    }
+    // The other two only ask about maxes: they have no weight that moves by itself.
+    let compared: Vec<_> = compared.iter().map(|(id, count)| (id.as_str(), *count)).collect();
+    let expected = [(GZCLP, 79), ("shenshi-five-day-split", 111), (TSA, 7)];
+    assert_eq!(compared, expected);
 }
 
 #[test]

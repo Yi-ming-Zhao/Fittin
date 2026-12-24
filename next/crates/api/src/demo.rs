@@ -7,7 +7,10 @@
 
 use std::cell::Cell;
 
-use crate::convert::{bad, core_ms};
+use fittin_core::Loads;
+
+use crate::convert::{self, bad, core_ms};
+use crate::place::Place;
 use crate::wire::{
     Change, DoneSet, EntryView, Failure, Home, LiftMax, Reps, Request, Response, Role, SetView,
     Weight, WeightUnit, WorkoutView,
@@ -80,12 +83,19 @@ fn strength(exercise: &str) -> (f64, f64) {
         "close_grip_bench_press" => (98.0, 60.0),
         "lat_pulldowns" => (88.0, 55.0),
         "close_grip_pulldown" => (80.0, 45.0),
-        "incline_db_bench" => (42.0, 24.0),
-        "db_seated_press" => (30.0, 16.0),
-        "bicep_curls" => (45.0, 25.0),
+        "incline_db_bench" => (42.0, 22.5),
+        "db_seated_press" => (30.0, 15.0),
+        "bicep_curls" => (22.0, 12.5),
         "lateral_raises" => (16.0, 8.0),
         _ => (60.0, 30.0),
     }
+}
+
+/// The nearest weight there is for the exercise.
+fn loadable(exercise: &str, wanted: Weight) -> Option<Weight> {
+    let place = Place::standard(fittin_core::WeightUnit::Kg).ok()?;
+    let loaded = place.equipment_for(exercise)?.nearest(convert::mass(wanted).ok()?);
+    Some(convert::weight(loaded.weight()))
 }
 
 /// A set as it goes on `day` of the run: the weight aimed at, and as many reps as the
@@ -101,10 +111,9 @@ fn lift(
     let (max, first) = strength(&entry.exercise.id);
     if set.role == Role::Warmup {
         let chosen = first * [0.6, 0.7, 0.85][warm_ups.min(2)];
-        let step = if first < 30.0 { 1.0 } else { 2.5 };
-        let chosen = Weight { value: (chosen / step).round() * step, unit: WeightUnit::Kg };
-        let weight = set.aim_weight.unwrap_or(chosen);
-        return DoneSet { weight: Some(weight), reps: set.aim_reps.unwrap_or(5), rpe: None };
+        let chosen = Weight { value: chosen, unit: WeightUnit::Kg };
+        let weight = set.aim_weight.or_else(|| loadable(&entry.exercise.id, chosen));
+        return DoneSet { weight, reps: set.aim_reps.unwrap_or(5), rpe: None };
     }
     let weight = set.aim_weight.unwrap_or(Weight { value: first, unit: WeightUnit::Kg });
     // Stronger by 0.8 % a week; good and bad days; tired by the sets before.
@@ -316,6 +325,16 @@ mod tests {
             assert!((390..=1200).contains(&minute), "{minute}");
             let id = card.id.clone();
             let view = workout_in(core.answer(Request::Workout { id })).unwrap();
+            // Every dumbbell that was lifted is one of the row.
+            let dumbbells =
+                ["incline_db_bench", "db_seated_press", "bicep_curls", "lateral_raises"];
+            for entry in view.entries.iter().filter(|e| dumbbells.contains(&e.exercise.id.as_str()))
+            {
+                for done in entry.sets.iter().filter_map(|set| set.done?.weight) {
+                    let step = if done.value <= 10.0 { 1.0 } else { 2.5 };
+                    assert_eq!(done.value % step, 0.0, "{}: {done:?}", entry.exercise.id);
+                }
+            }
             for (at, set) in view.entries.iter().flat_map(|e| e.sets.iter().enumerate()) {
                 skipped += u32::from(set.skipped);
                 assert!(set.skipped || set.done.is_some(), "{set:?}");
@@ -389,7 +408,7 @@ mod tests {
         );
         assert_eq!(
             months,
-            [(2026, 12, 10, 55488.0), (2026, 11, 15, 93520.5), (2026, 10, 8, 46412.0)]
+            [(2026, 12, 10, 53343.0), (2026, 11, 15, 90866.5), (2026, 10, 8, 44878.0)]
         );
     }
 

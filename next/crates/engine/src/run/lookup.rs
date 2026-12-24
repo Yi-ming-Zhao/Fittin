@@ -1,12 +1,28 @@
 //! Finding things in a program, and the two values that are derived on demand.
 
 use fittin_core::{OneRepMax, Ratio, TrainingMax, Weight, WorkingLoad};
-use fittin_plan::program::{Day, MaxKind, MaxSource, Program, Stage, Start, Track, Week};
+use fittin_plan::program::{AtEnd, Day, MaxKind, MaxSource, Program, Stage, Start, Track, Week};
 
 use super::state::{DayRef, State, WeekRef};
 
 pub(super) fn week(program: &Program, at: WeekRef) -> Option<&Week> {
     program.blocks.get(at.block as usize)?.weeks.get(at.week as usize)
+}
+
+/// The week that follows `at` in the program. `None` after the last week of a program that
+/// ends, and for a block that is not there.
+pub(super) fn week_after(program: &Program, at: WeekRef) -> Option<WeekRef> {
+    let block = program.blocks.get(at.block as usize)?;
+    if (at.week as usize) + 1 < block.weeks.len() {
+        return Some(WeekRef { week: at.week + 1, ..at });
+    }
+    if (at.block as usize) + 1 < program.blocks.len() {
+        return Some(WeekRef { block: at.block + 1, week: 0, ..at });
+    }
+    match program.at_end {
+        AtEnd::Finish => None,
+        AtEnd::Repeat => Some(WeekRef { round: at.round + 1, block: 0, week: 0 }),
+    }
 }
 
 pub(super) fn day(program: &Program, at: DayRef) -> Option<&Day> {

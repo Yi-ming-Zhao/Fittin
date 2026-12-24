@@ -1,7 +1,7 @@
 //! The fold: a state, one event, the next state.
 
 use fittin_core::{Weight, WorkingLoad};
-use fittin_plan::program::{AtEnd, MaxSource, Program, Role, Rule, Then};
+use fittin_plan::program::{MaxSource, Program, Role, Rule, Then};
 use serde::{Deserialize, Serialize};
 
 use super::lookup::{self, working_weight};
@@ -253,8 +253,7 @@ impl Run<'_> {
     fn week_done(&mut self) {
         let from = self.state.week;
         let Some(block) = self.program.blocks.get(from.block as usize) else { return };
-        let mut to = WeekRef { week: from.week + 1, ..from };
-        if to.week as usize >= block.weeks.len() {
+        if from.week as usize + 1 >= block.weeks.len() {
             // The block is complete: its review proposes, the lifter decides.
             for change in &block.review {
                 let id = ProposalId::Review {
@@ -264,19 +263,13 @@ impl Run<'_> {
                 };
                 self.propose(id, &change.lift, change.add);
             }
-            to = WeekRef { round: from.round, block: from.block + 1, week: 0 };
-            if to.block as usize >= self.program.blocks.len() {
-                match self.program.at_end {
-                    // The place stays on the last week, so nothing claims to be "week 1"
-                    // while it is not (audit B1).
-                    AtEnd::Finish => {
-                        self.state.finished = true;
-                        return self.effects.push(Effect::Finished);
-                    }
-                    AtEnd::Repeat => to = WeekRef { round: from.round + 1, block: 0, week: 0 },
-                }
-            }
         }
+        let Some(to) = lookup::week_after(self.program, from) else {
+            // The place stays on the last week, so nothing claims to be "week 1" while it
+            // is not (audit B1).
+            self.state.finished = true;
+            return self.effects.push(Effect::Finished);
+        };
         self.state.done_days.clear();
         self.state.week = to;
         self.effects.push(Effect::Week { from, to });
