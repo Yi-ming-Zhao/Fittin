@@ -245,10 +245,14 @@ class SessionState extends State<SessionScreen> {
     if (next != null) _afterAim(next, setId);
   }
 
-  List<Change>? _weightChanges(SetView set, Weight weight) {
+  List<Change>? _weightChanges(SetView set, Weight typed) {
     final done = set.done;
+    // Never "0 kg": nothing on the bar or the belt is no weight.
+    final weight = typed.value <= 0 ? null : typed;
+    bool same(Weight? now) =>
+        now == null || weight == null ? now == weight : sameWeight(now, weight);
     if (done != null) {
-      if (done.weight != null && sameWeight(done.weight!, weight)) return null;
+      if (same(done.weight)) return null;
       return [
         ChangeRecord(
           set: set.id,
@@ -256,7 +260,7 @@ class SessionState extends State<SessionScreen> {
         ),
       ];
     }
-    if (set.aimWeight != null && sameWeight(set.aimWeight!, weight)) return null;
+    if (same(set.aimWeight)) return null;
     return [ChangeAim(set: set.id, weight: weight, reps: set.aimReps ?? _typed[set.id]?.reps)];
   }
 

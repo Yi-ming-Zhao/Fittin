@@ -221,18 +221,18 @@ String ownExerciseId(String name) {
 
 enum Equipment { barbell, plates, dumbbell, bodyweight, machine }
 
-/// What the set is done with, for the drawing on the card. STUB until the core sends the
-/// kind of an exercise (asked for: `EntryView.equipment` with the per-hand flag): plates
-/// come from the core; a dumbbell is guessed from the exercise's id the way the core's
-/// `place.rs` guesses it; no weight anywhere is bodyweight; everything else draws nothing.
+/// What the set is done with, for the drawing on the card. Plates come from the core. The
+/// rest is guessed from the exercise's id the way the core's `place.rs` guesses it, HERE
+/// ONLY, until the core sends the kind of an exercise with the per-hand flag.
 Equipment equipmentOf(EntryView entry, SetView set) {
   final plates = set.plates;
   if (plates != null) return plates.bothSides ? Equipment.barbell : Equipment.plates;
   final id = entry.exercise.id.toLowerCase();
-  if (id.contains('dumbbell') || id.contains('db_') || id.contains('split_squat')) {
-    return Equipment.dumbbell;
+  bool has(List<String> words) => words.any(id.contains);
+  if (has(['dumbbell', 'db_', 'split_squat'])) return Equipment.dumbbell;
+  if (has(['pull_up', 'pullup', 'pull-up', 'chin', 'dip', 'plank', 'push_up', 'pushup', 'push-up'])) {
+    return Equipment.bodyweight;
   }
-  if (!needsWeight(entry, set)) return Equipment.bodyweight;
   return Equipment.machine;
 }
 
