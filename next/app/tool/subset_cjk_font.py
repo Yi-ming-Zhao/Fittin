@@ -66,7 +66,7 @@ def main():
         options.name_IDs = ["*"]
         options.notdef_outline = True
         options.hinting = False
-        font = TTFont(full)
+        font = TTFont(full, recalcTimestamp=False)  # the same characters give the same file
         subsetter = subset.Subsetter(options)
         subsetter.populate(unicodes=sorted(codepoints))
         subsetter.subset(font)
