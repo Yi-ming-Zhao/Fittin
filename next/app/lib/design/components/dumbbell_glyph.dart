@@ -2,11 +2,10 @@
 /// heads, with "22.5 kg · per dumbbell" under it.
 library;
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/strings.dart';
+import '../palettes.dart';
 import '../theme_scope.dart';
 import '../tokens.dart';
 
@@ -36,19 +35,25 @@ class DumbbellGlyph extends StatelessWidget {
             height: 64,
             child: Center(
               child: SizedBox(
-                width: 200,
+                width: 156,
                 height: 64,
-                child: CustomPaint(painter: _DumbbellPainter(t)),
+                child: CustomPaint(
+                  painter: _DumbbellPainter(
+                    // Engraved on the heads, except on the smallest phones.
+                    label: MediaQuery.sizeOf(context).width >= 320 ? weight : null,
+                    labelStyle: type.numberAt(11, weight: FontWeight.w600),
+                  ),
+                ),
               ),
             ),
           ),
           const SizedBox(height: Space.x2),
           Text(
-            '$weight $unit · $what',
+            what,
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
-            style: type.eyebrow.copyWith(fontFeatures: type.numInline.fontFeatures),
+            style: type.label.copyWith(color: t.fgMuted),
           ),
         ],
       ),
@@ -56,65 +61,149 @@ class DumbbellGlyph extends StatelessWidget {
   }
 }
 
+/// A rubber hex dumbbell from the side, of the same materials as the barbell: a steel
+/// handle with the shaft's knurling, two dark heads with the plates' bevel. A hexagon lying
+/// on a face shows three of its faces from the side: the middle one as high as the two
+/// others together.
 class _DumbbellPainter extends CustomPainter {
-  _DumbbellPainter(this.t);
+  _DumbbellPainter({required this.label, required this.labelStyle});
 
-  final FittinTheme t;
+  final String? label;
+  final TextStyle labelStyle;
+
+  static const _white = OlympicEquipmentPalette.labelLight;
+  static const _dark = OlympicEquipmentPalette.labelDark;
+  static const _rubber = OlympicEquipmentPalette.plate2_5;
+
+  static const _headW = 46.0, _headH = 60.0, _cut = 6.0;
+  static const _handleH = 12.0, _ringW = 5.0, _ringH = 24.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: center, width: size.width * .55, height: 12),
-        const Radius.circular(5),
-      ),
+    final mid = Offset(size.width / 2, size.height / 2 - 1);
+    final left = Rect.fromLTWH(1, mid.dy - _headH / 2, _headW, _headH);
+    final right = Rect.fromLTWH(size.width - 1 - _headW, mid.dy - _headH / 2, _headW, _headH);
+    _handle(canvas, Rect.fromLTRB(left.right - 4, mid.dy - _handleH / 2, right.left + 4, mid.dy + _handleH / 2));
+    for (final x in [left.right + _ringW / 2 - 1, right.left - _ringW / 2 + 1]) {
+      final ring = Rect.fromCenter(center: Offset(x, mid.dy), width: _ringW, height: _ringH);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(ring, const Radius.circular(1.5)),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              OlympicEquipmentPalette.shaftMid,
+              OlympicEquipmentPalette.sleeveLight,
+              OlympicEquipmentPalette.sleeveDark,
+            ],
+          ).createShader(ring),
+      );
+    }
+    _head(canvas, left);
+    _head(canvas, right);
+  }
+
+  void _handle(Canvas canvas, Rect rect) {
+    canvas.drawRect(
+      rect,
       Paint()
-        ..shader = LinearGradient(
+        ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [t.fgMuted, t.fg, t.fgMuted],
-        ).createShader(Rect.fromLTWH(0, center.dy - 6, size.width, 12)),
+          colors: [
+            OlympicEquipmentPalette.shaftDark,
+            OlympicEquipmentPalette.shaftLight,
+            OlympicEquipmentPalette.shaftDark,
+          ],
+        ).createShader(rect),
     );
-    final knurl = Paint()
-      ..color = t.bg.withValues(alpha: .3)
-      ..strokeWidth = 1;
-    for (var i = -5; i <= 5; i++) {
-      canvas.drawLine(
-        Offset(center.dx + i * 5, center.dy - 4),
-        Offset(center.dx + i * 5 - 3, center.dy + 4),
-        knurl,
-      );
+    // Knurling: two crossing sets of fine lines.
+    canvas.save();
+    canvas.clipRect(rect.deflate(1));
+    final line = Paint()
+      ..color = _dark.withValues(alpha: 0.28)
+      ..strokeWidth = 0.7;
+    for (var x = rect.left - rect.height; x < rect.right + rect.height; x += 3.2) {
+      canvas.drawLine(Offset(x, rect.top), Offset(x + rect.height, rect.bottom), line);
+      canvas.drawLine(Offset(x + rect.height, rect.top), Offset(x, rect.bottom), line);
     }
-    for (final x in [size.width * .25, size.width * .75]) {
-      final path = Path();
-      for (var i = 0; i < 6; i++) {
-        final angle = math.pi / 3 * i + math.pi / 6;
-        final point = Offset(x + math.cos(angle) * 26, center.dy + math.sin(angle) * 28);
-        i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
-      }
-      path.close();
-      canvas.drawPath(
-        path,
+    canvas.restore();
+  }
+
+  void _head(Canvas canvas, Rect rect) {
+    final path = Path()
+      ..moveTo(rect.left + _cut, rect.top)
+      ..lineTo(rect.right - _cut, rect.top)
+      ..lineTo(rect.right, rect.top + _cut)
+      ..lineTo(rect.right, rect.bottom - _cut)
+      ..lineTo(rect.right - _cut, rect.bottom)
+      ..lineTo(rect.left + _cut, rect.bottom)
+      ..lineTo(rect.left, rect.bottom - _cut)
+      ..lineTo(rect.left, rect.top + _cut)
+      ..close();
+    canvas.drawPath(
+      path.shift(const Offset(0, 2)),
+      Paint()
+        ..color = _dark.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+    );
+    canvas.save();
+    canvas.clipPath(path);
+    final upper = rect.top + rect.height / 4, lower = rect.bottom - rect.height / 4;
+    void face(double top, double bottom, Color from, Color to) {
+      final part = Rect.fromLTRB(rect.left, top, rect.right, bottom);
+      canvas.drawRect(
+        part,
         Paint()
           ..shader = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [t.surfaceHi, t.surface],
-          ).createShader(path.getBounds()),
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [from, to],
+          ).createShader(part),
       );
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = t.fgMuted
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-      canvas.drawCircle(Offset(x, center.dy), 13, Paint()..color = t.accent.withValues(alpha: .16));
-      canvas.drawCircle(Offset(x, center.dy), 5, Paint()..color = t.accent);
     }
+
+    face(rect.top, upper, Color.lerp(_rubber, _white, 0.26)!, Color.lerp(_rubber, _white, 0.15)!);
+    face(upper, lower, Color.lerp(_rubber, _white, 0.09)!, _rubber);
+    face(lower, rect.bottom, Color.lerp(_rubber, _dark, 0.3)!, Color.lerp(_rubber, _dark, 0.6)!);
+    // The edges between the faces catch the light, as on the plates.
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, upper - 0.4, rect.width, 0.8),
+      Paint()..color = _white.withValues(alpha: 0.24),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, lower - 0.4, rect.width, 0.8),
+      Paint()..color = _white.withValues(alpha: 0.1),
+    );
+    canvas.restore();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = _white.withValues(alpha: 0.2),
+    );
+    final label = this.label;
+    if (label == null) return;
+    // Engraved: a light lower edge under a slightly dimmed number.
+    void text(Offset by, Color color) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: labelStyle.copyWith(color: color, height: 1)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: rect.width - 6);
+      painter.paint(
+        canvas,
+        rect.center - Offset(painter.width / 2, painter.height / 2) + by,
+      );
+      painter.dispose();
+    }
+
+    text(const Offset(0, 0.8), _dark.withValues(alpha: 0.8));
+    text(Offset.zero, _white.withValues(alpha: 0.86));
   }
 
   @override
-  bool shouldRepaint(_DumbbellPainter old) => !identical(old.t, t);
+  bool shouldRepaint(_DumbbellPainter old) => old.label != label || old.labelStyle != labelStyle;
 }
