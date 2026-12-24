@@ -231,7 +231,11 @@ void main() {
     final days = (await tester.runAsync(() => app.core.startPreview(gzclp, maxes)))!;
     final squat = days.first.slots.first.sets.firstWhere((set) => set.role is RoleWork);
     final weight = (squat.target as TargetLoad).value.weight;
-    expect(find.text('${number(weight.value)} kg', findRichText: true), findsWidgets, reason: screenText());
+    expect(
+      find.text('${number(weight.value)} kg', findRichText: true),
+      findsWidgets,
+      reason: screenText(),
+    );
     expect(find.textContaining('3 × 5+ · 85\u00a0% of your 5RM'), findsWidgets);
     expect(find.textContaining(app.p('srcChoose')), findsWidgets);
     expect((await tester.runAsync(app.core.home))!.run, isNull, reason: 'nothing is saved yet');
