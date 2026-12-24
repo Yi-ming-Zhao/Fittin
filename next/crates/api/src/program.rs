@@ -1,0 +1,247 @@
+//! A whole program for its page, without a run (`Request::Program`).
+
+use fittin_core::Rpe;
+use fittin_engine::run::State;
+use fittin_plan::program::{
+    Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
+};
+
+use crate::Core;
+use crate::convert::{bad, max_kind, reps, role, share, week_kind, weight};
+use crate::home::{exercise_name, maxes};
+use crate::numbers::minutes;
+use crate::wire::{
+    Action, BlockView, Condition, DayView, Failure, GroupView, MaxKind, PlanLoad, ProgramView,
+    RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
+};
+use crate::workout::{stage_name, track_name};
+
+impl Core {
+    pub(crate) fn program_view(&self, id: &str) -> Result<ProgramView, Failure> {
+        let language = self.language()?;
+        let program = match self.startable_one(id)? {
+            Some(program) => program,
+            None => self.saved(id)?.ok_or_else(|| bad(format!("there is no program {id}")))?,
+        };
+        let running = self.current()?.filter(|running| running.run.program_id == id);
+        let state = running.map_or_else(State::default, |running| running.state().clone());
+        let lang = language.as_str();
+        Ok(ProgramView {
+            program: self.card(&program, lang)?,
+            blocks: program
+                .blocks
+                .iter()
+                .map(|block| BlockView {
+                    name: block.name.in_language(lang).to_string(),
+                    weeks: block
+                        .weeks
+                        .iter()
+                        .map(|week| WeekView {
+                            name: week.name.in_language(lang).to_string(),
+                            kind: week_kind(week.kind),
+                            days: week
+                                .days
+                                .iter()
+                                .map(|day| day_view(&program, day, lang))
+                                .collect(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+            tracks: program.tracks.iter().map(|track| track_view(&program, track, lang)).collect(),
+            maxes: maxes(&program, &state, lang),
+        })
+    }
+
+    /// The newest saved version of a program.
+    fn saved(&self, id: &str) -> Result<Option<Program>, Failure> {
+        match self.store.newest_program_version(id)? {
+            Some(version) => Ok(self.store.program(id, version)?),
+            None => Ok(None),
+        }
+    }
+}
+
+/// The groups of a slot at the start of a run: its own, or those of the first stage of
+/// its track, with that stage.
+fn groups_of<'p>(program: &'p Program, slot: &'p Slot) -> (&'p [SetGroup], Option<&'p Stage>) {
+    if !slot.sets.is_empty() {
+        return (&slot.sets, None);
+    }
+    let track = slot.track.as_deref().and_then(|id| track_of(program, id));
+    let stage = track.and_then(|track| track.stages.first());
+    (stage.map_or(&[][..], |stage| stage.groups.as_slice()), stage)
+}
+
+fn track_of<'p>(program: &'p Program, id: &str) -> Option<&'p Track> {
+    program.tracks.iter().find(|track| track.id == id)
+}
+
+fn count(group: &SetGroup) -> u32 {
+    match group.sets {
+        Sets::Count(sets) | Sets::UpTo(sets) => sets,
+    }
+}
+
+fn day_view(program: &Program, day: &Day, language: &str) -> DayView {
+    let sets = day.slots.iter().flat_map(|slot| {
+        let (groups, _) = groups_of(program, slot);
+        groups.iter().flat_map(move |group| {
+            std::iter::repeat_n((group.role, slot.rest_seconds), count(group) as usize)
+        })
+    });
+    DayView {
+        name: day.name.in_language(language).to_string(),
+        minutes: minutes(sets),
+        slots: day.slots.iter().map(|slot| slot_view(program, slot, language)).collect(),
+    }
+}
+
+fn slot_view(program: &Program, slot: &Slot, language: &str) -> SlotView {
+    let (groups, stage) = groups_of(program, slot);
+    let lift = slot.lift.as_deref();
+    let track = slot.track.as_deref();
+    SlotView {
+        exercise: exercise_name(&slot.exercise, language),
+        rest_seconds: slot.rest_seconds,
+        note: slot.note.in_language(language).to_string(),
+        superset: slot.superset.clone(),
+        track: slot.track.clone(),
+        stage: stage.map(stage_title),
+        groups: groups.iter().map(|group| group_view(program, lift, group, language)).collect(),
+        rules: slot.rules.iter().map(|rule| rule_view(program, track, rule, language)).collect(),
+    }
+}
+
+/// The name of a stage, or its id when it has none.
+fn stage_title(stage: &Stage) -> String {
+    if stage.name.is_empty() { stage.id.clone() } else { stage.name.clone() }
+}
+
+fn group_view(
+    program: &Program,
+    lift: Option<&str>,
+    group: &SetGroup,
+    language: &str,
+) -> GroupView {
+    GroupView {
+        role: role(group.role),
+        sets: count(group),
+        until_rpe: matches!(group.sets, Sets::UpTo(_)),
+        reps: reps(group.reps),
+        rpe: group.rpe.map(Rpe::value),
+        load: match group.load {
+            Load::Open => PlanLoad::Open,
+            Load::Fixed(fixed) => PlanLoad::Fixed { weight: weight(fixed) },
+            Load::OfMax(of) => {
+                let (lift, kind) = lift_named(program, lift, language);
+                PlanLoad::OfMax { share: share(of), lift, kind }
+            }
+            Load::OfTopSet(of) => PlanLoad::OfTopSet { share: share(of) },
+            Load::OfWorking(of) => PlanLoad::OfWorking { share: share(of) },
+        },
+    }
+}
+
+/// The name of a lift, and the kind of the max it rests on in the end: its own, or that
+/// of the lift whose max it takes a share of. Empty, and a training max, for no lift.
+fn lift_named(program: &Program, lift: Option<&str>, language: &str) -> (String, MaxKind) {
+    let known = |id: &str| program.lifts.iter().find(|known| known.id == id);
+    let Some(named) = lift.and_then(known) else {
+        return (String::new(), MaxKind::TrainingMax);
+    };
+    let mut at = named;
+    // A circle of lifts ends when every lift has been visited once.
+    for _ in 0..program.lifts.len() {
+        match &at.max {
+            MaxSource::Own(kind) => {
+                return (named.name.in_language(language).into(), max_kind(*kind));
+            }
+            MaxSource::OfLift { lift, .. } => match known(lift) {
+                Some(next) => at = next,
+                None => break,
+            },
+        }
+    }
+    (named.name.in_language(language).to_string(), MaxKind::TrainingMax)
+}
+
+fn track_view(program: &Program, track: &Track, language: &str) -> TrackView {
+    // Shares of a max in a stage are of the lift of the slot on the track.
+    let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
+    let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
+    let on_it = slots.find(|slot| slot.track.as_deref() == Some(track.id.as_str()));
+    let lift = on_it.and_then(|slot| slot.lift.as_deref());
+    let id = Some(track.id.as_str());
+    TrackView {
+        id: track.id.clone(),
+        name: track_name(program, &track.id, language),
+        start: match &track.start {
+            Start::Ask => TrackStart::Ask,
+            Start::Weight(start) => TrackStart::Weight { weight: weight(*start) },
+            Start::OfMax { lift, share: of } => {
+                let (lift, kind) = lift_named(program, Some(lift), language);
+                TrackStart::OfMax { share: share(*of), lift, kind }
+            }
+            Start::OfTrack { track, share: of } => TrackStart::OfTrack {
+                share: share(*of),
+                track: track_name(program, track, language),
+            },
+        },
+        stages: track
+            .stages
+            .iter()
+            .map(|stage| StageView {
+                id: stage.id.clone(),
+                name: stage_title(stage),
+                groups: stage
+                    .groups
+                    .iter()
+                    .map(|group| group_view(program, lift, group, language))
+                    .collect(),
+                rules: stage
+                    .rules
+                    .iter()
+                    .map(|rule| rule_view(program, id, rule, language))
+                    .collect(),
+            })
+            .collect(),
+    }
+}
+
+fn rule_view(program: &Program, track: Option<&str>, rule: &Rule, language: &str) -> RuleView {
+    let mut when = Vec::new();
+    conditions(&rule.when, &mut when);
+    let then = rule.then.iter().map(|then| match then {
+        Then::Add(by) => Action::Add { weight: weight(*by) },
+        Then::Subtract(by) => Action::Subtract { weight: weight(*by) },
+        Then::Scale(of) => Action::Scale { share: share(*of) },
+        Then::TakeLifted(of) => Action::TakeLifted { share: share(*of) },
+        Then::GoToStage(stage) => Action::GoToStage {
+            stage: track.map_or(stage.clone(), |track| stage_name(program, track, stage)),
+        },
+        Then::RaiseMax { lift, by } => {
+            let (lift, kind) = lift_named(program, Some(lift), language);
+            Action::RaiseMax { lift, kind, by: weight(*by) }
+        }
+    });
+    RuleView { when, then: then.collect() }
+}
+
+/// The conditions that must all hold, with "all of these" taken apart.
+fn conditions(when: &When, into: &mut Vec<Condition>) {
+    into.push(match when {
+        When::AllSetsDone => Condition::AllSetsDone,
+        When::AnySetMissed => Condition::AnySetMissed,
+        When::TopOfRange => Condition::TopOfRange,
+        When::LastSetReps { at_least } => Condition::LastSetReps { at_least: *at_least },
+        When::RpeAtMost(rpe) => Condition::RpeAtMost { rpe: rpe.value() },
+        When::RpeAsPlanned => Condition::RpeAsPlanned,
+        When::TotalRepsDone => Condition::TotalRepsDone,
+        When::Always => Condition::Always,
+        When::All(parts) => {
+            parts.iter().for_each(|part| conditions(part, into));
+            return;
+        }
+    });
+}

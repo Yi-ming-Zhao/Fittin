@@ -13,6 +13,8 @@ class SetView {
     this.plates,
     this.done,
     this.doneAt,
+    required this.skipped,
+    this.e1rm,
     required this.note,
     required this.sameAfter,
   });
@@ -29,6 +31,8 @@ class SetView {
       plates: TraitHelpers.deserializeOptionPlates(deserializer),
       done: TraitHelpers.deserializeOptionDoneSet(deserializer),
       doneAt: TraitHelpers.deserializeOptionF64(deserializer),
+      skipped: deserializer.deserializeBool(),
+      e1rm: TraitHelpers.deserializeOptionWeight(deserializer),
       note: deserializer.deserializeString(),
       sameAfter: TraitHelpers.deserializeVectorStr(deserializer),
     );
@@ -54,6 +58,8 @@ class SetView {
   final Plates? plates;
   final DoneSet? done;
   final double? doneAt;
+  final bool skipped;
+  final Weight? e1rm;
   final String note;
   final List<String> sameAfter;
 
@@ -67,6 +73,8 @@ class SetView {
     Plates? Function()? plates,
     DoneSet? Function()? done,
     double? Function()? doneAt,
+    bool? skipped,
+    Weight? Function()? e1rm,
     String? note,
     List<String>? sameAfter,
   }) {
@@ -80,6 +88,8 @@ class SetView {
       plates: plates == null ? this.plates : plates(),
       done: done == null ? this.done : done(),
       doneAt: doneAt == null ? this.doneAt : doneAt(),
+      skipped: skipped ?? this.skipped,
+      e1rm: e1rm == null ? this.e1rm : e1rm(),
       note: note ?? this.note,
       sameAfter: sameAfter ?? this.sameAfter,
     );
@@ -96,6 +106,8 @@ class SetView {
     TraitHelpers.serializeOptionPlates(plates, serializer);
     TraitHelpers.serializeOptionDoneSet(done, serializer);
     TraitHelpers.serializeOptionF64(doneAt, serializer);
+    serializer.serializeBool(skipped);
+    TraitHelpers.serializeOptionWeight(e1rm, serializer);
     serializer.serializeString(note);
     TraitHelpers.serializeVectorStr(sameAfter, serializer);
     serializer.decreaseContainerDepth();
@@ -122,6 +134,8 @@ class SetView {
       && plates == other.plates
       && done == other.done
       && doneAt == other.doneAt
+      && skipped == other.skipped
+      && e1rm == other.e1rm
       && note == other.note
       && listEquals(sameAfter, other.sameAfter);
   }
@@ -137,6 +151,8 @@ class SetView {
         plates,
         done,
         doneAt,
+        skipped,
+        e1rm,
         note,
         sameAfter,
       );
@@ -156,6 +172,8 @@ class SetView {
         'plates: $plates, '
         'done: $done, '
         'doneAt: $doneAt, '
+        'skipped: $skipped, '
+        'e1rm: $e1rm, '
         'note: $note, '
         'sameAfter: $sameAfter'
         ')';

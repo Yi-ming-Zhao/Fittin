@@ -9,17 +9,18 @@ use fittin_session::{self as session, Command, On, Record, Start, Workout, from_
 use fittin_store::Store;
 use fittin_store::workouts::Pushed;
 
-use crate::Core;
 use crate::convert::{
     bad, core_ms, core_role, core_weight_or_none, done, max_kind, ms, performed, plates_for, reps,
     role, share, target, target_of_copy, weight,
 };
 use crate::home::{Running, day_of, exercise_name, proposal_view};
+use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
 use crate::wire::{
     CardLine, Change, Difference, DoneSet, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
     IgnoredWhy, PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
+use crate::{Core, Shown};
 
 /// How many finished workouts are searched for "last time".
 const LAST_TIME_REACH: usize = 120;
@@ -81,6 +82,7 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
         session::Why::NotFinished => IgnoredWhy::NotFinished,
         session::Why::AlreadyFinished => IgnoredWhy::AlreadyFinished,
         session::Why::NothingLeft => IgnoredWhy::NothingLeft,
+        session::Why::AlreadyDone => IgnoredWhy::AlreadyDone,
     }
 }
 
@@ -139,6 +141,7 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
         Change::Discard => To::Discard,
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
+        Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
     })
 }
 
@@ -320,7 +323,8 @@ impl Core {
         id: &str,
         command: Option<&str>,
     ) -> Result<WorkoutView, Failure> {
-        let language = self.language()?;
+        let shown = self.shown()?;
+        let language = &shown.language;
         let Some(record) = self.store.workout(id)? else {
             return Err(bad(format!("there is no workout {id}")));
         };
@@ -337,6 +341,7 @@ impl Core {
             let equipment = place.equipment_for(&entry.exercise.id);
             let (last_time, last_time_at) =
                 last.remove(entry.exercise.id.as_str()).unwrap_or_default();
+            let timed = timed(entry);
             let sets = entry.sets.iter().map(|set| SetView {
                 id: set.id.clone(),
                 role: role(set.role),
@@ -356,6 +361,8 @@ impl Core {
                 plates: set.aim.weight.and_then(|aim| plates_for(equipment, aim)),
                 done: set.done.map(done),
                 done_at: set.done_at.map(ms),
+                skipped: set.skipped,
+                e1rm: set_e1rm(timed, set, shown.formula).map(weight),
                 note: set.note.clone(),
                 same_after: workout
                     .same_plan_after(&set.id)
@@ -365,15 +372,15 @@ impl Core {
             });
             EntryView {
                 id: entry.id.clone(),
-                exercise: exercise_name(&entry.exercise, &language),
+                exercise: exercise_name(&entry.exercise, language),
                 planned: entry.slot.is_some(),
                 swapped_from: entry
                     .swapped_from
                     .as_ref()
-                    .map(|planned| exercise_name(planned, &language)),
+                    .map(|planned| exercise_name(planned, language)),
                 superset: entry.superset.clone(),
                 rest_seconds: entry.rest_seconds,
-                hint: entry.hint.in_language(&language).to_string(),
+                hint: entry.hint.in_language(language).to_string(),
                 skipped: entry.skipped,
                 note: entry.note.clone(),
                 sets: sets.collect(),
@@ -389,7 +396,7 @@ impl Core {
             started_at: ms(workout.started_at),
             finished_at: workout.finished_at.map(ms),
             discarded_at: workout.discarded_at.map(ms),
-            title: title(workout, running.as_ref().map(|running| &running.program), &language),
+            title: title(workout, running.as_ref().map(|running| &running.program), language),
             entries: entries.collect(),
             note: workout.note.clone(),
             undo: workout.undo.clone(),
@@ -401,12 +408,18 @@ impl Core {
                 .collect(),
             effects: running
                 .as_ref()
-                .map_or_else(Vec::new, |running| effects(running, &workout.id, &language)),
+                .map_or_else(Vec::new, |running| effects(running, &workout.id, language)),
+            totals: totals(workout, &shown),
         })
     }
 
     /// The workout as one line of a list. Nothing when it is not there.
-    pub(crate) fn card(&self, id: &str, language: &str) -> Result<Option<WorkoutCard>, Failure> {
+    pub(crate) fn workout_card(
+        &self,
+        id: &str,
+        shown: &Shown,
+    ) -> Result<Option<WorkoutCard>, Failure> {
+        let language = shown.language.as_str();
         let Some(record) = self.store.workout(id)? else { return Ok(None) };
         let workout = record.workout();
         let program = match &workout.source {
@@ -420,13 +433,14 @@ impl Core {
             let work = entry.sets.iter().filter(|set| set.role == PlanRole::Work);
             let best = work
                 .clone()
-                .filter_map(|set| set.done)
-                .max_by_key(|done| (done.weight.map(|weight| weight.mass()), done.reps));
+                .filter(|set| set.done.is_some())
+                .max_by_key(|set| set.done.map(|done| (done.weight.map(|w| w.mass()), done.reps)));
             CardLine {
                 name: entry.exercise.name.in_language(language).to_string(),
                 sets_done: work.clone().filter(|set| set.done.is_some()).count() as u32,
                 sets: work.count() as u32,
-                best: best.map(done),
+                best: best.and_then(|set| set.done).map(done),
+                e1rm: best.and_then(|set| set_e1rm(timed(entry), set, shown.formula)).map(weight),
             }
         });
         Ok(Some(WorkoutCard {
@@ -437,6 +451,7 @@ impl Core {
             discarded_at: workout.discarded_at.map(ms),
             title: title(&workout, program.as_ref(), language),
             lines: lines.collect(),
+            totals: totals(&workout, shown),
         }))
     }
 
@@ -445,22 +460,30 @@ impl Core {
         before: Option<f64>,
         limit: u32,
     ) -> Result<Vec<WorkoutCard>, Failure> {
-        let language = self.language()?;
+        self.history_shown(before, limit, &self.shown()?)
+    }
+
+    pub(crate) fn history_shown(
+        &self,
+        before: Option<f64>,
+        limit: u32,
+        shown: &Shown,
+    ) -> Result<Vec<WorkoutCard>, Failure> {
         let rows = self.store.finished_workouts()?;
         let rows =
             rows.iter().rev().filter(|row| before.is_none_or(|at| ms(row.started_at_ms) < at));
         let mut cards = Vec::new();
         for row in rows.take(limit.min(200) as usize) {
-            cards.extend(self.card(&row.id, &language)?);
+            cards.extend(self.workout_card(&row.id, shown)?);
         }
         Ok(cards)
     }
 
     pub(crate) fn discarded(&self) -> Result<Vec<WorkoutCard>, Failure> {
-        let language = self.language()?;
+        let shown = self.shown()?;
         let mut cards = Vec::new();
         for row in self.store.discarded_workouts()?.iter().rev() {
-            cards.extend(self.card(&row.id, &language)?);
+            cards.extend(self.workout_card(&row.id, &shown)?);
         }
         Ok(cards)
     }
@@ -532,14 +555,14 @@ fn differences(running: &Running, correction: &Correction, language: &str) -> Ve
 }
 
 /// A track is shown by the name of the first exercise that uses it.
-fn track_name(program: &Program, track: &str, language: &str) -> String {
+pub(crate) fn track_name(program: &Program, track: &str, language: &str) -> String {
     let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
     let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
     let slot = slots.find(|slot| slot.track.as_deref() == Some(track));
     slot.map_or(track.to_string(), |slot| slot.exercise.name.in_language(language).to_string())
 }
 
-fn stage_name(program: &Program, track: &str, stage: &str) -> String {
+pub(crate) fn stage_name(program: &Program, track: &str, stage: &str) -> String {
     let known = program.tracks.iter().find(|known| known.id == track);
     let stage_of = known.and_then(|known| known.stages.iter().find(|s| s.id == stage));
     stage_of.filter(|s| !s.name.is_empty()).map_or(stage.to_string(), |s| s.name.clone())

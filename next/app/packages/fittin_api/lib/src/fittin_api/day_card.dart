@@ -8,6 +8,7 @@ class DayCard {
     required this.name,
     required this.done,
     required this.exercises,
+    required this.minutes,
   });
 
   static DayCard deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +18,7 @@ class DayCard {
       name: deserializer.deserializeString(),
       done: deserializer.deserializeBool(),
       exercises: TraitHelpers.deserializeVectorStr(deserializer),
+      minutes: deserializer.deserializeUint32(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +37,21 @@ class DayCard {
   final String name;
   final bool done;
   final List<String> exercises;
+  final int minutes;
 
   DayCard copyWith({
     int? day,
     String? name,
     bool? done,
     List<String>? exercises,
+    int? minutes,
   }) {
     return DayCard(
       day: day ?? this.day,
       name: name ?? this.name,
       done: done ?? this.done,
       exercises: exercises ?? this.exercises,
+      minutes: minutes ?? this.minutes,
     );
   }
 
@@ -56,6 +61,7 @@ class DayCard {
     serializer.serializeString(name);
     serializer.serializeBool(done);
     TraitHelpers.serializeVectorStr(exercises, serializer);
+    serializer.serializeUint32(minutes);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +80,8 @@ class DayCard {
       && day == other.day
       && name == other.name
       && done == other.done
-      && listEquals(exercises, other.exercises);
+      && listEquals(exercises, other.exercises)
+      && minutes == other.minutes;
   }
 
   @override
@@ -83,6 +90,7 @@ class DayCard {
         name,
         done,
         exercises,
+        minutes,
       );
 
   @override
@@ -94,7 +102,8 @@ class DayCard {
         'day: $day, '
         'name: $name, '
         'done: $done, '
-        'exercises: $exercises'
+        'exercises: $exercises, '
+        'minutes: $minutes'
         ')';
       return true;
     }());

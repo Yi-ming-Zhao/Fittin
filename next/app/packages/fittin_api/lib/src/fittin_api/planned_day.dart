@@ -7,6 +7,7 @@ class PlannedDay {
     required this.day,
     required this.name,
     required this.done,
+    required this.minutes,
     required this.slots,
   });
 
@@ -16,6 +17,7 @@ class PlannedDay {
       day: deserializer.deserializeUint32(),
       name: deserializer.deserializeString(),
       done: deserializer.deserializeBool(),
+      minutes: deserializer.deserializeUint32(),
       slots: TraitHelpers.deserializeVectorPlannedSlot(deserializer),
     );
     deserializer.decreaseContainerDepth();
@@ -34,18 +36,21 @@ class PlannedDay {
   final int day;
   final String name;
   final bool done;
+  final int minutes;
   final List<PlannedSlot> slots;
 
   PlannedDay copyWith({
     int? day,
     String? name,
     bool? done,
+    int? minutes,
     List<PlannedSlot>? slots,
   }) {
     return PlannedDay(
       day: day ?? this.day,
       name: name ?? this.name,
       done: done ?? this.done,
+      minutes: minutes ?? this.minutes,
       slots: slots ?? this.slots,
     );
   }
@@ -55,6 +60,7 @@ class PlannedDay {
     serializer.serializeUint32(day);
     serializer.serializeString(name);
     serializer.serializeBool(done);
+    serializer.serializeUint32(minutes);
     TraitHelpers.serializeVectorPlannedSlot(slots, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -74,6 +80,7 @@ class PlannedDay {
       && day == other.day
       && name == other.name
       && done == other.done
+      && minutes == other.minutes
       && listEquals(slots, other.slots);
   }
 
@@ -82,6 +89,7 @@ class PlannedDay {
         day,
         name,
         done,
+        minutes,
         slots,
       );
 
@@ -94,6 +102,7 @@ class PlannedDay {
         'day: $day, '
         'name: $name, '
         'done: $done, '
+        'minutes: $minutes, '
         'slots: $slots'
         ')';
       return true;

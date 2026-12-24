@@ -38,6 +38,7 @@ fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
         done: None,
         done_at: None,
         note: String::new(),
+        skipped: false,
     });
     Entry {
         sets: sets.collect(),

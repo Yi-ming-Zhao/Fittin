@@ -8,6 +8,7 @@ class CardLine {
     required this.setsDone,
     required this.sets,
     this.best,
+    this.e1rm,
   });
 
   static CardLine deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +18,7 @@ class CardLine {
       setsDone: deserializer.deserializeUint32(),
       sets: deserializer.deserializeUint32(),
       best: TraitHelpers.deserializeOptionDoneSet(deserializer),
+      e1rm: TraitHelpers.deserializeOptionWeight(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +37,21 @@ class CardLine {
   final int setsDone;
   final int sets;
   final DoneSet? best;
+  final Weight? e1rm;
 
   CardLine copyWith({
     String? name,
     int? setsDone,
     int? sets,
     DoneSet? Function()? best,
+    Weight? Function()? e1rm,
   }) {
     return CardLine(
       name: name ?? this.name,
       setsDone: setsDone ?? this.setsDone,
       sets: sets ?? this.sets,
       best: best == null ? this.best : best(),
+      e1rm: e1rm == null ? this.e1rm : e1rm(),
     );
   }
 
@@ -56,6 +61,7 @@ class CardLine {
     serializer.serializeUint32(setsDone);
     serializer.serializeUint32(sets);
     TraitHelpers.serializeOptionDoneSet(best, serializer);
+    TraitHelpers.serializeOptionWeight(e1rm, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +80,8 @@ class CardLine {
       && name == other.name
       && setsDone == other.setsDone
       && sets == other.sets
-      && best == other.best;
+      && best == other.best
+      && e1rm == other.e1rm;
   }
 
   @override
@@ -83,6 +90,7 @@ class CardLine {
         setsDone,
         sets,
         best,
+        e1rm,
       );
 
   @override
@@ -94,7 +102,8 @@ class CardLine {
         'name: $name, '
         'setsDone: $setsDone, '
         'sets: $sets, '
-        'best: $best'
+        'best: $best, '
+        'e1rm: $e1rm'
         ')';
       return true;
     }());

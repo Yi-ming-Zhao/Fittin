@@ -84,14 +84,20 @@ fn a_card_says_how_many_work_sets_were_done_and_the_best_one() {
     ];
     send(&mut core, "w", "c1", changes);
     let card = &history(&mut core, None, 1)[0];
-    let line =
-        |name: &str, sets_done, sets, best| CardLine { name: name.into(), sets_done, sets, best };
+    let line = |name: &str, sets_done, sets, best, e1rm| CardLine {
+        name: name.into(),
+        sets_done,
+        sets,
+        best,
+        e1rm,
+    };
     assert_eq!(
         card.lines,
         [
-            line("Squat", 2, 3, Some(done(85.0, 6))),
-            line("Barbell Row", 1, 3, Some(DoneSet { weight: None, reps: 10, rpe: None })),
-            line("Lat Pulldowns", 0, 3, None),
+            // 85 kg for 6 is about 102 kg for 1 (Epley); a set without a weight says nothing.
+            line("Squat", 2, 3, Some(done(85.0, 6)), Some(kg(102.0))),
+            line("Barbell Row", 1, 3, Some(DoneSet { weight: None, reps: 10, rpe: None }), None),
+            line("Lat Pulldowns", 0, 3, None, None),
         ]
     );
 }

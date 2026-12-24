@@ -65,6 +65,8 @@ fn every_change() -> Vec<Change> {
         Change::Discard,
         Change::Restore,
         Change::Undo { command: "c3".into() },
+        Change::SkipSet { set: "e1s4".into(), skipped: true },
+        Change::SkipSet { set: "e1s4".into(), skipped: false },
     ]
 }
 
@@ -107,6 +109,7 @@ fn a_workout_with_everything_that_can_happen_to_it_reads_back_the_same() {
             Change::Note { on: On::Workout, text: "z".into() },
             Change::Superset { entries: vec!["e3".into()], label: Some("".into()) },
             Change::Skip { entry: "e3".into(), skipped: true },
+            Change::SkipSet { set: "e3s2".into(), skipped: true },
             Change::RemoveSet { set: "e1s3".into() },
             Change::RemoveSet { set: "e1s4".into() },
             Change::Finish,
@@ -132,6 +135,11 @@ fn a_workout_with_everything_that_can_happen_to_it_reads_back_the_same() {
     let entry = serde_json::to_string(&workout.entries[2]).unwrap();
     assert!(!entry.contains("removed"), "{entry}");
     assert_eq!(workout.entry("e3").unwrap().superset.as_deref(), Some(""));
+    // A skipped set says so; a set that is not skipped says nothing about it.
+    let (_, skipped) = workout.set("e3s2").unwrap();
+    assert!(serde_json::to_string(skipped).unwrap().ends_with(r#","skipped":true}"#));
+    let (_, open) = workout.set("e3s1").unwrap();
+    assert!(!serde_json::to_string(open).unwrap().contains("skipped"));
     round_trip(&workout);
     // And one with nothing at all.
     round_trip(&untouched(&Start::default()));
@@ -204,6 +212,7 @@ fn the_stored_form_of_changes_and_of_a_start_stays_the_same() {
         (20, r#"{"started_at":{"at":-1}}"#),
         (21, r#""finish""#),
         (25, r#"{"undo":{"command":"c3"}}"#),
+        (26, r#"{"skip_set":{"set":"e1s4","skipped":true}}"#),
     ];
     for (at, json) in expected {
         assert_eq!(stored(at), json);
@@ -221,6 +230,7 @@ fn the_stored_form_of_changes_and_of_a_start_stays_the_same() {
     let set: fittin_session::Set = serde_json::from_str(r#"{"id":"s","role":"work"}"#).unwrap();
     assert_eq!(set.aim, fittin_session::Aim::default());
     assert_eq!((set.planned, set.done, set.done_at, set.note.as_str()), (None, None, None, ""));
+    assert!(!set.skipped);
 }
 
 #[test]

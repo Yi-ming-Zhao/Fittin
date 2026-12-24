@@ -124,6 +124,16 @@ pub enum Change {
         entry: String,
         skipped: bool,
     },
+    /// One set is left out today, or not after all. A skipped set is not done, so the
+    /// program counts it as missed, the same as a set still open at the finish; it is only
+    /// no longer open. A set that is done is not skipped ([`Why::AlreadyDone`]): it is
+    /// cleared first. Recording a skipped set takes the skip back.
+    ///
+    /// [`Why::AlreadyDone`]: crate::Why::AlreadyDone
+    SkipSet {
+        set: String,
+        skipped: bool,
+    },
     Note {
         on: On,
         text: String,

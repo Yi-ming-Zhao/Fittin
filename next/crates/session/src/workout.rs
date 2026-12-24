@@ -99,6 +99,9 @@ pub struct Set {
     pub done_at: Option<i64>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// Left out today: not done, and no longer open ([`Change::SkipSet`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skipped: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -139,6 +142,8 @@ pub enum Why {
     AlreadyFinished,
     /// A swap of an exercise whose sets are all done.
     NothingLeft,
+    /// A skip of a set that is done.
+    AlreadyDone,
 }
 
 impl Workout {
@@ -161,7 +166,8 @@ impl Workout {
             .find_map(|entry| entry.sets.iter().find(|set| set.id == id).map(|set| (entry, set)))
     }
 
-    /// The sets after `set` in its exercise that are not done and were suggested like it:
+    /// The sets after `set` in its exercise that are open (neither done nor skipped) and
+    /// were suggested like it:
     /// the ones "change the remaining sets too" is about. Whether a set may be left out,
     /// as the later ones of "sets until RPE 9", does not count.
     pub fn same_plan_after(&self, set: &str) -> Vec<&Set> {
@@ -171,7 +177,8 @@ impl Workout {
             (set.role, planned, set.back_off)
         };
         let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
-        after.filter(|other| other.done.is_none() && plan(other) == plan(this)).collect()
+        let open = |other: &&Set| other.done.is_none() && !other.skipped;
+        after.filter(open).filter(|other| plan(other) == plan(this)).collect()
     }
 
     /// The set a back-off takes its weight from, as the program engine plans it: the
@@ -267,6 +274,7 @@ impl Workout {
             Change::Record { set, done } => {
                 let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
                 set.done = Some(*done);
+                set.skipped = false;
                 // A correction keeps the time the set was done.
                 set.done_at.get_or_insert(at);
             }
@@ -302,6 +310,7 @@ impl Workout {
                     done: None,
                     done_at: None,
                     note: String::new(),
+                    skipped: false,
                 };
                 entry.sets.insert(place, new);
             }
@@ -371,6 +380,13 @@ impl Workout {
             }
             Change::Skip { entry, skipped } => {
                 self.entry_mut(entry).ok_or(Why::NoSuchEntry)?.skipped = *skipped;
+            }
+            Change::SkipSet { set, skipped } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                if *skipped && set.done.is_some() {
+                    return Err(Why::AlreadyDone);
+                }
+                set.skipped = *skipped;
             }
             Change::Note { on, text } => {
                 if text.chars().count() > MAX_NOTE {
