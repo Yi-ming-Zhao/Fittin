@@ -150,7 +150,7 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
         if random.one_in(10) { random.pick(&[0, 200, 100_000]) } else { random.pick(&[1, 3, 5, 8]) }
     };
     let rpe = |random: &mut Random| random.pick(&[None, Some(8.0), Some(10.0), Some(11.0)]);
-    match random.below(30) {
+    match random.below(31) {
         0..=11 => {
             let weight = if random.one_in(10) { None } else { Some(weight(random)) };
             let done = DoneSet { weight, reps: reps(random), rpe: rpe(random) };
@@ -206,6 +206,7 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             Change::StartedAt { at }
         }
         26 => Change::Finish,
+        30 => Change::Restore,
         27 => random.pick(&[Change::Reopen, Change::Discard, Change::Restore]),
         _ => Change::Undo { command: one_of(random, &commands) },
     }

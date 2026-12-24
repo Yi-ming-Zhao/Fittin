@@ -117,12 +117,12 @@ class SetCardBody extends StatelessWidget {
     final offer = state.offer?.set == set.id ? state.offer : null;
     final pad = compact ? Space.x4 : Space.card;
     final gap = compact ? Space.x2 : Space.x3;
-    final draws = _drawing(context, compact: true) != null;
+    final draws = _drawing(context, 0) != null;
     final stage = _Stage(
       state: state,
       found: found,
       small: rest != null,
-      drawing: low ? null : (small) => _drawing(context, compact: small),
+      drawing: low ? null : (room) => _drawing(context, room),
     );
     final region = _region(context, compact: compact);
     // A machine has nothing to draw: the numbers get the room instead. A low card has none
@@ -217,7 +217,9 @@ class SetCardBody extends StatelessWidget {
   }
 
   /// The equipment, or null for a machine and for a weight whose plates are not known.
-  Widget? _drawing(BuildContext context, {required bool compact}) {
+  /// It is drawn small under 128 px of [room], and the dumbbell larger from 190 px on.
+  Widget? _drawing(BuildContext context, double room) {
+    final compact = room < 128;
     final set = found.set;
     final weight = state.weightOf(set);
     switch (equipmentOf(found.entry, set)) {
@@ -227,7 +229,11 @@ class SetCardBody extends StatelessWidget {
       case Equipment.dumbbell:
         return weight == null
             ? null
-            : DumbbellGlyph(weight: number(weight.value), unit: unitText(weight.unit));
+            : DumbbellGlyph(
+                weight: number(weight.value),
+                unit: unitText(weight.unit),
+                large: room >= 190,
+              );
       case Equipment.bodyweight:
         return BodyweightGlyph(
           added: weight == null ? null : number(weight.value),
@@ -583,8 +589,8 @@ class _Stage extends StatelessWidget {
   final SessionState state;
   final Found found;
 
-  /// The drawing in its full or small size; null (or a null answer) when there is none.
-  final Widget? Function(bool compact)? drawing;
+  /// The drawing for a height; null (or a null answer) when there is none.
+  final Widget? Function(double room)? drawing;
 
   /// Small whatever the room: a rest needs it.
   final bool small;
@@ -653,7 +659,7 @@ class _Stage extends StatelessWidget {
               ),
             ),
           );
-    if (drawing?.call(true) == null) return _bounded(plan ?? const SizedBox.shrink(), plan != null);
+    if (drawing?.call(0) == null) return _bounded(plan ?? const SizedBox.shrink(), plan != null);
     return LayoutBuilder(
       builder: (context, box) {
         // With room for one of them, the plates to load matter more than a plan that the
@@ -672,7 +678,7 @@ class _Stage extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: SizedBox(
                       width: box.maxWidth,
-                      child: Center(child: drawing!(small || room < 128)),
+                      child: Center(child: drawing!(small ? 0 : room)),
                     ),
                   ),
                 ),

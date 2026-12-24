@@ -213,7 +213,9 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
     rpe: widget.state.rpeOf(now.set),
     rest: _rest,
     restOver: _over,
-    last: findSet(widget.view, _rest?.set),
+    last: _rest == null
+        ? null
+        : findSet(widget.view, _rest!.set) ?? doneBefore(widget.view, now.set.id),
     onDone: () => commit(SwipeDirection.up),
     onSkip: () => commit(SwipeDirection.down),
   );
@@ -421,8 +423,8 @@ class _Frame extends StatelessWidget {
   }
 }
 
-/// LOG, SKIP, NEXT or PREVIOUS on the card, fading in as it is dragged, near the edge that
-/// follows the finger, where the card stays in sight longest.
+/// LOG, SKIP, NEXT or PREVIOUS on the card, fading in as it is dragged: over the
+/// drawing, clear of the numbers that are being logged and of the thumb.
 class _Stamp extends StatelessWidget {
   const _Stamp({required this.way, required this.progress});
 
@@ -435,13 +437,13 @@ class _Stamp extends StatelessWidget {
     final type = context.type;
     final color = _gestureColor(t, way);
     final (key, icon, align) = switch (way) {
-      SwipeDirection.up => ('stampLog', Icons.check_rounded, const Alignment(0, 0.45)),
-      SwipeDirection.down => ('stampSkip', Icons.redo_rounded, const Alignment(0, -0.6)),
-      SwipeDirection.left => ('stampNext', Icons.arrow_back_rounded, const Alignment(0.7, 0)),
+      SwipeDirection.up => ('stampLog', Icons.check_rounded, const Alignment(0, -0.3)),
+      SwipeDirection.down => ('stampSkip', Icons.redo_rounded, const Alignment(0, -0.3)),
+      SwipeDirection.left => ('stampNext', Icons.arrow_back_rounded, const Alignment(0.6, -0.3)),
       SwipeDirection.right => (
         'stampPrevious',
         Icons.arrow_forward_rounded,
-        const Alignment(-0.7, 0),
+        const Alignment(-0.6, -0.3),
       ),
     };
     return ExcludeSemantics(
@@ -450,7 +452,9 @@ class _Stamp extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(Radii.setCard),
-            color: t.bgDeep.withValues(alpha: t.isDark ? 0.45 : 0.3),
+            color: t.bgDeep.withValues(alpha: t.isDark ? 0.3 : 0.22),
+            // The hairline again over the shade, in the colour of the gesture.
+            border: Border.all(color: color, width: 1.5),
           ),
           child: Align(
             alignment: align,

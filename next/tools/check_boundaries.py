@@ -5,8 +5,10 @@ Rust: every crate under next/crates may depend only on the fittin crates listed 
 ALLOWED, domain crates may not use IO crates, and only fittin-ffi may contain unsafe code. A crate missing from ALLOWED is an error,
 so a new crate forces a design decision.
 
-Flutter (once next/app exists): a feature imports only bridge/, design_system/, l10n/ and
-its own folder; features never import each other; only router/ knows all features.
+Flutter: a feature imports app/, bridge/, design/, platform/, widgets/ and its own folder.
+From another feature it may import only what it opens: its screens and sheets (files ending
+in _screen.dart or _sheet.dart), so what two features share moves to widgets/ or app/.
+design/ knows no feature, no app state and no core.
 
 Standard library only. Exit code 1 on any violation. Tests: tools/test_check_boundaries.py.
 """
@@ -16,6 +18,7 @@ from __future__ import annotations
 import re
 import sys
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 NEXT = Path(__file__).resolve().parent.parent
@@ -57,7 +60,10 @@ FORBIDDEN_IN_DOMAIN = {
 # takes the workspace lints, which forbid it.
 UNSAFE_ALLOWED = {"ffi"}
 
-FEATURE_MAY_IMPORT = ("bridge/", "design_system/", "l10n/")
+FEATURE_MAY_IMPORT = ("app/", "bridge/", "design/", "platform/", "widgets/")
+DESIGN_MAY_NOT_IMPORT = ("features/", "bridge/", "app/state.dart")
+# What one feature may import of another: the screens and sheets it opens.
+OPENS = re.compile(r"features/[a-z_]+/[a-z_]+_(screen|sheet)\.dart")
 
 
 def dependency_names(manifest: dict) -> set[str]:
@@ -105,28 +111,37 @@ def check_rust(root: Path = NEXT) -> list[str]:
 IMPORT = re.compile(r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""", re.MULTILINE)
 
 
+def imports(lib: Path, folder: str) -> Iterator[tuple[Path, str, str]]:
+    """The app files each file under lib/<folder> imports: (file, as written, from lib/)."""
+    for dart in sorted((lib / folder).rglob("*.dart")):
+        for target in IMPORT.findall(dart.read_text(encoding="utf-8")):
+            if target.startswith("dart:"):
+                continue
+            if target.startswith("package:"):
+                package, _, resolved = target.removeprefix("package:").partition("/")
+                if package != "fittin":
+                    continue  # third-party packages are reviewed in pubspec.yaml
+            else:
+                resolved = (dart.parent / target).resolve().relative_to(lib.resolve()).as_posix()
+            yield dart, target, resolved
+
+
 def check_flutter(root: Path = NEXT) -> list[str]:
     lib = root / "app" / "lib"
     if not lib.is_dir():
         return []
     errors: list[str] = []
-    features = lib / "features"
-    for dart in sorted(features.rglob("*.dart")) if features.is_dir() else []:
-        feature = dart.relative_to(features).parts[0]
-        for target in IMPORT.findall(dart.read_text(encoding="utf-8")):
-            if target.startswith("dart:"):
-                continue
-            if target.startswith("package:"):
-                pkg, _, rest = target.removeprefix("package:").partition("/")
-                if pkg != "fittin":
-                    continue  # third-party packages are reviewed in pubspec.yaml
-                resolved = rest
-            else:
-                resolved = (dart.parent / target).resolve().relative_to(lib.resolve()).as_posix()
-            if resolved.startswith(FEATURE_MAY_IMPORT) or resolved.startswith(f"features/{feature}/"):
-                continue
-            errors.append(f"{dart.relative_to(root)}: feature `{feature}` may not import "
-                          f"`{target}` (only bridge/, design_system/, l10n/ and its own folder)")
+    for dart, target, resolved in imports(lib, "features"):
+        feature = dart.relative_to(lib / "features").parts[0]
+        if resolved.startswith((*FEATURE_MAY_IMPORT, f"features/{feature}/")) or OPENS.fullmatch(resolved):
+            continue
+        errors.append(f"{dart.relative_to(root)}: feature `{feature}` may not import `{target}` "
+                      "(only app/, bridge/, design/, platform/, widgets/, its own folder, and "
+                      "the screens and sheets of other features)")
+    for dart, target, resolved in imports(lib, "design"):
+        if resolved.startswith(DESIGN_MAY_NOT_IMPORT):
+            errors.append(f"{dart.relative_to(root)}: design/ may not import `{target}` "
+                          "(it knows no feature, no app state and no core)")
     return errors
 
 

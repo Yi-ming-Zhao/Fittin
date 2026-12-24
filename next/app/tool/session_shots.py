@@ -20,9 +20,9 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from shots import address, settle  # noqa: E402
-from web_test import serve  # noqa: E402
+import web_test  # noqa: E402
 
-TIMEOUT_MS = 60_000
+TIMEOUT_MS = 15_000
 STATES = [
     "card", "swipe", "rest", "pad", "exercises", "dumbbell", "bodyweight",
     "finish", "classic", "summary", "summary-scrolled",
@@ -39,13 +39,13 @@ REFERENCE = {
 }
 TEXT = {
     "en": {
-        "back": "Back to the workout", "done": "Done", "undo": "Undo", "close": "Close",
+        "back": "Back to the workout|Continue", "done": "Done", "undo": "Undo", "close": "Close",
         "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
         "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
         "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
     },
     "zh": {
-        "back": "回到训练", "done": "完成", "undo": "撤销", "close": "关闭",
+        "back": "回到训练|继续", "done": "完成", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
         "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加",
         "skiprest": "跳过休息", "enter": "输入重量", "more": "加一次", "set": "确定",
@@ -74,9 +74,11 @@ class Run:
         """The open workout of the demo, its rest still running."""
         self.page.set_viewport_size({"width": size[0], "height": size[1]})
         self.page.goto(address(self.base, {"demo": 1, "lang": self.lang, "palette": palette}))
-        settle(self.page, 1200)
-        # The rest of the open workout leads back to it.
-        self.page.get_by_label(self.say("back")).first.click()
+        settle(self.page, 1500)
+        # The rest of the open workout leads back to it, or the button on Today.
+        way = self.page.get_by_label(re.compile(self.say("back")))
+        way = way.or_(self.page.get_by_role("button", name=re.compile(self.say("back"))))
+        way.first.click(timeout=45_000)  # the demo makes nine weeks first
         self.page.wait_for_timeout(1300)
 
     def add_exercise(self, name):
@@ -219,12 +221,27 @@ def main():
     parser.add_argument("--palettes", default="obsidianBrass,porcelainInk")
     parser.add_argument("--states", default=",".join(STATES))
     parser.add_argument("--ref", default=str(home / "fittin-ref-shots" / "en"))
+    parser.add_argument("--site", help="another build than build/web")
+    parser.add_argument("--sheets-only", action="store_true", help="only remake the sheets")
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sizes = [tuple(int(n) for n in size.split("x")) for size in args.sizes.split(",")]
     langs, states = args.langs.split(","), args.states.split(",")
-    server, base = serve()
+    columns = [(lang, width) for lang in langs for width, _ in sizes]
+    if args.sheets_only:
+        taken = [
+            (palette, lang, width, state, path)
+            for palette in args.palettes.split(",")
+            for state in states
+            for lang, width in columns
+            if (path := out / palette / f"{lang}-{width}" / f"{state}.png").exists()
+        ]
+        print(*sheets(out, taken, pathlib.Path(args.ref), columns), sep="\n")
+        return
+    if args.site:
+        web_test.SITE = pathlib.Path(args.site)
+    server, base = web_test.serve()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(
@@ -245,7 +262,7 @@ def main():
                     print(palette, lang, size[0], flush=True)
         browser.close()
     server.shutdown()
-    for sheet in sheets(out, run.taken, pathlib.Path(args.ref), [(l, w) for l in langs for w, _ in sizes]):
+    for sheet in sheets(out, run.taken, pathlib.Path(args.ref), columns):
         print(sheet)
     if run.problems:
         print("page errors:", *run.problems, sep="\n")

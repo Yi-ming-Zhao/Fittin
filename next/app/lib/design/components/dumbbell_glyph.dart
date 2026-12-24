@@ -10,12 +10,21 @@ import '../theme_scope.dart';
 import '../tokens.dart';
 
 class DumbbellGlyph extends StatelessWidget {
-  const DumbbellGlyph({super.key, required this.weight, required this.unit, this.perHand = true});
+  const DumbbellGlyph({
+    super.key,
+    required this.weight,
+    required this.unit,
+    this.perHand = true,
+    this.large = false,
+  });
 
   /// Already formatted: "22.5".
   final String weight;
   final String unit;
   final bool perHand;
+
+  /// A third bigger, where there is room (a warm-up card).
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +33,7 @@ class DumbbellGlyph extends StatelessWidget {
     final type = design.type;
     final s = Strings(design.language);
     final what = s.t(perHand ? 'perDumbbell' : 'combinedLoad');
+    final scale = large ? 1.4 : 1.0;
     return Semantics(
       image: true,
       label: '$weight $unit, $what',
@@ -32,15 +42,16 @@ class DumbbellGlyph extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 64,
+            height: 64 * scale,
             child: Center(
               child: SizedBox(
-                width: 156,
-                height: 64,
+                width: 156 * scale,
+                height: 64 * scale,
                 child: CustomPaint(
                   painter: _DumbbellPainter(
                     // Engraved on the heads, except on the smallest phones.
                     label: MediaQuery.sizeOf(context).width >= 320 ? weight : null,
+                    scale: scale,
                     labelStyle: type.numberAt(11, weight: FontWeight.w600),
                   ),
                 ),
@@ -66,10 +77,11 @@ class DumbbellGlyph extends StatelessWidget {
 /// on a face shows three of its faces from the side: the middle one as high as the two
 /// others together.
 class _DumbbellPainter extends CustomPainter {
-  _DumbbellPainter({required this.label, required this.labelStyle});
+  _DumbbellPainter({required this.label, required this.labelStyle, required this.scale});
 
   final String? label;
   final TextStyle labelStyle;
+  final double scale;
 
   static const _white = OlympicEquipmentPalette.labelLight;
   static const _dark = OlympicEquipmentPalette.labelDark;
@@ -79,7 +91,9 @@ class _DumbbellPainter extends CustomPainter {
   static const _handleH = 12.0, _ringW = 5.0, _ringH = 24.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size all) {
+    canvas.scale(scale);
+    final size = all / scale;
     final mid = Offset(size.width / 2, size.height / 2 - 1);
     final left = Rect.fromLTWH(1, mid.dy - _headH / 2, _headW, _headH);
     final right = Rect.fromLTWH(size.width - 1 - _headW, mid.dy - _headH / 2, _headW, _headH);
@@ -208,5 +222,6 @@ class _DumbbellPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DumbbellPainter old) => old.label != label || old.labelStyle != labelStyle;
+  bool shouldRepaint(_DumbbellPainter old) =>
+      old.label != label || old.scale != scale || old.labelStyle != labelStyle;
 }
