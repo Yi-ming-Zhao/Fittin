@@ -7,8 +7,11 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/plans/plans_screen.dart';
+import '../features/session/rest.dart';
 import '../features/today/today_screen.dart';
 import '../screens/settings_screen.dart';
+import '../screens/shared.dart' show openSession;
 import 'state.dart';
 
 const shellTabs = ['today', 'plans', 'ai', 'pr', 'body', 'me'];
@@ -53,7 +56,7 @@ class _AppShellState extends State<AppShell> {
               children: [
                 for (final (i, tab) in <Widget>[
                   const TodayScreen(),
-                  const ComingTab(tab: 'plans', icon: Icons.layers_rounded),
+                  const PlansScreen(),
                   const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
                   const ComingTab(tab: 'pr', icon: Icons.trending_up_rounded),
                   const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
@@ -62,6 +65,15 @@ class _AppShellState extends State<AppShell> {
                   _opened.contains(i) ? tab : const SizedBox.shrink(),
               ],
             ),
+          ),
+        ),
+        // A rest that goes on after the session was left.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: inset,
+          child: Center(
+            child: RestPill(onOpen: (workout) => openSession(context, id: workout)),
           ),
         ),
         Positioned(

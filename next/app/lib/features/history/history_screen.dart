@@ -7,7 +7,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/record_screen.dart';
+import '../summary/summary_screen.dart';
 import 'history_strings.dart';
 import 'put_away_screen.dart';
 import 'workout_row.dart';
@@ -75,7 +75,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _open(WorkoutCard card) async {
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => RecordScreen(workoutId: card.id)));
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record),
+          ),
+        );
     if (mounted) await _load(reset: true);
   }
 

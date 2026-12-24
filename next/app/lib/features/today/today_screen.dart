@@ -8,8 +8,8 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/record_screen.dart';
 import '../../screens/shared.dart';
+import '../summary/summary_screen.dart';
 import '../../screens/start_screen.dart';
 import '../history/history_screen.dart';
 import '../history/workout_row.dart';
@@ -185,7 +185,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 key: Key('recent-${card.id}'),
                 card: card,
                 withMonth: true,
-                onTap: () => _go(RecordScreen(workoutId: card.id)),
+                onTap: () => _go(SummaryScreen(workoutId: card.id, mode: SummaryMode.record)),
               ),
             ),
         if (quick) ...[

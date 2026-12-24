@@ -9,7 +9,7 @@ import '../app/state.dart';
 import '../design/design.dart';
 import '../bridge/core.dart';
 import 'common.dart';
-import 'why_sheet.dart';
+import '../features/session/why_sheet.dart';
 
 class PlanView extends StatelessWidget {
   const PlanView({super.key, required this.day});

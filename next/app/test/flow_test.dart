@@ -6,6 +6,7 @@ library;
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/today/today_screen.dart';
+import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,12 +59,12 @@ void main() {
     await app.tap(find.byKey(const Key('done')));
     view = (await tester.runAsync(() => app.core.workout(workout.id)))!;
     expect(view.entries.expand((entry) => entry.sets).first.done!.rpe, 8);
-    await app.tap(find.byKey(const Key('finish')));
+    await app.finish();
 
     // The summary says what the program does with it.
-    expect(find.text(app.t('saved')), findsOneWidget, reason: screenText());
+    expect(find.text(app.state.s.su('complete')), findsOneWidget, reason: screenText());
     expect(find.byKey(const Key('effects')), findsOneWidget);
-    expect(find.text('1'), findsWidgets, reason: 'one set done');
+    expect(find.textContaining('/ ${view.totals.setsPlanned}', findRichText: true), findsWidgets);
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.
