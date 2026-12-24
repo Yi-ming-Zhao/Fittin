@@ -78,18 +78,10 @@ class ExerciseHeader extends StatelessWidget {
           ),
         ),
         if (entry.sets.isNotEmpty)
-          SizedBox(
-            height: 36,
-            // The rail keeps its 48 px touch area; the lines around it lend it the room.
-            child: OverflowBox(
-              minHeight: Targets.min,
-              maxHeight: Targets.min,
-              child: SetRail(
-                semanticsLabel: setPart,
-                onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
-                sets: [for (final one in entry.sets) _rail(s.ss('bw'), one, one.id == set?.id)],
-              ),
-            ),
+          SetRail(
+            semanticsLabel: setPart,
+            onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
+            sets: [for (final one in entry.sets) _rail(s.ss('bw'), one, one.id == set?.id)],
           ),
         if (entry.hint.isNotEmpty) _Line(entry.hint),
         if (entry.swappedFrom != null) _Line(s.t('swappedFrom', {'name': entry.swappedFrom!.name})),
