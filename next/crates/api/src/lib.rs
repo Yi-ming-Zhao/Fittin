@@ -6,6 +6,8 @@
 
 mod backups;
 mod convert;
+#[cfg(any(test, feature = "demo"))]
+mod demo;
 mod home;
 mod numbers;
 mod place;
@@ -189,6 +191,9 @@ impl Core {
             }
             Request::Program { id } => Response::Program(self.program_view(&id)?),
             Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
+            Request::Demo { now, offset_minutes } => {
+                Response::Home(self.demo(now, offset_minutes)?)
+            }
             Request::SetFormula { formula } => {
                 let now = self.now_ms();
                 self.store.set_setting(FORMULA, convert::core_formula(formula).key(), now)?;
@@ -244,7 +249,16 @@ impl Core {
         Ok(convert::core_unit(self.settings()?.unit))
     }
 
+    #[cfg(not(any(test, feature = "demo")))]
+    fn demo(&mut self, _now: f64, _offset_minutes: i32) -> Result<wire::Home, Failure> {
+        Err(bad("this build has no demo data"))
+    }
+
     fn now_ms(&self) -> i64 {
+        #[cfg(any(test, feature = "demo"))]
+        if let Some(now) = demo::now() {
+            return now;
+        }
         (self.now)() as i64
     }
 }

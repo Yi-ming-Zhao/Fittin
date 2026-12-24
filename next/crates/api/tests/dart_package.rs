@@ -672,6 +672,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("set-formula", Request::SetFormula { formula: wire::Formula::Brzycki }),
         ("set-display-name", Request::SetDisplayName { name: " 小明 ".into() }),
         ("set-display-name-none", Request::SetDisplayName { name: String::new() }),
+        ("demo", Request::Demo { now: 1_766_000_000_000.0, offset_minutes: 540 }),
         ("backups", Request::Backups),
         ("make-backup", Request::MakeBackup),
         (
