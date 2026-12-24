@@ -102,7 +102,8 @@ class FittinTabBar extends StatelessWidget {
                                   active: i == index,
                                   showLabel: i == index || showAll,
                                   onTap: () => onChanged(i),
-                                  // As in 1.6: small sentence-case labels, a little open.
+                                  // As in 1.6: small capitals in English, a little open.
+                                  upper: !type.zh,
                                   textStyle: type.label.copyWith(
                                     fontSize: type.zh ? 11 : 10,
                                     letterSpacing: type.zh ? 0 : 0.4,
@@ -133,6 +134,7 @@ class _Tab extends StatelessWidget {
     required this.showLabel,
     required this.onTap,
     required this.textStyle,
+    required this.upper,
   });
 
   final TabItem item;
@@ -140,6 +142,7 @@ class _Tab extends StatelessWidget {
   final bool showLabel;
   final VoidCallback onTap;
   final TextStyle textStyle;
+  final bool upper;
 
   @override
   Widget build(BuildContext context) {
@@ -171,14 +174,17 @@ class _Tab extends StatelessWidget {
               const SizedBox(height: 3),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  softWrap: false,
-                  style: textStyle.copyWith(
-                    color: active ? t.accentInk : t.fgMuted,
-                    fontWeight: FontWeight.w600,
+                // Large text shrinks to the tab rather than being cut.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    upper ? item.label.toUpperCase() : item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: textStyle.copyWith(
+                      color: active ? t.accentInk : t.fgMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

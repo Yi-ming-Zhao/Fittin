@@ -188,7 +188,7 @@ class _StepButtonState extends State<StepButton> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: down ? t.pressedOverlay : t.pressedOverlay.withValues(alpha: 0),
-                  border: Border.all(color: enabled ? t.cardHairline : t.borderSubtle, width: 1),
+                  border: Border.all(color: enabled ? t.border : t.borderSubtle, width: 1),
                 ),
                 child: Icon(widget.icon, size: 26, color: enabled ? t.fg : t.fgFaint),
               ),

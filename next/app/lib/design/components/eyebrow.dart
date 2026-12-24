@@ -16,7 +16,7 @@ class Eyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = context.type;
     return Text(
-      type.eyebrowText(text),
+      text,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: color == null ? type.eyebrow : type.eyebrow.copyWith(color: color),

@@ -307,8 +307,9 @@ class FittinTheme {
 
   // ---- Derived roles used by the 2.0 components (DESIGN.md §2) ----
 
-  /// The hairline of a card: `borderHi` at 55 %.
-  Color get cardHairline => borderHi.withValues(alpha: 0.55);
+  /// The hairline of a card and of outlined controls: `borderHi` at full strength, as
+  /// 1.6 drew its cards (a line on the canvas, no fill).
+  Color get cardHairline => borderHi;
 
   /// The hairline of glass: `borderHi` at 35 %.
   Color get glassHairline => borderHi.withValues(alpha: 0.35);

@@ -12,6 +12,7 @@ export 'dumbbell_glyph.dart';
 export 'empty_state.dart';
 export 'error_state.dart';
 export 'eyebrow.dart';
+export 'first_fit.dart';
 export 'glass.dart';
 export 'glass_icon_button.dart';
 export 'number_pad.dart';

@@ -266,7 +266,7 @@ List<Widget> _type(BuildContext context, _G g) {
           specimen('label', type.label, g('Week 3 · Day 2 · ≈ 65 min', '第 3 周 · 第 2 天 · 约 65 分钟')),
           _Sample(
             'eyebrow · ${type.eyebrow.fontSize!.round()}',
-            Eyebrow(g('Next session · week 3', '下一次训练 · 第 3 周')),
+            Eyebrow(g('Next session · Week 3 · Day 2', '下一次训练 · 第 3 周 · 第 2 天')),
             top: Space.x3,
           ),
           _Sample(
@@ -340,7 +340,7 @@ List<Widget> _surfaces(BuildContext context, _G g) {
     _Sample(
       'ScreenHeader · root',
       ScreenHeader(
-        eyebrow: g('Sunday 21 December', '12月21日 周日'),
+        eyebrow: g('Sunday, 21 December', '12月21日 周日'),
         title: g('Good evening', '晚上好'),
         trailing: [
           GlassIconButton(
@@ -400,10 +400,16 @@ List<Widget> _surfaces(BuildContext context, _G g) {
       ),
     ),
     _Sample(
-      'FittinCard · selected + glow',
+      'FittinCard · highlight + glow (hero)',
+      FittinCard(
+        glow: true,
+        child: cardBody(g('Next session', '下一次训练'), g('Week 3 · Day 2', '第 3 周 · 第 2 天')),
+      ),
+    ),
+    _Sample(
+      'FittinCard · selected',
       FittinCard(
         selected: true,
-        glow: true,
         child: cardBody(g('In progress', '进行中'), g('7 of 18 sets', '18 组完成 7 组')),
       ),
     ),
@@ -642,7 +648,12 @@ List<Widget> _numbers(BuildContext context, _G g) {
         label: g('Squat e1RM', '深蹲 e1RM'),
         value: '152.5',
         unit: 'kg',
-        delta: Delta(Trend.up, '5 kg', over: g('in 30 days', '30 天内')),
+        delta: Delta(
+          Trend.up,
+          '5 kg',
+          over: g('in 30 days', '30 天内'),
+          overShort: g('30 d', '30 天'),
+        ),
       ),
     ]),
     const SizedBox(height: Space.cardGap),
@@ -863,8 +874,12 @@ class _StepperDemoState extends State<_StepperDemo> {
 // ---- Equipment ----
 
 List<Widget> _equipment(BuildContext context, _G g) {
-  Widget bar(String name, Plates plates) =>
-      _Sample(name, FittinCard(child: PlateBar(plates: plates)));
+  Widget bar(String name, Plates plates, {bool compact = false}) => _Sample(
+    name,
+    FittinCard(
+      child: PlateBar(plates: plates, compact: compact),
+    ),
+  );
   return [
     SectionLabel(g('Barbell, kg', '杠铃（公斤）')),
     bar('PlateBar · 20 kg, empty bar', _plates(_kg(20), const [])),
@@ -873,6 +888,11 @@ List<Widget> _equipment(BuildContext context, _G g) {
     bar('PlateBar · 142.5 kg', _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)])),
     bar('PlateBar · 227.5 kg', _plates(_kg(20), const [(25, 4), (2.5, 1), (1.25, 1)])),
     bar('PlateBar · 47.5 kg, small plates', _plates(_kg(20), const [(10, 1), (2.5, 1), (1.25, 1)])),
+    bar(
+      'PlateBar · compact (lists), 142.5 kg',
+      _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)]),
+      compact: true,
+    ),
     const _PlateDemo(),
     SectionLabel(g('Barbell, lb', '杠铃（磅）')),
     bar('PlateBar · 45 lb, empty bar', _plates(_lb(45), const [])),

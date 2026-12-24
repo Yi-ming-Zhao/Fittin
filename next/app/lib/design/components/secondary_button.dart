@@ -42,7 +42,7 @@ class SecondaryButton extends StatelessWidget {
         ? t.borderSubtle
         : danger
         ? t.danger.withValues(alpha: 0.55)
-        : t.cardHairline;
+        : t.border;
     return Pressable(
       onTap: onPressed,
       haptic: Haptic.selection,
