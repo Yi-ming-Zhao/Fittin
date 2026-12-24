@@ -191,6 +191,9 @@ impl Core {
             }
             Request::Program { id } => Response::Program(self.program_view(&id)?),
             Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
+            Request::StartPreview { program, maxes } => {
+                Response::StartPreview(self.start_preview(&program, &maxes)?)
+            }
             Request::Demo { now, offset_minutes } => {
                 Response::Home(self.demo(now, offset_minutes)?)
             }

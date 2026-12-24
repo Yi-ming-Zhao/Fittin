@@ -133,6 +133,28 @@ impl Core {
             // Asked twice: it is started already.
             return Ok(());
         }
+        let (program, checkpoint) = self.beginning(program, entered)?;
+        let now = self.now_ms();
+        let version = self.store.save_program(&program, now)?;
+        self.store.add_run(&Run {
+            id: id.to_string(),
+            program_id: program.id.clone(),
+            program_version: version,
+            checkpoint,
+            started_at_ms: now,
+            ended_at_ms: None,
+            active: false,
+        })?;
+        self.store.set_active_run(Some(id))?;
+        Ok(())
+    }
+
+    /// What a run of a program starts from, with these maxes.
+    fn beginning(
+        &self,
+        program: &str,
+        entered: &[LiftMax],
+    ) -> Result<(Program, Checkpoint), Failure> {
         let Some(program) = self.startable_one(program)? else {
             return Err(bad(format!("there is no program {program}")));
         };
@@ -147,19 +169,19 @@ impl Core {
             }
             checkpoint.maxes.insert(lift.clone(), core_weight(*max)?);
         }
-        let now = self.now_ms();
-        let version = self.store.save_program(&program, now)?;
-        self.store.add_run(&Run {
-            id: id.to_string(),
-            program_id: program.id.clone(),
-            program_version: version,
-            checkpoint,
-            started_at_ms: now,
-            ended_at_ms: None,
-            active: false,
-        })?;
-        self.store.set_active_run(Some(id))?;
-        Ok(())
+        Ok((program, checkpoint))
+    }
+
+    /// The days of the first week as a run started now would suggest them.
+    pub(crate) fn start_preview(
+        &self,
+        program: &str,
+        entered: &[LiftMax],
+    ) -> Result<Vec<PlannedDay>, Failure> {
+        let (program, checkpoint) = self.beginning(program, entered)?;
+        let state = Timeline::default().replay(&program, &checkpoint).state;
+        let days = week_of(&program, state.week).map_or(0, |week| week.days.len() as u32);
+        (0..days).map(|day| self.planned_day(&program, &state, day)).collect()
     }
 
     pub(crate) fn end_run(&mut self, run: &str) -> Result<(), Failure> {
@@ -204,14 +226,24 @@ impl Core {
     }
 
     pub(crate) fn day(&self, day: u32) -> Result<PlannedDay, Failure> {
-        let language = self.language()?;
         let Some(running) = self.current()? else {
             return Err(bad("no program is being run"));
         };
+        self.planned_day(&running.program, running.state(), day)
+    }
+
+    /// A day of the week `state` is in.
+    fn planned_day(
+        &self,
+        program: &Program,
+        state: &State,
+        day: u32,
+    ) -> Result<PlannedDay, Failure> {
+        let language = self.language()?;
         let place = Place::standard(self.unit()?)?;
-        let at = DayRef { week: running.state().week, day };
-        let planned = plan_day(&running.program, running.state(), at, &place);
-        let (Some(planned), Some(of_program)) = (planned, day_of(&running.program, at)) else {
+        let at = DayRef { week: state.week, day };
+        let planned = plan_day(program, state, at, &place);
+        let (Some(planned), Some(of_program)) = (planned, day_of(program, at)) else {
             return Err(bad(format!("this week has no day {day}")));
         };
         let ids: Vec<&str> =
@@ -233,7 +265,7 @@ impl Core {
             day,
             name: of_program.name.in_language(&language).to_string(),
             // The same answer as the day's card on the first screen.
-            done: running.state().done_days.contains(&day),
+            done: state.done_days.contains(&day),
             minutes: day_minutes(&planned, of_program),
             slots: slots.collect(),
         })

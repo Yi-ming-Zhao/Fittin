@@ -233,7 +233,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let id = world.fresh("c");
         return Request::Command { workout, id, changes: vec![Change::Finish] };
     }
-    match random.below(100) {
+    match random.below(103) {
         0..=29 => {
             let workout = world.workout(random);
             let id = command_id(random, world, &workout);
@@ -312,6 +312,10 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         96 => Request::SetFormula {
             formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
         },
+        99 => match start_run(random, world) {
+            Request::StartRun { program, maxes, .. } => Request::StartPreview { program, maxes },
+            other => other,
+        },
         98 => Request::Demo { now: clock(), offset_minutes: 0 },
         97 => Request::SetDisplayName {
             name: random.pick(&["", " Sam ", "小明", &"x".repeat(41)]).into(),
@@ -359,6 +363,7 @@ fn name(request: &Request) -> &'static str {
         Request::Program { .. } => "Program",
         Request::Months { .. } => "Months",
         Request::Demo { .. } => "Demo",
+        Request::StartPreview { .. } => "StartPreview",
         Request::SetFormula { .. } => "SetFormula",
         Request::SetDisplayName { .. } => "SetDisplayName",
     }
@@ -509,7 +514,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 30, "{requests:?}");
+    assert_eq!(requests.len(), 31, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 21, "{changes:?}");
     for (name, (done, _)) in &changes {
