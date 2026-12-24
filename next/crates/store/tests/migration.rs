@@ -1,4 +1,4 @@
-//! Migration 3 on a database that migrations 1 and 2 made and that has data in it.
+//! The migrations from 3 on, on a database that migrations 1 and 2 made and that has data in it.
 
 mod common;
 
@@ -15,7 +15,8 @@ use serde_json::json;
 
 const OLD_TABLES: [&str; 4] =
     ["plan_templates", "program_instances", "exercise_states", "settings"];
-const NEW_TABLES: [&str; 5] = ["programs", "runs", "run_changes", "workouts", "workout_commands"];
+const NEW_TABLES: [&str; 6] =
+    ["programs", "runs", "run_changes", "workouts", "workout_commands", "exercises"];
 
 fn instance(id: &str) -> ProgramInstance {
     serde_json::from_value(json!({
@@ -102,7 +103,7 @@ fn tables(path: &Path) -> Vec<String> {
 }
 
 #[test]
-fn migration_3_adds_the_new_tables_and_leaves_the_old_data_as_it_was() {
+fn the_later_migrations_add_the_new_tables_and_leaves_the_old_data_as_it_was() {
     let dir = TempDir::new("migration-3");
     let path = version_2(&dir);
     let before = old_data(&path);
@@ -113,7 +114,7 @@ fn migration_3_adds_the_new_tables_and_leaves_the_old_data_as_it_was() {
 
     let mut store = Store::open(&path).unwrap();
     assert_eq!(store.schema_version().unwrap(), LATEST);
-    assert_eq!(LATEST, 3);
+    assert_eq!(LATEST, 4);
     assert_eq!(old_data(&path), before);
     let conn = Connection::open(&path).unwrap();
     for table in NEW_TABLES {

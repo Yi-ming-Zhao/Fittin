@@ -20,7 +20,7 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
     start_with(&mut core, "r", GZCLP, &[("squat", 100.0), ("bench", 100.0)]);
     let good = train(&mut core, "w0", 0);
     // The squat goes from its start, 85% of 100 kg, up by 5 kg; the tracks the lifter
-    // chose 40 kg for go up by 2.5 kg from there. The stack of the pulldowns has no 42.5.
+    // chose 40 kg for go up by 2.5 kg from there.
     let working = |name: &str, from: Option<f64>, to: f64| Effect::Working {
         name: name.into(),
         from: from.map(kg),
@@ -31,9 +31,9 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
         [
             working("Squat", Some(85.0), 90.0),
             working("Barbell Row", Some(40.0), 42.5),
-            working("Lat Pulldowns", Some(40.0), 42.0),
+            working("Lat Pulldown", Some(40.0), 42.5),
             // Curls go up only after 18 reps on the last set.
-            working("Bicep Curls", Some(40.0), 40.0),
+            working("Biceps Curl", Some(40.0), 40.0),
         ]
     );
     // The bench day: three of five reps on every work set of the bench.
@@ -45,7 +45,8 @@ fn a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage() {
         .chain([Change::Finish])
         .collect();
     let missed = send(&mut core, "w1", "c1", bench);
-    let stage = Effect::Stage { name: "Bench".into(), from: "3x5+".into(), to: "4x3+".into() };
+    let stage =
+        Effect::Stage { name: "Bench Press".into(), from: "3x5+".into(), to: "4x3+".into() };
     assert_eq!(missed.effects, [stage]);
     // Next time on that track: four sets of three at the same 85 kg, after the warm-ups.
     for day in 2..4 {
@@ -70,11 +71,18 @@ fn the_next_weight_of_the_summary_is_the_one_the_next_workout_asks_for() {
         // A track is called by the first exercise of the program that uses it.
         let days = program.blocks.iter().flat_map(|block| &block.weeks).flat_map(|week| &week.days);
         let all: Vec<_> = days.flat_map(|day| &day.slots).collect();
-        let named = |slot: &fittin_plan::program::Slot| {
-            let first = all.iter().find(|other| other.track == slot.track).unwrap();
-            first.exercise.name.in_language("en").to_string()
-        };
         let mut core = core();
+        let Response::Program(view) = core.answer(Request::Program { id: program.id.clone() })
+        else {
+            panic!()
+        };
+        let days = view.blocks.iter().flat_map(|block| &block.weeks).flat_map(|week| &week.days);
+        let names: Vec<&str> =
+            days.flat_map(|day| &day.slots).map(|slot| slot.exercise.name.as_str()).collect();
+        let named = |slot: &fittin_plan::program::Slot| {
+            let first = all.iter().position(|other| other.track == slot.track).unwrap();
+            names[first]
+        };
         start_run(&mut core, "r", &program.id, Some(114.5));
         let mut announced: BTreeMap<String, fittin_api::wire::Weight> = BTreeMap::new();
         for number in 0..32 {

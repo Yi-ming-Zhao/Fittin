@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 fittin-core.workspace = true
 fittin-engine.workspace = true
+fittin-library.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 fittin-store.workspace = true

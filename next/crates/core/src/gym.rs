@@ -37,6 +37,9 @@ pub enum Kind {
     Machine,
     Bodyweight,
     Band,
+    /// With one thing or another, or with something of its own: a curl with a bar or with
+    /// dumbbells, a sled.
+    Mixed,
 }
 
 /// One thing in the gym that makes weights.

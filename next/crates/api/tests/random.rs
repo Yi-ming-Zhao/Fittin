@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, ExerciseName, Failure, Formula, LiftMax, Pick, Request, Response, Role,
+    Change, DoneSet, EquipmentKind, ExerciseForm, ExerciseName, Failure, Formula, Grip, Laterality,
+    LiftMax, LoadMeaning, Measurement, Movement, Muscle, Pick, Position, Request, Response, Role,
     Status, Weight, WeightUnit, WorkoutView, decode, encode,
 };
 
@@ -113,7 +114,15 @@ fn text(random: &mut Random) -> String {
 }
 
 fn exercise(random: &mut Random) -> ExerciseName {
-    let ids = ["squat", "bench_press", "lat_pulldowns", "custom:sled_push", "", "pull_up"];
+    let ids = [
+        "squat",
+        "bench_press",
+        "lat_pulldowns",
+        "custom:sled_push",
+        "",
+        "pull_up",
+        "user-exercise:1",
+    ];
     let id = random.pick(&ids).to_string();
     let name = if random.one_in(6) { String::new() } else { format!("Name of {id}") };
     ExerciseName { id, name }
@@ -234,7 +243,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let id = world.fresh("c");
         return Request::Command { workout, id, changes: vec![Change::Finish] };
     }
-    match random.below(103) {
+    match random.below(108) {
         0..=29 => {
             let workout = world.workout(random);
             let id = command_id(random, world, &workout);
@@ -285,9 +294,11 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             wanted: weight(random),
             pick: random.pick(&[Pick::Nearest, Pick::Heavier, Pick::Lighter]),
         },
-        79..=80 => {
-            Request::Exercises { search: random.pick(&["", "squat", "卧推", "zz"]).into() }
-        }
+        79..=80 => Request::Exercises {
+            query: random.pick(&["", "squat", "卧推", "zz"]).into(),
+            equipment: random.pick(&[None, Some(EquipmentKind::Barbell)]),
+            muscle: random.pick(&[None, Some(Muscle::Chest)]),
+        },
         81 => Request::LoadBar { wanted: weight(random) },
         82 => Request::SetUnit { unit: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]) },
         83 => Request::SetLanguage { language: random.pick(&["en", "zh", "fr", ""]).into() },
@@ -308,6 +319,20 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             Request::RestoreBackup { name: "fittin-0000000000000001-v1-asked.db".into() },
         ]),
         90..=93 => Request::Home,
+        103 => Request::Exercise { id: exercise(random).id },
+        104 => Request::SaveExercise {
+            id: random.pick(&["user-exercise:1", "user-exercise:1", "squat"]).into(),
+            form: form(random),
+            copied_from: random.pick(&[None, Some("squat".to_string()), Some("nope".into())]),
+        },
+        105 => Request::DeleteExercise {
+            id: random.pick(&["user-exercise:1", "user-exercise:1", "squat"]).into(),
+        },
+        106 => Request::Milestones,
+        107 => {
+            let count = random.below(4);
+            Request::SetMilestones { exercises: (0..count).map(|_| exercise(random).id).collect() }
+        }
         94 => Request::Program { id: random.pick(&[ALL[0], ALL[1], ALL[4], "nope", ""]).into() },
         95 => Request::Months { offset_minutes: random.pick(&[0, 540, -300, 1081, i32::MIN]) },
         96 => Request::SetFormula {
@@ -322,6 +347,27 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             name: random.pick(&["", " Sam ", "小明", &"x".repeat(41)]).into(),
         },
         _ => start_run(random, world),
+    }
+}
+
+fn form(random: &mut Random) -> ExerciseForm {
+    let any = weight(random);
+    ExerciseForm {
+        name_en: random.pick(&["Pit Squat", "Hip Pit Squat", ""]).into(),
+        name_zh: random.pick(&["", "腰带深蹲"]).into(),
+        movement: Movement::Squat,
+        equipment: random.pick(&[EquipmentKind::Machine, EquipmentKind::Barbell]),
+        load: LoadMeaning::TotalExternal,
+        step: random.pick(&[Weight { value: 2.5, unit: WeightUnit::Kg }, any]),
+        primary: if random.one_in(5) { vec![] } else { vec![Muscle::Quadriceps] },
+        secondary: random.pick(&[vec![Muscle::Glutes], vec![], vec![Muscle::Quadriceps]]),
+        laterality: Laterality::Bilateral,
+        grip: Grip::Standard,
+        position: Position::Standing,
+        measurement: Measurement::Repetitions,
+        techniques: vec![],
+        variation: None,
+        tags: vec![],
     }
 }
 
@@ -367,6 +413,11 @@ fn name(request: &Request) -> &'static str {
         Request::StartPreview { .. } => "StartPreview",
         Request::SetFormula { .. } => "SetFormula",
         Request::SetDisplayName { .. } => "SetDisplayName",
+        Request::Exercise { .. } => "Exercise",
+        Request::SaveExercise { .. } => "SaveExercise",
+        Request::DeleteExercise { .. } => "DeleteExercise",
+        Request::Milestones => "Milestones",
+        Request::SetMilestones { .. } => "SetMilestones",
     }
 }
 
@@ -461,6 +512,9 @@ fn random_requests_never_break_the_core() {
                 | Request::SetFormula { .. }
                 | Request::SetDisplayName { .. }
                 | Request::EndRun { .. }
+                | Request::SaveExercise { .. }
+                | Request::DeleteExercise { .. }
+                | Request::SetMilestones { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -515,7 +569,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 31, "{requests:?}");
+    assert_eq!(requests.len(), 36, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 21, "{changes:?}");
     for (name, (done, _)) in &changes {

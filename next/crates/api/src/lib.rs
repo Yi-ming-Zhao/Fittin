@@ -8,6 +8,7 @@ mod backups;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
+mod exercises;
 mod home;
 mod last_time;
 mod numbers;
@@ -16,8 +17,11 @@ mod program;
 pub mod wire;
 mod workout;
 
+use std::sync::Arc;
+
 use fittin_core::{Loads, Mass, OneRepMaxFormula, Rack};
 use fittin_engine::run::Change as RunChange;
+use fittin_library::{Filter, Library};
 use fittin_plan::builtin;
 use fittin_store::{Store, StoreError};
 
@@ -26,14 +30,15 @@ pub use wire::{
 };
 
 use convert::{bad, core_weight, plates, weight};
-use place::Place;
 use wire::Loaded;
 
 /// Milliseconds since 1970. Passed in because a browser has no system clock for Rust.
 pub type Clock = fn() -> f64;
 
-/// The settings that numbers and names are shown with.
+/// What numbers and names are shown with: the settings, and the library that knows what an
+/// exercise is called.
 pub(crate) struct Shown {
+    pub(crate) library: Arc<Library>,
     pub(crate) language: String,
     pub(crate) unit: fittin_core::WeightUnit,
     pub(crate) formula: OneRepMaxFormula,
@@ -162,11 +167,11 @@ impl Core {
                 Response::Home(self.home()?)
             }
             Request::Load { exercise, wanted, pick } => {
-                let place = Place::standard(self.unit()?)?;
+                let place = self.place()?;
                 // Checked also when nothing is rounded: a number that is not a weight is
                 // never sent back as one.
                 let mass = convert::mass(wanted)?;
-                let equipment = place.equipment_for(&exercise);
+                let equipment = place.equipment_for(&self.written(&exercise)?);
                 let loaded = match equipment {
                     Some(equipment) => equipment.load(mass, convert::pick(pick)),
                     None => None,
@@ -180,7 +185,23 @@ impl Core {
                     },
                 })
             }
-            Request::Exercises { search } => Response::Exercises(self.exercises(&search)?),
+            Request::Exercises { query, equipment, muscle } => {
+                Response::Exercises(self.exercises(&Filter {
+                    query: &query,
+                    equipment: equipment.map(Into::into),
+                    muscle: muscle.map(Into::into),
+                })?)
+            }
+            Request::Exercise { id } => Response::Exercise(self.exercise(&id)?),
+            Request::SaveExercise { id, form, copied_from } => {
+                self.save_exercise(&id, form, copied_from.as_deref())?
+            }
+            Request::DeleteExercise { id } => Response::Exercise(self.delete_exercise(&id)?),
+            Request::Milestones => Response::Milestones(self.milestones()?),
+            Request::SetMilestones { exercises } => {
+                self.set_milestones(&exercises)?;
+                Response::Milestones(self.milestones()?)
+            }
             Request::Backups => Response::Backups(self.backups()?),
             Request::MakeBackup => {
                 self.make_backup()?;
@@ -240,6 +261,7 @@ impl Core {
             unit: convert::core_unit(settings.unit),
             formula: convert::core_formula(settings.formula),
             language: settings.language,
+            library: self.store.library()?,
         })
     }
 

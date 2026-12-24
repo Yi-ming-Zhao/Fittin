@@ -5,6 +5,8 @@ part of 'fittin_api.dart';
 class SlotView {
   const SlotView({
     required this.exercise,
+    this.equipment,
+    required this.perHand,
     this.tier,
     this.restSeconds,
     required this.note,
@@ -19,6 +21,8 @@ class SlotView {
     deserializer.increaseContainerDepth();
     final instance = SlotView(
       exercise: ExerciseName.deserialize(deserializer),
+      equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
+      perHand: deserializer.deserializeBool(),
       tier: TraitHelpers.deserializeOptionStr(deserializer),
       restSeconds: TraitHelpers.deserializeOptionU32(deserializer),
       note: deserializer.deserializeString(),
@@ -42,6 +46,8 @@ class SlotView {
   }
 
   final ExerciseName exercise;
+  final EquipmentKind? equipment;
+  final bool perHand;
   final String? tier;
   final int? restSeconds;
   final String note;
@@ -53,6 +59,8 @@ class SlotView {
 
   SlotView copyWith({
     ExerciseName? exercise,
+    EquipmentKind? Function()? equipment,
+    bool? perHand,
     String? Function()? tier,
     int? Function()? restSeconds,
     String? note,
@@ -64,6 +72,8 @@ class SlotView {
   }) {
     return SlotView(
       exercise: exercise ?? this.exercise,
+      equipment: equipment == null ? this.equipment : equipment(),
+      perHand: perHand ?? this.perHand,
       tier: tier == null ? this.tier : tier(),
       restSeconds: restSeconds == null ? this.restSeconds : restSeconds(),
       note: note ?? this.note,
@@ -78,6 +88,8 @@ class SlotView {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
+    serializer.serializeBool(perHand);
     TraitHelpers.serializeOptionStr(tier, serializer);
     TraitHelpers.serializeOptionU32(restSeconds, serializer);
     serializer.serializeString(note);
@@ -102,6 +114,8 @@ class SlotView {
 
     return other is SlotView
       && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
       && tier == other.tier
       && restSeconds == other.restSeconds
       && note == other.note
@@ -115,6 +129,8 @@ class SlotView {
   @override
   int get hashCode => Object.hash(
         exercise,
+        equipment,
+        perHand,
         tier,
         restSeconds,
         note,
@@ -132,6 +148,8 @@ class SlotView {
     assert(() {
       fullString = '$runtimeType('
         'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
         'tier: $tier, '
         'restSeconds: $restSeconds, '
         'note: $note, '

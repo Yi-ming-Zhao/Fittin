@@ -13,10 +13,10 @@ use fittin_engine::run::DayRef;
 use fittin_plan::program::{Program, Role};
 use fittin_session::Workout;
 
-use crate::Core;
 use crate::convert::{done, ms};
 use crate::home::day_of;
 use crate::wire::{DoneSet, Failure};
+use crate::{Core, Shown};
 
 /// How many finished workouts are searched.
 const REACH: usize = 120;
@@ -54,8 +54,9 @@ pub(crate) fn work_of(program: &Program, day: DayRef, slot: u32) -> Option<Work>
 
 /// An exercise whose last time is looked for.
 #[derive(Debug, Clone)]
-pub(crate) struct Sought<'a> {
-    pub(crate) exercise: &'a str,
+pub(crate) struct Sought {
+    /// By the id under which the library knows it.
+    pub(crate) exercise: String,
     /// `None` for an exercise that no program planned: then every last time is alike.
     pub(crate) work: Option<Work>,
 }
@@ -81,7 +82,8 @@ impl Core {
     /// their order. `before`: only workouts started before this time.
     pub(crate) fn last_times(
         &self,
-        sought: &[Sought<'_>],
+        sought: &[Sought],
+        shown: &Shown,
         before: Option<i64>,
     ) -> Result<Vec<LastTime>, Failure> {
         let mut alike: Vec<Option<LastTime>> = vec![None; sought.len()];
@@ -96,8 +98,8 @@ impl Core {
             }
             let Some(workout) = self.store.workout_now(&row.id)? else { continue };
             for entry in &workout.entries {
-                let still =
-                    |at: &usize| alike[*at].is_none() && sought[*at].exercise == entry.exercise.id;
+                let id = shown.known_id(&entry.exercise);
+                let still = |at: &usize| alike[*at].is_none() && sought[*at].exercise == id;
                 let still: Vec<usize> = (0..sought.len()).filter(still).collect();
                 if still.is_empty() {
                     continue;

@@ -1,7 +1,7 @@
 //! From a state and a day of the program to the sets to suggest (design D4).
 
 use fittin_core::{Loads, Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
-use fittin_plan::program::{Load, Program, Reps, Role, SetGroup, Sets, Slot};
+use fittin_plan::program::{Exercise, Load, Program, Reps, Role, SetGroup, Sets, Slot};
 
 use super::lookup::{self, Max, max_of, working_weight};
 use super::state::{DayRef, PlannedCopy, State};
@@ -10,12 +10,12 @@ use super::state::{DayRef, PlannedCopy, State};
 pub trait Gym {
     /// A rack, a row of dumbbells, a weight stack. `None` for an exercise whose weights
     /// are not rounded.
-    fn equipment(&self, exercise: &str) -> Option<&dyn Loads>;
+    fn equipment(&self, exercise: &Exercise) -> Option<&dyn Loads>;
 }
 
 /// One rack for every exercise.
 impl Gym for Rack {
-    fn equipment(&self, _exercise: &str) -> Option<&dyn Loads> {
+    fn equipment(&self, _exercise: &Exercise) -> Option<&dyn Loads> {
         Some(self)
     }
 }
@@ -25,7 +25,7 @@ impl Gym for Rack {
 pub struct NoRack;
 
 impl Gym for NoRack {
-    fn equipment(&self, _exercise: &str) -> Option<&dyn Loads> {
+    fn equipment(&self, _exercise: &Exercise) -> Option<&dyn Loads> {
         None
     }
 }
@@ -165,7 +165,7 @@ fn plan_slot(
         let target = match load(program, state, slot, group, &sets) {
             Ok(None) => Target::Open,
             Err(missing) => Target::Missing(missing),
-            Ok(Some(load)) => match gym.equipment(&slot.exercise.id) {
+            Ok(Some(load)) => match gym.equipment(&slot.exercise) {
                 Some(equipment) => Target::Loaded(load.on(equipment)),
                 None => Target::Exact(load),
             },

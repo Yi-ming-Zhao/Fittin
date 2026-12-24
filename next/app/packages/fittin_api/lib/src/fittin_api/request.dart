@@ -40,6 +40,11 @@ abstract class Request {
       case 28: return RequestSetDisplayName.load(deserializer);
       case 29: return RequestDemo.load(deserializer);
       case 30: return RequestStartPreview.load(deserializer);
+      case 31: return RequestExercise.load(deserializer);
+      case 32: return RequestSaveExercise.load(deserializer);
+      case 33: return RequestDeleteExercise.load(deserializer);
+      case 34: return RequestMilestones.load(deserializer);
+      case 35: return RequestSetMilestones.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -1381,32 +1386,44 @@ class RequestLoad extends Request {
 @immutable
 class RequestExercises extends Request {
   const RequestExercises({
-    required this.search,
+    required this.query,
+    this.equipment,
+    this.muscle,
   }) : super();
 
   static RequestExercises load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
     final instance = RequestExercises(
-      search: deserializer.deserializeString(),
+      query: deserializer.deserializeString(),
+      equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
+      muscle: TraitHelpers.deserializeOptionMuscle(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final String search;
+  final String query;
+  final EquipmentKind? equipment;
+  final Muscle? muscle;
 
   RequestExercises copyWith({
-    String? search,
+    String? query,
+    EquipmentKind? Function()? equipment,
+    Muscle? Function()? muscle,
   }) {
     return RequestExercises(
-      search: search ?? this.search,
+      query: query ?? this.query,
+      equipment: equipment == null ? this.equipment : equipment(),
+      muscle: muscle == null ? this.muscle : muscle(),
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeVariantIndex(21);
-    serializer.serializeString(search);
+    serializer.serializeString(query);
+    TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
+    TraitHelpers.serializeOptionMuscle(muscle, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -1416,11 +1433,17 @@ class RequestExercises extends Request {
     if (other.runtimeType != runtimeType) return false;
 
     return other is RequestExercises
-      && search == other.search;
+      && query == other.query
+      && equipment == other.equipment
+      && muscle == other.muscle;
   }
 
   @override
-  int get hashCode => search.hashCode;
+  int get hashCode => Object.hash(
+        query,
+        equipment,
+        muscle,
+      );
 
   @override
   String toString() {
@@ -1428,7 +1451,9 @@ class RequestExercises extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-        'search: $search'
+        'query: $query, '
+        'equipment: $equipment, '
+        'muscle: $muscle'
         ')';
       return true;
     }());
@@ -1957,5 +1982,305 @@ class RequestStartPreview extends Request {
     }());
 
     return fullString ?? 'RequestStartPreview';
+  }
+}
+
+@immutable
+class RequestExercise extends Request {
+  const RequestExercise({
+    required this.id,
+  }) : super();
+
+  static RequestExercise load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestExercise(
+      id: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+
+  RequestExercise copyWith({
+    String? id,
+  }) {
+    return RequestExercise(
+      id: id ?? this.id,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(31);
+    serializer.serializeString(id);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestExercise
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestExercise';
+  }
+}
+
+@immutable
+class RequestSaveExercise extends Request {
+  const RequestSaveExercise({
+    required this.id,
+    required this.form,
+    this.copiedFrom,
+  }) : super();
+
+  static RequestSaveExercise load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSaveExercise(
+      id: deserializer.deserializeString(),
+      form: ExerciseForm.deserialize(deserializer),
+      copiedFrom: TraitHelpers.deserializeOptionStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+  final ExerciseForm form;
+  final String? copiedFrom;
+
+  RequestSaveExercise copyWith({
+    String? id,
+    ExerciseForm? form,
+    String? Function()? copiedFrom,
+  }) {
+    return RequestSaveExercise(
+      id: id ?? this.id,
+      form: form ?? this.form,
+      copiedFrom: copiedFrom == null ? this.copiedFrom : copiedFrom(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(32);
+    serializer.serializeString(id);
+    form.serialize(serializer);
+    TraitHelpers.serializeOptionStr(copiedFrom, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSaveExercise
+      && id == other.id
+      && form == other.form
+      && copiedFrom == other.copiedFrom;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        form,
+        copiedFrom,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id, '
+        'form: $form, '
+        'copiedFrom: $copiedFrom'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSaveExercise';
+  }
+}
+
+@immutable
+class RequestDeleteExercise extends Request {
+  const RequestDeleteExercise({
+    required this.id,
+  }) : super();
+
+  static RequestDeleteExercise load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDeleteExercise(
+      id: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+
+  RequestDeleteExercise copyWith({
+    String? id,
+  }) {
+    return RequestDeleteExercise(
+      id: id ?? this.id,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(33);
+    serializer.serializeString(id);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDeleteExercise
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDeleteExercise';
+  }
+}
+
+@immutable
+class RequestMilestones extends Request {
+  const RequestMilestones(
+  ) : super();
+
+  static RequestMilestones load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestMilestones(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(34);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestMilestones;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestMilestones';
+  }
+}
+
+@immutable
+class RequestSetMilestones extends Request {
+  const RequestSetMilestones({
+    required this.exercises,
+  }) : super();
+
+  static RequestSetMilestones load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSetMilestones(
+      exercises: TraitHelpers.deserializeVectorStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<String> exercises;
+
+  RequestSetMilestones copyWith({
+    List<String>? exercises,
+  }) {
+    return RequestSetMilestones(
+      exercises: exercises ?? this.exercises,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(35);
+    TraitHelpers.serializeVectorStr(exercises, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSetMilestones
+      && listEquals(exercises, other.exercises);
+  }
+
+  @override
+  int get hashCode => exercises.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercises: $exercises'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSetMilestones';
   }
 }

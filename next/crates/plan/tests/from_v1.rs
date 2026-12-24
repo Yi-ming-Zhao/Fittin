@@ -11,6 +11,7 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use fittin_core::Kind;
 use serde_json::{Value, json};
 
 use fittin_plan::program::from_v1::{Converted, convert};
@@ -60,6 +61,9 @@ fn slot(slot: &Slot) -> String {
     let name = &slot.exercise.name;
     let (en, zh) = (name.in_language("en"), name.in_language("zh"));
     let mut line = format!("{} \"{en}\" / {zh}", slot.exercise.id);
+    if let Some(equipment) = slot.exercise.equipment {
+        write!(line, " ({equipment:?})").unwrap();
+    }
     if let Some(tier) = &slot.tier {
         write!(line, " {tier}").unwrap();
     }
@@ -254,6 +258,28 @@ fn a_name_the_lifter_wrote_or_translated_stays() {
     assert_eq!(named("腿屈伸", json!({ "en": "腿屈伸", "zh": "腿屈伸" })).0, "Leg Extension");
     assert_eq!(named("Bench", json!({ "zh": "我的卧推" })), pair("Bench", "我的卧推"));
     assert_eq!(named("My bench", json!({})), pair("My bench", "My bench"));
+}
+
+#[test]
+fn the_equipment_is_kept_when_the_plan_says_what_it_is() {
+    let equipment = |id: &str, written: &str| {
+        let sets = json!([stage("s", json!({}), sets(1, 5, 1.0), json!([]))]);
+        let days = json!([workout("a", json!([exercise(id, json!({}), sets)]))]);
+        let mut template = plan("equipment", json!({}), days);
+        let exercise = &mut template.phases[0].workouts[0].exercises[0];
+        exercise.equipment_type = fittin_plan::EquipmentType::from_wire(written);
+        convert(&template).program.blocks[0].weeks[0].days[0].slots[0].exercise.equipment
+    };
+    assert_eq!(equipment("curl", "barbell"), Some(Kind::Barbell));
+    assert_eq!(equipment("curl", "dumbbell"), Some(Kind::Dumbbell));
+    assert_eq!(equipment("curl", "machine"), Some(Kind::Machine));
+    assert_eq!(equipment("curl", "cable"), Some(Kind::Cable));
+    assert_eq!(equipment("curl", "bodyweight"), Some(Kind::Bodyweight));
+    assert_eq!(equipment("curl", "general"), None);
+    assert_eq!(equipment("curl", "chain"), None);
+    // Marked as a barbell lift by 1.x for the word "squat".
+    assert_eq!(equipment("leg_press_or_hack_squat", "barbell"), None);
+    assert_eq!(equipment("leg_press", "machine"), Some(Kind::Machine));
 }
 
 #[test]

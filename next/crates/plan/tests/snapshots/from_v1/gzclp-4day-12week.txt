@@ -80,23 +80,23 @@ tracks
 block 1 "GZCLP 4-Day 12-Week", 12 weeks
   week 1 (Normal)
     day 1 "Squat Focus", 55 minutes
-      squat "Squat" / 深蹲 T1 track=day1-squat rest=180s
-      barbell_row "Barbell Row" / 杠铃划船 T2 track=day1-barbell-row rest=120s
+      squat "Squat" / 深蹲 (Barbell) T1 track=day1-squat rest=180s
+      barbell_row "Barbell Row" / 杠铃划船 (Barbell) T2 track=day1-barbell-row rest=120s
       lat_pulldowns "Lat Pulldowns" / 高位下拉 T2 track=day1-lat-pulldowns rest=120s
       bicep_curls "Bicep Curls" / 二头弯举 T3 track=day1-bicep-curls rest=90s
     day 2 "Bench Focus", 50 minutes
-      bench_press "Bench" / 卧推 T1 track=day2-bench rest=180s
+      bench_press "Bench" / 卧推 (Barbell) T1 track=day2-bench rest=180s
       incline_db_bench "Incline DB Bench" / 上斜哑铃卧推 T2 track=day2-incline-db-bench rest=120s
-      close_grip_bench_press "Close Grip Bench Press" / 窄握卧推 T2 track=day2-close-grip-bench rest=120s
+      close_grip_bench_press "Close Grip Bench Press" / 窄握卧推 (Barbell) T2 track=day2-close-grip-bench rest=120s
       db_seated_press "DB Seated Press" / 坐姿哑铃推举 T3 track=day2-db-seated-press rest=90s
     day 3 "Deadlift Focus", 55 minutes
-      deadlift "Deadlift" / 硬拉 T1 track=day3-deadlift rest=180s
+      deadlift "Deadlift" / 硬拉 (Barbell) T1 track=day3-deadlift rest=180s
       chest_supported_row "Chest-Supported Row" / 胸托划船 T2 track=day3-chest-supported-row rest=120s
       lat_pulldowns "Lat Pulldowns" / 高位下拉 T2 track=day3-lat-pulldowns rest=120s
       close_grip_pulldown "Close-Grip Pulldown" / 窄握高位下拉 T3 track=day3-close-grip-pulldown rest=90s
     day 4 "Press Focus", 45 minutes
-      overhead_press "OHP" / 站姿杠铃推举 T1 track=day4-ohp rest=180s
-      bench_press "Bench" / 卧推 T2 track=day4-bench rest=120s
+      overhead_press "OHP" / 站姿杠铃推举 (Barbell) T1 track=day4-ohp rest=180s
+      bench_press "Bench" / 卧推 (Barbell) T2 track=day4-bench rest=120s
       db_seated_press "DB Seated Press" / 坐姿哑铃推举 T2 track=day4-db-seated-press rest=120s
       lateral_raises "Lateral Raises" / 侧平举 T3 track=day4-lateral-raises rest=90s
   week 2 (Normal): same as week 1
@@ -114,12 +114,12 @@ block 1 "GZCLP 4-Day 12-Week", 12 weeks
 block 2 "GZCLP 4-Day 12-Week", 1 weeks
   week 1 (Test)
     day 1 "Squat Focus"
-      squat "Squat" / 深蹲 T1 track=day1-squat rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      squat "Squat" / 深蹲 (Barbell) T1 track=day1-squat rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 2 "Bench Focus"
-      bench_press "Bench" / 卧推 T1 track=day2-bench rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      bench_press "Bench" / 卧推 (Barbell) T1 track=day2-bench rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 3 "Deadlift Focus"
-      deadlift "Deadlift" / 硬拉 T1 track=day3-deadlift rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      deadlift "Deadlift" / 硬拉 (Barbell) T1 track=day3-deadlift rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
     day 4 "Press Focus"
-      overhead_press "OHP" / 站姿杠铃推举 T1 track=day4-ohp rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
+      overhead_press "OHP" / 站姿杠铃推举 (Barbell) T1 track=day4-ohp rest=180s | 1x5 | total reps done: take 85% of what was lifted, go to t1-3x5; otherwise: go to t1-retest
 
 notes

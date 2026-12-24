@@ -25,7 +25,7 @@ pub fn rpe(value: f64) -> Rpe {
 }
 
 pub fn exercise(id: &str) -> Exercise {
-    Exercise { id: id.into(), name: Text::plain(id) }
+    Exercise::named(id, id)
 }
 
 // The program model, as in the tests of `fittin_engine::run`.

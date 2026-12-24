@@ -12,14 +12,16 @@ use fittin_engine::run::{
     Place, PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences,
     keep, max_of, next_day, next_weight, plan_day, replay, start, working_weight,
 };
-use fittin_plan::program::{AtEnd, MaxChange, MaxKind, Program, Reps, Role, Start, Then, When};
+use fittin_plan::program::{
+    AtEnd, Exercise, MaxChange, MaxKind, Program, Reps, Role, Start, Then, When,
+};
 
 /// A rack for everything except the exercises named here.
 struct Except(Rack, &'static [&'static str]);
 
 impl Gym for Except {
-    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
-        (!self.1.contains(&exercise)).then_some(&self.0 as &dyn Loads)
+    fn equipment(&self, exercise: &Exercise) -> Option<&dyn Loads> {
+        (!self.1.contains(&exercise.id.as_str())).then_some(&self.0 as &dyn Loads)
     }
 }
 
@@ -234,8 +236,8 @@ struct Mixed {
 }
 
 impl Gym for Mixed {
-    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
-        match exercise {
+    fn equipment(&self, exercise: &Exercise) -> Option<&dyn Loads> {
+        match exercise.id.as_str() {
             "squat" => Some(&self.rack),
             "dumbbell-press" => Some(&self.dumbbells),
             _ => None,

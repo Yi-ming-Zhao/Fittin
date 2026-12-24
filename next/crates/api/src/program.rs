@@ -8,26 +8,28 @@ use fittin_plan::program::{
     Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
 };
 
-use crate::Core;
 use crate::convert::{bad, max_kind, reps, role, share, week_kind, weight};
-use crate::home::{exercise_name, maxes};
+use crate::home::maxes;
 use crate::numbers::minutes;
+use crate::place::Place;
 use crate::wire::{
     Action, BlockView, Condition, DayView, Failure, GroupView, MaxKind, PlanLoad, ProgramView,
     RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
 };
 use crate::workout::{stage_name, track_name};
+use crate::{Core, Shown};
 
 impl Core {
     pub(crate) fn program_view(&self, id: &str) -> Result<ProgramView, Failure> {
-        let language = self.language()?;
+        let shown = self.shown()?;
+        let place = self.place()?;
         let program = match self.startable_one(id)? {
             Some(program) => Arc::new(program),
             None => self.saved(id)?.ok_or_else(|| bad(format!("there is no program {id}")))?,
         };
         let running = self.current()?.filter(|running| running.run.program_id == id);
         let state = running.map_or_else(State::default, |running| running.state().clone());
-        let lang = language.as_str();
+        let lang = shown.language.as_str();
         Ok(ProgramView {
             program: self.card(&program, lang)?,
             blocks: program
@@ -44,13 +46,17 @@ impl Core {
                             days: week
                                 .days
                                 .iter()
-                                .map(|day| day_view(&program, day, lang))
+                                .map(|day| day_view(&program, day, &shown, &place))
                                 .collect(),
                         })
                         .collect(),
                 })
                 .collect(),
-            tracks: program.tracks.iter().map(|track| track_view(&program, track, lang)).collect(),
+            tracks: program
+                .tracks
+                .iter()
+                .map(|track| track_view(&program, track, &shown))
+                .collect(),
             maxes: maxes(&program, &state, lang),
         })
     }
@@ -85,7 +91,7 @@ fn count(group: &SetGroup) -> u32 {
     }
 }
 
-fn day_view(program: &Program, day: &Day, language: &str) -> DayView {
+fn day_view(program: &Program, day: &Day, shown: &Shown, place: &Place) -> DayView {
     let sets = day.slots.iter().flat_map(|slot| {
         let (groups, _) = groups_of(program, slot);
         groups.iter().flat_map(move |group| {
@@ -93,18 +99,22 @@ fn day_view(program: &Program, day: &Day, language: &str) -> DayView {
         })
     });
     DayView {
-        name: day.name.in_language(language).to_string(),
+        name: day.name.in_language(&shown.language).to_string(),
         minutes: day.minutes.unwrap_or_else(|| minutes(sets)),
-        slots: day.slots.iter().map(|slot| slot_view(program, slot, language)).collect(),
+        slots: day.slots.iter().map(|slot| slot_view(program, slot, shown, place)).collect(),
     }
 }
 
-fn slot_view(program: &Program, slot: &Slot, language: &str) -> SlotView {
+fn slot_view(program: &Program, slot: &Slot, shown: &Shown, place: &Place) -> SlotView {
+    let language = shown.language.as_str();
+    let loading = place.loading(&slot.exercise);
     let (groups, stage) = groups_of(program, slot);
     let lift = slot.lift.as_deref();
     let track = slot.track.as_deref();
     SlotView {
-        exercise: exercise_name(&slot.exercise, language),
+        exercise: shown.exercise_name(&slot.exercise),
+        equipment: loading.kind.map(Into::into),
+        per_hand: loading.per_hand,
         rest_seconds: slot.rest_seconds,
         note: slot.note.in_language(language).to_string(),
         superset: slot.superset.clone(),
@@ -168,7 +178,8 @@ pub(crate) fn lift_named(
     (named.name.in_language(language).to_string(), MaxKind::TrainingMax)
 }
 
-fn track_view(program: &Program, track: &Track, language: &str) -> TrackView {
+fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
+    let language = shown.language.as_str();
     // Shares of a max in a stage are of the lift of the slot on the track.
     let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
     let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
@@ -177,7 +188,7 @@ fn track_view(program: &Program, track: &Track, language: &str) -> TrackView {
     let id = Some(track.id.as_str());
     TrackView {
         id: track.id.clone(),
-        name: track_name(program, &track.id, language),
+        name: track_name(program, &track.id, shown),
         start: match &track.start {
             Start::Ask => TrackStart::Ask,
             Start::Weight(start) => TrackStart::Weight { weight: weight(*start) },
@@ -185,10 +196,9 @@ fn track_view(program: &Program, track: &Track, language: &str) -> TrackView {
                 let (lift, kind) = lift_named(program, Some(lift), language);
                 TrackStart::OfMax { share: share(*of), lift, kind }
             }
-            Start::OfTrack { track, share: of } => TrackStart::OfTrack {
-                share: share(*of),
-                track: track_name(program, track, language),
-            },
+            Start::OfTrack { track, share: of } => {
+                TrackStart::OfTrack { share: share(*of), track: track_name(program, track, shown) }
+            }
         },
         stages: track
             .stages

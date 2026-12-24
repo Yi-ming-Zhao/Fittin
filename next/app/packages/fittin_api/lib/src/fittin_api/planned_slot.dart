@@ -5,6 +5,8 @@ part of 'fittin_api.dart';
 class PlannedSlot {
   const PlannedSlot({
     required this.exercise,
+    this.equipment,
+    required this.perHand,
     this.tier,
     required this.hint,
     required this.sets,
@@ -17,6 +19,8 @@ class PlannedSlot {
     deserializer.increaseContainerDepth();
     final instance = PlannedSlot(
       exercise: ExerciseName.deserialize(deserializer),
+      equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
+      perHand: deserializer.deserializeBool(),
       tier: TraitHelpers.deserializeOptionStr(deserializer),
       hint: deserializer.deserializeString(),
       sets: TraitHelpers.deserializeVectorPlannedSet(deserializer),
@@ -38,6 +42,8 @@ class PlannedSlot {
   }
 
   final ExerciseName exercise;
+  final EquipmentKind? equipment;
+  final bool perHand;
   final String? tier;
   final String hint;
   final List<PlannedSet> sets;
@@ -47,6 +53,8 @@ class PlannedSlot {
 
   PlannedSlot copyWith({
     ExerciseName? exercise,
+    EquipmentKind? Function()? equipment,
+    bool? perHand,
     String? Function()? tier,
     String? hint,
     List<PlannedSet>? sets,
@@ -56,6 +64,8 @@ class PlannedSlot {
   }) {
     return PlannedSlot(
       exercise: exercise ?? this.exercise,
+      equipment: equipment == null ? this.equipment : equipment(),
+      perHand: perHand ?? this.perHand,
       tier: tier == null ? this.tier : tier(),
       hint: hint ?? this.hint,
       sets: sets ?? this.sets,
@@ -68,6 +78,8 @@ class PlannedSlot {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
+    serializer.serializeBool(perHand);
     TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeString(hint);
     TraitHelpers.serializeVectorPlannedSet(sets, serializer);
@@ -90,6 +102,8 @@ class PlannedSlot {
 
     return other is PlannedSlot
       && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
       && tier == other.tier
       && hint == other.hint
       && listEquals(sets, other.sets)
@@ -101,6 +115,8 @@ class PlannedSlot {
   @override
   int get hashCode => Object.hash(
         exercise,
+        equipment,
+        perHand,
         tier,
         hint,
         sets,
@@ -116,6 +132,8 @@ class PlannedSlot {
     assert(() {
       fullString = '$runtimeType('
         'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
         'tier: $tier, '
         'hint: $hint, '
         'sets: $sets, '

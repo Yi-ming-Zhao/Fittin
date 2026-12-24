@@ -5,9 +5,44 @@ use fittin_engine::run::{self, Performed, PlannedCopy};
 use fittin_plan::program as plan;
 
 use crate::wire::{
-    DoneSet, Failure, Formula, Load, MaxKind, Missing, Pick, PlateCount, Plates, Reps, Role,
-    Target, WeekKind, Weight, WeightUnit, Why,
+    DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning, MaxKind,
+    Measurement, Missing, Movement, Muscle, Pick, PlateCount, Plates, Position, Reps, Role, Target,
+    Technique, Variation, WeekKind, Weight, WeightUnit, Why,
 };
+
+/// Enums that have the same words on both sides, and the way there and back.
+macro_rules! same_words {
+    ($($library:ident :: $core:ident => $wire:ident { $($word:ident),+ })+) => {$(
+        impl From<$library::$core> for $wire {
+            fn from(word: $library::$core) -> Self {
+                match word {
+                    $($library::$core::$word => Self::$word,)+
+                }
+            }
+        }
+
+        impl From<$wire> for $library::$core {
+            fn from(word: $wire) -> Self {
+                match word {
+                    $($wire::$word => Self::$word,)+
+                }
+            }
+        }
+    )+};
+}
+
+same_words! {
+    fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }
+    fittin_library::Movement => Movement { Squat, Hinge, HorizontalPress, VerticalPress, HorizontalPull, VerticalPull, KneeDominant, HipExtension, ElbowFlexion, ElbowExtension, ShoulderAbduction, ShoulderExternalRotation, Locomotion, Core, KneeFlexion, HipAbduction, HipAdduction, HipFlexion, AnklePlantarFlexion, AnkleDorsiflexion, WristFlexion, WristExtension, ShoulderFlexion, HorizontalAdduction, ScapularElevation, OlympicLift }
+    fittin_library::Muscle => Muscle { Chest, AnteriorDeltoids, LateralDeltoids, RearDeltoids, Triceps, Biceps, Forearms, Lats, UpperBack, LowerBack, Core, Glutes, Quadriceps, Hamstrings, Calves, Adductors, RotatorCuff, HipFlexors, TibialisAnterior }
+    fittin_library::LoadMeaning => LoadMeaning { TotalExternal, PerDumbbell, CableStack, MachineStack, Bodyweight, BodyweightPlusExternal, BandResistance }
+    fittin_library::Variation => Variation { TrapBar, SmithMachine, EzBar, SafetyBar, Landmine, Rings, Suspension, MedicineBall, Sled, ResistanceBand }
+    fittin_library::Laterality => Laterality { Bilateral, Unilateral, Alternating }
+    fittin_library::Grip => Grip { Standard, Pronated, Supinated, Neutral, Mixed, Hook }
+    fittin_library::Position => Position { Standing, Seated, Supine, Prone, Incline, Decline, Hanging, Kneeling }
+    fittin_library::Measurement => Measurement { Repetitions, Duration, Distance }
+    fittin_library::Technique => Technique { Paused, Tempo, DropSet, TwentyOne, Assisted, Explosive, Isometric, Partial, Deficit, Elevated, ConstantTension }
+}
 
 pub(crate) fn core_unit(unit: WeightUnit) -> fittin_core::WeightUnit {
     match unit {

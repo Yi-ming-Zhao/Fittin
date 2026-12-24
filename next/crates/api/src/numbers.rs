@@ -12,7 +12,7 @@ use fittin_plan::program::{MaxSource, Program, Reps, Role, Slot, Start};
 use fittin_session::{Entry, Set, Workout};
 
 use crate::convert::{bad, done, ms, share, weight, wire_unit};
-use crate::home::{Running, exercise_name};
+use crate::home::Running;
 use crate::wire::{self, BestSet, ExerciseName, Failure, LiftTrend, MonthView, Totals};
 use crate::{Core, Shown};
 
@@ -142,7 +142,7 @@ pub(crate) fn totals(workout: &Workout, shown: &Shown) -> Totals {
         sets_planned: tally.sets_planned,
         duration: duration.filter(|duration| *duration >= 0).map(ms),
         best: tally.best.map(|(entry, set, e1rm)| BestSet {
-            exercise: exercise_name(&entry.exercise, &shown.language),
+            exercise: shown.exercise_name(&entry.exercise),
             done: done(set),
             e1rm: weight(e1rm),
         }),
@@ -177,23 +177,15 @@ fn civil(days: i64) -> (i32, u32) {
     (year as i32, month as u32)
 }
 
-/// The exercises the first screen follows when the program names none, as 1.6 did.
-const DEFAULT_MILESTONES: [&str; 3] = ["squat", "bench_press", "deadlift"];
 /// The lifts 1.x kept a max for. When a program has some of them, only they are
 /// milestones: its other lifts with a max of their own are estimates 1.x kept for a
 /// single exercise.
 const MAIN_LIFTS: [&str; 4] = ["squat", "bench", "deadlift", "overhead_press"];
 
-/// The exercises of the milestone lifts, in the order of the program's lifts.
-fn milestones(program: Option<&Program>) -> Vec<String> {
-    let found = program.map(main_exercises).unwrap_or_default();
-    if found.is_empty() { DEFAULT_MILESTONES.map(str::to_string).to_vec() } else { found }
-}
-
 /// The main exercise of each lift with a max of its own (of the main lifts, when the
 /// program has any): the first slot that rests on its max, through its lift or the start
-/// of its track.
-fn main_exercises(program: &Program) -> Vec<String> {
+/// of its track. By the id under which the library knows it.
+pub(crate) fn main_exercises(program: &Program, shown: &Shown) -> Vec<String> {
     let own: Vec<&str> = program
         .lifts
         .iter()
@@ -216,10 +208,10 @@ fn main_exercises(program: &Program) -> Vec<String> {
             slot.lift.as_deref() == Some(lift)
                 || slot.track.as_deref().is_some_and(|track| starts_from(track, lift))
         };
-        if let Some(slot) = slots.iter().find(rests_on)
-            && !exercises.contains(&slot.exercise.id)
-        {
-            exercises.push(slot.exercise.id.clone());
+        let Some(slot) = slots.iter().find(rests_on) else { continue };
+        let id = shown.known_id(&slot.exercise);
+        if !exercises.contains(&id) {
+            exercises.push(id);
         }
     }
     exercises
@@ -267,7 +259,7 @@ impl Core {
         running: Option<&Running>,
         shown: &Shown,
     ) -> Result<Vec<LiftTrend>, Failure> {
-        let wanted = milestones(running.map(|running| running.program.as_ref()));
+        let wanted = self.milestone_ids(running.map(|running| running.program.as_ref()), shown)?;
         let now = self.now_ms();
         let mut found: BTreeMap<String, Found> = BTreeMap::new();
         let rows = self.store.finished_workouts()?;
@@ -275,22 +267,23 @@ impl Core {
         for row in rows {
             let Some(workout) = self.store.workout_now(&row.id)? else { continue };
             // The best estimate of each milestone in this workout.
-            let mut best: BTreeMap<&str, (&Entry, Mass)> = BTreeMap::new();
+            let mut best: BTreeMap<String, (&Entry, Mass)> = BTreeMap::new();
             for entry in workout.entries.iter().filter(|entry| !entry.skipped) {
-                if !wanted.contains(&entry.exercise.id) {
+                let id = shown.known_id(&entry.exercise);
+                if !wanted.contains(&id) {
                     continue;
                 }
                 let timed = timed(entry);
                 let estimates =
                     entry.sets.iter().filter_map(|set| set_e1rm(timed, set, shown.formula));
                 let Some(top) = estimates.map(Weight::mass).max() else { continue };
-                let at = best.entry(&entry.exercise.id).or_insert((entry, top));
+                let at = best.entry(id).or_insert((entry, top));
                 at.1 = at.1.max(top);
             }
             let recent = workout.started_at >= now - WINDOW_MS;
             for (id, (entry, top)) in best {
-                let trend = found.entry(id.to_string()).or_insert_with(|| Found {
-                    name: exercise_name(&entry.exercise, &shown.language),
+                let trend = found.entry(id.clone()).or_insert_with(|| Found {
+                    name: ExerciseName { id, name: shown.title(&entry.exercise) },
                     last_at: workout.started_at,
                     sessions: 0,
                     recent: None,

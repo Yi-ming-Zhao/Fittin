@@ -39,7 +39,7 @@ pub fn of_lift(id: &str, parent: &str, share: f64) -> Lift {
 
 pub fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str) -> Slot {
     Slot {
-        exercise: Exercise { id: exercise.into(), name: Text::plain(exercise) },
+        exercise: Exercise::named(exercise, exercise),
         lift: lift.map(Into::into),
         track: track.map(Into::into),
         sets: if sets.is_empty() { vec![] } else { parse(sets).unwrap() },

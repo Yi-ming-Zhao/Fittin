@@ -6,6 +6,8 @@ class EntryView {
   const EntryView({
     required this.id,
     required this.exercise,
+    this.equipment,
+    required this.perHand,
     this.tier,
     required this.planned,
     this.swappedFrom,
@@ -25,6 +27,8 @@ class EntryView {
     final instance = EntryView(
       id: deserializer.deserializeString(),
       exercise: ExerciseName.deserialize(deserializer),
+      equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
+      perHand: deserializer.deserializeBool(),
       tier: TraitHelpers.deserializeOptionStr(deserializer),
       planned: deserializer.deserializeBool(),
       swappedFrom: TraitHelpers.deserializeOptionExerciseName(deserializer),
@@ -53,6 +57,8 @@ class EntryView {
 
   final String id;
   final ExerciseName exercise;
+  final EquipmentKind? equipment;
+  final bool perHand;
   final String? tier;
   final bool planned;
   final ExerciseName? swappedFrom;
@@ -69,6 +75,8 @@ class EntryView {
   EntryView copyWith({
     String? id,
     ExerciseName? exercise,
+    EquipmentKind? Function()? equipment,
+    bool? perHand,
     String? Function()? tier,
     bool? planned,
     ExerciseName? Function()? swappedFrom,
@@ -85,6 +93,8 @@ class EntryView {
     return EntryView(
       id: id ?? this.id,
       exercise: exercise ?? this.exercise,
+      equipment: equipment == null ? this.equipment : equipment(),
+      perHand: perHand ?? this.perHand,
       tier: tier == null ? this.tier : tier(),
       planned: planned ?? this.planned,
       swappedFrom: swappedFrom == null ? this.swappedFrom : swappedFrom(),
@@ -104,6 +114,8 @@ class EntryView {
     serializer.increaseContainerDepth();
     serializer.serializeString(id);
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
+    serializer.serializeBool(perHand);
     TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeBool(planned);
     TraitHelpers.serializeOptionExerciseName(swappedFrom, serializer);
@@ -133,6 +145,8 @@ class EntryView {
     return other is EntryView
       && id == other.id
       && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
       && tier == other.tier
       && planned == other.planned
       && swappedFrom == other.swappedFrom
@@ -151,6 +165,8 @@ class EntryView {
   int get hashCode => Object.hash(
         id,
         exercise,
+        equipment,
+        perHand,
         tier,
         planned,
         swappedFrom,
@@ -173,6 +189,8 @@ class EntryView {
       fullString = '$runtimeType('
         'id: $id, '
         'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
         'tier: $tier, '
         'planned: $planned, '
         'swappedFrom: $swappedFrom, '

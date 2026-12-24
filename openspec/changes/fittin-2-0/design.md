@@ -139,6 +139,16 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Before a start** (`StartPreview { program, maxes }`): the days of the first week exactly as a run with these maxes would suggest them. Nothing is saved.
 - **Demo data** (`Demo { now, offset_minutes }`, cargo feature `demo`, off in every build of the app): fills an empty database with a made-up lifter nine weeks into GZCLP, for the design page and previews. Only what the lifter enters is made up; it goes through the ordinary requests with a pretended clock, so every number shown is the core's own. The dice are seeded. A build without the feature refuses the request, so the wire is the same for both.
 
+### Exercises (T1, 2026-12-25)
+
+- **The library** (`crates/library`, no IO) has the exercises of `assets/exercises/exercise_library.v1.json` (216, and 6 choices such as "Vertical Pull (Choose One)") and the lifter's own ones, which the store keeps in its table `exercises`. The file is checked by tests, not when the app starts.
+- **Which exercise is it.** Programs of 1.x have several ids and names for one exercise (`bicep_curls`, `biceps_curl`). An exercise is found by its id, then by an older id, then by one of its names; the lifter's own ones by their id only. Last times, trends, milestones and "recently used" count by the library's id, so these are one exercise. The records themselves are not changed.
+- **Names.** Programs and workouts keep the names they were saved with. Shown is the library's name in the language of the app, as long as the saved name is one the library has for the exercise. A name that says something else stays ("Barbell Curl (21s)", "Close-Grip Bench (week 9 single)"): replacing it would lose what the author wrote.
+- **What an exercise is loaded with** comes from the program (its 1.x `equipmentType`), then the library. Barbell: the rack. Dumbbells: the pairs, per hand. Special bars (trap, EZ, safety, landmine): steps without plates, because nobody told us what the bar weighs. Machines, cables and mixed equipment: the library's step. Bands and pure bodyweight are not rounded. A built-in step below 2.5 kg becomes 0.5 kg or 2.5 lb, so that 12.5 kg stays 12.5 kg; other steps are the same number in kg and twice it in lb. The step of the lifter's own exercise stays exactly as entered. An exercise nobody knows moves in steps of 0.5 kg or 2.5 lb.
+- **The lifter's own exercises** need a name in one language, a muscle and a step from 0 to 25. Their ids start with `user-exercise:`, as in 1.x. A renamed one keeps its old name as an alias; a deleted one is gone from the search and still names its workouts; saving it again brings it back.
+- **Search**: names that start with the words, names that contain them, then everything else the library says (muscles, equipment, movement, execution, tags); each in the order "done last first, then by name". It also has the exercises only the current program or a finished workout knows.
+- **Milestone lifts** are those the lifter chose; without a choice the main lifts of the program, else the big three.
+
 ## D6. Sync (A1, A2, A5, A11)
 
 - The order comes from a per-user number given by the server. Clocks are only shown, never compared.
