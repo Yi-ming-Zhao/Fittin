@@ -17,6 +17,7 @@ class EntryView {
     required this.sets,
     required this.lastTime,
     this.lastTimeAt,
+    required this.lastTimeOtherDay,
   });
 
   static EntryView deserialize(BinaryDeserializer deserializer) {
@@ -35,6 +36,7 @@ class EntryView {
       sets: TraitHelpers.deserializeVectorSetView(deserializer),
       lastTime: TraitHelpers.deserializeVectorDoneSet(deserializer),
       lastTimeAt: TraitHelpers.deserializeOptionF64(deserializer),
+      lastTimeOtherDay: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -62,6 +64,7 @@ class EntryView {
   final List<SetView> sets;
   final List<DoneSet> lastTime;
   final double? lastTimeAt;
+  final bool lastTimeOtherDay;
 
   EntryView copyWith({
     String? id,
@@ -77,6 +80,7 @@ class EntryView {
     List<SetView>? sets,
     List<DoneSet>? lastTime,
     double? Function()? lastTimeAt,
+    bool? lastTimeOtherDay,
   }) {
     return EntryView(
       id: id ?? this.id,
@@ -92,6 +96,7 @@ class EntryView {
       sets: sets ?? this.sets,
       lastTime: lastTime ?? this.lastTime,
       lastTimeAt: lastTimeAt == null ? this.lastTimeAt : lastTimeAt(),
+      lastTimeOtherDay: lastTimeOtherDay ?? this.lastTimeOtherDay,
     );
   }
 
@@ -110,6 +115,7 @@ class EntryView {
     TraitHelpers.serializeVectorSetView(sets, serializer);
     TraitHelpers.serializeVectorDoneSet(lastTime, serializer);
     TraitHelpers.serializeOptionF64(lastTimeAt, serializer);
+    serializer.serializeBool(lastTimeOtherDay);
     serializer.decreaseContainerDepth();
   }
 
@@ -137,7 +143,8 @@ class EntryView {
       && note == other.note
       && listEquals(sets, other.sets)
       && listEquals(lastTime, other.lastTime)
-      && lastTimeAt == other.lastTimeAt;
+      && lastTimeAt == other.lastTimeAt
+      && lastTimeOtherDay == other.lastTimeOtherDay;
   }
 
   @override
@@ -155,6 +162,7 @@ class EntryView {
         sets,
         lastTime,
         lastTimeAt,
+        lastTimeOtherDay,
       );
 
   @override
@@ -175,7 +183,8 @@ class EntryView {
         'note: $note, '
         'sets: $sets, '
         'lastTime: $lastTime, '
-        'lastTimeAt: $lastTimeAt'
+        'lastTimeAt: $lastTimeAt, '
+        'lastTimeOtherDay: $lastTimeOtherDay'
         ')';
       return true;
     }());

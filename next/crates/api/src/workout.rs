@@ -1,13 +1,12 @@
 //! Workouts: starting one, changing it, and showing it.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use fittin_core::{Loads, Weight};
 use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction, plan_day};
 use fittin_plan::program::{Exercise, Program, Role as PlanRole, Text};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
-use fittin_store::Store;
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
@@ -15,52 +14,18 @@ use crate::convert::{
     share, target, target_of_copy, weight,
 };
 use crate::home::{Running, day_of, exercise_name, proposal_view};
+use crate::last_time::{Sought, work_of};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
 use crate::program::lift_named;
 use crate::wire::{
-    CardLine, Change, Difference, DoneSet, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
+    CardLine, Change, Difference, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
     IgnoredWhy, PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
 use crate::{Core, Shown};
 
-/// How many finished workouts are searched for "last time".
-const LAST_TIME_REACH: usize = 120;
-
-/// The sets of the last time each of these exercises was done, and when.
-type LastTimes<'a> = BTreeMap<&'a str, (Vec<DoneSet>, Option<f64>)>;
-
-/// Looks back from the newest finished workout. `before`: only workouts started before
-/// this time.
-pub(crate) fn last_times<'a>(
-    store: &Store,
-    exercises: &[&'a str],
-    before: Option<i64>,
-) -> Result<LastTimes<'a>, Failure> {
-    let mut found = LastTimes::new();
-    let wanted: BTreeSet<&str> = exercises.iter().copied().collect();
-    let rows = store.finished_workouts()?;
-    let rows = rows.iter().rev().filter(|row| before.is_none_or(|at| row.started_at_ms < at));
-    for row in rows.take(LAST_TIME_REACH) {
-        if found.len() == wanted.len() {
-            break;
-        }
-        let Some(workout) = store.workout_now(&row.id)? else { continue };
-        for entry in &workout.entries {
-            let Some(&id) = wanted.get(entry.exercise.id.as_str()) else { continue };
-            let sets: Vec<DoneSet> = entry
-                .sets
-                .iter()
-                .filter(|set| set.role == PlanRole::Work)
-                .filter_map(|set| set.done.map(done))
-                .collect();
-            if !sets.is_empty() && !found.contains_key(id) {
-                found.insert(id, (sets, Some(ms(workout.started_at))));
-            }
-        }
-    }
-    Ok(found)
-}
+/// How many finished workouts are searched for exercises the lifter has done.
+const LIFTED_REACH: usize = 120;
 
 fn status(workout: &Workout) -> Status {
     match workout.status() {
@@ -345,14 +310,17 @@ impl Core {
         let running = self.source_of(workout)?;
         let place = Place::standard(self.unit()?)?;
         let suggested = suggested(workout, running.as_ref(), &place);
-        let ids: Vec<&str> =
-            workout.entries.iter().map(|entry| entry.exercise.id.as_str()).collect();
-        let mut last = last_times(&self.store, &ids, Some(workout.started_at))?;
+        let from = running.as_ref().zip(workout.source.as_ref());
+        let sought = workout.entries.iter().map(|entry| Sought {
+            exercise: &entry.exercise.id,
+            work: from
+                .zip(entry.slot)
+                .and_then(|((running, source), slot)| work_of(&running.program, source.day, slot)),
+        });
+        let last = self.last_times(&sought.collect::<Vec<_>>(), Some(workout.started_at))?;
 
-        let entries = workout.entries.iter().map(|entry| {
+        let entries = workout.entries.iter().zip(last).map(|(entry, last)| {
             let equipment = place.equipment_for(&entry.exercise.id);
-            let (last_time, last_time_at) =
-                last.remove(entry.exercise.id.as_str()).unwrap_or_default();
             let timed = timed(entry);
             let sets = entry.sets.iter().map(|set| SetView {
                 id: set.id.clone(),
@@ -397,8 +365,9 @@ impl Core {
                 skipped: entry.skipped,
                 note: entry.note.clone(),
                 sets: sets.collect(),
-                last_time,
-                last_time_at,
+                last_time: last.sets,
+                last_time_at: last.at,
+                last_time_other_day: last.other_day,
             }
         });
         let ignored =
@@ -438,13 +407,7 @@ impl Core {
     ) -> Result<Option<WorkoutCard>, Failure> {
         let language = shown.language.as_str();
         let Some(workout) = self.store.workout_now(id)? else { return Ok(None) };
-        let program = match &workout.source {
-            Some(source) => match self.store.run(&source.run)? {
-                Some(run) => self.store.program(&run.program_id, run.program_version)?,
-                None => None,
-            },
-            None => None,
-        };
+        let program = self.program_of(&workout)?;
         let lines = workout.entries.iter().filter(|entry| !entry.skipped).map(|entry| {
             let work = entry.sets.iter().filter(|set| set.role == PlanRole::Work);
             let best = work
@@ -522,7 +485,7 @@ impl Core {
             let slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
             slots.for_each(|slot| add(&slot.exercise));
         }
-        for row in self.store.finished_workouts()?.iter().rev().take(LAST_TIME_REACH) {
+        for row in self.store.finished_workouts()?.iter().rev().take(LIFTED_REACH) {
             if let Some(workout) = self.store.workout_now(&row.id)? {
                 workout.entries.iter().for_each(|entry| add(&entry.exercise));
             }

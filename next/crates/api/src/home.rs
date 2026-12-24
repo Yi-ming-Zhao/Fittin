@@ -12,14 +12,15 @@ use fittin_plan::program::from_v1::convert;
 use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
+use crate::Core;
 use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
+use crate::last_time::{Sought, work_of};
 use crate::numbers::minutes;
 use crate::place::Place;
 use crate::wire::{
     DayCard, ExerciseName, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot,
     ProgramCard, ProposalView, RunView, Setup,
 };
-use crate::{Core, workout};
 
 /// A run with everything that is calculated from it.
 pub(crate) struct Running {
@@ -247,20 +248,22 @@ impl Core {
         let (Some(planned), Some(of_program)) = (planned, day_of(program, at)) else {
             return Err(bad(format!("this week has no day {day}")));
         };
-        let ids: Vec<&str> =
-            of_program.slots.iter().map(|slot| slot.exercise.id.as_str()).collect();
-        let mut last = workout::last_times(&self.store, &ids, None)?;
-        let slots = planned.slots.iter().zip(&of_program.slots).map(|(planned, slot)| {
+        let sought = of_program.slots.iter().zip(0..).map(|(slot, index)| Sought {
+            exercise: &slot.exercise.id,
+            work: work_of(program, at, index),
+        });
+        let last = self.last_times(&sought.collect::<Vec<_>>(), None)?;
+        let slots = planned.slots.iter().zip(&of_program.slots).zip(last);
+        let slots = slots.map(|((planned, slot), last)| {
             let equipment = place.equipment_for(&slot.exercise.id);
-            let (last_time, last_time_at) =
-                last.remove(slot.exercise.id.as_str()).unwrap_or_default();
             PlannedSlot {
                 exercise: exercise_name(&slot.exercise, &language),
                 tier: slot.tier.clone(),
                 hint: slot.note.in_language(&language).to_string(),
                 sets: planned.sets.iter().map(|set| planned_set(equipment, set)).collect(),
-                last_time,
-                last_time_at,
+                last_time: last.sets,
+                last_time_at: last.at,
+                last_time_other_day: last.other_day,
             }
         });
         Ok(PlannedDay {

@@ -376,6 +376,7 @@ fn planned_day() -> wire::PlannedDay {
             sets,
             last_time: vec![wire::DoneSet { weight: None, reps: 12, rpe: Some(7.0) }],
             last_time_at: Some(1_765_000_000_000.0),
+            last_time_other_day: true,
         }],
     }
 }
@@ -451,6 +452,7 @@ fn workout_view() -> wire::WorkoutView {
         sets: vec![set, bare],
         last_time: vec![],
         last_time_at: None,
+        last_time_other_day: false,
     };
     wire::WorkoutView {
         id: "w1".into(),

@@ -10,6 +10,7 @@ class PlannedSlot {
     required this.sets,
     required this.lastTime,
     this.lastTimeAt,
+    required this.lastTimeOtherDay,
   });
 
   static PlannedSlot deserialize(BinaryDeserializer deserializer) {
@@ -21,6 +22,7 @@ class PlannedSlot {
       sets: TraitHelpers.deserializeVectorPlannedSet(deserializer),
       lastTime: TraitHelpers.deserializeVectorDoneSet(deserializer),
       lastTimeAt: TraitHelpers.deserializeOptionF64(deserializer),
+      lastTimeOtherDay: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -41,6 +43,7 @@ class PlannedSlot {
   final List<PlannedSet> sets;
   final List<DoneSet> lastTime;
   final double? lastTimeAt;
+  final bool lastTimeOtherDay;
 
   PlannedSlot copyWith({
     ExerciseName? exercise,
@@ -49,6 +52,7 @@ class PlannedSlot {
     List<PlannedSet>? sets,
     List<DoneSet>? lastTime,
     double? Function()? lastTimeAt,
+    bool? lastTimeOtherDay,
   }) {
     return PlannedSlot(
       exercise: exercise ?? this.exercise,
@@ -57,6 +61,7 @@ class PlannedSlot {
       sets: sets ?? this.sets,
       lastTime: lastTime ?? this.lastTime,
       lastTimeAt: lastTimeAt == null ? this.lastTimeAt : lastTimeAt(),
+      lastTimeOtherDay: lastTimeOtherDay ?? this.lastTimeOtherDay,
     );
   }
 
@@ -68,6 +73,7 @@ class PlannedSlot {
     TraitHelpers.serializeVectorPlannedSet(sets, serializer);
     TraitHelpers.serializeVectorDoneSet(lastTime, serializer);
     TraitHelpers.serializeOptionF64(lastTimeAt, serializer);
+    serializer.serializeBool(lastTimeOtherDay);
     serializer.decreaseContainerDepth();
   }
 
@@ -88,7 +94,8 @@ class PlannedSlot {
       && hint == other.hint
       && listEquals(sets, other.sets)
       && listEquals(lastTime, other.lastTime)
-      && lastTimeAt == other.lastTimeAt;
+      && lastTimeAt == other.lastTimeAt
+      && lastTimeOtherDay == other.lastTimeOtherDay;
   }
 
   @override
@@ -99,6 +106,7 @@ class PlannedSlot {
         sets,
         lastTime,
         lastTimeAt,
+        lastTimeOtherDay,
       );
 
   @override
@@ -112,7 +120,8 @@ class PlannedSlot {
         'hint: $hint, '
         'sets: $sets, '
         'lastTime: $lastTime, '
-        'lastTimeAt: $lastTimeAt'
+        'lastTimeAt: $lastTimeAt, '
+        'lastTimeOtherDay: $lastTimeOtherDay'
         ')';
       return true;
     }());
