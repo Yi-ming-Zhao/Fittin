@@ -74,12 +74,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _open(WorkoutCard card) async {
-    await Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record),
-          ),
-        );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record),
+      ),
+    );
     if (mounted) await _load(reset: true);
   }
 
