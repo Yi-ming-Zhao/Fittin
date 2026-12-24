@@ -31,7 +31,8 @@ Seven rules:
    is ever shown as 0 when it is unknown: unknown is "—" or an invitation ("Enter your
    max"), never a made-up number.
 7. **Both languages are first-class.** Every screen is checked in English and Chinese at
-   320 and 390 px wide. Chinese is never letter-spaced and never uppercased.
+   320 and 390 px wide. Chinese is never uppercased and letter-spaced only in eyebrows
+   (0.4).
 
 ## 2. Tokens
 
@@ -42,8 +43,9 @@ value (Obsidian Brass default, Porcelain Ink the light one), including custom pa
 screens except the Olympic plate colours and white QR backgrounds.
 
 Role use:
-- canvas `bg` / `bgDeep`; cards `surface` with a hairline; raised things (sheets, the set
-  card, the tab bar) `surfaceSolid`/`surfaceHi` with glass.
+- canvas `bg` / `bgDeep`; cards are line drawings on the canvas (no fill, a `borderHi`
+  hairline), a highlighted card fills with `surface`; raised things (sheets, the set card,
+  the tab bar) `surfaceSolid`/`surfaceHi` with glass.
 - text `fg` (primary), `fgDim` (secondary), `fgMuted` (labels, units, eyebrows), `fgFaint`
   (disabled, placeholders).
 - `accent` + `accentInk` for the one primary action; `accentDim` for selected chips and the
@@ -90,7 +92,7 @@ Six text sizes plus three number sizes, nothing else:
 | `heading` | 17 / 22 | UI | 600 | section headings, exercise names in lists |
 | `body` | 15 / 21 | UI | 400 | text |
 | `label` | 13 / 18 | UI | 500 | secondary lines, buttons, chips |
-| `eyebrow` | 11 / 14 | UI | 600 | eyebrows; EN uppercase + letter-spacing 1.6; ZH no case change + spacing 0.4 |
+| `eyebrow` | 11 / 14 | UI | 500 | eyebrows (1.6 `eyebrowStyle()`, one size up): written in sentence case, no case change; letter-spacing 1.8 EN, 0.4 ZH (12 / 16) |
 | `numHero` | 64 / 64 | number | palette | the weight on the set card, the max in a deep dive |
 | `numStat` | 30 / 32 | number | palette | stat cards, summary stats, the rest countdown |
 | `numInline` | 17 / 22 | number | 500 | weights and reps in rows and lists |
@@ -116,8 +118,13 @@ Six text sizes plus three number sizes, nothing else:
   CJK font. The full Noto Sans SC (≈ 10 MB) is too big for the web bundle; all fonts
   together are ≈ 2 MB. Chinese eyebrows are 12/16 (Han at 11 px loses strokes); display,
   title and heading tracking is 0 in Chinese.
+- Eyebrows are sentence case as 1.6 wrote them ("Next session", "Cycle", "Squat e1RM",
+  "Built-in"); no style upper-cases them. Short all-caps stay only where 1.6 had them on
+  purpose and are written so in the strings: the tab labels (TODAY, PLANS, PR…), the
+  session's "PRESCRIBED" and "SET 1 / 4" pills.
 - Weights: no trailing ".0" (100 kg, 102.5 kg); lb the same. Durations `m:ss`, hours
-  `h:mm:ss`. Dates: EN "Sun 21 Dec", ZH "12月21日 周日".
+  `h:mm:ss`. Dates: EN "Sun 21 Dec", ZH "12月21日 周日"; the full date (Today's eyebrow,
+  history rows' detail) EN "Sunday, 21 December", ZH "12月21日 周日".
 - Text scale up to 1.3 must not overflow anywhere; numbers shrink to fit their box before
   anything wraps.
 
@@ -159,10 +166,21 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   a 48 px line with the eyebrow, so the title keeps its width (1.6's compact header).
 - `Eyebrow`, `SectionLabel` (eyebrow with 32 px space above and a right-aligned optional
   link "View all ›").
-- `Card` — `surface`, hairline `borderHi` at 55 %, radius 18, padding 18; `onTap` shows a
-  `pressedOverlay` and scales to 0.985 over 120 ms (1.6 `FittinCard`, glass/flat/bordered).
+- `Card` (`FittinCard`) — 1.6 `DashboardSurfaceCard`: a line drawing on the canvas, no
+  fill, a hairline of `borderHi` at full strength (0.75 px), radius 18, padding 18.
+  `highlight` (the hero of Today, a selected card) fills with `surface` at 0.6 × the glass
+  opacity (clamped 0.35–1) over a blur of 20, as 1.6, so the glass slider also moves these
+  cards; `glow` adds a faint `accent` radial glow in the top-right corner over that fill;
+  `selected` = highlight + an `accent` hairline at 60 %. Only filled cards blur (a blur per
+  line-drawn card is costly on the web and has nothing to frost). `flat` (solid, no line)
+  and `glass` are for sheets and overlays. `onTap` shows a `pressedOverlay` and scales to
+  0.985 over 120 ms. Hairlines elsewhere: 1 px controls (stepper buttons, secondary and
+  outlined buttons) use `border` as 1.6; card-like frames (glyph discs, tags) `borderHi`.
 - `StatCard` — eyebrow, `numStat` value + unit, optional delta (`FittinDelta`: ▲ success,
-  ▼ danger, = fgMuted) and a caption.
+  ▼ danger, = fgMuted) and a caption. The delta is one line: when "▲ 5 kg in 30 days" does
+  not fit, it takes its short form "▲ 5 kg · 30 d" / "▲ 5 kg · 30 天" (`overShort`), and
+  failing that the measure goes whole to a line of its own (`FirstFit`) — never a ragged
+  wrap, never an ellipsis.
 - `BigNum` — number + unit on one baseline (1.6 `FittinBigNum`), sizes `numHero`,
   `numStat`, `numInline`.
 - `Chip`, `Segmented` (1.6 `FittinChip`, `FittinSegmented`): pill, 36 px tall, selected =
@@ -193,14 +211,26 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
   `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
   green, 5 white, 2.5 black, 1.25 chrome), grey for lb; plates sized by weight with a soft
-  vertical bevel gradient; collar, sleeve, shaft; caption "per side 20 · 15 · 2.5". Draws
-  what the core's `Plates` says, never computes its own.
+  vertical bevel gradient; collar, sleeve, shaft, knurl marks; caption "per side 20 · 15 ·
+  2.5". Draws what the core's `Plates` says, never computes its own. Geometry (1.6's): the
+  drawing is 96 px tall in the set card (`compact` 64 px for lists, no plate labels); the
+  bar spans the width, sleeve ends and collars stay near the ends (≈ 13 % in) and the plates
+  fill inward to the shoulders. Plate heights 25/20 kg 72 px, 15 → 62, 10 → 52, 5 → 40,
+  2.5 → 32, 1.25 → 26 (lb by the kg plate they stand in for: 45 → 72, 35 → 62, 25 → 52, 10
+  → 40, 5 → 32, 2.5 → 26); thickness 25 → 12, 20 → 11, 15 → 10, 10 → 8, 5 → 6, 2.5 → 5,
+  1.25 → 4. Plates of 10 kg (25 lb) and up carry their weight, turned, 9 px semibold, white
+  on dark plates, ink on yellow and white. A load too wide for the screen (227.5 kg at
+  320 px) first shortens the sleeve ends, then thins the plates (never shorter plates); the
+  middle keeps at least a quarter of the bar. New plates slide on from the collar while the
+  shoulders move to make room.
 - `DumbbellGlyph` (1.6 `dumbbell_weight_preview.dart`), `BodyweightGlyph`.
 - `TabBar` — 1.6 `glass_bottom_nav.dart`: floating glass pill, 64 px tall here (52 in 1.6
   was too small for gym hands), max width 398, 12 px above the safe area; six tabs Today,
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
-  `accentInk` icon and label; inactive labels hidden below 400 px width. Labels are
-  sentence case as in 1.6 (10 px, 600, tracking 0.4; Chinese 11 px). The capsule fills its
+  `accentInk` icon and label; inactive labels hidden below 400 px width. Labels are 1.6's
+  capitals in English (TODAY, PLANS, AI, PR, BODY, ME; 10 px, 600, tracking 0.4; screen
+  readers get the word, not the capitals) and 今天 计划 … at 11 px; large text shrinks to
+  fit the tab rather than being cut. The capsule fills its
   sixth of the bar and slides to the new tab over 320 ms with a soft accent shadow. Below
   360 px wide the bar keeps 12 px (not 16) from the screen's sides, so each tab is still
   48 px wide on a 320 px phone.
@@ -243,13 +273,13 @@ These five are built first and checked by the user next to 1.6 before anything e
 
 ### 4.1 Today (tab 1)
 Scroll view on the canvas. Top to bottom:
-1. **Header row**: eyebrow = the date ("SUNDAY 21 DECEMBER" / "12月21日 周日"); below it the
+1. **Header row**: eyebrow = the date ("Sunday, 21 December" / "12月21日 周日"); below it the
    greeting in `display`: "Good evening" or "Good evening, Yiming" when a display name is set
    (1.6 computed it but never showed it). Right side: the milestone trophy `GlassIconButton`
    only when there are unread milestones (1.6), and the share button when a plan is active.
-2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A `Card` with a faint
-   accent glow in its top-right corner:
-   - eyebrow "NEXT SESSION · WEEK 3 · DAY 2" with a pulsing `accent` dot + "IN PROGRESS"
+2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A highlighted `Card`
+   (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
+   - eyebrow "Next session · Week 3 · Day 2" with a pulsing `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
    - workout name in `title` (e.g. "Bench Focus"), plan name in `label` `fgDim`.
    - `ProgressStrip` for the cycle, with "Day 2 of 4" right-aligned in `label`.
@@ -260,28 +290,29 @@ Scroll view on the canvas. Top to bottom:
      5 rows, then "+ 2 more" (the whole list is one tap away in the day detail).
    - footer: "≈ 65 min · 4 exercises" in `label`, and the `PrimaryButton` "Start workout" /
      "Resume · 7 of 18 sets".
-   - **No plan**: the same card with eyebrow "NO ACTIVE PLAN", title "Choose a training
+   - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
      plan", body line, buttons Browse plans (primary), Free training, Record cardio (1.6).
-3. **Two stat cards side by side** (1.6): Cycle — eyebrow CYCLE, `numStat` "42 %",
+3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42 %",
    `ProgressStrip`, "week 5 of 12"; e1RM — a pager over the milestone lifts: eyebrow
-   "SQUAT E1RM", `numStat` "152.5 kg", delta "▲ 5 kg in 30 days", dots. Hidden when there is
+   "Squat e1RM", `numStat` "152.5 kg", delta "▲ 5 kg in 30 days" ("▲ 5 kg · 30 d" when
+   narrow), dots. Hidden when there is
    no data (never zeros).
-4. **Recent sessions**: `SectionLabel` "RECENT" + "History ›"; the last 3 finished workouts
+4. **Recent sessions**: `SectionLabel` "Recent" + "History ›"; the last 3 finished workouts
    as compact rows (date block | name | best set) → record detail.
 5. **Quick actions**: two tiles, Free training and Record cardio (1.6).
 Bottom padding clears the tab bar.
 
 ### 4.2 Plans (tab 2)
-**Library**: `ScreenHeader` eyebrow "PROGRAMS", title "Training plans", trailing glass
+**Library**: `ScreenHeader` eyebrow "Programs", title "Training plans", trailing glass
 buttons: + (new), paste, scan. `Segmented` All / Built-in / Custom. The active plan first,
-as a larger card: eyebrow "ACTIVE · WEEK 5 OF 12", name in `title`, `ProgressStrip`,
-"Next: Bench Focus". Then plan cards: eyebrow BUILT-IN / CUSTOM, name in `title`,
+as a larger card: eyebrow "Active · Week 5 of 12", name in `title`, `ProgressStrip`,
+"Next: Bench Focus". Then plan cards: eyebrow "Built-in" / "Custom", name in `title`,
 description 2 lines `fgDim`, tags (first three day names as hairline chips), a stats row of
-three mini stats (eyebrow + `numInline`): DAYS/WEEK, WEEKS, EXERCISES.
-**Detail**: back + eyebrow BUILT-IN, name in `display`, description; stat row; `SectionLabel`
-"WEEK 1" with week chips for periodized plans; day cards (D1 badge, name, exercise list,
+three mini stats (eyebrow + `numInline`): Days/week, Weeks, Exercises.
+**Detail**: back + eyebrow "Built-in", name in `display`, description; stat row; `SectionLabel`
+"Week 1" with week chips for periodized plans; day cards (D1 badge, name, exercise list,
 "≈ 60 min"); progression card (stages, how weights move, in plain words); `SectionLabel`
-"YOUR MAXES" (what the plan needs, kind named: training max / 1RM / 5RM). Bottom: glass bar
+"Your maxes" (what the plan needs, kind named: training max / 1RM / 5RM). Bottom: glass bar
 with `PrimaryButton` "Start this plan" (or "Active" state with Stop/Restart in a menu) and
 Edit / Share icon buttons. **Start flow**: a sheet per max with the `NumberPad`, the help
 text of the kind of max, "I don't know" → those sets ask for a weight; then the start-load
@@ -294,7 +325,7 @@ Full screen, no tab bar, on the canvas. Layout from top:
    right: Undo (disabled when nothing to undo), ⋯ menu (add exercise, note, discard,
    logging mode), and "Finish" as a hairline pill (becomes the accent `PrimaryButton` when
    every planned set is done or skipped).
-2. **Exercise header**: eyebrow "T1 · EXERCISE 1 OF 4 · SET 4 OF 6"; exercise name in
+2. **Exercise header**: eyebrow "T1 · Exercise 1 of 4 · Set 4 of 6"; exercise name in
    `title` with a ▾ that opens the exercise sheet (all exercises with done/total badges,
    jump, replace, add, reorder, skip — 1.6 exercise switcher + 2.0 menus); the `SetRail`
    below it.
@@ -330,9 +361,9 @@ Full screen, no tab bar, on the canvas. Layout from top:
 
 ### 4.4 Workout summary (after Finish, and from any history record)
 Detail screen on the canvas, entering with a gentle rise:
-- eyebrow "WORKOUT COMPLETE" (or the date for an old one), name in `display`, "Sun 21 Dec
+- eyebrow "Workout complete" (or the date for an old one), name in `display`, "Sun 21 Dec
   · 1:12 · Week 3 Day 2" in `label`.
-- **Stat row**: three `StatCard`s — VOLUME "8.4 t", SETS "18 / 18", TOP E1RM "152.5 kg" (the
+- **Stat row**: three `StatCard`s — Volume "8.4 t", Sets "18 / 18", Top e1RM "152.5 kg" (the
   lift named under it).
 - **Highlights** (only when real): PRs from the core — gold-accented rows "New 5-rep best ·
   Squat 120 × 5"; stage changes "Bench moves to 3 × 10".
@@ -346,9 +377,9 @@ Detail screen on the canvas, entering with a gentle rise:
 
 ### 4.5 History and record detail
 **History** (from Today "History ›" and the PR tab "Training log"): `ScreenHeader` eyebrow
-"TRAINING LOG", title "History"; a month `SectionLabel` per month ("DECEMBER 2026", with
+"Training log", title "History"; a month `SectionLabel` per month ("December 2026", with
 "12 sessions · 96 t" right); each workout a 72 px row-card: a date block (`numStat` day
-"21" over "SUN" eyebrow), name in `heading`, the two best sets in `label` ("Squat 120 × 5 ·
+"21" over "Sun" eyebrow), name in `heading`, the two best sets in `label` ("Squat 120 × 5 ·
 Bench 85 × 5"), duration and volume right in `numInline` `fgDim`. Infinite scroll with
 skeleton rows; empty state "Your finished workouts appear here". Discarded workouts are
 reached from the ⋯ menu ("Put away"), with days left and Restore.

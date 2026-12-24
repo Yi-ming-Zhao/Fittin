@@ -1,6 +1,6 @@
 /// The type scale of DESIGN.md §2: six text sizes and three number sizes, in the
 /// palette's families, with the axes of the variable fonts set per size, tabular figures
-/// for numbers, and the rules for Chinese (no case change, no tracking).
+/// for numbers, and the rules for Chinese (no tracking, except the eyebrow's 0.4).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -80,10 +80,11 @@ class FittinType {
       heading: style(t.uiFontFamily, 17, 22, FontWeight.w600, t.fg, tracking: track(-0.2)),
       body: style(t.uiFontFamily, 15, 21, FontWeight.w400, t.fg),
       label: style(t.uiFontFamily, 13, 18, FontWeight.w500, t.fgDim),
+      // 1.6 `eyebrowStyle()`: sentence case, medium, widely tracked; one size up (11).
       // Chinese eyebrows are 12/16: Han characters at 11 px lose their inner strokes.
       eyebrow: zh
-          ? style(t.uiFontFamily, 12, 16, FontWeight.w600, t.fgMuted, tracking: 0.4)
-          : style(t.uiFontFamily, 11, 14, FontWeight.w600, t.fgMuted, tracking: 1.6),
+          ? style(t.uiFontFamily, 12, 16, FontWeight.w500, t.fgMuted, tracking: 0.4)
+          : style(t.uiFontFamily, 11, 14, FontWeight.w500, t.fgMuted, tracking: 1.8),
       numHero: style(
         t.numFontFamily,
         64,
@@ -118,9 +119,6 @@ class FittinType {
   final TextStyle numHero;
   final TextStyle numStat;
   final TextStyle numInline;
-
-  /// An eyebrow's words: upper case in English, as written in Chinese.
-  String eyebrowText(String text) => zh ? text : text.toUpperCase();
 
   /// The unit after a number in [number]'s style: 0.42 × its size (at least 11), UI
   /// font, muted, on the same baseline.

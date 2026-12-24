@@ -68,7 +68,7 @@ String dateText(Strings s, double ms) {
     return '$year${day.month}月${day.day}日 ${_zhDays[day.weekday - 1]}';
   }
   final year = thisYear ? '' : ' ${day.year}';
-  return '${_enDays[day.weekday - 1]} ${day.day} ${_enMonths[day.month - 1]}$year';
+  return '${_enDays[day.weekday - 1]}, ${day.day} ${_enMonths[day.month - 1]}$year';
 }
 
 String timeText(double ms) {
