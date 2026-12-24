@@ -31,7 +31,9 @@ mod rules;
 mod state;
 mod timeline;
 
-pub use day::{Gym, Missing, NoRack, PlannedDay, PlannedSet, PlannedSlot, Target, plan_day};
+pub use day::{
+    Gym, Missing, NoRack, PlannedDay, PlannedSet, PlannedSlot, Target, next_weight, plan_day,
+};
 pub use diff::{Correction, Difference, correction, differences, keep};
 pub use import::{Imported, import};
 pub use lookup::{Max, max_of, next_day, working_weight};

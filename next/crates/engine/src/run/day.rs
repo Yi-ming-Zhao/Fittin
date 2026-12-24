@@ -120,6 +120,29 @@ pub fn plan_day(
     Some(PlannedDay { day, slots })
 }
 
+/// The weight `track` is trained with next: the heaviest one of its work sets on the first
+/// day to come that uses it, as [`plan_day`] suggests it then. `None` when no day uses it
+/// any more, and when that day leaves the weight to the lifter.
+pub fn next_weight(program: &Program, state: &State, track: &str, gym: &dyn Gym) -> Option<Weight> {
+    if state.finished {
+        return None;
+    }
+    let weeks: usize = program.blocks.iter().map(|block| block.weeks.len()).sum();
+    // Every week once, and the current one again for its days that are done.
+    let to_come = std::iter::successors(Some(state.week), |at| lookup::week_after(program, *at));
+    to_come.take(weeks + 1).enumerate().find_map(|(ahead, week)| {
+        let days = &lookup::week(program, week)?.days;
+        let open = |day: &usize| ahead > 0 || !state.done_days.contains(&(*day as u32));
+        let uses = |slot: &Slot| slot.track.as_deref() == Some(track);
+        let day = (0..days.len()).filter(open).find(|day| days[*day].slots.iter().any(uses))?;
+        let slots = days[day].slots.iter().enumerate().filter(|(_, slot)| uses(slot));
+        let sets =
+            slots.flat_map(|(at, slot)| plan_slot(program, state, at as u32, slot, gym).sets);
+        let work = sets.filter(|set| set.role == Role::Work);
+        Some(work.filter_map(|set| set.target.weight()).max_by_key(|weight| weight.mass()))
+    })?
+}
+
 fn plan_slot(
     program: &Program,
     state: &State,

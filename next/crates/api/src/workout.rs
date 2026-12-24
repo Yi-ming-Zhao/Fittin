@@ -1,9 +1,10 @@
 //! Workouts: starting one, changing it, and showing it.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use fittin_core::Loads;
-use fittin_engine::run::{self, Correction, DayRef, Timeline, correction, plan_day};
+use fittin_core::{Loads, Weight};
+use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction, plan_day};
 use fittin_plan::program::{Exercise, Program, Role as PlanRole, Text};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
 use fittin_store::Store;
@@ -410,7 +411,7 @@ impl Core {
                 .collect(),
             effects: running
                 .as_ref()
-                .map_or_else(Vec::new, |running| effects(running, &workout.id, language)),
+                .map_or_else(Vec::new, |running| effects(running, &workout.id, &place, language)),
             totals: totals(workout, &shown),
         })
     }
@@ -626,20 +627,57 @@ fn suggested<'a>(
 }
 
 /// What the program did with a finished workout.
-fn effects(running: &Running, workout: &str, language: &str) -> Vec<Effect> {
+/// The weight of the heaviest work set of `track` in a finished workout: as planned, or as
+/// lifted where the program left it open.
+fn weight_today(program: &Program, workout: &run::Workout, track: &str) -> Option<Weight> {
+    let day = day_of(program, workout.day)?;
+    let uses = |slot: &u32| {
+        day.slots.get(*slot as usize).is_some_and(|slot| slot.track.as_deref() == Some(track))
+    };
+    let slots = workout.slots.iter().filter(|slot| uses(&slot.slot));
+    let work = slots.flat_map(|slot| &slot.sets).filter(|set| set.role == PlanRole::Work);
+    let heaviest = |weights: &mut dyn Iterator<Item = Weight>| weights.max_by_key(|w| w.mass());
+    heaviest(&mut work.clone().filter_map(|set| set.planned?.weight))
+        .or_else(|| heaviest(&mut work.filter_map(|set| set.done?.weight)))
+}
+
+/// The state of the run right after the event `index`.
+fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
+    let events = running.timeline.events();
+    if index + 1 == events.len() {
+        return Cow::Borrowed(running.state());
+    }
+    let mut state = run::start(&running.program, &running.run.checkpoint);
+    for timed in &events[..=index] {
+        run::apply(&running.program, &mut state, &timed.event);
+    }
+    Cow::Owned(state)
+}
+
+fn effects(running: &Running, workout: &str, place: &Place, language: &str) -> Vec<Effect> {
     let events = running.timeline.events();
     let is_it =
         |timed: &run::Timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout;
     let Some(index) = events.iter().position(is_it) else { return Vec::new() };
     let program = &running.program;
     let log = running.replay.log.get(index).map_or(&[][..], Vec::as_slice);
+    let state = state_after(running, index);
+    let run::Event::Workout(today) = &events[index].event else { return Vec::new() };
+    let moves = |effect: &run::Effect, of: &str| matches!(effect, run::Effect::Working { track, .. } if track == of);
     log.iter()
-        .filter_map(|effect| match effect {
-            run::Effect::Working { track, from, to } => Some(Effect::Working {
-                name: track_name(program, track, language),
-                from: from.map(weight),
-                to: weight(*to),
-            }),
+        .enumerate()
+        .filter_map(|(at, effect)| match effect {
+            run::Effect::Working { track, .. } => {
+                // A weight the lifter chose is first taken over and then moved by the
+                // rules; only where it ends counts.
+                if log[at + 1..].iter().any(|later| moves(later, track)) {
+                    return None;
+                }
+                let to = run::next_weight(program, &state, track, place)?;
+                let from = weight_today(program, today, track);
+                let name = track_name(program, track, language);
+                Some(Effect::Working { name, from: from.map(weight), to: weight(to) })
+            }
             run::Effect::Stage { track, from, to } => Some(Effect::Stage {
                 name: track_name(program, track, language),
                 from: stage_name(program, track, from, language),
