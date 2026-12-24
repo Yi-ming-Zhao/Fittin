@@ -139,8 +139,10 @@ def main():
         context = launch()
         report["version"] = context.browser.version if context.browser else "unknown"
         page, started = open_app(context, url, problems, "first tab")
-        expect(heading(page, "Choose a program")).to_be_visible()
+        expect(button(page, "Browse plans")).to_be_visible()
         report["first start, seconds"] = round(time.monotonic() - started, 2)
+        button(page, "Browse plans").click()
+        expect(heading(page, "Choose a program")).to_be_visible()
         shot(page, args.shots, "1-programs")
 
         # A program, with every max entered on the number pad.
@@ -162,10 +164,10 @@ def main():
 
         # Today, then the first day.
         problems.step = "today"
-        expect(heading(page, "Today")).to_be_visible()
+        expect(heading(page, "Good ")).to_be_visible()
         expect(page.get_by_text(re.compile(r"\d kg")).first).to_be_visible()
         shot(page, args.shots, "3-today")
-        button(page, re.compile(r"^Start ")).click()
+        button(page, "Start workout").click()
 
         # The first set is recorded as aimed; the panel moves on to the next one.
         problems.step = "first set"
@@ -193,7 +195,7 @@ def main():
         # Reloading the page keeps the set: the workout goes on at the second set.
         problems.step = "reload"
         page.reload()
-        button(page, "Continue workout").click()
+        button(page, re.compile(r"^Resume")).click()
         expect(page.get_by_text(second, exact=True)).to_be_visible()
         expect(page.get_by_text("Rest", exact=True)).to_be_visible()
         problems.step = "browser closed"
@@ -203,7 +205,7 @@ def main():
         problems.step = "browser restart"
         context = launch()
         page, started = open_app(context, url, problems, "first tab")
-        button(page, "Continue workout").click()
+        button(page, re.compile(r"^Resume")).click()
         expect(page.get_by_text(second, exact=True)).to_be_visible()
         report["start after browser restart, seconds"] = round(time.monotonic() - started, 2)
         problems.step = "browser closed again"

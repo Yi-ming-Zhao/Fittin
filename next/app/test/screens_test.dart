@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/history/history_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,17 +59,21 @@ void main() {
         final app = await Harness.start(tester, language: language, size: size);
 
         // Start, and Settings before any program.
+        expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
+        await app.openPrograms();
         expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
         final programs = (await tester.runAsync(app.core.programs))!;
         for (final program in programs) {
           await app.show(find.text(program.name));
           expect(find.text(program.name), findsWidgets, reason: program.id);
         }
+        await app.back();
         await app.openTab('me');
         await app.show(find.text(app.t('about')));
         expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
         expect(find.byKey(const Key('end-program')), findsNothing);
         await app.openTab('today');
+        await app.openPrograms();
 
         // Setup, with the pad.
         final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
@@ -83,7 +88,10 @@ void main() {
         expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());
         await app.tap(find.byKey(const Key('why-link')).first);
         await app.closeSheet();
-        await app.show(find.text(app.t('maxes')));
+        await app.tap(find.byKey(const Key('choose-day')));
+        await app.tap(find.byKey(const Key('day-1')));
+        await app.tap(find.byKey(const Key('maxes')));
+        await app.closeSheet();
 
         // The session and every sheet in it.
         await app.tap(find.byKey(const Key('start-day')));
@@ -117,7 +125,7 @@ void main() {
         await app.tap(find.byKey(const Key('back-today')));
 
         // History, the finished workout, and its correction sheet.
-        await app.tapText(app.t('history'));
+        await app.openHistory();
         final card = (await tester.runAsync(app.core.history))!.single;
         await app.tap(find.byKey(Key('workout-${card.id}')));
         expect(find.text(app.t('tapToCorrect')), findsOneWidget, reason: screenText());
@@ -132,13 +140,14 @@ void main() {
         await app.back();
 
         // An empty workout, put away, and Discarded.
-        await app.tapText(app.t('emptyWorkout'));
+        await app.tap(find.byKey(const Key('free-training')));
         await app.tap(find.byTooltip(app.t('menu')));
         await app.tapText(app.t('discardWorkout'));
         expect(find.text(app.t('discardQ')), findsOneWidget, reason: screenText());
         await app.tapText(app.t('discardWorkout'));
-        await app.tapText(app.t('discarded'));
+        await app.openPutAway();
         expect(find.text(app.t('restore')), findsOneWidget, reason: screenText());
+        await app.back();
         await app.back();
 
         // Settings with a program: ending it asks first.
@@ -175,15 +184,15 @@ void main() {
     late FailingChannel failing;
     final app = await Harness.start(tester, wrap: (real) => failing = FailingChannel(real));
     failing.failures = 1;
-    await app.tapText(app.t('history'));
+    await app.openHistory();
     expect(find.text(app.t('errStorage')), findsWidgets, reason: screenText());
-    expect(find.text(app.t('noHistory')), findsNothing);
+    expect(find.text(HistoryStrings(app.state.s).emptyTitle), findsNothing);
     // History says it could not read, instead of "No finished workouts yet".
-    expect(find.byType(TextButton), findsWidgets);
+    expect(find.byType(ErrorState), findsOneWidget);
     await app.tap(
       find.descendant(of: find.byType(Toast), matching: find.text(app.t('retry'))).last,
     );
-    expect(find.text(app.t('noHistory')), findsOneWidget, reason: screenText());
+    expect(find.text(HistoryStrings(app.state.s).emptyTitle), findsOneWidget, reason: screenText());
     expect(failing.failures, 0);
   });
 }

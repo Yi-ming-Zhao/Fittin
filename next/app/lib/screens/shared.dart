@@ -1,5 +1,5 @@
 /// Pieces that more than one screen shows: the banner of an open workout, a question
-/// about a max, the links at the bottom of the first screen, and starting a workout.
+/// about a max, and starting a workout.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,8 +10,6 @@ import '../app/state.dart';
 import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
-import 'discarded_screen.dart';
-import 'history_screen.dart';
 import 'session_screen.dart';
 
 /// The title of a workout: its day, or "Your own workout".
@@ -163,43 +161,6 @@ class _ProposalCardState extends State<ProposalCard> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// History, Discarded and an empty workout. Settings are the Me tab.
-class HomeLinks extends StatelessWidget {
-  const HomeLinks({super.key, required this.starter, this.empty = true});
-
-  final WorkoutStarter starter;
-  final bool empty;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    void go(Widget screen) =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => screen))
-            .then((_) => context.mounted ? context.appRead.refreshHome() : null);
-    return LinkGroup(
-      children: [
-        if (empty)
-          LinkRow(
-            icon: Icons.add_rounded,
-            label: s.t('emptyWorkout'),
-            onTap: () => starter.start(context),
-          ),
-        LinkRow(
-          icon: Icons.history_rounded,
-          label: s.t('history'),
-          onTap: () => go(const HistoryScreen()),
-        ),
-        LinkRow(
-          icon: Icons.delete_outline_rounded,
-          label: s.t('discarded'),
-          onTap: () => go(const DiscardedScreen()),
-        ),
-      ],
     );
   }
 }

@@ -111,6 +111,18 @@ class Harness {
     await settle();
   }
 
+  /// From Today without a plan: the programs to choose from.
+  Future<void> openPrograms() => tap(find.byKey(const Key('browse-plans')));
+
+  Future<void> openHistory() => tapText(t('history'));
+
+  /// From Today: History → More → the workouts put away.
+  Future<void> openPutAway() async {
+    await openHistory();
+    await tap(find.byKey(const Key('history-menu')));
+    await tap(find.byKey(const Key('put-away')));
+  }
+
   /// Switches the shell to the tab [id] (today, plans, ai, pr, body, me).
   Future<void> openTab(String id) => tap(find.byKey(Key('tab-$id')));
 

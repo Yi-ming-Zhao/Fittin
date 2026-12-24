@@ -1,0 +1,279 @@
+/// Today, the first tab (DESIGN.md §4.1): what to train now with every weight worked out,
+/// where the program and the lifts stand, and the last workouts.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/format.dart';
+import '../../app/state.dart';
+import '../../bridge/core.dart';
+import '../../design/design.dart';
+import '../../screens/record_screen.dart';
+import '../../screens/shared.dart';
+import '../../screens/start_screen.dart';
+import '../history/history_screen.dart';
+import '../history/workout_row.dart';
+import 'hero_card.dart';
+import 'today_sheets.dart';
+import 'today_stats.dart';
+import 'today_strings.dart';
+
+class TodayScreen extends StatefulWidget {
+  const TodayScreen({super.key});
+
+  @override
+  State<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends State<TodayScreen> {
+  final _starter = WorkoutStarter();
+  final _days = <int, PlannedDay>{};
+  int _version = -1;
+  int? _shown;
+
+  /// The lifter chose a day; otherwise the next day is shown.
+  bool _chosen = false;
+
+  /// The program's page, for the weeks of its other blocks, and the run it was read for.
+  ProgramView? _program;
+  String? _programOf;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = context.app;
+    if (app.homeVersion == _version) return;
+    _version = app.homeVersion;
+    _days.clear();
+    final run = app.home?.run;
+    if (run != null) {
+      final open = run.days.any((day) => day.day == _shown && !day.done);
+      if (!_chosen || !open) {
+        _shown = run.nextDay ?? run.days.firstOrNull?.day;
+        _chosen = false;
+      }
+      _loadDay();
+      if (run.blocks > 1 && _programOf != run.id) _loadProgram(run.id);
+    }
+  }
+
+  Future<void> _loadDay() async {
+    final day = _shown;
+    if (day == null || _days.containsKey(day)) return;
+    final app = context.appRead;
+    final version = _version;
+    final planned = await app.attempt(() => app.core.day(day), retry: again(_loadDay));
+    if (planned != null && mounted && version == _version) setState(() => _days[day] = planned);
+  }
+
+  Future<void> _loadProgram(String run) async {
+    _programOf = run;
+    final app = context.appRead;
+    // Only the cycle card waits for it, so a failure just leaves that card out.
+    final program = await app.attempt(() async {
+      final active = (await app.core.programs()).where((card) => card.active).firstOrNull;
+      return active == null ? null : app.core.program(active.id);
+    });
+    if (mounted) setState(() => _program = program);
+  }
+
+  Future<void> _choose(RunView run) async {
+    final day = await chooseDay(context, run: run, shown: _shown);
+    if (day == null || !mounted) return;
+    setState(() {
+      _shown = day;
+      _chosen = true;
+    });
+    await _loadDay();
+  }
+
+  Future<void> _go(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) await context.appRead.refreshHome();
+  }
+
+  void _browse() => _go(const StartScreen());
+
+  void _cardio() => context.appRead.say(TodayStrings(context.appRead.s).cardioComing);
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final s = app.s;
+    final w = TodayStrings(s);
+    final home = app.home!;
+    final run = home.run;
+    final open = home.open;
+    final now = DateTime.now();
+    final card = run?.days.where((day) => day.day == _shown).firstOrNull;
+    final planned = _shown == null ? null : _days[_shown];
+
+    final Widget hero;
+    if (open.isNotEmpty) {
+      hero = ResumeHero(
+        card: open.first,
+        program: run?.program,
+        onResume: () => openSession(context, id: open.first.id),
+      );
+    } else if (run == null || run.finished || card == null) {
+      hero = ChooseHero(
+        finished: run?.program,
+        onBrowse: _browse,
+        onFree: () => _starter.start(context),
+        onCardio: _cardio,
+      );
+    } else {
+      hero = SessionHero(
+        run: run,
+        card: card,
+        day: planned,
+        onStart: () => _starter.start(context, day: card.day),
+        onChoose: () => _choose(run),
+        onDetail: () {
+          if (planned == null) return;
+          showDay(
+            context,
+            title: card.name.isEmpty ? w.day(card.day + 1) : card.name,
+            day: planned,
+          );
+        },
+        onMax: () => showMaxes(context),
+      );
+    }
+
+    final cycle = run == null ? null : CyclePlace.of(run, _program);
+    final hasStats = cycle != null || home.trends.isNotEmpty;
+    final missing = run?.maxes.where((max) => max.max == null).length ?? 0;
+    // The hero offers these two itself while there is no plan.
+    final quick = open.isNotEmpty || hero is SessionHero;
+    return PageScaffold(
+      children: [
+        ScreenHeader(
+          key: const Key('today'),
+          eyebrow: longDateText(s, now),
+          title: w.greeting(now, home.settings.displayName),
+        ),
+        hero,
+        for (final other in open.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: Space.cardGap),
+            child: OpenWorkoutBanner(card: other),
+          ),
+        for (final proposal in run?.proposals ?? const <ProposalView>[])
+          Padding(
+            key: ValueKey(proposal.key),
+            padding: const EdgeInsets.only(top: Space.cardGap),
+            child: ProposalCard(proposal: proposal),
+          ),
+        if (hasStats) ...[
+          const SizedBox(height: Space.cardGap),
+          TodayStats(run: run, cycle: cycle, trends: home.trends),
+        ],
+        SectionLabel(w.recent, link: w.history, onLink: () => _go(const HistoryScreen())),
+        if (home.recent.isEmpty)
+          FittinCard(
+            child: Text(
+              w.noRecent,
+              style: context.type.body.copyWith(color: context.tokens.fgMuted),
+            ),
+          )
+        else
+          for (final (i, card) in home.recent.indexed)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : Space.x2),
+              child: WorkoutRow(
+                key: Key('recent-${card.id}'),
+                card: card,
+                withMonth: true,
+                onTap: () => _go(RecordScreen(workoutId: card.id)),
+              ),
+            ),
+        if (quick) ...[
+          const SizedBox(height: Space.section),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _QuickTile(
+                    key: const Key('free-training'),
+                    icon: Icons.fitness_center_rounded,
+                    label: w.freeTraining,
+                    onTap: () => _starter.start(context),
+                  ),
+                ),
+                const SizedBox(width: Space.cardGap),
+                Expanded(
+                  child: _QuickTile(
+                    icon: Icons.directions_run_rounded,
+                    label: w.cardio,
+                    sub: w.coming,
+                    onTap: _cardio,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (run != null && run.maxes.isNotEmpty) ...[
+          const SizedBox(height: Space.cardGap),
+          RowGroup(
+            children: [
+              SettingsRow(
+                key: const Key('maxes'),
+                icon: Icons.straighten_rounded,
+                label: w.maxes,
+                value: missing == 0 ? null : w.maxesMissing(missing),
+                onTap: () => showMaxes(context),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A shortcut (1.6's two tiles under the stats).
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.sub,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// It is not there yet: said here, and the tile is quieter.
+  final String? sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.type;
+    return FittinCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(Space.x4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 22, color: sub == null ? t.accent : t.fgFaint),
+          const SizedBox(height: Space.x3),
+          Text(
+            label,
+            style: type.heading.copyWith(
+              fontSize: 15,
+              height: 20 / 15,
+              color: sub == null ? t.fg : t.fgDim,
+            ),
+          ),
+          if (sub != null) Text(sub!, style: type.label.copyWith(color: t.fgMuted)),
+        ],
+      ),
+    );
+  }
+}

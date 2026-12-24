@@ -57,9 +57,17 @@ const _enMonths = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
 ];
 
+const _enLongDays = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', //
+];
+const _enLongMonths = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
 DateTime at(double ms) => DateTime.fromMillisecondsSinceEpoch(ms.round());
 
-/// "Sat 20 Dec" or "12月20日 周六"; the year only when it is not this year.
+/// "Sat, 20 Dec" or "12月20日 周六"; the year only when it is not this year.
 String dateText(Strings s, double ms) {
   final day = at(ms);
   final thisYear = day.year == DateTime.now().year;
@@ -70,6 +78,22 @@ String dateText(Strings s, double ms) {
   final year = thisYear ? '' : ' ${day.year}';
   return '${_enDays[day.weekday - 1]}, ${day.day} ${_enMonths[day.month - 1]}$year';
 }
+
+/// The date in full, for Today: "Sunday, 21 December" or "12月21日 周日".
+String longDateText(Strings s, DateTime day) => s.zh
+    ? '${day.month}月${day.day}日 ${_zhDays[day.weekday - 1]}'
+    : '${_enLongDays[day.weekday - 1]}, ${day.day} ${_enLongMonths[day.month - 1]}';
+
+/// "December 2026" or "2026年12月".
+String monthText(Strings s, int year, int month) =>
+    s.zh ? '$year年$month月' : '${_enLongMonths[month - 1]} $year';
+
+/// "Sun" or "周日".
+String weekdayText(Strings s, DateTime day) => (s.zh ? _zhDays : _enDays)[day.weekday - 1];
+
+/// "21 Dec" or "12月21日".
+String shortDateText(Strings s, DateTime day) =>
+    s.zh ? '${day.month}月${day.day}日' : '${day.day} ${_enMonths[day.month - 1]}';
 
 String timeText(double ms) {
   final time = at(ms);
@@ -83,6 +107,26 @@ String clock(int seconds) {
   final mm = h > 0 ? m.toString().padLeft(2, '0') : '$m';
   return '${h > 0 ? '$h:' : ''}$mm:${rest.toString().padLeft(2, '0')}';
 }
+
+/// A workout's length: "52 min", "1:12" from an hour on.
+String durationText(Strings s, double ms) {
+  final minutes = (ms / 60000).round();
+  if (minutes < 60) return s.t('minN', {'n': minutes < 1 ? 1 : minutes});
+  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
+}
+
+/// A volume in tonnes from 1,000 kg on ("8.4 t"), else "640 kg"; pounds as "18.5k lb".
+String volumeText(Weight volume) {
+  final kg = isKg(volume.unit);
+  if (volume.value < 1000) return '${volume.value.round()} ${kg ? 'kg' : 'lb'}';
+  final thousands = volume.value / 1000;
+  final text = thousands >= 100 ? '${thousands.round()}' : number1(thousands);
+  return kg ? '$text t' : '${text}k lb';
+}
+
+/// "120 × 5": a done set in a list, where the unit is known; "BW × 8" without a weight.
+String shortSet(Strings s, DoneSet done) =>
+    '${done.weight == null ? (s.zh ? '自重' : 'BW') : number(done.weight!.value)} × ${done.reps}';
 
 int minutesBetween(double from, double to) => ((to - from) / 60000).round().clamp(1, 100000);
 

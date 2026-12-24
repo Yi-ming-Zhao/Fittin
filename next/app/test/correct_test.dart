@@ -21,7 +21,7 @@ void main() {
   /// History → the finished workout → the last set of its first weighted exercise, with
   /// its reps corrected to 1 on the pad. Answers that set.
   Future<SetView> correctLastSet(Harness app, WorkoutView finished) async {
-    await app.tapText(app.t('history'));
+    await app.openHistory();
     await app.tap(find.byKey(Key('workout-${finished.id}')));
     expect(find.text(app.t('tapToCorrect')), findsOneWidget, reason: screenText());
     final entry = finished.entries.firstWhere((entry) => entry.sets.last.aimWeight != null);
@@ -115,7 +115,7 @@ void main() {
     });
     await tester.runAsync(app.state.refreshHome);
     await app.settle();
-    await app.tapText(app.t('history'));
+    await app.openHistory();
     await app.tap(find.byKey(Key('workout-${finished!.id}')));
     final open = finished.entries.first.sets[1];
     expect(open.done, isNull);

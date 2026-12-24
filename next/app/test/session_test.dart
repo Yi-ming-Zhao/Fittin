@@ -206,7 +206,7 @@ void main() {
     await app.tap(find.byTooltip(app.t('menu')));
     await app.tapText(app.t('discardWorkout'));
     await app.tapText(app.t('discardWorkout'));
-    await app.tapText(app.t('discarded'));
+    await app.openPutAway();
     await app.tapText(app.t('restore'));
     expect(find.byKey(const Key('set-panel')), findsOneWidget, reason: screenText());
     expect((await app.read(workout)).status, const StatusOpen());

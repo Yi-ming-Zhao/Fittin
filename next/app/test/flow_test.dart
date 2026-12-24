@@ -5,7 +5,6 @@ library;
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +13,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('a program from its start to what it does with the first day', (tester) async {
     final app = await Harness.start(tester);
+    await app.openPrograms();
     expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
     final programs = await tester.runAsync(app.core.programs);
     expect(programs, hasLength(5));
@@ -30,7 +30,7 @@ void main() {
     await app.tapText(app.t('startProgram'));
 
     // Today.
-    expect(_title(app.t('today')), findsOneWidget, reason: screenText());
+    expect(find.byKey(const Key('today')), findsOneWidget, reason: screenText());
     expect(find.text(gzclp.name), findsWidgets);
     expect(find.byKey(const Key('start-day')), findsOneWidget);
     expect(find.textContaining('kg'), findsWidgets, reason: 'the day shows its weights');
@@ -66,8 +66,8 @@ void main() {
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.
-    expect(_title(app.t('today')), findsOneWidget);
-    await app.tapText(app.t('history'));
+    expect(find.byKey(const Key('today')), findsOneWidget);
+    await app.openHistory();
     final history = (await tester.runAsync(() => app.core.history()))!;
     expect(history, hasLength(1));
     expect(find.text(history.single.title), findsWidgets, reason: screenText());
@@ -75,7 +75,3 @@ void main() {
     expect(workout.status, const StatusFinished());
   });
 }
-
-/// The screen's title (the tab bar has a "Today" too).
-Finder _title(String text) =>
-    find.descendant(of: find.byType(ScreenHeader), matching: find.text(text));
