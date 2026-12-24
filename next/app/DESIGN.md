@@ -122,8 +122,14 @@ Six text sizes plus three number sizes, nothing else:
   "Built-in"); no style upper-cases them. Short all-caps stay only where 1.6 had them on
   purpose and are written so in the strings: the tab labels (TODAY, PLANS, PR…), the
   session's "PRESCRIBED" and "SET 1 / 4" pills.
-- Weights: no trailing ".0" (100 kg, 102.5 kg); lb the same. Durations `m:ss`, hours
-  `h:mm:ss`. Dates: EN "Sun 21 Dec", ZH "12月21日 周日"; the full date (Today's eyebrow,
+- Weights: no trailing ".0" (100 kg, 102.5 kg); lb the same.
+- Estimated maxes and their changes are shown to the nearest 0.5 kg or 1 lb everywhere
+  (`estimateText`, `estimateNumber`, `roundEstimate` in `app/format.dart`): the estimate is
+  not better than that. Weights really lifted stay exact.
+- Durations: clocks that run (session, rest) `m:ss`, from an hour on `h:mm:ss`; a finished
+  workout is always in minutes ("67 min", "67 分钟", `durationText`), in lists and on the
+  summary.
+- Dates: EN "Sun 21 Dec", ZH "12月21日 周日"; the full date (Today's eyebrow,
   history rows' detail) EN "Sunday, 21 December", ZH "12月21日 周日".
 - Text scale up to 1.3 must not overflow anywhere; numbers shrink to fit their box before
   anything wraps.
@@ -282,15 +288,21 @@ Scroll view on the canvas. Top to bottom:
    (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
    - eyebrow "Next session · Week 3 · Day 2" with a pulsing `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
-   - workout name in `title` (e.g. "Bench Focus"), plan name in `label` `fgDim`.
-   - `ProgressStrip` for the cycle, with "Day 2 of 4" right-aligned in `label`.
-   - **The day's work** (new in 2.0): one row per exercise, 44 px: name in `heading` left,
-     prescription right in `numInline`: "3 × 5  102.5 kg", AMRAP as "1 × 5+", a range as
-     "3 × 8–12", unknown weights as "Enter weight" in `fgMuted`. T1/T2/T3 or the role as a
-     tiny outlined tag before the name. Tapping a weight opens "Why this weight". At most
-     5 rows, then "+ 2 more" (the whole list is one tap away in the day detail).
+   - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.
+   - The week as a strip of equal segments, one per training day (done, today, to come),
+     with "Day 2 of 4" right-aligned in `label`. How far the whole program is stands in the
+     Cycle card, so the hero does not say it twice.
+   - **The day's work** (new in 2.0): one row per exercise, at least 54 px, hairlines
+     between: name in `heading` with the scheme under it in `label` ("3 × 5", AMRAP
+     "4 × 3+", a range "3 × 8–12"), the weight right in `numInline`; unknown weights as
+     "Enter max" or "Your choice" in `fgMuted`. No T1/T2/T3 tag: the core does not send a
+     tier. The top weight carries a small "why this weight" link. At most 5 rows, then
+     "+ 2 more" (the whole day with every set in a sheet). While the core works the weights
+     out the rows are skeletons; the names are there at once.
    - footer: "≈ 65 min · 4 exercises" in `label`, and the `PrimaryButton` "Start workout" /
      "Resume · 7 of 18 sets".
+   - The calendar button opens "Choose today's workout": the days of this week, the next
+     one marked, done ones checked.
    - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
      plan", body line, buttons Browse plans (primary), Free training, Record cardio (1.6).
 3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42 %",
@@ -298,9 +310,17 @@ Scroll view on the canvas. Top to bottom:
    "Squat e1RM", `numStat` "152.5 kg", delta "▲ 5 kg in 30 days" ("▲ 5 kg · 30 d" when
    narrow), dots. Hidden when there is
    no data (never zeros).
+   A program of one repeating week shows "This week" and "Round 3 · Week 1"; while a program
+   of several blocks is read the Cycle card is a skeleton of its size, so nothing jumps.
 4. **Recent sessions**: `SectionLabel` "Recent" + "History ›"; the last 3 finished workouts
-   as compact rows (date block | name | best set) → record detail.
-5. **Quick actions**: two tiles, Free training and Record cardio (1.6).
+   in one card, as the rows of History (4.5) with the month ("Dec") under the day → record
+   detail. Without a finished workout there is no History link, only one quiet line; if
+   only discarded workouts exist the link is "Put away ›".
+5. **Quick actions**: two tiles, Free training and Record cardio (1.6; until cardio is built
+   the tile is quieter and says "Coming in 2.0"). Not shown without a plan: the hero has
+   both.
+6. **Your maxes**: one row, with how many are still to enter ("2 to enter"), opening the
+   sheet where they are changed.
 Bottom padding clears the tab bar.
 
 ### 4.2 Plans (tab 2)
@@ -401,10 +421,14 @@ Detail screen on the canvas, entering with a gentle rise:
 ### 4.5 History and record detail
 **History** (from Today "History ›" and the PR tab "Training log"): `ScreenHeader` eyebrow
 "Training log", title "History"; a month `SectionLabel` per month ("December 2026", with
-"12 sessions · 96 t" right); each workout a 72 px row-card: a date block (`numStat` day
-"21" over "Sun" eyebrow), name in `heading`, the two best sets in `label` ("Squat 120 × 5 ·
-Bench 85 × 5"), duration and volume right in `numInline` `fgDim`. Infinite scroll with
-skeleton rows; empty state "Your finished workouts appear here". Discarded workouts are
+"12 sessions · 96 t" right). Each month is **one** card (`WorkoutGroup`) with hairlines
+between its rows, inset to the names; a row (`WorkoutRow`) is 64 px and highlights when
+pressed: a date block (26 px day "21" over "Sun" eyebrow), name in `heading`, the two best
+sets in `label` ("Squat 120 × 5 · Bench 85 × 5"), duration and volume right in `numInline`
+14 px `fgDim`, 12 px from the text, which ends in an ellipsis. The best sets stay on one
+line and a set never breaks inside (non-breaking spaces): when both do not fit only the
+first is shown. Infinite scroll with skeleton rows inside the last month's card; while the
+first page is read, a skeleton of a month; empty state "Your finished workouts appear here". Discarded workouts are
 reached from the ⋯ menu ("Put away"), with days left and Restore.
 **Record detail** = the summary screen (4.4) for that workout, plus: Edit (opens the session
 in correction mode: change a set → "This would change" preview → Apply / Keep current

@@ -10,6 +10,8 @@ import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
+import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,13 +65,12 @@ void main() {
         // Start, and Settings before any program.
         expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
         await app.openPrograms();
-        expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
+        expect(find.byType(PlansScreen), findsOneWidget, reason: screenText());
         final programs = (await tester.runAsync(app.core.programs))!;
         for (final program in programs) {
           await app.show(find.text(program.name));
           expect(find.text(program.name), findsWidgets, reason: program.id);
         }
-        await app.back();
         await app.openTab('me');
         await app.show(find.text(app.t('about')));
         expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
@@ -79,7 +80,7 @@ void main() {
 
         // Setup, with the pad.
         final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
-        await app.tapText(gzclp.name);
+        await app.choosePlan(gzclp.name);
         final setup = (await tester.runAsync(() => app.core.setup(gzclp.id)))!;
         await app.tapText(liftName(setup.maxes.first.name));
         expect(find.text(kindHelp(app.state.s, setup.maxes.first.kind)), findsWidgets);
@@ -181,6 +182,8 @@ void main() {
   testWidgets('a refusal of the core is said, and Try again asks again', (tester) async {
     late FailingChannel failing;
     final app = await Harness.start(tester, wrap: (real) => failing = FailingChannel(real));
+    await app.startProgram();
+    await app.finishDay();
     failing.failures = 1;
     await app.openHistory();
     expect(find.text(app.t('errStorage')), findsWidgets, reason: screenText());
@@ -190,7 +193,7 @@ void main() {
     await app.tap(
       find.descendant(of: find.byType(Toast), matching: find.text(app.t('retry'))).last,
     );
-    expect(find.text(HistoryStrings(app.state.s).emptyTitle), findsOneWidget, reason: screenText());
+    expect(find.byType(WorkoutRow), findsOneWidget, reason: screenText());
     expect(failing.failures, 0);
   });
 }
