@@ -128,6 +128,7 @@ fn a_workout_of_the_lifters_own_moves_no_program() {
         cards[0].lines,
         [CardLine {
             name: "Curl".into(),
+            tier: None,
             sets_done: 1,
             sets: 2,
             best: Some(done(20.0, 10)),

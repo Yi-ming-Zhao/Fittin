@@ -5,6 +5,7 @@ part of 'fittin_api.dart';
 class CardLine {
   const CardLine({
     required this.name,
+    this.tier,
     required this.setsDone,
     required this.sets,
     this.best,
@@ -15,6 +16,7 @@ class CardLine {
     deserializer.increaseContainerDepth();
     final instance = CardLine(
       name: deserializer.deserializeString(),
+      tier: TraitHelpers.deserializeOptionStr(deserializer),
       setsDone: deserializer.deserializeUint32(),
       sets: deserializer.deserializeUint32(),
       best: TraitHelpers.deserializeOptionDoneSet(deserializer),
@@ -34,6 +36,7 @@ class CardLine {
   }
 
   final String name;
+  final String? tier;
   final int setsDone;
   final int sets;
   final DoneSet? best;
@@ -41,6 +44,7 @@ class CardLine {
 
   CardLine copyWith({
     String? name,
+    String? Function()? tier,
     int? setsDone,
     int? sets,
     DoneSet? Function()? best,
@@ -48,6 +52,7 @@ class CardLine {
   }) {
     return CardLine(
       name: name ?? this.name,
+      tier: tier == null ? this.tier : tier(),
       setsDone: setsDone ?? this.setsDone,
       sets: sets ?? this.sets,
       best: best == null ? this.best : best(),
@@ -58,6 +63,7 @@ class CardLine {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeString(name);
+    TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeUint32(setsDone);
     serializer.serializeUint32(sets);
     TraitHelpers.serializeOptionDoneSet(best, serializer);
@@ -78,6 +84,7 @@ class CardLine {
 
     return other is CardLine
       && name == other.name
+      && tier == other.tier
       && setsDone == other.setsDone
       && sets == other.sets
       && best == other.best
@@ -87,6 +94,7 @@ class CardLine {
   @override
   int get hashCode => Object.hash(
         name,
+        tier,
         setsDone,
         sets,
         best,
@@ -100,6 +108,7 @@ class CardLine {
     assert(() {
       fullString = '$runtimeType('
         'name: $name, '
+        'tier: $tier, '
         'setsDone: $setsDone, '
         'sets: $sets, '
         'best: $best, '

@@ -24,14 +24,14 @@ const REST_AFTER_WARMUP: u32 = 60;
 
 /// About how long these sets take, each with its role and the rest of its slot: 40
 /// seconds for a set and the rest after it, except after the last one, in minutes rounded
-/// up to 5.
+/// up to 5. A warm-up needs no more than a minute of rest, whatever the slot says.
 pub(crate) fn minutes(sets: impl IntoIterator<Item = (Role, Option<u32>)>) -> u32 {
     let (mut seconds, mut last_rest) = (0, 0);
     for (role, rest) in sets {
-        let rest = rest.unwrap_or(match role {
-            Role::Warmup => REST_AFTER_WARMUP,
-            Role::Work => REST_AFTER_WORK,
-        });
+        let rest = match role {
+            Role::Warmup => rest.unwrap_or(REST_AFTER_WARMUP).min(REST_AFTER_WARMUP),
+            Role::Work => rest.unwrap_or(REST_AFTER_WORK),
+        };
         seconds += WORK_SECONDS + u64::from(rest);
         last_rest = u64::from(rest);
     }
@@ -376,5 +376,11 @@ mod tests {
         assert_eq!(minutes(warm_ups), 5);
         let work = [(Role::Work, None), (Role::Work, None), (Role::Warmup, Some(0))];
         assert_eq!(minutes(work), 10);
+        // The long rest of a slot is for its work sets: 3 x 40 + 60 + 60 again.
+        let slot = Some(600);
+        assert_eq!(minutes([(Role::Warmup, slot), (Role::Warmup, slot), (Role::Work, slot)]), 5);
+        // A shorter one is for all of them: 3 x 40 + 2 x 90 is 300, 3 x 40 + 2 x 60 less.
+        assert_eq!(minutes([(Role::Warmup, Some(30)); 5]), 10);
+        assert_eq!(minutes([(Role::Warmup, Some(25)); 5]), 5);
     }
 }

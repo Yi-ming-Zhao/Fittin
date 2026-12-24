@@ -5,6 +5,7 @@ part of 'fittin_api.dart';
 class SlotView {
   const SlotView({
     required this.exercise,
+    this.tier,
     this.restSeconds,
     required this.note,
     this.superset,
@@ -18,6 +19,7 @@ class SlotView {
     deserializer.increaseContainerDepth();
     final instance = SlotView(
       exercise: ExerciseName.deserialize(deserializer),
+      tier: TraitHelpers.deserializeOptionStr(deserializer),
       restSeconds: TraitHelpers.deserializeOptionU32(deserializer),
       note: deserializer.deserializeString(),
       superset: TraitHelpers.deserializeOptionStr(deserializer),
@@ -40,6 +42,7 @@ class SlotView {
   }
 
   final ExerciseName exercise;
+  final String? tier;
   final int? restSeconds;
   final String note;
   final String? superset;
@@ -50,6 +53,7 @@ class SlotView {
 
   SlotView copyWith({
     ExerciseName? exercise,
+    String? Function()? tier,
     int? Function()? restSeconds,
     String? note,
     String? Function()? superset,
@@ -60,6 +64,7 @@ class SlotView {
   }) {
     return SlotView(
       exercise: exercise ?? this.exercise,
+      tier: tier == null ? this.tier : tier(),
       restSeconds: restSeconds == null ? this.restSeconds : restSeconds(),
       note: note ?? this.note,
       superset: superset == null ? this.superset : superset(),
@@ -73,6 +78,7 @@ class SlotView {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionStr(tier, serializer);
     TraitHelpers.serializeOptionU32(restSeconds, serializer);
     serializer.serializeString(note);
     TraitHelpers.serializeOptionStr(superset, serializer);
@@ -96,6 +102,7 @@ class SlotView {
 
     return other is SlotView
       && exercise == other.exercise
+      && tier == other.tier
       && restSeconds == other.restSeconds
       && note == other.note
       && superset == other.superset
@@ -108,6 +115,7 @@ class SlotView {
   @override
   int get hashCode => Object.hash(
         exercise,
+        tier,
         restSeconds,
         note,
         superset,
@@ -124,6 +132,7 @@ class SlotView {
     assert(() {
       fullString = '$runtimeType('
         'exercise: $exercise, '
+        'tier: $tier, '
         'restSeconds: $restSeconds, '
         'note: $note, '
         'superset: $superset, '

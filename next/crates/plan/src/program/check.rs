@@ -17,6 +17,9 @@ pub const MAX_GROUPS: usize = 20;
 /// The most sets of one slot, or of one stage, all its groups together.
 pub const MAX_SLOT_SETS: usize = 100;
 pub const MAX_REST_SECONDS: u32 = 3600;
+pub const MAX_MINUTES: u32 = 1440;
+/// The most characters in the label of a slot.
+pub const MAX_TIER: usize = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
@@ -63,6 +66,10 @@ pub enum What {
     NoSets,
     #[error("rest must be at most {MAX_REST_SECONDS} seconds")]
     Rest,
+    #[error("a day takes from 1 to {MAX_MINUTES} minutes")]
+    Minutes,
+    #[error("the label of a slot has at most {MAX_TIER} characters")]
+    LongTier,
     #[error("a slot or a stage has at most {MAX_SLOT_SETS} sets in all")]
     TooManySets,
     #[error("a superset needs at least two slots with the label \"{0}\"")]
@@ -140,6 +147,9 @@ impl Check<'_> {
                 for (d, day) in week.days.iter().enumerate() {
                     let at = format!("{at}, day {}", d + 1);
                     self.count(&format!("{at}, slots"), day.slots.len(), MAX_SLOTS);
+                    if day.minutes.is_some_and(|minutes| !(1..=MAX_MINUTES).contains(&minutes)) {
+                        self.add(&at, What::Minutes);
+                    }
                     self.supersets(&at, &day.slots);
                     for (s, slot) in day.slots.iter().enumerate() {
                         self.slot(&format!("{at}, slot {}", s + 1), slot);
@@ -295,6 +305,13 @@ impl Check<'_> {
         }
         if slot.rest_seconds.is_some_and(|seconds| seconds > MAX_REST_SECONDS) {
             self.add(at, What::Rest);
+        }
+        if let Some(tier) = &slot.tier {
+            if tier.trim().is_empty() {
+                self.add(at, What::Empty);
+            } else if tier.chars().count() > MAX_TIER {
+                self.add(at, What::LongTier);
+            }
         }
         // A lift or track that is named but missing is reported once, here, and the
         // groups are then checked as if it were there.

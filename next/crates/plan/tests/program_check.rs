@@ -26,12 +26,13 @@ fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str) -> 
         note: Text::default(),
         rules: vec![],
         superset: None,
+        tier: None,
     }
 }
 
 fn stage(id: &str, groups: &str, rules: Vec<Rule>) -> Stage {
     let groups = if groups.is_empty() { vec![] } else { parse(groups).unwrap() };
-    Stage { id: id.into(), name: String::new(), groups, rules }
+    Stage { id: id.into(), name: String::new(), translations: Default::default(), groups, rules }
 }
 
 /// A small program that uses every part of the model.
@@ -101,6 +102,7 @@ fn good() -> Program {
         then: vec![Then::RaiseMax { lift: "squat".into(), by: kg(2.5) }],
     }];
     let day = Day {
+        minutes: None,
         name: Text::plain("Day 1"),
         slots: vec![
             slot("squat", Some("squat"), Some("squat-t1"), ""),
@@ -546,6 +548,25 @@ fn a_group_that_is_wrong_on_its_own_is_reported_where_it_is() {
         broken(|p| first_slot(p, 5).sets = zero),
         at(&format!("{SLOT} 6, group 1"), GroupProblem::Sets.into())
     );
+}
+
+#[test]
+fn a_tier_is_a_short_label() {
+    let tier = |tier: &str| broken(|p| first_slot(p, 5).tier = Some(tier.to_string()));
+    assert_eq!(tier("Main"), []);
+    assert_eq!(tier(&"主".repeat(20)), []);
+    assert_eq!(tier(&"x".repeat(21)), at(&format!("{SLOT} 6"), What::LongTier));
+    assert_eq!(tier(""), at(&format!("{SLOT} 6"), What::Empty));
+    assert_eq!(tier(" "), at(&format!("{SLOT} 6"), What::Empty));
+}
+
+#[test]
+fn the_minutes_of_a_day_are_more_than_none_and_at_most_a_day() {
+    let minutes = |minutes| broken(|p| p.blocks[0].weeks[0].days[0].minutes = Some(minutes));
+    assert_eq!(minutes(1), []);
+    assert_eq!(minutes(1440), []);
+    assert_eq!(minutes(0), at("block 1, week 1, day 1", What::Minutes));
+    assert_eq!(minutes(1441), at("block 1, week 1, day 1", What::Minutes));
 }
 
 #[test]

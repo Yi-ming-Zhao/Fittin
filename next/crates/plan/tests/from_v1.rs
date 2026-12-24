@@ -57,7 +57,12 @@ fn rules(rules: &[Rule]) -> String {
 }
 
 fn slot(slot: &Slot) -> String {
-    let mut line = format!("{} \"{}\"", slot.exercise.id, slot.exercise.name.text);
+    let name = &slot.exercise.name;
+    let (en, zh) = (name.in_language("en"), name.in_language("zh"));
+    let mut line = format!("{} \"{en}\" / {zh}", slot.exercise.id);
+    if let Some(tier) = &slot.tier {
+        write!(line, " {tier}").unwrap();
+    }
     if let Some(lift) = &slot.lift {
         write!(line, " lift={lift}").unwrap();
     }
@@ -83,7 +88,11 @@ fn slot(slot: &Slot) -> String {
 fn week(week: &Week) -> String {
     let mut out = String::new();
     for (index, day) in week.days.iter().enumerate() {
-        writeln!(out, "    day {} \"{}\"", index + 1, day.name.text).unwrap();
+        write!(out, "    day {} \"{}\"", index + 1, day.name.text).unwrap();
+        if let Some(minutes) = day.minutes {
+            write!(out, ", {minutes} minutes").unwrap();
+        }
+        writeln!(out).unwrap();
         for slot in &day.slots {
             writeln!(out, "      {}", self::slot(slot)).unwrap();
         }
@@ -129,6 +138,13 @@ fn outline(converted: &Converted) -> String {
         writeln!(out, "  {}: starts at {start}", track.id).unwrap();
         for stage in &track.stages {
             let mut line = format!("    {}", stage.id);
+            let (en, zh) = (stage.title("en"), stage.title("zh"));
+            if en != stage.id {
+                write!(line, " \"{en}\"").unwrap();
+            }
+            if zh != en {
+                write!(line, " / {zh}").unwrap();
+            }
             if !stage.groups.is_empty() {
                 write!(line, " | {}", print(&stage.groups)).unwrap();
             }
@@ -200,6 +216,72 @@ fn every_built_in_plan_converts_to_a_program_without_problems() {
 
         matches_snapshot(&template.id, &converted);
     }
+}
+
+#[test]
+fn every_exercise_of_a_built_in_program_has_a_name_in_english_and_in_chinese() {
+    // Exercises that have the same name in both languages, such as a brand: none so far.
+    const SAME: [&str; 0] = [];
+    let chinese = |text: &str| text.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c));
+    for template in builtin::all().unwrap() {
+        let program = convert(&template).program;
+        let days = program.blocks.iter().flat_map(|b| &b.weeks).flat_map(|week| &week.days);
+        let slots = days.flat_map(|day| &day.slots).map(|slot| &slot.exercise.name);
+        for name in slots.chain(program.lifts.iter().map(|lift| &lift.name)) {
+            if !SAME.contains(&name.text.as_str()) {
+                let (en, zh) = (name.in_language("en"), name.in_language("zh"));
+                assert!(!chinese(en) && chinese(zh), "{}: {en} / {zh}", template.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_name_the_lifter_wrote_or_translated_stays() {
+    let named = |name: &str, localized: Value| {
+        let sets = json!([stage("s", json!({}), sets(1, 5, 1.0), json!([]))]);
+        // The id is that of an exercise that has a name in both languages.
+        let mut exercise = exercise("bench_press", json!({ "localizedName": localized }), sets);
+        exercise["name"] = json!(name);
+        let days = json!([workout("a", json!([exercise]))]);
+        let program = convert(&plan("names", json!({}), days)).program;
+        let name = program.blocks[0].weeks[0].days[0].slots[0].exercise.name.clone();
+        (name.in_language("en").to_string(), name.in_language("zh").to_string())
+    };
+    let pair = |en: &str, zh: &str| (en.to_string(), zh.to_string());
+    assert_eq!(named("Bench", json!({})), pair("Bench", "卧推"));
+    assert_eq!(named("腿屈伸", json!({})), pair("Leg Extension", "腿屈伸"));
+    assert_eq!(named("腿屈伸", json!({ "en": "腿屈伸", "zh": "腿屈伸" })).0, "Leg Extension");
+    assert_eq!(named("Bench", json!({ "zh": "我的卧推" })), pair("Bench", "我的卧推"));
+    assert_eq!(named("My bench", json!({})), pair("My bench", "My bench"));
+}
+
+#[test]
+fn tiers_are_kept_when_they_tell_the_exercises_apart() {
+    let tiers = |second: &str| -> Vec<Option<String>> {
+        let one = |id: &str, tier: &str| {
+            let sets = json!([stage("s", json!({}), sets(1, 5, 1.0), json!([]))]);
+            exercise(id, json!({ "tier": tier }), sets)
+        };
+        let days = json!([workout("a", json!([one("x", "T2"), one("y", second)]))]);
+        let program = convert(&plan("tiers", json!({}), days)).program;
+        program.blocks[0].weeks[0].days[0].slots.iter().map(|slot| slot.tier.clone()).collect()
+    };
+    assert_eq!(tiers("T1"), [Some("T2".to_string()), Some("T1".to_string())]);
+    assert_eq!(tiers("T2"), [None, None]);
+}
+
+#[test]
+fn the_minutes_of_a_day_are_kept_when_they_can_be_true() {
+    let minutes = |minutes: i64| {
+        let sets = json!([stage("s", json!({}), sets(1, 5, 1.0), json!([]))]);
+        let mut workout = workout("a", json!([exercise("x", json!({}), sets)]));
+        workout["estimatedDurationMinutes"] = json!(minutes);
+        convert(&plan("minutes", json!({}), json!([workout]))).program.blocks[0].weeks[0].days[0]
+            .minutes
+    };
+    assert_eq!([1, 50, 1440].map(minutes), [Some(1), Some(50), Some(1440)]);
+    assert_eq!([-5, 0, 1441, i64::MAX].map(minutes), [None; 4]);
 }
 
 // Plans a lifter wrote in 1.x can hold anything the editor or a file import let through.

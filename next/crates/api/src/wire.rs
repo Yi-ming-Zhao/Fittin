@@ -422,6 +422,8 @@ pub struct DayView {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct SlotView {
     pub exercise: ExerciseName,
+    /// What it is for in the program, as a short label: "T1", "Main".
+    pub tier: Option<String>,
     pub rest_seconds: Option<u32>,
     /// What the program says about it.
     pub note: String,
@@ -596,9 +598,10 @@ pub struct PlannedDay {
     pub day: u32,
     pub name: String,
     pub done: bool,
-    /// About how long it takes: 40 seconds for each set and the rest of its slot after
-    /// it (without one, 2 minutes after a work set and 1 after a warm-up), no rest after
-    /// the last set of the day, rounded up to 5 minutes. The later sets of "sets until an
+    /// About how long it takes: what the program says about the day. Without that, 40
+    /// seconds for each set and the rest of its slot after it (2 minutes when it has
+    /// none, and after a warm-up never more than 1), no rest after the last set of the
+    /// day, rounded up to 5 minutes. The later sets of "sets until an
     /// RPE" count too.
     pub minutes: u32,
     pub slots: Vec<PlannedSlot>,
@@ -607,6 +610,8 @@ pub struct PlannedDay {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct PlannedSlot {
     pub exercise: ExerciseName,
+    /// What it is for in the program, as a short label: "T1", "Main".
+    pub tier: Option<String>,
     /// What the program says about it.
     pub hint: String,
     pub sets: Vec<PlannedSet>,
@@ -778,6 +783,8 @@ pub struct BestSet {
 pub struct EntryView {
     pub id: String,
     pub exercise: ExerciseName,
+    /// What it is for in the program, as a short label: "T1", "Main".
+    pub tier: Option<String>,
     /// It stands for an exercise of the program, so its sets move the program.
     pub planned: bool,
     /// The exercise that was planned here, when another one is done in its place.
@@ -988,6 +995,8 @@ pub struct WorkoutCard {
 pub struct CardLine {
     /// The name of the exercise.
     pub name: String,
+    /// What it is for in the program, as a short label: "T1", "Main".
+    pub tier: Option<String>,
     pub sets_done: u32,
     pub sets: u32,
     /// The heaviest work set that was done.

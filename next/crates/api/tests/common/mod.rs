@@ -269,6 +269,7 @@ pub fn slot(exercise: &str, name: &str, lift: &str, sets: &str, rules: Vec<Rule>
         note: Text::default(),
         rules,
         superset: None,
+        tier: None,
     }
 }
 
@@ -276,8 +277,11 @@ pub fn slot(exercise: &str, name: &str, lift: &str, sets: &str, rules: Vec<Rule>
 pub fn block(name: &str, weeks: Vec<Vec<Vec<Slot>>>, review: &[(&str, f64)]) -> Block {
     let weeks = weeks.into_iter().map(|days| {
         let days = days.into_iter().enumerate();
-        let days =
-            days.map(|(at, slots)| Day { name: Text::plain(format!("day {}", at + 1)), slots });
+        let days = days.map(|(at, slots)| Day {
+            name: Text::plain(format!("day {}", at + 1)),
+            minutes: None,
+            slots,
+        });
         Week { name: Text::default(), kind: WeekKind::Normal, days: days.collect() }
     });
     let review =

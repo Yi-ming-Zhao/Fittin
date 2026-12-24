@@ -47,12 +47,13 @@ pub fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str)
         note: Text::default(),
         rules: vec![],
         superset: None,
+        tier: None,
     }
 }
 
 pub fn stage(id: &str, groups: &str, rules: Vec<Rule>) -> Stage {
     let groups = if groups.is_empty() { vec![] } else { parse(groups).unwrap() };
-    Stage { id: id.into(), name: String::new(), groups, rules }
+    Stage { id: id.into(), name: String::new(), translations: Default::default(), groups, rules }
 }
 
 pub fn rule(when: When, then: Vec<Then>) -> Rule {
@@ -68,7 +69,11 @@ pub fn week(days: Vec<Vec<Slot>>) -> Week {
     let days = days
         .into_iter()
         .enumerate()
-        .map(|(index, slots)| Day { name: Text::plain(format!("day {}", index + 1)), slots })
+        .map(|(index, slots)| Day {
+            name: Text::plain(format!("day {}", index + 1)),
+            minutes: None,
+            slots,
+        })
         .collect();
     Week { name: Text::default(), kind: WeekKind::Normal, days }
 }

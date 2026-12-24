@@ -92,7 +92,7 @@ fn day_view(program: &Program, day: &Day, language: &str) -> DayView {
     });
     DayView {
         name: day.name.in_language(language).to_string(),
-        minutes: minutes(sets),
+        minutes: day.minutes.unwrap_or_else(|| minutes(sets)),
         slots: day.slots.iter().map(|slot| slot_view(program, slot, language)).collect(),
     }
 }
@@ -106,16 +106,12 @@ fn slot_view(program: &Program, slot: &Slot, language: &str) -> SlotView {
         rest_seconds: slot.rest_seconds,
         note: slot.note.in_language(language).to_string(),
         superset: slot.superset.clone(),
+        tier: slot.tier.clone(),
         track: slot.track.clone(),
-        stage: stage.map(stage_title),
+        stage: stage.map(|stage| stage.title(language).to_string()),
         groups: groups.iter().map(|group| group_view(program, lift, group, language)).collect(),
         rules: slot.rules.iter().map(|rule| rule_view(program, track, rule, language)).collect(),
     }
-}
-
-/// The name of a stage, or its id when it has none.
-fn stage_title(stage: &Stage) -> String {
-    if stage.name.is_empty() { stage.id.clone() } else { stage.name.clone() }
 }
 
 fn group_view(
@@ -144,11 +140,15 @@ fn group_view(
 }
 
 /// The name of a lift, and the kind of the max it rests on in the end: its own, or that
-/// of the lift whose max it takes a share of. Empty, and a training max, for no lift.
-fn lift_named(program: &Program, lift: Option<&str>, language: &str) -> (String, MaxKind) {
+/// of the lift whose max it takes a share of. Of an unknown lift the id, and a training max.
+pub(crate) fn lift_named(
+    program: &Program,
+    lift: Option<&str>,
+    language: &str,
+) -> (String, MaxKind) {
     let known = |id: &str| program.lifts.iter().find(|known| known.id == id);
     let Some(named) = lift.and_then(known) else {
-        return (String::new(), MaxKind::TrainingMax);
+        return (lift.unwrap_or_default().to_string(), MaxKind::TrainingMax);
     };
     let mut at = named;
     // A circle of lifts ends when every lift has been visited once.
@@ -193,7 +193,7 @@ fn track_view(program: &Program, track: &Track, language: &str) -> TrackView {
             .iter()
             .map(|stage| StageView {
                 id: stage.id.clone(),
-                name: stage_title(stage),
+                name: stage.title(language).to_string(),
                 groups: stage
                     .groups
                     .iter()
@@ -218,7 +218,7 @@ fn rule_view(program: &Program, track: Option<&str>, rule: &Rule, language: &str
         Then::Scale(of) => Action::Scale { share: share(*of) },
         Then::TakeLifted(of) => Action::TakeLifted { share: share(*of) },
         Then::GoToStage(stage) => Action::GoToStage {
-            stage: track.map_or(stage.clone(), |track| stage_name(program, track, stage)),
+            stage: track.map_or(stage.clone(), |track| stage_name(program, track, stage, language)),
         },
         Then::RaiseMax { lift, by } => {
             let (lift, kind) = lift_named(program, Some(lift), language);

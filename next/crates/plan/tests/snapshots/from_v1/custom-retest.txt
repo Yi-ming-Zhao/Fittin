@@ -14,19 +14,19 @@ tracks
 
 block 1 "custom-retest-2", 2 weeks
   week 1 (Normal)
-    day 1 "a"
-      squat "squat" track=squat rest=120s
-      curl "curl" track=curl rest=120s
-    day 2 "b"
-      row "row" track=row rest=120s
+    day 1 "a", 45 minutes
+      squat "squat" / squat track=squat rest=120s
+      curl "curl" / curl track=curl rest=120s
+    day 2 "b", 45 minutes
+      row "row" / row track=row rest=120s
   week 2 (Normal): same as week 1
 
 block 2 "custom-retest-2", 1 weeks
   week 1 (Test)
     day 1 "a"
-      squat "squat" track=squat rest=120s | 1x5 | all sets done and no set harder than planned: take 85% of what was lifted, go to work; otherwise: take 100% of what was lifted, go to work
-    day 2 "b"
-      row "row" track=row rest=120s
+      squat "squat" / squat track=squat rest=120s | 1x5 | all sets done and no set harder than planned: take 85% of what was lifted, go to work; otherwise: take 100% of what was lifted, go to work
+    day 2 "b", 45 minutes
+      row "row" / row track=row rest=120s
 
 notes
   rest: the workout has no exercise with a stage and was left out

@@ -12,11 +12,13 @@
 //!
 //! What cannot be carried over is not dropped silently: every such thing is a [`Note`].
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use fittin_core::load::chart;
 use fittin_core::{Ratio, Rpe, Weight};
 
+use super::check::MAX_MINUTES;
+use super::exercise_names::both;
 use super::model::{
     AtEnd, Block, Day, Exercise, Lift, MaxKind, MaxSource, Program, Rule, Slot, Stage, Start, Text,
     Then, Track, Week, WeekKind, When,
@@ -83,12 +85,15 @@ pub fn becomes_day(workout: &v1::Workout) -> bool {
 }
 
 pub fn convert(template: &v1::PlanTemplate) -> Converted {
+    let exercises = template.workouts().flat_map(|workout| &workout.exercises);
+    let tiers: BTreeSet<&str> = exercises.map(|exercise| exercise.tier.as_wire()).collect();
     let mut convert = Convert {
         template,
         notes: Vec::new(),
         lifts: Vec::new(),
         main_lifts: 0,
         tracks: Vec::new(),
+        tiers: tiers.len() > 1,
     };
     for workout in template.workouts().filter(|workout| !becomes_day(workout)) {
         convert.note(&workout.id, Lost::EmptyWorkout);
@@ -197,6 +202,9 @@ struct Convert<'t> {
     /// How many of `lifts` are main lifts, whose max the lifter enters; they come first.
     main_lifts: usize,
     tracks: Vec<Track>,
+    /// The exercises have different tiers. When all have the same one, it says nothing: 1.x
+    /// gives every exercise the second tier unless it is told otherwise.
+    tiers: bool,
 }
 
 impl Convert<'_> {
@@ -324,7 +332,7 @@ impl Convert<'_> {
             return None;
         }
         self.unit_note(exercise);
-        let name = text(&exercise.name, &exercise.localized_name);
+        let name = both(&exercise.name, &exercise.localized_name);
         if let Some((lift, tie)) = tie(exercise) {
             let max = match tie {
                 Ok(share) if share == Ratio::ONE => return Some(Mode::OfMax(lift.to_string())),
@@ -353,7 +361,13 @@ impl Convert<'_> {
             true => follow(),
             false => vec![],
         };
-        let stage = Stage { id: ONLY_STAGE.into(), name: String::new(), groups: vec![], rules };
+        let stage = Stage {
+            id: ONLY_STAGE.into(),
+            name: String::new(),
+            translations: BTreeMap::new(),
+            groups: vec![],
+            rules,
+        };
         self.track(Track { id: exercise.id.clone(), start, stages: vec![stage] });
         Some(Mode::Working)
     }
@@ -437,6 +451,8 @@ impl Convert<'_> {
                 .collect();
             if !tested.is_empty() {
                 day.slots = tested;
+                // The plan's time is that of the whole workout.
+                day.minutes = None;
             }
         }
         let test_week = Week { name: Text::default(), kind: WeekKind::Test, days };
@@ -480,9 +496,13 @@ impl Convert<'_> {
             .iter()
             .map(|stage| {
                 let entered = stage.engine_config.requires_entered_load();
+                let mut before = exercise.stages.iter().take_while(|other| other.id != stage.id);
+                let again = entered && before.any(|other| other.name == stage.name);
+                let (name, translations) = stage_name(&stage.name, again);
                 Stage {
                     id: stage.id.clone(),
-                    name: stage.name.clone(),
+                    name,
+                    translations,
                     groups: self.ladder_groups(exercise, stage, entered),
                     rules: match no_rules {
                         true => follow(),
@@ -508,7 +528,7 @@ impl Convert<'_> {
         Slot {
             exercise: Exercise {
                 id: exercise.exercise_id.clone(),
-                name: text(&exercise.name, &exercise.localized_name),
+                name: both(&exercise.name, &exercise.localized_name),
             },
             lift,
             track,
@@ -517,6 +537,7 @@ impl Convert<'_> {
             note,
             rules: vec![],
             superset: None,
+            tier: self.tiers.then(|| exercise.tier.as_wire().to_string()),
         }
     }
 
@@ -785,6 +806,16 @@ fn only_after_a_failure(success: When, mut rules: Vec<Rule>) -> Vec<Rule> {
     rules
 }
 
+/// The name of a stage in English and in other languages. Where a ladder begins `again` from
+/// a weight the lifter enters, under a name an earlier stage has already, the name says so.
+fn stage_name(name: &str, again: bool) -> (String, BTreeMap<String, String>) {
+    if !again {
+        return (name.to_string(), BTreeMap::new());
+    }
+    let chinese = format!("{name}（重新开始）");
+    (format!("{name} (restart)"), BTreeMap::from([("zh".to_string(), chinese)]))
+}
+
 /// The stage with exactly this id. (`Exercise::stage_by_id` falls back to the first one.)
 fn stage_of<'e>(exercise: &'e v1::Exercise, id: &str) -> Option<&'e v1::Stage> {
     exercise.stages.iter().find(|stage| stage.id == id)
@@ -796,5 +827,10 @@ fn follow() -> Vec<Rule> {
 }
 
 fn day(workout: &v1::Workout, slots: Vec<Slot>) -> Day {
-    Day { name: text(&workout.name, &workout.localized_name), slots }
+    let minutes = u32::try_from(workout.estimated_duration_minutes).ok();
+    Day {
+        name: text(&workout.name, &workout.localized_name),
+        minutes: minutes.filter(|minutes| (1..=MAX_MINUTES).contains(minutes)),
+        slots,
+    }
 }
