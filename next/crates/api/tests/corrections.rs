@@ -274,3 +274,29 @@ fn a_workout_without_a_program_has_nothing_to_preview_or_keep() {
         []
     );
 }
+
+#[test]
+fn a_preview_names_the_weights_the_next_workout_asks_for() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 114.5)]);
+    let first = train(&mut core, "w0", 0);
+    // 85% of 114.5 kg is 97.325 kg, and 102.325 kg after a good day.
+    let working = |name: &str, from, to| Difference::Working {
+        name: name.into(),
+        from: Some(kg(from)),
+        to: Some(kg(to)),
+    };
+    let found = preview(&mut core, "w0", one_rep());
+    assert_eq!(found[0], working("Squat", 102.5, 97.5));
+    assert_eq!(found.len(), 2, "{found:?}");
+
+    // The row was done with 40 kg and goes on with 42.5 kg.
+    let row = |weight: f64| -> Vec<Change> {
+        let sets = first.entries[1].sets.iter().filter(|set| set.done.is_some());
+        let done = DoneSet { weight: Some(kg(weight)), reps: 10, rpe: None };
+        sets.map(|set| Change::Record { set: set.id.clone(), done }).collect()
+    };
+    assert_eq!(preview(&mut core, "w0", row(50.0)), [working("Barbell Row", 42.5, 52.5)]);
+    // From 40.5 kg it would be 43 kg: the same plates.
+    assert_eq!(preview(&mut core, "w0", row(40.5)), []);
+}

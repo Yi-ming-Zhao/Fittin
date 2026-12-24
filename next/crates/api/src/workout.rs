@@ -293,7 +293,7 @@ impl Core {
         let Some((running, correction)) = self.correction(&record, &command)? else {
             return Ok(Vec::new());
         };
-        Ok(differences(&running, &correction, &language))
+        Ok(differences(&running, &correction, &Place::standard(self.unit()?)?, &language))
     }
 
     pub(crate) fn command_keeping(
@@ -534,7 +534,12 @@ impl Core {
 }
 
 /// The differences of a correction, with the names the lifter knows.
-fn differences(running: &Running, correction: &Correction, language: &str) -> Vec<Difference> {
+fn differences(
+    running: &Running,
+    correction: &Correction,
+    gym: &Place,
+    language: &str,
+) -> Vec<Difference> {
     let program = &running.program;
     let place = |place: &run::Place| PlaceView {
         round: place.week.round,
@@ -543,30 +548,36 @@ fn differences(running: &Running, correction: &Correction, language: &str) -> Ve
         done_days: place.done_days.iter().copied().collect(),
         finished: place.finished,
     };
-    let found = correction.differences.iter().map(|difference| match difference {
-        run::Difference::Place { from, to } => {
-            Difference::Place { from: place(from), to: place(to) }
-        }
-        run::Difference::Max { lift, from, to } => {
-            let (name, kind) = lift_named(program, Some(lift), language);
-            Difference::Max { name, kind, from: from.map(weight), to: to.map(weight) }
-        }
-        run::Difference::Working { track, from, to } => Difference::Working {
-            name: track_name(program, track, language),
-            from: from.map(weight),
-            to: to.map(weight),
-        },
-        run::Difference::Stage { track, from, to } => Difference::Stage {
-            name: track_name(program, track, language),
-            from: stage_name(program, track, from, language),
-            to: stage_name(program, track, to, language),
-        },
-        run::Difference::Asked(proposal) => {
-            Difference::Asked(proposal_view(program, &correction.after, proposal, language))
-        }
-        run::Difference::NotAsked(proposal) => {
-            Difference::NotAsked(proposal_view(program, &correction.before, proposal, language))
-        }
+    let found = correction.differences.iter().filter_map(|difference| {
+        Some(match difference {
+            run::Difference::Place { from, to } => {
+                Difference::Place { from: place(from), to: place(to) }
+            }
+            run::Difference::Max { lift, from, to } => {
+                let (name, kind) = lift_named(program, Some(lift), language);
+                Difference::Max { name, kind, from: from.map(weight), to: to.map(weight) }
+            }
+            run::Difference::Working { track, .. } => {
+                // As on the summary: what the next workout asks for.
+                let next = |state| run::next_weight(program, state, track, gym).map(weight);
+                let (from, to) = (next(&correction.before), next(&correction.after));
+                if from == to {
+                    return None;
+                }
+                Difference::Working { name: track_name(program, track, language), from, to }
+            }
+            run::Difference::Stage { track, from, to } => Difference::Stage {
+                name: track_name(program, track, language),
+                from: stage_name(program, track, from, language),
+                to: stage_name(program, track, to, language),
+            },
+            run::Difference::Asked(proposal) => {
+                Difference::Asked(proposal_view(program, &correction.after, proposal, language))
+            }
+            run::Difference::NotAsked(proposal) => {
+                Difference::NotAsked(proposal_view(program, &correction.before, proposal, language))
+            }
+        })
     });
     found.collect()
 }

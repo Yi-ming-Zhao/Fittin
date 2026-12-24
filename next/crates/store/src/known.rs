@@ -3,7 +3,9 @@
 //! workouts of a run. So the workouts as they stand and the programs are kept in memory.
 //!
 //! This is never the truth: a workout is forgotten before it is written to, and everything
-//! is forgotten after a restore or when another connection has written to the file.
+//! is forgotten after a restore or when another connection has written to the file. Nothing
+//! is remembered while a transaction is open: it borrows the connection for itself, so the
+//! functions here cannot be called, and a write that is undone leaves nothing behind.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

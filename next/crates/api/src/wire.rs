@@ -1038,7 +1038,9 @@ pub enum Difference {
         from: Option<Weight>,
         to: Option<Weight>,
     },
-    /// The weight to work with next time. `name` is of the exercise.
+    /// The weight the exercise is done with next time, as in [`Effect::Working`]. `None`:
+    /// the next time leaves it to the lifter, or there is none. Not there when both are
+    /// the same weight in the lifter's gym.
     Working {
         name: String,
         from: Option<Weight>,
