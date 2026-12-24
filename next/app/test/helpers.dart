@@ -8,6 +8,7 @@ import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/platform/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -162,6 +163,37 @@ class Harness {
     await tap(
       find.descendant(of: find.byType(BottomSheet), matching: find.text(state.s.t('set'))).last,
     );
+  }
+
+  /// Finish, and yes to the question what will count as not done.
+  Future<void> finish() async {
+    await tap(find.byKey(const Key('finish')));
+    await tap(find.byKey(const Key('finish-yes')));
+  }
+
+  /// Swipes the set card [by] pixels that way, far enough to count unless said otherwise.
+  Future<void> swipe(SwipeDirection direction, {double by = 160}) async {
+    final offset = switch (direction) {
+      SwipeDirection.up => Offset(0, -by),
+      SwipeDirection.down => Offset(0, by),
+      SwipeDirection.left => Offset(-by, 0),
+      SwipeDirection.right => Offset(by, 0),
+    };
+    final gesture = await tester.startGesture(tester.getCenter(find.byKey(const Key('set-card'))));
+    for (var i = 0; i < 16; i++) {
+      await gesture.moveBy(offset / 16);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // Held still, so the speed does not count.
+    await tester.pump(const Duration(milliseconds: 200));
+    await gesture.up();
+    await settle();
+  }
+
+  /// The menu of an exercise of the session, from the list of its exercises.
+  Future<void> exerciseMenu(String name) async {
+    await tap(find.byKey(const Key('exercise-title')));
+    await tap(find.byTooltip(t('exOptions', {'name': name})).first);
   }
 
   String t(String key, [Map<String, Object?> values = const {}]) => state.s.t(key, values);

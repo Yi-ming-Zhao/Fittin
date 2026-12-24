@@ -7,7 +7,7 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../screens/session_screen.dart';
+import '../session/session_screen.dart';
 import 'history_strings.dart';
 import 'workout_row.dart';
 

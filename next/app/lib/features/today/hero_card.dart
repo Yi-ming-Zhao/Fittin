@@ -8,7 +8,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../widgets/why_sheet.dart';
+import '../session/why_sheet.dart';
 import 'prescription.dart';
 import 'today_strings.dart';
 
