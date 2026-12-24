@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../session/why_sheet.dart';
@@ -100,6 +101,7 @@ class SessionHero extends StatelessWidget {
     required this.onChoose,
     required this.onDetail,
     required this.onMax,
+    this.onRetry,
   });
 
   final RunView run;
@@ -115,6 +117,9 @@ class SessionHero extends StatelessWidget {
 
   /// A weight waits for a max.
   final VoidCallback onMax;
+
+  /// Set when the weights could not be read.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +160,11 @@ class SessionHero extends StatelessWidget {
         WeekStrip(days: run.days, shown: card.day),
         const SizedBox(height: Space.x3),
         if (slots == null)
-          for (var i = 0; i < card.exercises.length.clamp(1, heroRows); i++) const _LoadingRow()
+          for (final (i, exercise)
+              in card.exercises
+                  .take(card.exercises.length > heroRows + 1 ? heroRows : heroRows + 1)
+                  .indexed)
+            _WaitingRow(first: i == 0, name: exercise, failed: onRetry != null)
         else ...[
           for (var i = 0; i < shown; i++)
             _WorkRow(first: i == 0, slot: slots[i], onTap: onDetail, onMax: onMax),
@@ -176,6 +185,24 @@ class SessionHero extends StatelessWidget {
               ),
             ),
         ],
+        if (onRetry != null)
+          _Ledger(
+            first: false,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(w.dayFailed, style: type.label.copyWith(color: t.fgDim)),
+                ),
+                const SizedBox(width: Space.x3),
+                TextAction(
+                  key: const Key('day-retry'),
+                  label: s.t('retry'),
+                  icon: Icons.refresh_rounded,
+                  onPressed: onRetry,
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: Space.x4),
         Text(
           [w.about(day?.minutes ?? card.minutes), w.exercises(count)].join(' · '),
@@ -259,7 +286,10 @@ class _WorkRow extends StatelessWidget {
             child: Pressable(
               onTap: onTap,
               borderRadius: BorderRadius.circular(Radii.inner),
-              child: _NameAndScheme(name: slot.exercise.name, scheme: plan.scheme),
+              child: _NameAndScheme(
+                name: slot.exercise.name,
+                schemes: [if (plan.scheme.isNotEmpty) plan.scheme],
+              ),
             ),
           ),
           weight,
@@ -270,10 +300,12 @@ class _WorkRow extends StatelessWidget {
 }
 
 class _NameAndScheme extends StatelessWidget {
-  const _NameAndScheme({required this.name, required this.scheme});
+  const _NameAndScheme({required this.name, required this.schemes});
 
   final String name;
-  final String scheme;
+
+  /// The line under the name: the first of these that fits is shown.
+  final List<String> schemes;
 
   @override
   Widget build(BuildContext context) {
@@ -292,12 +324,17 @@ class _NameAndScheme extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: type.heading.copyWith(fontSize: 16, height: 21 / 16),
           ),
-          if (scheme.isNotEmpty)
-            Text(
-              scheme,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+          if (schemes.isNotEmpty)
+            FirstFit(
+              children: [
+                for (final scheme in schemes)
+                  Text(
+                    scheme,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+                  ),
+              ],
             ),
         ],
       ),
@@ -339,26 +376,42 @@ class _Ledger extends StatelessWidget {
   );
 }
 
-class _LoadingRow extends StatelessWidget {
-  const _LoadingRow();
+/// A row whose weight is still worked out: the name is known already.
+class _WaitingRow extends StatelessWidget {
+  const _WaitingRow({required this.first, required this.name, required this.failed});
+
+  final bool first;
+  final String name;
+  final bool failed;
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-    height: 54,
+  Widget build(BuildContext context) => _Ledger(
+    first: first,
     child: Row(
       children: [
         Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Skeleton(width: 132, height: 14),
-              SizedBox(height: Space.x2),
-              Skeleton(width: 48, height: 10),
-            ],
+          child: SizedBox(
+            height: 54,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.heading.copyWith(fontSize: 16, height: 21 / 16),
+                ),
+                if (!failed) ...[const SizedBox(height: 4), const Skeleton(width: 48, height: 10)],
+              ],
+            ),
           ),
         ),
-        Skeleton(width: 58, height: 16),
+        const SizedBox(width: Space.x3),
+        if (failed)
+          Text('—', style: context.type.numInline.copyWith(color: context.tokens.fgFaint))
+        else
+          const Skeleton(width: 58, height: 16),
       ],
     ),
   );
@@ -420,9 +473,18 @@ class WeekStrip extends StatelessWidget {
 
 /// A workout that is open: where it stands, and one button to go on.
 class ResumeHero extends StatelessWidget {
-  const ResumeHero({super.key, required this.card, required this.program, required this.onResume});
+  const ResumeHero({
+    super.key,
+    required this.card,
+    this.sets,
+    required this.program,
+    required this.onResume,
+  });
 
   final WorkoutCard card;
+
+  /// The workout with its sets; the best sets of [card] stand in until it is read.
+  final WorkoutView? sets;
   final String? program;
   final VoidCallback onResume;
 
@@ -455,10 +517,7 @@ class ResumeHero extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: _NameAndScheme(
-                    name: line.name,
-                    scheme: line.best == null ? '' : shortSet(s, line.best!),
-                  ),
+                  child: _NameAndScheme(name: line.name, schemes: _done(s, i, line)),
                 ),
                 const SizedBox(width: Space.x3),
                 if (line.sets > 0 && line.setsDone >= line.sets)
@@ -488,6 +547,22 @@ class ResumeHero extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// What was done of exercise [i]: "97.5 × 3, 3, 3, 4", every weight when they fit, else
+  /// the last one. A line never breaks inside a set.
+  List<String> _done(Strings s, int i, CardLine line) {
+    final entry = sets?.entries.elementAtOrNull(i);
+    final done = [
+      if (entry != null && entry.exercise.name == line.name)
+        for (final set in entry.sets)
+          if (set.done != null && set.role is! RoleWarmup) set.done!,
+    ];
+    final texts = done.isNotEmpty
+        ? shortSets(s, done)
+        : [if (line.best != null) shortSet(s, line.best!)];
+    if (texts.isEmpty) return const [];
+    return [texts.join(' · '), if (texts.length > 1) texts.last];
   }
 }
 

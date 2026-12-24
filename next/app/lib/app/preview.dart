@@ -39,6 +39,7 @@ class Preview {
     this.tab,
     this.demo,
     this.loading = false,
+    this.failing = false,
   });
 
   /// `gallery`, or null for the app.
@@ -58,6 +59,9 @@ class Preview {
 
   /// `&loading=1` with a demo: screens stay in their loading state.
   final bool loading;
+
+  /// `&failing=1` with a demo: what a screen asks for itself is refused.
+  final bool failing;
 
   bool get any =>
       screen != null ||
@@ -86,6 +90,7 @@ class Preview {
       tab: query['tab'],
       demo: kIsWeb ? Demo.parse(query['demo']) : null,
       loading: query['loading'] == '1',
+      failing: query['failing'] == '1',
     );
   }
 }

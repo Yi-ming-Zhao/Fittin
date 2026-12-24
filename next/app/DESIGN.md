@@ -299,11 +299,16 @@ Scroll view on the canvas. Top to bottom:
      between: name in `heading` with the scheme under it in `label` ("3 × 5", AMRAP
      "4 × 3+", a range "3 × 8–12"), the weight right in `numInline`; unknown weights as
      "Enter max" or "Your choice" in `fgMuted`. No T1/T2/T3 tag: the core does not send a
-     tier. The top weight carries a small "why this weight" link. At most 5 rows, then
+     tier. A tap on a weight opens "Why this weight". At most 5 rows, then
      "+ 2 more" (the whole day with every set in a sheet). While the core works the weights
-     out the rows are skeletons; the names are there at once.
+     out they are skeletons beside the names, which are there at once; when they cannot be
+     read the names keep a "—" and a last row says so with Try again.
    - footer: "≈ 65 min · 4 exercises" in `label`, and the `PrimaryButton` "Start workout" /
      "Resume · 7 of 18 sets".
+   - An open workout shows what was done under each name, grouped by weight as History
+     writes sets ("97.5 × 3, 3, 3, 4", `shortSets`), and "3 / 5" or a check on the right.
+     While its rest runs the pill floats right above the tab bar and the page ends that
+     much lower, so its last rows are never stuck under it.
    - The calendar button opens "Choose today's workout": the days of this week, the next
      one marked, done ones checked.
    - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
