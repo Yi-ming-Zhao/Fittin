@@ -16,38 +16,26 @@ import 'rest.dart';
 import 'session_screen.dart';
 import 'slot_button.dart';
 
-/// The pill of a set: "SET 4 / 6", "WARM-UP 1 / 3", "TOP SET", "BACK-OFF 2 / 3". A work set
-/// is counted among all sets, as the header and the rail count it.
+/// The pill of a set: "SET 1 / 4", "WARM-UP 2 / 3".
 String pillText(Strings s, EntryView entry, SetView set) {
-  final kind = kindOf(entry, set);
   final (i, n) = placeOf(entry, set);
-  if (kind == SetKind.work) {
-    final at = entry.sets.indexWhere((other) => other.id == set.id) + 1;
-    return s.ss('pillSet', {'i': at, 'n': entry.sets.length});
-  }
-  return switch (kind) {
-    SetKind.warm => s.ss('pillWarm', {'i': i, 'n': n}),
-    SetKind.back => s.ss('pillBack', {'i': i, 'n': n}),
-    _ => n > 1 ? s.ss('pillTopN', {'i': i, 'n': n}) : s.ss('pillTop'),
-  };
+  return s.ss(set.role is RoleWarmup ? 'pillWarm' : 'pillSet', {'i': i, 'n': n});
 }
 
-/// What the pill does not say: "Done", "AMRAP", "Back-off −10 %", "Optional", or "Work" in
-/// an exercise that has other sets too.
+/// What the pill does not say, when there is something: "Done", "AMRAP", "Back-off −10 %",
+/// "Top set", "Optional".
 String? roleText(Strings s, EntryView entry, SetView set) {
   if (set.done != null) return s.ss('roleDone');
   if (isSkipped(set)) return s.ss('roleSkipped');
   final planned = set.planned;
   if (planned?.reps is RepsAmrap) return s.ss('roleAmrap');
   if (planned?.optional ?? false) return s.ss('roleOptional');
+  final kind = kindOf(entry, set);
   if (set.backOff != null) {
     final less = (1 - set.backOff!) * 100;
-    return less > 0.05 ? s.ss('roleBack', {'pct': number1(less)}) : null;
+    if (less > 0.05) return s.ss('roleBack', {'pct': number1(less)});
   }
-  if (kindOf(entry, set) == SetKind.work && entry.sets.any((one) => one.role is RoleWarmup)) {
-    return s.ss('roleWork');
-  }
-  return null;
+  return kind == SetKind.top || kind == SetKind.back ? kindWord(s, kind) : null;
 }
 
 /// "102.5 kg × 5 @8" as the plan has it, or what it asks for without a weight.

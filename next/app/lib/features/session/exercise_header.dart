@@ -34,13 +34,10 @@ class ExerciseHeader extends StatelessWidget {
     final type = context.type;
     final at = view.entries.indexWhere((other) => other.id == entry.id) + 1;
     final set = current?.entry.id == entry.id ? current!.set : null;
-    final setAt = set == null ? 0 : entry.sets.indexWhere((other) => other.id == set.id) + 1;
     final group = groupLabel(view, entry);
-    final setPart = set == null ? null : s.ss('setOf', {'i': setAt, 'n': entry.sets.length});
     final eyebrow = [
       ?group,
       s.ss('exerciseOf', {'i': at, 'n': view.entries.length}),
-      ?setPart,
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,7 +76,7 @@ class ExerciseHeader extends StatelessWidget {
         ),
         if (entry.sets.isNotEmpty)
           SetRail(
-            semanticsLabel: setPart,
+            semanticsLabel: set == null ? null : setLabel(s, entry, set),
             onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
             sets: [for (final one in entry.sets) _rail(s.ss('bw'), one, one.id == set?.id)],
           ),

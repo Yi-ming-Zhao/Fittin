@@ -367,31 +367,34 @@ that says what comes.
 Full screen, no tab bar, on the canvas. Layout from top:
 1. **Top bar** (56 px, becomes glass when content scrolls under): back chevron (keeps the
    workout open), centre: workout name in `label` + elapsed time in `numInline` tabular;
-   right: Undo (disabled when nothing to undo), ⋯ menu (add exercise, note, discard,
-   logging mode), and "Finish" as a hairline pill (becomes the accent `PrimaryButton` when
-   every planned set is done or skipped).
-2. **Exercise header**: eyebrow "T1 · Exercise 1 of 4 · Set 4 of 6"; exercise name in
+   right: Undo (disabled when nothing to undo), ⋯ menu ("This set": why, note, add after, not
+   done, remove; then "Workout": add exercise, note, discard; then the logging mode), and
+   "Finish" as a hairline pill (becomes the accent `PrimaryButton` when every planned set is
+   done or skipped).
+2. **Exercise header**: eyebrow "Exercise 1 of 4" (in a superset "A1 · Exercise 1 of 4"; "T1"
+   first once the core sends a tier); exercise name in
    `title` with a ▾ that opens the exercise sheet (all exercises with done/total badges,
    jump, replace, add, reorder, skip — 1.6 exercise switcher + 2.0 menus); the `SetRail`
    below it.
 3. **The set card** (1.6 card logger, the heart of the app): glass with 1.6's slope of light,
    a full `borderHi` hairline, radius 28; it fills the rest of the screen. Behind it the edges
    of the next two set cards peek out 8 and 16 px below (1.6 stack). Inside, top to bottom:
-   - **head** (48 px): the pill in caps "SET 4 / 6" (a work set is counted among all sets, as
-     the header and the rail count it), "WARM-UP 1 / 3", "TOP SET" or "BACK-OFF 2 / 3"; beside
-     it in sentence case what the pill does not say ("Back-off −10 %", "AMRAP", "Work"), or the
-     gesture hint; right the set's ⋯ (why, note, add after, not done, remove).
-   - **the stage** (1.6's framed box): on top two facts side by side, PRESCRIBED "102.5 × 5 @8"
-     (tap → "Why this weight") and LAST TIME "100 × 5 @8" (tap → last time), because these two
-     are what a lifter compares before a set; below them the equipment: `PlateBar`, the
-     dumbbell, the bodyweight glyph. A machine has no drawing: the stage is then only the
-     facts, and the numbers get the room.
+   - **head** (48 px): the pill in caps "SET 1 / 4" or "WARM-UP 2 / 3"; beside it in sentence
+     case only what the pill does not say ("Back-off −10 %", "Top set", "AMRAP", "Done"); in
+     the corner "Last 100 × 5 @8" (tap → last time), or the gesture hint, or nothing.
+     **A set is counted one way everywhere** (card, pad, sheets, classic, summary): work sets
+     among the work sets, whatever their kind, warm-ups among the warm-ups.
+   - **the stage**, straight on the card without a frame of its own: one muted line
+     "Prescribed 102.5 × 5 @8 ⓘ" (tap → "Why this weight"), in `accent` only when the numbers
+     below differ from it; under it the equipment: `PlateBar` with "Per side 25 · 15 · 1.25",
+     the dumbbell, the bodyweight glyph. A machine has no drawing: the numbers get the room.
    - the weight: `Stepper` with `numHero`; tap the number → `NumberPad` with Last, Aim and
      ± 2.5 kg (5 lb). A weight nobody knows is an accent pill "Enter weight", never a 0;
      bodyweight is "BW", and + adds load ("+10 kg").
    - reps: `Stepper` with `numStat` "× 5"; "5+" and "8–12" stand there dimmed until a number is
      chosen. Done without a number it needs asks for it, then logs.
-   - `RpeChips` with 56 px cells; the tenth cell "…" opens the picker from 1 to 10.
+   - `RpeChips` with 56 px cells; the tenth cell "…" opens the picker from 1 to 10. Warm-ups
+     have none.
    - **Done** (64 px, accent) and Skip (64 px hairline pill), 7 : 3. On a done set: "Next set".
    - **A low card** (under 560 px, e.g. 320 × 640): the ten RPE cells become one 56 px pill that
      opens the picker, and the bar is drawn small. Under 390 px the card scrolls.
@@ -400,7 +403,7 @@ Full screen, no tab bar, on the canvas. Layout from top:
    - **Gestures** (1.6, same thresholds: lock after 18 px, axis 1.15×, commit at 56 px or
      700 px/s, fly-out 140 ms): up = log (same as Done), down = skip, left = next set,
      right = previous. While dragging, the stamp LOG / SKIP / NEXT / PREVIOUS fades in ON the
-     card near the edge that follows the finger (1.6 had it under the card, where the next
+     card a third down from the top (1.6 had it under the card, where the next
      cards hid it), and the hairline tints toward the gesture colour. A swipe that is not
      possible springs back. "↑ log · ↓ skip · ← → sets" shows for the first three workouts.
      Screen readers get the same four as custom actions.
@@ -408,17 +411,19 @@ Full screen, no tab bar, on the canvas. Layout from top:
      current, rises into place (320 ms) — never wait on screen for the core.
 4. **Rest**: when a set is logged and the exercise has rest, the head of the next card becomes
    "Rest 2:45" (`numStat`) and a 2 px ring around the whole card runs down toward the middle
-   of its top edge. "+30 s" and "Skip rest" (56 px) stand where the RPE chips are, under the
-   thumb, with an RPE pill, and the chips' room is kept so nothing jumps at the end. At 0 it
-   beeps once, haptics, the ring and the head turn `success` and count up; × closes it.
+   of its top edge; it moves once a second, and nothing else on the screen is drawn again.
+   Where the RPE chips are, the chips now ask about the set just done ("How hard was that?",
+   "120 × 5", then "RPE 8 · 2 reps left"; not after a warm-up), and under them stand "+30 s"
+   and "Skip rest" (56 px). The equipment is drawn small meanwhile. At 0 it beeps once,
+   haptics, the ring and the head turn `success` and count up; "Close" puts it away.
    Leaving the session keeps a small glass rest pill above the tab bar; tap → back.
 5. **Classic mode** (1.6 traditional logger, chosen in Me or the ⋯ menu): a list of the
-   exercise's sets as 56 px rows (# | aim | done "102.5 × 5 @8" | ✓), the current one tinted.
+   exercise's sets as 56 px rows (1, 2 … and W1, W2 for warm-ups | aim | done "102.5 × 5 @8" | ✓), the current one tinted.
    The steppers, RPE and Done of the current set stand in a glass dock under the list, always
    at the same place under the thumb (as in the 2.0 alpha, whose speed was liked), not
    expanded inside the list, where they would move with every set.
-6. **Discard / finish**: Finish opens a confirm sheet showing what is not done ("3 sets not
-   done will count as not done", per exercise "2 / 5"), then the summary. Discard is in the ⋯
+6. **Discard / finish**: Finish opens a confirm sheet showing what is not done ("3 sets are
+   still open. They will count as missed.", per exercise "2 / 5"), then the summary. Discard is in the ⋯
    menu with Undo in a toast. Warm-ups never count as "not done".
 7. **Toasts** in the session stand under the top bar, never over the lower half.
 
@@ -436,7 +441,7 @@ Detail screen on the canvas, entering with a gentle rise:
   "Squat — next time 105 kg (+2.5)" with an arrow glyph; questions about maxes as cards with
   Yes / Not now.
 - **Exercises**: per exercise a card: name, then a compact set table — # | weight × reps |
-  RPE | e1RM; warm-ups in `fgMuted`; skipped sets struck through `setSkipped`; the best set
+  RPE | e1RM; work sets are 1, 2 …, warm-ups W1, W2 …; warm-ups in `fgMuted`; skipped sets struck through `setSkipped`; the best set
   marked with a small accent dot.
 - Tapping a set corrects it in a sheet ("This would change" → Apply / Keep current loads).
 - Bottom: `PrimaryButton` "Done" (to Today), secondary "Share" (image, later). Undo in the

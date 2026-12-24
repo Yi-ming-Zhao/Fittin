@@ -48,24 +48,18 @@ String kindWord(Strings s, SetKind kind) => s.t(switch (kind) {
   SetKind.work => 'kWork',
 });
 
-/// The place of [set] among the sets of its kind: (2, 5) for "Set 2 of 5".
+/// The place of [set] as a lifter counts: work sets among the work sets, whatever their
+/// kind, and warm-ups among the warm-ups. (2, 5) for "Set 2 of 5".
 (int, int) placeOf(EntryView entry, SetView set) {
-  final kind = kindOf(entry, set);
-  final same = entry.sets.where((other) => kindOf(entry, other) == kind).toList();
+  final warm = set.role is RoleWarmup;
+  final same = entry.sets.where((other) => (other.role is RoleWarmup) == warm).toList();
   return (same.indexWhere((other) => other.id == set.id) + 1, same.length);
 }
 
-/// "Top set", "Set 2 of 5", "Warm-up 1 of 3".
+/// "Set 2 of 5", "Warm-up 1 of 3".
 String setLabel(Strings s, EntryView entry, SetView set) {
-  final kind = kindOf(entry, set);
   final (i, n) = placeOf(entry, set);
-  final values = {'i': i, 'n': n};
-  return switch (kind) {
-    SetKind.top => n > 1 ? s.t('topN', values) : s.t('topSet'),
-    SetKind.warm => s.t('warmN', values),
-    SetKind.back => s.t('backN', values),
-    SetKind.work => s.t('setN', values),
-  };
+  return s.t(set.role is RoleWarmup ? 'warmN' : 'setN', {'i': i, 'n': n});
 }
 
 SetView? firstOpen(EntryView entry) => entry.skipped ? null : entry.sets.where(isOpen).firstOrNull;
