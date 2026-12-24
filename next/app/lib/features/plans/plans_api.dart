@@ -1,11 +1,12 @@
-/// What the Plans tab asks the core. Kept here while the shared bridge is worked on.
+/// What only the Plans tab asks the core.
 library;
 
 import '../../bridge/core.dart';
 
 extension PlansCore on Core {
-  Future<ProgramView> program(String id) async {
-    final response = await ask(RequestProgram(id: id));
-    return (response as ResponseProgram).value;
+  /// The days of week 1 as a run with these maxes would suggest them. Nothing is saved.
+  Future<List<PlannedDay>> startPreview(String program, List<LiftMax> maxes) async {
+    final response = await ask(RequestStartPreview(program: program, maxes: maxes));
+    return (response as ResponseStartPreview).value;
   }
 }

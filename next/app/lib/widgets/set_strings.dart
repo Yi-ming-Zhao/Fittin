@@ -3,7 +3,7 @@
 /// [SessionText.ss] falls back to the app's strings for everything else.
 library;
 
-import '../../app/strings.dart';
+import '../app/strings.dart';
 
 extension SessionText on Strings {
   /// A session string, or the app's string of [key] when the session has none.

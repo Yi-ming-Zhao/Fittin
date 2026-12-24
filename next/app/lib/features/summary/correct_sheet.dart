@@ -12,9 +12,9 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../session/session_logic.dart';
-import '../session/session_sheets.dart';
-import '../session/session_strings.dart';
+import '../../widgets/set_sheets.dart';
+import '../../widgets/set_strings.dart';
+import '../../widgets/set_words.dart';
 
 /// Answers the corrected workout, or null when nothing was applied.
 Future<WorkoutView?> showCorrect(

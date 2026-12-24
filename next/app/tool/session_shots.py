@@ -24,7 +24,7 @@ import web_test  # noqa: E402
 
 TIMEOUT_MS = 15_000
 STATES = [
-    "card", "swipe", "rest", "pad", "exercises", "dumbbell", "bodyweight",
+    "card", "pad", "swipe", "rest", "rest-rpe", "exercises", "dumbbell", "bodyweight",
     "finish", "classic", "summary", "summary-scrolled",
 ]
 # The 1.6 screenshot each state is compared with.
@@ -39,12 +39,14 @@ REFERENCE = {
 }
 TEXT = {
     "en": {
-        "back": "Back to the workout|Continue", "done": "Done", "undo": "Undo", "close": "Close",
+        "start": "^Start", "only": "Only this set", "heavier": "More weight",
+        "back": "Back to the workout|Continue|Resume", "done": "Done", "undo": "Undo", "close": "Close",
         "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
         "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
         "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
     },
     "zh": {
+        "start": "^开始", "only": "只改这组", "heavier": "加重量",
         "back": "回到训练|继续", "done": "完成", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
         "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加",
@@ -64,22 +66,39 @@ class Run:
 
     def click(self, name, exact=True, last=False):
         found = self.button(name, exact)
-        (found.last if last else found.first).click()
+        (found.last if last else found.first).click(timeout=30_000)
         self.page.wait_for_timeout(450)
 
     def say(self, key):
         return TEXT[self.lang][key]
 
-    def open(self, palette, size):
-        """The open workout of the demo, its rest still running."""
+    def open(self, palette, size, demo):
+        """The demo's open workout (`1`), its rest running; or (`next`) the next day, just
+        started, at the first work set of its barbell lift."""
         self.page.set_viewport_size({"width": size[0], "height": size[1]})
-        self.page.goto(address(self.base, {"demo": 1, "lang": self.lang, "palette": palette}))
+        self.page.goto(address(self.base, {"demo": demo, "lang": self.lang, "palette": palette}))
         settle(self.page, 1500)
-        # The rest of the open workout leads back to it, or the button on Today.
-        way = self.page.get_by_label(re.compile(self.say("back")))
-        way = way.or_(self.page.get_by_role("button", name=re.compile(self.say("back"))))
+        way = self.page.get_by_label(re.compile(self.say("back" if demo == 1 else "start")))
+        way = way.or_(self.page.get_by_role("button", name=re.compile(self.say("back" if demo == 1 else "start"))))
         way.first.click(timeout=45_000)  # the demo makes nine weeks first
         self.page.wait_for_timeout(1300)
+        if demo == "next":
+            for _ in range(3):  # past the warm-ups
+                self.drag(size, -150, 0)
+                self.page.mouse.up()
+                self.page.wait_for_timeout(700)
+            for _ in range(2):
+                self.click(self.say("heavier"))
+            self.click(self.say("only"))
+
+    def drag(self, size, dx, dy):
+        """Presses on the card and moves; the button stays down."""
+        x, y = size[0] / 2, size[1] * 0.36
+        self.page.mouse.move(x, y)
+        self.page.mouse.down()
+        for step in range(1, 13):
+            self.page.mouse.move(x + dx * step / 12, y + dy * step / 12)
+            self.page.wait_for_timeout(16)
 
     def add_exercise(self, name):
         self.click(re.compile("^" + self.say("exercises") + r".*\d"))
@@ -108,32 +127,37 @@ class Run:
         self.lang = lang
         shoot = lambda state: self.shoot(palette, size, state)  # noqa: E731
         want = lambda *names: any(name in states for name in names)  # noqa: E731
-        self.open(palette, size)
-        if want("rest"):
-            shoot("rest")
+        if want("card", "pad", "swipe", "rest", "rest-rpe"):
+            self.open(palette, size, "next")
+            page.mouse.move(2, 2)
+            page.wait_for_timeout(500)
+            if want("card"):
+                shoot("card")
+            if want("pad"):
+                self.click(re.compile("^" + self.say("weight")))
+                page.wait_for_timeout(400)
+                shoot("pad")
+                self.click(self.say("close"))
+            if want("swipe"):
+                self.drag(size, 0, -108)
+                page.wait_for_timeout(250)
+                shoot("swipe")
+                page.mouse.up()
+                page.wait_for_timeout(1300)
+            else:
+                self.click(self.say("done"))
+                page.wait_for_timeout(1300)
+            if want("rest"):
+                shoot("rest")
+            if want("rest-rpe") and size[1] > 700:
+                self.click("RPE 8")
+                page.wait_for_timeout(500)
+                shoot("rest-rpe")
+        if not want("exercises", "finish", "classic", "dumbbell", "bodyweight", "summary", "summary-scrolled"):
+            return
+        self.open(palette, size, 1)
         self.click(self.say("skiprest"))
-        page.mouse.move(2, 2)
         page.wait_for_timeout(500)
-        if want("card"):
-            shoot("card")
-        if want("swipe"):
-            x, y = size[0] / 2, size[1] * 0.36
-            page.mouse.move(x, y)
-            page.mouse.down()
-            for step in range(1, 13):
-                page.mouse.move(x, y - step * 9)
-            page.wait_for_timeout(250)
-            shoot("swipe")
-            for step in range(11, -1, -1):
-                page.mouse.move(x, y - step * 9)
-            page.wait_for_timeout(300)
-            page.mouse.up()
-            page.wait_for_timeout(600)
-        if want("pad"):
-            self.click(re.compile("^" + self.say("weight")))
-            page.wait_for_timeout(400)
-            shoot("pad")
-            self.click(self.say("close"))
         if want("exercises"):
             self.click(re.compile("^" + self.say("exercises") + r".*\d"))
             page.wait_for_timeout(400)

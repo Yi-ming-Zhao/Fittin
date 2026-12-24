@@ -142,25 +142,27 @@ def main():
         expect(button(page, "Browse plans")).to_be_visible()
         report["first start, seconds"] = round(time.monotonic() - started, 2)
         button(page, "Browse plans").click()
-        expect(heading(page, "Choose a program")).to_be_visible()
-        shot(page, args.shots, "1-programs")
+        plan = page.get_by_role("button", name=re.compile("GZCLP")).first
+        expect(plan).to_be_visible()
+        shot(page, args.shots, "1-plans")
 
-        # A program, with every max entered on the number pad.
-        problems.step = "program and maxes"
-        page.get_by_role("button", name=re.compile("^GZCLP")).first.click()
-        expect(button(page, "Start the program")).to_be_visible()
-        blank = page.get_by_role("button", name=re.compile("Not entered"))
-        expect(blank.first).to_be_visible()
+        # A plan from its page, with every max typed on the one sheet, then the review.
+        problems.step = "plan and maxes"
+        plan.click()
+        button(page, "Start plan").click()
         maxes = 0
-        while blank.count() > 0 and maxes < 8:
-            blank.first.click()
-            type_on_pad(page, "100")
+        for action in ["Next", "Next", "Next", "Review loads"]:
+            expect(button(page, action)).to_be_visible()
+            for digit in "100":
+                button(page, digit).click()
             maxes += 1
-            page.wait_for_timeout(300)
-        expect(blank).to_have_count(0)
+            if action == "Review loads":
+                shot(page, args.shots, "2-maxes")
+            button(page, action).click()
         report["maxes entered"] = maxes
-        shot(page, args.shots, "2-setup")
-        button(page, "Start the program").click()
+        expect(heading(page, "Your first weights")).to_be_visible()
+        expect(page.get_by_text(re.compile(r"of your 5RM")).first).to_be_visible()
+        button(page, "Start plan").click()
 
         # Today, then the first day.
         problems.step = "today"

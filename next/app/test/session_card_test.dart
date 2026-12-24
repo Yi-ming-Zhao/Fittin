@@ -6,9 +6,9 @@ library;
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/session/card_stack.dart';
-import 'package:fittin/features/session/session_logic.dart';
+import 'package:fittin/widgets/set_words.dart';
 import 'package:fittin/features/session/session_screen.dart';
-import 'package:fittin/features/session/session_strings.dart';
+import 'package:fittin/widgets/set_strings.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,6 +119,27 @@ void main() {
     await app.tap(find.byKey(const Key('rest-close')));
     expect(app.state.rest, isNull);
     expect(find.byKey(const Key('rest')), findsNothing);
+  });
+
+  testWidgets('nothing is drawn while nothing changes, with a rest once a second', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    Future<int> frames() async {
+      var frames = 0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (tester.binding.hasScheduledFrame) frames++;
+      }
+      return frames;
+    }
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(await frames(), 0, reason: 'only the clock in the bar, once a second');
+    await app.tap(find.byKey(const Key('done')));
+    // The toast and the new card come to rest first.
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump(const Duration(seconds: 2));
+    expect(await frames(), lessThan(25), reason: 'the digit that rolls, and still in between');
   });
 
   testWidgets('the rest goes on outside as a pill that leads back', (tester) async {

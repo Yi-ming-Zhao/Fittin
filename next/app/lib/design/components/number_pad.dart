@@ -260,3 +260,118 @@ class _Key extends StatelessWidget {
     );
   }
 }
+
+/// Digit keys that stay docked under a form and type into its active field: digits, point
+/// and 0 on the left; delete and one tall accent key (Next) on the right.
+class NumberKeys extends StatelessWidget {
+  const NumberKeys({
+    super.key,
+    required this.onKey,
+    required this.action,
+    required this.onAction,
+    this.actionIcon,
+    this.actionKey,
+  });
+
+  /// A digit, `.` or `del`.
+  final ValueChanged<String> onKey;
+  final String action;
+  final IconData? actionIcon;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+
+  /// [text] after [key]: at most [maxDigits] digits and two decimals. The first key after
+  /// a field became active ([fresh]) replaces what it held.
+  static String type(String text, String key, {bool fresh = false, int maxDigits = 4}) {
+    if (key == 'del') return text.isEmpty ? text : text.substring(0, text.length - 1);
+    final now = fresh ? '' : text;
+    if (key == '.') return now.contains('.') ? now : '${now.isEmpty ? '0' : now}.';
+    final next = now == '0' ? key : now + key;
+    final parts = next.split('.');
+    return parts[0].length > maxDigits || (parts.length > 1 && parts[1].length > 2) ? now : next;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final deleteLabel = Strings(context.design.language).t('delete');
+    final height = MediaQuery.sizeOf(context).height < 700 ? 48.0 : 60.0;
+    void tap(String key) {
+      HapticFeedback.selectionClick();
+      onKey(key);
+    }
+
+    Widget cell(String key) => SizedBox(
+      height: height,
+      child: _Key(label: key, deleteLabel: deleteLabel, onTap: () => tap(key)),
+    );
+    Widget row(List<Widget> cells) => Padding(
+      padding: const EdgeInsets.only(top: Space.x2),
+      child: Row(children: cells),
+    );
+    const gap = SizedBox(width: Space.x2);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            children: [
+              for (final digits in ['123', '456', '789'])
+                row([
+                  for (var i = 0; i < 3; i++) ...[if (i > 0) gap, Expanded(child: cell(digits[i]))],
+                ]),
+              row([Expanded(child: cell('.')), gap, Expanded(flex: 2, child: cell('0'))]),
+            ],
+          ),
+        ),
+        gap,
+        SizedBox(
+          width: 72,
+          child: Column(
+            children: [
+              row([Expanded(child: cell('del'))]),
+              const SizedBox(height: Space.x2),
+              Pressable(
+                key: actionKey,
+                onTap: onAction,
+                haptic: Haptic.light,
+                overlay: false,
+                pressedScale: 0.97,
+                semanticLabel: action,
+                excludeChildSemantics: true,
+                builder: (context, pressed) => Container(
+                  width: double.infinity,
+                  height: height * 3 + Space.x2 * 2,
+                  padding: const EdgeInsets.symmetric(horizontal: Space.x1),
+                  decoration: BoxDecoration(
+                    color: pressed ? t.accentPressed : t.accent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (actionIcon != null) ...[
+                        Icon(actionIcon, size: 24, color: t.accentInk),
+                        const SizedBox(height: Space.x2),
+                      ],
+                      Text(
+                        action,
+                        textAlign: TextAlign.center,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.type.label.copyWith(
+                          color: t.accentInk,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

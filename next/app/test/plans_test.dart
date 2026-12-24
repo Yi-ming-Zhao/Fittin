@@ -5,10 +5,12 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:fittin/app/format.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/plans/plan_words.dart';
+import 'package:fittin/features/plans/plans_api.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/plans/plans_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -187,6 +189,92 @@ void main() {
     }
   });
 
+  testWidgets('the start: maxes on one sheet, one not known, the first weights, Today', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.tap(find.byKey(const Key('browse-plans')));
+    expect(find.byType(PlanCard), findsWidgets, reason: 'Browse plans opens the tab');
+    await app.tap(find.byKey(const Key('plan-$gzclp')));
+    await tester.tap(find.byKey(const Key('plan-start')));
+    await app.settle();
+    expect(find.text(app.p('maxesTitleFive')), findsOneWidget, reason: screenText());
+    Future<void> type(String digits) async {
+      for (final digit in digits.split('')) {
+        await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));
+        await tester.pump();
+      }
+    }
+
+    Future<void> next() async {
+      await tester.tap(find.byKey(const Key('max-next')));
+      await app.settle();
+    }
+
+    await type('140');
+    await next();
+    // The bench is not known: its sets will ask for a weight.
+    await tester.tap(find.byKey(const Key('max-unknown')));
+    await app.settle();
+    await type('182.5');
+    await next();
+    expect(find.text(app.p('reviewLoads')), findsOneWidget, reason: 'the last lift');
+    await type('60');
+    await next();
+
+    // The review: 85 % of 140 kg is 119, loaded as 120 or 117.5 by the core.
+    final maxes = [
+      LiftMax(lift: 'squat', max: kg(140)),
+      LiftMax(lift: 'deadlift', max: kg(182.5)),
+      LiftMax(lift: 'overhead_press', max: kg(60)),
+    ];
+    final days = (await tester.runAsync(() => app.core.startPreview(gzclp, maxes)))!;
+    final squat = days.first.slots.first.sets.firstWhere((set) => set.role is RoleWork);
+    final weight = (squat.target as TargetLoad).value.weight;
+    expect(
+      find.text('${number(weight.value)} kg', findRichText: true),
+      findsWidgets,
+      reason: screenText(),
+    );
+    expect(find.textContaining('3 × 5+ · 85\u00a0% of your 5RM'), findsWidgets);
+    expect(find.textContaining(app.p('srcChoose')), findsWidgets);
+    expect((await tester.runAsync(app.core.home))!.run, isNull, reason: 'nothing is saved yet');
+
+    // Back to the maxes, as they were typed; then start.
+    await app.tap(find.byKey(const Key('header-back')).last);
+    await app.settle(frames: const Duration(milliseconds: 1000));
+    expect(find.text('182.5 kg', findRichText: true), findsOneWidget, reason: screenText());
+    await next();
+    await tester.tap(find.byKey(const Key('review-start')));
+    await app.settle(frames: const Duration(milliseconds: 1000));
+    final run = (await tester.runAsync(app.core.home))!.run!;
+    expect(
+      {for (final max in run.maxes) max.lift: max.max?.value},
+      {'squat': 140.0, 'bench': null, 'deadlift': 182.5, 'overhead_press': 60.0},
+    );
+    expect(app.state.tab, 'today');
+    expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());
+  });
+
+  testWidgets('accessory maxes are optional, and a plan without maxes goes to the review', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.openTab('plans');
+    await app.tap(find.byKey(const Key('plan-$powerbuilding')));
+    await tester.tap(find.byKey(const Key('plan-start')));
+    await app.settle();
+    expect(find.byKey(const Key('max-day4-barbell-curl')), findsNothing);
+    await app.tap(find.byKey(const Key('max-optional')));
+    expect(find.byKey(const Key('max-day4-barbell-curl')), findsOneWidget);
+    app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await app.settle(frames: const Duration(milliseconds: 800));
+    await app.tap(find.byKey(const Key('plan-$shen')));
+    await tester.tap(find.byKey(const Key('plan-start')));
+    await app.settle(frames: const Duration(milliseconds: 1000));
+    expect(find.byKey(const Key('review-day-1')), findsOneWidget, reason: screenText());
+  });
+
   for (final language in ['en', 'zh']) {
     testWidgets('fits 320 × 640 at text scale 1.3: $language', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -216,6 +304,32 @@ void main() {
       );
       await app.settle();
       expect(find.textContaining(app.p('warm')), findsWidgets, reason: screenText());
+
+      // The start of every plan: the sheet, then the review to its end.
+      for (final id in [gzclp, powerbuilding, jacked]) {
+        app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+        await app.settle(frames: const Duration(milliseconds: 800));
+        await app.tap(find.byKey(Key('plan-$id')));
+        await tester.tap(find.byKey(const Key('plan-start')));
+        await app.settle();
+        expectTargets(tester, 'maxes of $id');
+        for (var i = 0; i < 4 && find.byKey(const Key('review-start')).evaluate().isEmpty; i++) {
+          for (final digit in ['1', '0', '2', '.', '5']) {
+            await tester.tap(
+              find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)),
+            );
+          }
+          await tester.tap(find.byKey(const Key('max-next')));
+          await app.settle();
+          expectTargets(tester, 'maxes of $id');
+        }
+        expect(find.byKey(const Key('review-start')), findsOneWidget, reason: screenText());
+        for (var i = 0; i < 25; i++) {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expectTargets(tester, 'review of $id');
+      }
     });
   }
 

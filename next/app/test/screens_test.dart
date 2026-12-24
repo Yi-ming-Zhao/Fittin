@@ -6,7 +6,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
@@ -78,14 +77,9 @@ void main() {
         await app.openTab('today');
         await app.openPrograms();
 
-        // Setup, with the pad.
+        // One plan from its page to its start.
         final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
-        await app.choosePlan(gzclp.name);
-        final setup = (await tester.runAsync(() => app.core.setup(gzclp.id)))!;
-        await app.tapText(liftName(setup.maxes.first.name));
-        expect(find.text(kindHelp(app.state.s, setup.maxes.first.kind)), findsWidgets);
-        await app.pad('80');
-        await app.tapText(app.t('startProgram'));
+        await app.startFromPlans(gzclp.id, max: '80');
 
         // Today, and why a weight is what it is.
         expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());

@@ -147,6 +147,9 @@ colour `fgDim` unless active. No emoji.
 - Numbers that change (weight stepper, rest countdown, cycle %) roll vertically digit by
   digit over 220 ms.
 - Plates slide onto the bar from the sleeve end when the weight changes (as 1.6's splash).
+- A screen at rest schedules no frames; clocks tick once a second. Nothing loops except the
+  shimmer while something loads: the dot of an open workout pulses twice when its card
+  appears, then stays still. What ticks (the rest pill) is a `RepaintBoundary`.
 - `MediaQuery.disableAnimations` turns every one of these into an instant change.
 - Haptics: light impact on Done/Log, selection click on steppers and chips, medium impact
   when a rest ends.
@@ -168,8 +171,9 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `ScreenHeader` — eyebrow, display title, optional subtitle, optional trailing actions
   (1.6 `DashboardScreenHeader`). Detail screens get a 44 px round glass back button left of
   the eyebrow (1.6 `DashboardBackButton`). Root actions sit right of the title, centred on
-  its first line; where the header is narrower than 320 px (320 px phones) they move up to
-  a 48 px line with the eyebrow, so the title keeps its width (1.6's compact header).
+  its first line, only when both fit on one line; otherwise (and on headers narrower than
+  320 px) they move up to a 48 px line with the eyebrow and the title keeps the full width.
+  A title never wraps because of buttons.
 - `Eyebrow`, `SectionLabel` (eyebrow with 32 px space above and a right-aligned optional
   link "View all ›").
 - `Card` (`FittinCard`) — 1.6 `DashboardSurfaceCard`: a line drawing on the canvas, no
@@ -206,6 +210,8 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   after 400 ms).
 - `NumberPad` sheet — 3×4 keys 64 px, decimal key, backspace, a unit toggle and a row of
   quick values (last time, aim, ±2.5); the value shows in `numHero` at the top.
+- `NumberKeys` — the keys without a sheet, docked under a form and typing into its active
+  field: 1–9, point and 0 on the left; delete and one tall accent key (Next) on the right.
 - `RpeChips` — 6, 6.5 … 10 as a 5 × 2 grid of pills (48 px cells, the tenth cell is the
   "?" that opens a short RPE explainer), none selected by default, tap again to clear; an
   "RPE" eyebrow row above says what the chosen value means ("2 reps left").
@@ -286,7 +292,7 @@ Scroll view on the canvas. Top to bottom:
    only when there are unread milestones (1.6), and the share button when a plan is active.
 2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A highlighted `Card`
    (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
-   - eyebrow "Next session · Week 3 · Day 2" with a pulsing `accent` dot + "In progress"
+   - eyebrow "Next session · Week 3 · Day 2" with an `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
    - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.
    - The week as a strip of equal segments, one per training day (done, today, to come),
@@ -335,14 +341,27 @@ as a larger card: eyebrow "Active · Week 5 of 12", name in `title`, `ProgressSt
 "Next: Bench Focus". Then plan cards: eyebrow "Built-in" / "Custom", name in `title`,
 description 2 lines `fgDim`, tags (first three day names as hairline chips), a stats row of
 three mini stats (eyebrow + `numInline`): Days/week, Weeks, Exercises.
-**Detail**: back + eyebrow "Built-in", name in `display`, description; stat row; `SectionLabel`
-"Week 1" with week chips for periodized plans; day cards (D1 badge, name, exercise list,
-"≈ 60 min"); progression card (stages, how weights move, in plain words); `SectionLabel`
-"Your maxes" (what the plan needs, kind named: training max / 1RM / 5RM). Bottom: glass bar
-with `PrimaryButton` "Start this plan" (or "Active" state with Stop/Restart in a menu) and
-Edit / Share icon buttons. **Start flow**: a sheet per max with the `NumberPad`, the help
-text of the kind of max, "I don't know" → those sets ask for a weight; then the start-load
-review (1.6): each first working weight, its source, editable, "Confirm & start".
+**Detail**: back + eyebrow Built-in, name in `display`, description (4 lines, "Read all");
+stat row; `SectionLabel` "Weekly schedule" with week chips when weeks differ (equal weeks in
+a row share a chip: "Weeks 1–12"); day cards (D1 in the number font, name, "4 exercises · ≈ 60
+min"; per exercise its sets in `numInline` and where the weight comes from in words) → the
+day set by set (rest, warm-ups, notes). "How the weights move": lifts that move the same way
+are one group: names (more than 4 fold, a tap opens them), the ladder "3 × 5+ › 4 × 3+", one
+sentence per rule with ↗ (up), → (next step) or ↺ (restart). Shares are whole percents, or .5
+when the plan has it. "Your maxes": the kind explained and the lifts on one line; rows with
+values only for the active plan. Bottom: a floating glass pill with Edit and Share icon
+buttons and `PrimaryButton` "Start plan", or an accent outlined "Active" that opens Go to
+today, Restart, Stop (a dialog asks first).
+**Start flow**: one sheet for all maxes. Eyebrow = the plan, title = the kind ("Your five-rep
+maxes"), one line of help. A 56 px row per lift: name left, value right in `numStat` or "—";
+the active row has an accent hairline and, while empty, "I don't know". `NumberKeys` are
+docked under the rows; "Next" goes to the next lift and is "Review loads" on the last. Maxes
+that only help to suggest accessory weights are folded behind "13 accessory maxes
+(optional)". Then the review, a page: per day each exercise, its sets, the source of its
+first weight, and the weight right in `numInline` ("—" and "You choose it in the first
+workout" when there is none); back returns to the maxes as typed; "Start plan" → Today.
+**Later steps** (editor, paste, scan, share): their buttons open a sheet with an `EmptyState`
+that says what comes.
 
 ### 4.3 Session
 Full screen, no tab bar, on the canvas. Layout from top:

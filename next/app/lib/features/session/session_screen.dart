@@ -14,13 +14,14 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_sheets.dart';
+import '../../widgets/set_strings.dart';
+import '../../widgets/set_words.dart';
 import '../summary/summary_screen.dart';
 import 'card_stack.dart';
 import 'classic.dart';
 import 'exercise_header.dart';
-import 'session_logic.dart';
 import 'session_sheets.dart';
-import 'session_strings.dart';
 import 'top_bar.dart';
 import 'why_sheet.dart';
 
