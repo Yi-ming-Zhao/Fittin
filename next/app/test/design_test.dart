@@ -1,7 +1,6 @@
 // The design system: the theme scope keeps its choices, and every component (the gallery,
 // section by section) fits a 320 px phone in English and Chinese at text scale 1.0 and 1.3,
 // with touch targets of at least 48 px (56 for the stepper and Done).
-import 'dart:io';
 
 import 'package:fittin/app/preview.dart';
 import 'package:fittin/design/design.dart';
@@ -10,25 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
-
-/// The bundled fonts, so text is measured as on a phone (the test font is wider).
-Future<void> loadFonts() async {
-  const families = {
-    'Inter': 'Inter-Variable.ttf',
-    'Fraunces': 'Fraunces-Variable.ttf',
-    'JetBrains Mono': 'JetBrainsMono-Variable.ttf',
-    'Instrument Sans': 'InstrumentSans-Variable.ttf',
-    'Instrument Serif': 'InstrumentSerif-Regular.ttf',
-    'NotoSansSC': 'NotoSansSC-AppSubset.ttf',
-  };
-  for (final MapEntry(key: family, value: file) in families.entries) {
-    final path = File('assets/fonts/$file');
-    if (!path.existsSync()) continue;
-    final loader = FontLoader(family)
-      ..addFont(Future.value(ByteData.sublistView(path.readAsBytesSync())));
-    await loader.load();
-  }
-}
 
 CustomThemePalette _custom(String id) => CustomThemePalette(
   id: id,

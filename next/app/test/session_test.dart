@@ -216,7 +216,7 @@ void main() {
     tester,
   ) async {
     final app = await Harness.start(tester);
-    await app.tapText(app.t('emptyWorkout'));
+    await app.tap(find.byKey(const Key('free-training')));
     final workout = (await tester.runAsync(app.core.home))!.open.single.id;
     await app.tapText(app.t('addExercise'));
     await tester.enterText(find.byKey(const Key('exercise-search')), 'Plank');

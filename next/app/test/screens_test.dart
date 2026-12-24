@@ -47,6 +47,8 @@ extension on Harness {
 
   /// Back, and wait until the screen that left is gone, so the next back is its own.
   Future<void> back() async {
+    // The header scrolls with the screen, so it may be above.
+    await show(find.byTooltip(t('back')));
     await tap(find.byTooltip(t('back')).last);
     await settle(frames: const Duration(milliseconds: 1000));
   }
@@ -86,10 +88,11 @@ void main() {
 
         // Today, and why a weight is what it is.
         expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());
+        await app.show(find.byKey(const Key('why-link')));
         await app.tap(find.byKey(const Key('why-link')).first);
         await app.closeSheet();
         await app.tap(find.byKey(const Key('choose-day')));
-        await app.tap(find.byKey(const Key('day-1')));
+        await app.tap(find.byKey(const Key('day-0')));
         await app.tap(find.byKey(const Key('maxes')));
         await app.closeSheet();
 

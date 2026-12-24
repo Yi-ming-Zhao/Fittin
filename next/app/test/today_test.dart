@@ -1,0 +1,138 @@
+// Today and History: what they show for a plan, an open workout, no plan and a history,
+// on the real core, and that nothing overflows at 320 px with large text.
+@TestOn('vm')
+library;
+
+import 'package:fittin/app/ids.dart';
+import 'package:fittin/app/strings.dart';
+import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
+import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/features/today/prescription.dart';
+import 'package:fittin/features/today/today_strings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+PlannedSet _set(Reps reps, {double? weight, double? rpe}) => PlannedSet(
+  role: const RoleWork(),
+  reps: reps,
+  rpe: rpe,
+  optional: false,
+  target: weight == null
+      ? const TargetOpen()
+      : TargetLoad(
+          value: Load(weight: kg(weight), exact: kg(weight), why: const WhyFixed()),
+        ),
+);
+
+String _scheme(List<PlannedSet> sets) => Prescription.of(
+  const Strings('en'),
+  PlannedSlot(
+    exercise: const ExerciseName(id: 'squat', name: 'Squat'),
+    hint: '',
+    sets: sets,
+    lastTime: const [],
+  ),
+).scheme;
+
+void main() {
+  // With the test font every letter is as wide as it is tall, and nothing fits.
+  setUpAll(loadFonts);
+
+  test('sets are written the way lifters write them', () {
+    const five = RepsFixed(reps: 5), three = RepsFixed(reps: 3), one = RepsFixed(reps: 1);
+    expect(_scheme([for (var i = 0; i < 3; i++) _set(five, weight: 100)]), '3 × 5');
+    expect(
+      _scheme([
+        for (var i = 0; i < 4; i++) _set(three, weight: 100),
+        _set(const RepsAmrap(min: 3), weight: 100),
+      ]),
+      '5 × 3+',
+    );
+    expect(_scheme([_set(five), _set(three), _set(const RepsAmrap(min: 1))]), '5/3/1+');
+    expect(
+      _scheme([
+        _set(one, weight: 140, rpe: 8),
+        for (var i = 0; i < 4; i++) _set(five, weight: 110),
+      ]),
+      '1 × 1 + 4 × 5 @8',
+    );
+    expect(_scheme([_set(const RepsRange(min: 8, max: 12))]), '1 × 8–12');
+  });
+
+  test('the greeting follows the clock and the name', () {
+    const w = TodayStrings(Strings('en'));
+    expect(w.greeting(DateTime(2026, 12, 21, 8), null), 'Good morning');
+    expect(w.greeting(DateTime(2026, 12, 21, 19), 'Alex'), 'Good evening, Alex');
+    expect(
+      const TodayStrings(Strings('zh')).greeting(DateTime(2026, 12, 21, 13), 'Alex'),
+      '下午好，Alex',
+    );
+  });
+
+  testWidgets('another day of the week can be chosen and started', (tester) async {
+    final app = await Harness.start(tester);
+    final home = await app.startProgram();
+    final day = home.run!.days[2];
+    await app.tap(find.byKey(const Key('choose-day')));
+    await app.tap(find.byKey(Key('day-${day.day}')));
+    expect(find.text(day.name), findsOneWidget, reason: screenText());
+    await app.tap(find.byKey(const Key('start-day')));
+    final open = (await tester.runAsync(app.core.home))!.open.single;
+    expect(open.title, day.name);
+  });
+
+  testWidgets('a max that is not known is asked for from the day', (tester) async {
+    final app = await Harness.start(tester);
+    await tester.runAsync(() async {
+      final program = (await app.core.programs()).firstWhere((p) => p.id.contains('gzclp'));
+      app.state.showHome(
+        await app.core.startRun(id: newId(), program: program.id, maxes: const []),
+      );
+    });
+    await app.settle();
+    await app.tap(find.byKey(const Key('maxes')));
+    final max = app.state.home!.run!.maxes.first;
+    expect(max.max, isNull);
+    await app.tap(
+      find.descendant(of: find.byType(BottomSheet), matching: find.byType(SettingsRow)).first,
+    );
+    await app.pad('120');
+    expect(app.state.home!.run!.maxes.first.max, kg(120));
+  });
+
+  testWidgets('history groups workouts by month with their totals', (tester) async {
+    final app = await Harness.start(tester);
+    await app.startProgram();
+    await app.finishDay();
+    await app.finishDay();
+    await app.show(find.byType(WorkoutRow));
+    expect(find.byType(WorkoutRow), findsWidgets, reason: 'the last workouts are on Today');
+    await app.openHistory();
+    expect(find.byType(WorkoutRow), findsNWidgets(2), reason: screenText());
+    expect(find.textContaining('2 sessions · '), findsOneWidget, reason: screenText());
+  });
+
+  for (final language in ['en', 'zh']) {
+    testWidgets('Today and History fit 320 px with text ×1.3: $language', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = await Harness.start(tester, language: language, size: const Size(320, 2400));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await app.startProgram();
+      await app.finishDay();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await app.tap(find.byKey(const Key('choose-day')));
+      await app.tap(find.byKey(const Key('day-1')));
+      await app.openHistory();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await app.tap(find.byTooltip(app.t('back')).last);
+      await app.tap(find.byKey(const Key('start-day')));
+      await app.tap(find.byTooltip(app.t('back')).last);
+      expect(find.byKey(const Key('continue-workout')), findsOneWidget);
+    });
+  }
+}

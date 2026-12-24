@@ -1,6 +1,7 @@
 // Runs the app in widget tests on the real Rust core (built by hook/build.dart for this
 // machine), with a database in a new folder for each test.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fittin/app/app.dart';
 import 'package:fittin/app/format.dart';
@@ -10,7 +11,27 @@ import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/platform/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
+
+/// The bundled fonts, so text is measured as on a phone (the test font is wider).
+Future<void> loadFonts() async {
+  const families = {
+    'Inter': 'Inter-Variable.ttf',
+    'Fraunces': 'Fraunces-Variable.ttf',
+    'JetBrains Mono': 'JetBrainsMono-Variable.ttf',
+    'Instrument Sans': 'InstrumentSans-Variable.ttf',
+    'Instrument Serif': 'InstrumentSerif-Regular.ttf',
+    'NotoSansSC': 'NotoSansSC-AppSubset.ttf',
+  };
+  for (final MapEntry(key: family, value: file) in families.entries) {
+    final path = File('assets/fonts/$file');
+    if (!path.existsSync()) continue;
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.sublistView(path.readAsBytesSync())));
+    await loader.load();
+  }
+}
 
 /// Prefs in memory, and a record of beeps.
 class TestDevice implements Device {

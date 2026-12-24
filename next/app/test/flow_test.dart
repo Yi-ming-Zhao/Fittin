@@ -5,6 +5,7 @@ library;
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/today/today_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +31,7 @@ void main() {
     await app.tapText(app.t('startProgram'));
 
     // Today.
-    expect(find.byKey(const Key('today')), findsOneWidget, reason: screenText());
+    expect(find.byType(TodayScreen), findsOneWidget, reason: screenText());
     expect(find.text(gzclp.name), findsWidgets);
     expect(find.byKey(const Key('start-day')), findsOneWidget);
     expect(find.textContaining('kg'), findsWidgets, reason: 'the day shows its weights');
@@ -66,7 +67,7 @@ void main() {
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.
-    expect(find.byKey(const Key('today')), findsOneWidget);
+    expect(find.byType(TodayScreen), findsOneWidget);
     await app.openHistory();
     final history = (await tester.runAsync(() => app.core.history()))!;
     expect(history, hasLength(1));
