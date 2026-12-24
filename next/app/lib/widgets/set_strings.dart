@@ -100,8 +100,8 @@ const sessionEn = <String, String>{
   'jumpTo': 'Go to {name}',
   // Finish
   'finishTitle': 'Finish this workout?',
-  'finishAllDone1': 'The 1 set is done. The program moves on from it.',
-  'finishAllDoneN': 'All {n} sets are done. The program moves on from them.',
+  'finishAllDone1': 'The 1 set is done. The program plans your next workout from it.',
+  'finishAllDoneN': 'All {n} sets are done. The program plans your next workout from them.',
   'finishNotDone1': '1 set is still open. It will count as missed.',
   'finishNotDoneN': '{n} sets are still open. They will count as missed.',
   'finishIt': 'Finish workout',
