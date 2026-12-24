@@ -1,4 +1,4 @@
-/// No program is running: the programs to choose from.
+/// The programs to choose from, opened from Today when no program is running.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +8,6 @@ import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'setup_screen.dart';
-import 'shared.dart';
 
 class StartScreen extends StatefulWidget {
   const StartScreen({super.key});
@@ -18,7 +17,6 @@ class StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<StartScreen> {
-  final _starter = WorkoutStarter();
   List<ProgramCard>? _programs;
   int _version = -1;
 
@@ -46,10 +44,8 @@ class _StartScreenState extends State<StartScreen> {
     return Screen(
       title: s.t('chooseProgram'),
       subtitle: Text(s.t('chooseProgramSub')),
-      back: false,
       body: Scroll(
         children: [
-          for (final card in app.home?.open ?? const <WorkoutCard>[]) OpenWorkoutBanner(card: card),
           if (programs == null)
             const Padding(
               padding: EdgeInsets.all(32),
@@ -57,7 +53,6 @@ class _StartScreenState extends State<StartScreen> {
             )
           else
             for (final program in programs) ProgramTile(program: program),
-          HomeLinks(starter: _starter),
         ],
       ),
     );

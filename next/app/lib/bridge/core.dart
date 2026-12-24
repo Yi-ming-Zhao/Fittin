@@ -78,6 +78,10 @@ class Core {
   Future<List<ProgramCard>> programs() async =>
       (await _expect<ResponsePrograms>(const RequestPrograms())).value;
 
+  /// The whole program, for its page.
+  Future<ProgramView> program(String id) async =>
+      (await _expect<ResponseProgram>(RequestProgram(id: id))).value;
+
   Future<Setup> setup(String program) async =>
       (await _expect<ResponseSetup>(RequestSetup(program: program))).value;
 
@@ -114,6 +118,11 @@ class Core {
   /// Finished workouts, newest first, started before [before].
   Future<List<WorkoutCard>> history({double? before, int limit = 30}) async =>
       (await _expect<ResponseHistory>(RequestHistory(before: before, limit: limit))).value;
+
+  /// Finished workouts by month, newest first, in the device's time zone.
+  Future<List<MonthView>> months() async => (await _expect<ResponseMonths>(
+    RequestMonths(offsetMinutes: DateTime.now().timeZoneOffset.inMinutes),
+  )).value;
 
   Future<List<WorkoutCard>> discarded() async =>
       (await _expect<ResponseHistory>(const RequestDiscarded())).value;

@@ -25,6 +25,7 @@ class FittinStepper extends StatelessWidget {
     required this.plusLabel,
     this.valueLabel,
     this.prefix,
+    this.dim = false,
   });
 
   final String value;
@@ -46,11 +47,22 @@ class FittinStepper extends StatelessWidget {
   /// Before the number in the number's colour, dimmer: "×" for reps.
   final String? prefix;
 
+  /// The value is only what the plan asks for ("5+"), nothing chosen yet: quieter.
+  final bool dim;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final type = context.type;
-    Widget number = BigNum(value, unit: unit, size: size, roll: true, align: Alignment.center);
+    final ink = dim ? t.fgMuted : null;
+    Widget number = BigNum(
+      value,
+      unit: unit,
+      size: size,
+      color: ink,
+      roll: true,
+      align: Alignment.center,
+    );
     if (prefix != null) {
       final style = size == NumSize.hero ? type.numHero : type.numStat;
       number = FittedBox(
@@ -64,7 +76,7 @@ class FittinStepper extends StatelessWidget {
               '${prefix!} ',
               style: style.copyWith(color: t.fgMuted, fontSize: style.fontSize! * 0.6),
             ),
-            BigNum(value, unit: unit, size: size, roll: true, fit: false),
+            BigNum(value, unit: unit, size: size, color: ink, roll: true, fit: false),
           ],
         ),
       );

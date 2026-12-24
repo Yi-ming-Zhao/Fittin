@@ -10,7 +10,6 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'plan_detail_screen.dart';
 import 'plan_words.dart';
-import 'plans_api.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
 

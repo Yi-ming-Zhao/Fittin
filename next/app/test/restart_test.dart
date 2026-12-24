@@ -15,6 +15,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('a set recorded without a max is there after the core starts again', (tester) async {
     final app = await Harness.start(tester);
+    await app.openPrograms();
     await app.tapText('GZCLP 4-Day 12-Week');
     expect(find.text('Your maxes'), findsOneWidget);
     await app.tapText('Start the program');
@@ -32,11 +33,11 @@ void main() {
     addTearDown(() => tester.runAsync(core.close));
     addTearDown(state.close);
     await tester.pumpWidget(FittinApp(key: UniqueKey(), state: state));
-    for (var i = 0; i < 100 && find.text('Continue workout').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 100 && find.byKey(const Key('continue-workout')).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('Continue workout'), findsOneWidget);
+    expect(find.byKey(const Key('continue-workout')), findsOneWidget);
     final again = (await tester.runAsync(() => core.workout(open.id)))!;
     expect(again.entries.first.sets.first.done?.weight, kg(60));
   });

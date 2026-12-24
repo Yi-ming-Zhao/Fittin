@@ -9,7 +9,6 @@ import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/plans/plan_words.dart';
-import 'package:fittin/features/plans/plans_api.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/plans/plans_strings.dart';
 import 'package:flutter_test/flutter_test.dart';

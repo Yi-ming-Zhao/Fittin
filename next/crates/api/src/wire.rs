@@ -152,6 +152,13 @@ pub enum Request {
         now: f64,
         offset_minutes: i32,
     },
+    /// The days of the first week as [`Request::StartRun`] with these maxes would suggest
+    /// them, to look at before the start. Nothing is saved. A set that rests on a max that
+    /// is not given asks for a weight. Answered with [`Response::StartPreview`].
+    StartPreview {
+        program: String,
+        maxes: Vec<LiftMax>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -172,6 +179,7 @@ pub enum Response {
     Preview(Vec<Difference>),
     Program(ProgramView),
     Months(Vec<MonthView>),
+    StartPreview(Vec<PlannedDay>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

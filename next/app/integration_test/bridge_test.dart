@@ -46,6 +46,7 @@ void main() {
     var core = Core(openCoreChannel(databasePath: '$folder/fittin.db'));
     var state = AppState(core: core, device: device, deviceLanguage: 'en');
     await tester.pumpWidget(FittinApp(state: state));
+    await tapWhenThere(tester, find.byKey(const Key('browse-plans')));
     await waitFor(tester, find.text('Choose a program'));
     await tapWhenThere(tester, find.textContaining('GZCLP'));
     await waitFor(tester, find.text('Your maxes'));
@@ -69,8 +70,8 @@ void main() {
     core = Core(openCoreChannel(databasePath: '$folder/fittin.db'));
     state = AppState(core: core, device: device, deviceLanguage: 'en');
     await tester.pumpWidget(FittinApp(key: UniqueKey(), state: state));
-    await waitFor(tester, find.text('Continue workout'));
-    await tapWhenThere(tester, find.text('Continue workout'));
+    await waitFor(tester, find.byKey(const Key('continue-workout')));
+    await tapWhenThere(tester, find.byKey(const Key('continue-workout')));
     await waitFor(tester, find.textContaining('60 kg'));
     state.close();
     await core.close();
