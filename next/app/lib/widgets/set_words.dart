@@ -3,9 +3,9 @@
 /// truth.
 library;
 
-import '../../app/format.dart';
-import '../../app/strings.dart';
-import '../../bridge/core.dart';
+import '../app/format.dart';
+import '../app/strings.dart';
+import '../bridge/core.dart';
 
 enum SetKind { warm, top, back, work }
 

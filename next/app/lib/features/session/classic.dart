@@ -12,11 +12,11 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_strings.dart';
+import '../../widgets/set_words.dart';
 import 'rest.dart';
-import 'session_logic.dart';
 import 'session_screen.dart';
 import 'session_sheets.dart';
-import 'session_strings.dart';
 import 'set_card.dart';
 
 class ClassicList extends StatefulWidget {

@@ -11,13 +11,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../design/design.dart';
-import 'session_strings.dart';
+import '../../widgets/set_strings.dart';
 import 'slot_button.dart';
 
 /// Seconds left of [rest]; negative once it is over.
 double restLeft(RestTimer rest) => (rest.end - DateTime.now().millisecondsSinceEpoch) / 1000;
 
-/// Builds again five times a second with the seconds left.
+/// Builds again on each whole second of the rest with the seconds left, in a layer of its
+/// own: the glass around it is not drawn again.
 class RestClock extends StatefulWidget {
   const RestClock({super.key, required this.rest, required this.builder});
 
@@ -29,22 +30,41 @@ class RestClock extends StatefulWidget {
 }
 
 class _RestClockState extends State<RestClock> {
-  late final Timer _timer;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) => setState(() {}));
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(RestClock old) {
+    super.didUpdateWidget(old);
+    if (old.rest.end != widget.rest.end) _start();
+  }
+
+  /// First to the next whole second (and a little past it: a timer may come a moment
+  /// early), then every second.
+  void _start() {
+    _timer?.cancel();
+    final left = restLeft(widget.rest);
+    final first = ((left - left.floor()) * 1000).ceil() + 20;
+    _timer = Timer(Duration(milliseconds: first), () {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, restLeft(widget.rest));
+  Widget build(BuildContext context) =>
+      RepaintBoundary(child: widget.builder(context, restLeft(widget.rest)));
 }
 
 /// Follows the rest of [workout]: which one runs, if any, and whether it is over. Its end
@@ -251,25 +271,24 @@ class RestPill extends StatelessWidget {
     final s = app.s;
     final t = context.tokens;
     final type = context.type;
-    return RestClock(
-      rest: rest,
-      builder: (context, left) {
-        final over = left <= 0;
-        final ink = over ? t.success : t.accent;
-        return Pressable(
-          key: const Key('rest-pill'),
-          onTap: () => onOpen(rest.workout),
-          borderRadius: BorderRadius.circular(Radii.pill),
-          semanticLabel: s.ss('restBackTo'),
-          excludeChildSemantics: true,
-          child: GlassSurface(
-            floating: true,
-            borderRadius: BorderRadius.circular(Radii.pill),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Targets.min),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.x5),
-                child: Row(
+    return Pressable(
+      key: const Key('rest-pill'),
+      onTap: () => onOpen(rest.workout),
+      borderRadius: BorderRadius.circular(Radii.pill),
+      semanticLabel: s.ss('restBackTo'),
+      excludeChildSemantics: true,
+      child: GlassSurface(
+        floating: true,
+        borderRadius: BorderRadius.circular(Radii.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Targets.min),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.x5),
+            child: RestClock(
+              rest: rest,
+              builder: (context, left) {
+                final over = left <= 0;
+                return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox.square(
@@ -279,7 +298,7 @@ class RestPill extends StatelessWidget {
                             ? 1
                             : (left / rest.seconds).clamp(0.0, 1.0),
                         strokeWidth: 2,
-                        color: ink,
+                        color: over ? t.success : t.accent,
                         backgroundColor: t.borderSubtle,
                       ),
                     ),
@@ -293,12 +312,12 @@ class RestPill extends StatelessWidget {
                       Text(clock(left.ceil()), style: type.numInline),
                     ],
                   ],
-                ),
-              ),
+                );
+              },
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
