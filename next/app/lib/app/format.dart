@@ -460,6 +460,10 @@ String _placeDifference(Strings s, PlaceView from, PlaceView to) {
   });
 }
 
+/// "3x5+" reads as "3 × 5+".
+String stageText(String name) =>
+    name.replaceAllMapped(RegExp(r'(\d)\s*[x×]\s*(\d)'), (m) => '${m[1]} × ${m[2]}');
+
 String failureText(Strings s, Failure failure) => switch (failure) {
   FailureStorage() => s.t('errStorage'),
   FailureBadRequest() => s.t('errBadRequest'),

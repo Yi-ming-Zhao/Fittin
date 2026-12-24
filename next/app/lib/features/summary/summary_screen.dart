@@ -417,7 +417,7 @@ OutcomeLine? outcomeLine(BuildContext context, Effect effect) {
             ),
     EffectStage(:final name, :final from, :final to) => line(
       name,
-      s.su('stageMove', {'from': from, 'to': to}),
+      s.su('stageMove', {'from': stageText(from), 'to': stageText(to)}),
     ),
     EffectMax(:final name, :final kind, :final from, :final to) =>
       from == null

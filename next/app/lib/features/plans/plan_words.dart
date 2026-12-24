@@ -328,10 +328,6 @@ class ProgressGroup {
   }
 }
 
-/// "3x5+" reads as "3 × 5+".
-String stageText(String name) =>
-    name.replaceAllMapped(RegExp(r'(\d)\s*[x×]\s*(\d)'), (m) => '${m[1]} × ${m[2]}');
-
 String conditionText(Strings s, Condition condition, {Condition? before}) => switch (condition) {
   ConditionAllSetsDone() || ConditionTotalRepsDone() => s.ps('whenAllDone'),
   ConditionAnySetMissed() => s.ps('whenMissedAny'),
