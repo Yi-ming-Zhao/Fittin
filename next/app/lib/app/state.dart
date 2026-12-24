@@ -75,6 +75,10 @@ class AppState extends ChangeNotifier {
 
   /// Short messages at the bottom of every screen.
   final toasts = ToastController();
+
+  /// The shell's open tab, kept here so it survives the shell being built again (a language
+  /// change); null until the lifter switches tabs.
+  String? tab;
   final navigator = GlobalKey<NavigatorState>();
 
   Phase phase = Phase.starting;
@@ -163,6 +167,7 @@ class AppState extends ChangeNotifier {
   Future<void> reloadAll(Home restored) async {
     stopRest();
     navigator.currentState?.popUntil((route) => route.isFirst);
+    tab = 'today';
     showHome(restored);
     final settings = await attempt(core.settings, retry: () => reloadAll(restored));
     if (settings == null) return;

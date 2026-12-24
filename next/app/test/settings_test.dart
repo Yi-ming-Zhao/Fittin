@@ -42,6 +42,7 @@ void main() {
     final app = await Harness.start(tester);
     app.device.isWeb = true;
     await app.openTab('me');
+    await app.show(find.text(app.t('about')));
     expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
     expect(find.byKey(const Key('backups')), findsNothing);
   });

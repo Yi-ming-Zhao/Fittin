@@ -5,6 +5,7 @@ library;
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +30,7 @@ void main() {
     await app.tapText(app.t('startProgram'));
 
     // Today.
-    expect(find.text(app.t('today')), findsOneWidget, reason: screenText());
+    expect(_title(app.t('today')), findsOneWidget, reason: screenText());
     expect(find.text(gzclp.name), findsWidgets);
     expect(find.byKey(const Key('start-day')), findsOneWidget);
     expect(find.textContaining('kg'), findsWidgets, reason: 'the day shows its weights');
@@ -65,7 +66,7 @@ void main() {
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.
-    expect(find.text(app.t('today')), findsOneWidget);
+    expect(_title(app.t('today')), findsOneWidget);
     await app.tapText(app.t('history'));
     final history = (await tester.runAsync(() => app.core.history()))!;
     expect(history, hasLength(1));
@@ -74,3 +75,7 @@ void main() {
     expect(workout.status, const StatusFinished());
   });
 }
+
+/// The screen's title (the tab bar has a "Today" too).
+Finder _title(String text) =>
+    find.descendant(of: find.byType(ScreenHeader), matching: find.text(text));

@@ -24,12 +24,16 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  late int _index = math.max(0, shellTabs.indexOf(widget.initialTab ?? 'today'));
+  /// Tabs are built the first time they are opened, then kept.
+  final _opened = <int>{};
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final s = app.s;
+    // The open tab lives in the app state, so a language change or a restore keeps or sets it.
+    final index = math.max(0, shellTabs.indexOf(app.tab ?? widget.initialTab ?? 'today'));
+    _opened.add(index);
     final media = MediaQuery.of(context);
     final inset = FittinTabBar.height + math.max(media.padding.bottom, FittinTabBar.gap) + Space.x3;
     final items = [
@@ -46,14 +50,17 @@ class _AppShellState extends State<AppShell> {
           child: ShellInsets(
             bottom: inset,
             child: IndexedStack(
-              index: _index,
+              index: index,
               children: [
-                app.home?.run == null ? const StartScreen() : const TodayScreen(),
-                const ComingTab(tab: 'plans', icon: Icons.layers_rounded),
-                const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
-                const ComingTab(tab: 'pr', icon: Icons.trending_up_rounded),
-                const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
-                const SettingsScreen(),
+                for (final (i, tab) in <Widget>[
+                  app.home?.run == null ? const StartScreen() : const TodayScreen(),
+                  const ComingTab(tab: 'plans', icon: Icons.layers_rounded),
+                  const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
+                  const ComingTab(tab: 'pr', icon: Icons.trending_up_rounded),
+                  const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
+                  const SettingsScreen(),
+                ].indexed)
+                  _opened.contains(i) ? tab : const SizedBox.shrink(),
               ],
             ),
           ),
@@ -64,8 +71,8 @@ class _AppShellState extends State<AppShell> {
           bottom: 0,
           child: FittinTabBar(
             items: items,
-            index: _index,
-            onChanged: (index) => setState(() => _index = index),
+            index: index,
+            onChanged: (next) => setState(() => app.tab = shellTabs[next]),
           ),
         ),
       ],
