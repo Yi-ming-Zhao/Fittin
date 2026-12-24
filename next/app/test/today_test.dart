@@ -38,6 +38,7 @@ String _scheme(List<PlannedSet> sets) => Prescription.of(
     hint: '',
     sets: sets,
     lastTime: const [],
+    lastTimeOtherDay: false,
   ),
 ).scheme;
 

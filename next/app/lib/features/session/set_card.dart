@@ -410,7 +410,9 @@ class _Head extends StatelessWidget {
     );
     final Widget right;
     if (last != null) {
-      final text = s.ss('lastShort', {'what': shortDone(last, timed: isTimed(found.set))});
+      final text = s.ss(found.entry.lastTimeOtherDay ? 'lastOtherShort' : 'lastShort', {
+        'what': shortDone(last, timed: isTimed(found.set)),
+      });
       right = Pressable(
         key: const Key('last-time'),
         onTap: () => state.showLastTimeOf(found.entry.id),

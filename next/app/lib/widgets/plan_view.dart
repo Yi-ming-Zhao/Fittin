@@ -84,7 +84,11 @@ class SlotSummary extends StatelessWidget {
         if (slot.lastTime.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Muted('${s.t('lastTime')}: ${lastTimeText(s, slot.lastTime)}', size: 13),
+            child: Muted(
+              '${s.t(slot.lastTimeOtherDay ? 'lastTimeOther' : 'lastTime')}: '
+              '${lastTimeText(s, slot.lastTime)}',
+              size: 13,
+            ),
           ),
       ],
     );

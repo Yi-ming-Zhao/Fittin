@@ -100,6 +100,25 @@ void main() {
     expect(tester.getCenter(find.byKey(const Key('set-panel'))).dx, closeTo(at.dx, 0.5));
   });
 
+  testWidgets('last time is the same kind of day; from another day it says so', (tester) async {
+    final app = await Harness.start(tester);
+    await app.startProgram();
+    // Bench is the heavy lift of day 2 and comes back lighter on day 4.
+    for (var day = 0; day < 3; day++) {
+      await app.finishDay();
+    }
+    await app.settle();
+    await app.tap(find.byKey(const Key('start-day')));
+    final entries = app.session.view!.entries;
+    final bench = entries.singleWhere((entry) => entry.exercise.name == 'Bench');
+    expect(bench.lastTimeOtherDay, isTrue);
+    app.session.pick(bench.sets.firstWhere((set) => set.role is RoleWork).id);
+    await app.settle();
+    expect(find.textContaining(RegExp(r'^Other day \d')), findsOneWidget, reason: screenText());
+    await app.tap(find.byKey(const Key('last-time')));
+    expect(find.text(app.state.s.ss('lastOtherNote')), findsOneWidget);
+  });
+
   testWidgets('swipes: up logs, down skips, left and right move, a short one does nothing', (
     tester,
   ) async {

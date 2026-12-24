@@ -349,7 +349,13 @@ Future<void> showLastTime(BuildContext context, {required EntryView entry}) {
         child: FittinCard(
           padding: const EdgeInsets.symmetric(horizontal: Space.card, vertical: Space.x2),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (entry.lastTimeOtherDay)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.x2),
+                  child: Text(s.ss('lastOtherNote'), style: type.label.copyWith(color: t.fgMuted)),
+                ),
               for (final (i, done) in entry.lastTime.indexed) ...[
                 if (i > 0) Container(height: hairline(sheet), color: t.divider),
                 SizedBox(
