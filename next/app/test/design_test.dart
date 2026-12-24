@@ -31,7 +31,7 @@ CustomThemePalette _custom(String id) => CustomThemePalette(
 
 void main() {
   group('theme scope', () {
-    test('starts on Obsidian Brass with glass at 72 %', () {
+    test('starts on Obsidian Brass with glass at 72%', () {
       final controller = DesignController(TestDevice());
       expect(controller.paletteKey, 'obsidianBrass');
       expect(controller.theme.paletteId, FittinPaletteId.obsidianBrass);

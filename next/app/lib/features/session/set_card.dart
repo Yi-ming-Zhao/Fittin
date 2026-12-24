@@ -22,7 +22,7 @@ String pillText(Strings s, EntryView entry, SetView set) {
   return s.ss(set.role is RoleWarmup ? 'pillWarm' : 'pillSet', {'i': i, 'n': n});
 }
 
-/// What the pill does not say, when there is something: "Done", "AMRAP", "Back-off −10 %",
+/// What the pill does not say, when there is something: "Done", "AMRAP", "Back-off −10%",
 /// "Top set", "Optional".
 String? roleText(Strings s, EntryView entry, SetView set) {
   if (set.done != null) return s.ss('roleDone');

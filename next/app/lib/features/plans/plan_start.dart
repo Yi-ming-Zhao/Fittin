@@ -327,6 +327,25 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
       ?.slots
       .elementAtOrNull(slot);
 
+  /// The line under the title: what these weights are, and once for all rows what a dash is.
+  String _subtitle(Strings s, RunView? running) {
+    final first = [
+      for (final day in _days ?? const <PlannedDay>[])
+        for (final slot in day.slots) ?slot.sets.where((set) => set.role is RoleWork).firstOrNull,
+    ];
+    final chosen = first.where((set) => set.rpe == null && targetWeight(set.target) == null);
+    final all = first.isNotEmpty && chosen.length == first.length;
+    return [
+      if (running != null)
+        s.ps(widget.program.program.active ? 'reviewSubRestart' : 'reviewSubSwitch', {
+          'name': running.program,
+        })
+      else if (!all)
+        s.ps('reviewSub'),
+      if (chosen.isNotEmpty) s.ps(all ? 'reviewAll' : 'reviewSome'),
+    ].join(s.zh ? '' : ' ');
+  }
+
   Future<void> _start() async {
     if (_starting) return;
     setState(() => _starting = true);
@@ -374,14 +393,7 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
           back: true,
           eyebrow: widget.program.program.name,
           title: s.ps('reviewTitle'),
-          subtitle: s.ps(
-            running == null
-                ? 'reviewSub'
-                : widget.program.program.active
-                ? 'reviewSubRestart'
-                : 'reviewSubSwitch',
-            {'name': running?.program},
-          ),
+          subtitle: _subtitle(s, running),
           bottom: Space.x4,
         ),
         if (failure != null)
@@ -454,7 +466,7 @@ class _LoadRow extends StatelessWidget {
               children: [
                 Text(slot.exercise.name, style: type.body.copyWith(fontWeight: FontWeight.w500)),
                 Text(
-                  '${plannedSets(s, work)} · ${sourceText(s, program, plan, work.first)}',
+                  [plannedSets(s, work), ?sourceText(s, program, plan, work.first)].join(' · '),
                   style: type.label.copyWith(color: t.fgMuted),
                 ),
               ],
@@ -462,7 +474,11 @@ class _LoadRow extends StatelessWidget {
           ),
           const SizedBox(width: Space.x3),
           weight == null
-              ? Text('—', style: type.numInline.copyWith(color: t.fgFaint))
+              ? Text(
+                  '—',
+                  semanticsLabel: s.ps('srcChoose'),
+                  style: type.numInline.copyWith(color: t.fgFaint),
+                )
               : BigNum(number(weight.value), unit: unitText(weight.unit), size: NumSize.inline),
         ],
       ),
