@@ -147,6 +147,9 @@ colour `fgDim` unless active. No emoji.
 - Numbers that change (weight stepper, rest countdown, cycle %) roll vertically digit by
   digit over 220 ms.
 - Plates slide onto the bar from the sleeve end when the weight changes (as 1.6's splash).
+- A screen at rest schedules no frames; clocks tick once a second. Nothing loops except the
+  shimmer while something loads: the dot of an open workout pulses twice when its card
+  appears, then stays still. What ticks (the rest pill) is a `RepaintBoundary`.
 - `MediaQuery.disableAnimations` turns every one of these into an instant change.
 - Haptics: light impact on Done/Log, selection click on steppers and chips, medium impact
   when a rest ends.
@@ -289,7 +292,7 @@ Scroll view on the canvas. Top to bottom:
    only when there are unread milestones (1.6), and the share button when a plan is active.
 2. **Hero card** (1.6 `today_workout_hero_card`, made richer). A highlighted `Card`
    (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
-   - eyebrow "Next session · Week 3 · Day 2" with a pulsing `accent` dot + "In progress"
+   - eyebrow "Next session · Week 3 · Day 2" with an `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
    - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.
    - The week as a strip of equal segments, one per training day (done, today, to come),
