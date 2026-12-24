@@ -515,3 +515,41 @@ String cycleText(Strings s, ProgramView program) {
   parts.add(s.pn(program.program.ends ? 'endsAfter' : 'repeatsAfter', number));
   return parts.join(s.zh ? '' : ' ');
 }
+
+// ---- The first weights ----
+
+/// "3 × 5+": the sets that are done at the first weight.
+String plannedSets(Strings s, List<PlannedSet> work) {
+  final first = work.first;
+  bool same(PlannedSet set) {
+    final a = first.target, b = set.target;
+    return a is TargetLoad && b is TargetLoad
+        ? sameWeight(a.value.weight, b.value.weight)
+        : a.runtimeType == b.runtimeType;
+  }
+
+  final sets = [...work.takeWhile(same)];
+  final last = sets.last.reps;
+  final reps = last is RepsAmrap && last.min == minReps(first.reps) ? last : first.reps;
+  return '${sets.length} × ${planReps(s, reps)}';
+}
+
+/// Where a first weight comes from: "85 % of your 5RM", "You choose it in the first
+/// workout".
+String sourceText(Strings s, PlannedSet set) {
+  final target = set.target;
+  if (target is! TargetLoad) {
+    return set.rpe == null
+        ? s.ps('srcChoose')
+        : s.ps('loadOpenRpe', {'rpe': fmt.number(set.rpe!)});
+  }
+  String share(double share, Weight max, String kind) => _tidy(
+    s.ps('srcShare', {'pct': percent(share), 'kind': s.ps(kind), 'max': weightText(max)}),
+  );
+  return switch (target.value.why) {
+    WhyPercentOfOneRepMax(share: final part, :final max) => share(part, max, 'kOneRm'),
+    WhyPercentOfTrainingMax(share: final part, :final max) => share(part, max, 'kTm'),
+    WhyRpe(:final rpe) => s.ps('srcRpe', {'rpe': fmt.number(rpe)}),
+    _ => s.ps('srcPlan'),
+  };
+}
