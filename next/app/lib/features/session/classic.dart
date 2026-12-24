@@ -88,14 +88,14 @@ class _ClassicListState extends State<ClassicList> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FittinCard(
-                  padding: const EdgeInsets.symmetric(vertical: Space.x1),
+                  padding: const EdgeInsets.all(Space.x1),
                   child: Column(
                     children: [
                       for (final (i, set) in entry.sets.indexed) ...[
                         if (i > 0)
                           Container(
                             height: hairline(context),
-                            margin: const EdgeInsets.symmetric(horizontal: Space.x4),
+                            margin: const EdgeInsets.symmetric(horizontal: Space.x3),
                             color: t.divider,
                           ),
                         KeyedSubtree(
@@ -152,7 +152,8 @@ class _ClassicListState extends State<ClassicList> {
   }
 }
 
-/// 1 (a warm-up: W1) | aim | done "102.5 × 5 @8" | ✓
+/// "1" (a warm-up: "W1"), the numbers of the set, RPE and tick once it is done. What the
+/// plan had stands small under numbers that differ from it.
 class _SetRow extends StatelessWidget {
   const _SetRow({
     required this.entry,
@@ -177,11 +178,20 @@ class _SetRow extends StatelessWidget {
     final skipped = isSkipped(set);
     final kind = kindOf(entry, set);
     final at = placeOf(entry, set).$1;
-    final aim = shortAim(
-      s,
-      set,
-      bodyweight: equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—',
-    );
+    final body = equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—';
+    final String numbers;
+    if (done == null) {
+      numbers = shortAim(s, set, bodyweight: body);
+    } else if (isTimed(set)) {
+      numbers = shortDone(done, timed: true).split(' @').first;
+    } else {
+      numbers = '${done.weight == null ? body : number(done.weight!.value)} × ${done.reps}';
+    }
+    final small = [
+      if (kind == SetKind.top || kind == SetKind.back) kindWord(s, kind),
+      if (done != null && set.planned != null && differsFromPlan(set, done.weight, done.reps))
+        '${s.ss('prescribed')} ${planShort(s, set)}',
+    ].join(' · ');
     return Pressable(
       key: Key('set-row-${set.id}'),
       onTap: onTap,
@@ -189,14 +199,23 @@ class _SetRow extends StatelessWidget {
       haptic: Haptic.selection,
       pressedScale: 1,
       selected: current,
-      semanticLabel:
-          '${setLabel(s, entry, set)}, ${done == null ? aim : shortDone(done, timed: isTimed(set))}',
+      semanticLabel: [
+        setLabel(s, entry, set),
+        numbers,
+        if (done != null) s.ss('roleDone'),
+        if (skipped) s.ss('roleSkipped'),
+        if (done?.rpe != null) s.ss('rpePill', {'v': number(done!.rpe!)}),
+        if (small.isNotEmpty) small,
+      ].join(', '),
       excludeChildSemantics: true,
       child: AnimatedContainer(
         duration: Motion.of(context, Motion.small),
-        color: current ? t.accentDim : t.accentDim.withValues(alpha: 0),
+        decoration: BoxDecoration(
+          color: current ? t.accentDim : t.accentDim.withValues(alpha: 0),
+          borderRadius: BorderRadius.circular(Radii.card - Space.x1),
+        ),
         constraints: const BoxConstraints(minHeight: Targets.gym),
-        padding: const EdgeInsets.symmetric(horizontal: Space.x4),
+        padding: const EdgeInsets.symmetric(horizontal: Space.x3),
         child: Row(
           children: [
             SizedBox(
@@ -214,44 +233,40 @@ class _SetRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 5,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    aim,
+                    numbers,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: type.numInline.copyWith(
-                      color: done != null || skipped ? t.fgMuted : t.fg,
+                      color: skipped ? t.fgMuted : t.fg,
                       decoration: skipped ? TextDecoration.lineThrough : null,
                       decorationColor: t.setSkipped,
                     ),
                   ),
-                  if (kind == SetKind.top || kind == SetKind.back)
+                  if (small.isNotEmpty)
                     Text(
-                      kindWord(s, kind),
+                      small,
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: type.label.copyWith(fontSize: 12, height: 1.25, color: t.fgMuted),
                     ),
                 ],
               ),
             ),
-            Expanded(
-              flex: 5,
-              child: Text(
-                done == null
-                    ? (skipped ? s.ss('roleSkipped') : '')
-                    : shortDone(done, timed: isTimed(set)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: done == null
-                    ? type.label.copyWith(color: t.setSkipped)
-                    : type.numInline.copyWith(color: t.fg),
+            if (skipped)
+              Text(s.ss('roleSkipped'), style: type.label.copyWith(color: t.setSkipped))
+            else if (done?.rpe != null)
+              Text(
+                s.ss('rpePill', {'v': number(done!.rpe!)}),
+                style: type.label.copyWith(
+                  color: t.fgDim,
+                  fontFeatures: type.numInline.fontFeatures,
+                ),
               ),
-            ),
             const SizedBox(width: Space.x3),
             SizedBox(
               width: 22,

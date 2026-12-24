@@ -196,6 +196,16 @@ Found? doneBefore(WorkoutView view, String? current) {
   return all.take(at < 0 ? all.length : at).where((found) => found.set.done != null).lastOrNull;
 }
 
+/// The work sets of [entry]: how many are done, of how many. "0 / 3" everywhere.
+(int, int) workOf(EntryView entry) {
+  final work = entry.sets.where((set) => set.role is! RoleWarmup);
+  return (work.where((set) => set.done != null).length, work.length);
+}
+
+/// The work sets done in the whole workout, as its totals count them.
+int workDone(WorkoutView view) => view.entries.fold(0, (sum, entry) => sum + workOf(entry).$1);
+
+/// Every set done, warm-ups too.
 int doneCount(WorkoutView view) =>
     view.entries.fold(0, (sum, entry) => sum + entry.sets.where((set) => set.done != null).length);
 
@@ -207,8 +217,10 @@ int openCount(WorkoutView view) => view.entries.fold(
 
 /// Work sets of [entry] that are not done. Warm-ups never count for the program, nor in the
 /// core's totals.
-int notDoneOf(EntryView entry) =>
-    entry.sets.where((set) => set.role is! RoleWarmup && set.done == null).length;
+int notDoneOf(EntryView entry) {
+  final (done, all) = workOf(entry);
+  return all - done;
+}
 
 /// Sets that will count as not done at the finish: open, skipped, or of a skipped exercise.
 int notDoneCount(WorkoutView view) => view.entries.fold(0, (sum, entry) => sum + notDoneOf(entry));

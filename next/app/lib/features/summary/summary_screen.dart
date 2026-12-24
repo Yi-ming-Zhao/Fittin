@@ -733,7 +733,7 @@ class _SetLine extends StatelessWidget {
                   ],
                 ),
                 rpe: Text(
-                  done?.rpe == null ? (done == null ? '' : '–') : number(done!.rpe!),
+                  done?.rpe == null ? (done == null || warm ? '' : '–') : number(done!.rpe!),
                   style: num.copyWith(color: done?.rpe == null ? t.fgFaint : t.fgDim),
                 ),
                 e1rm: done == null

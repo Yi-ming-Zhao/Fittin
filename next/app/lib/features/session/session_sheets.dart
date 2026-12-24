@@ -245,8 +245,7 @@ class _ExerciseRow extends StatelessWidget {
     final s = context.s;
     final t = context.tokens;
     final type = context.type;
-    final done = entry.sets.where((set) => set.done != null).length;
-    final all = entry.sets.length;
+    final (done, all) = workOf(entry);
     final finished = all > 0 && done == all;
     final work = entry.sets.where((set) => set.role is! RoleWarmup).firstOrNull;
     final sub = entry.skipped
@@ -306,7 +305,7 @@ class _ExerciseRow extends StatelessWidget {
                       const SizedBox(width: 4),
                     ],
                     Text(
-                      '$done/$all',
+                      '$done / $all',
                       style: type.numInline.copyWith(color: finished ? t.success : t.fgDim),
                     ),
                   ],
@@ -602,12 +601,8 @@ Future<bool> confirmFinish(BuildContext context, {required WorkoutView view}) as
   final left = notDoneCount(view);
   final open = [
     for (final entry in view.entries)
-      (
-        name: entry.exercise.name,
-        left: notDoneOf(entry),
-        all: entry.sets.where((set) => set.role is! RoleWarmup).length,
-      ),
-  ].where((line) => line.left > 0).toList();
+      (name: entry.exercise.name, done: workOf(entry).$1, all: workOf(entry).$2),
+  ].where((line) => line.done < line.all).toList();
   final yes = await showFittinSheet<bool>(
     context,
     title: s.ss('finishTitle'),
@@ -623,7 +618,7 @@ Future<bool> confirmFinish(BuildContext context, {required WorkoutView view}) as
             done == 0
                 ? s.ss('finishNothing')
                 : left == 0
-                ? s.sn('finishAllDone', done)
+                ? s.sn('finishAllDone', workDone(view))
                 : s.sn('finishNotDone', left),
             style: type.body.copyWith(color: t.fgDim),
           ),
@@ -644,7 +639,7 @@ Future<bool> confirmFinish(BuildContext context, {required WorkoutView view}) as
                               Expanded(child: Text(line.name, style: type.body)),
                               const SizedBox(width: Space.x3),
                               Text(
-                                '${line.all - line.left} / ${line.all}',
+                                '${line.done} / ${line.all}',
                                 style: type.numInline.copyWith(color: t.fgDim),
                               ),
                             ],

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/set_strings.dart';

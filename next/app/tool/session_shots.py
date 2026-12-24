@@ -78,8 +78,8 @@ class Run:
         self.page.set_viewport_size({"width": size[0], "height": size[1]})
         self.page.goto(address(self.base, {"demo": demo, "lang": self.lang, "palette": palette}))
         settle(self.page, 1500)
-        way = self.page.get_by_label(re.compile(self.say("back" if demo == 1 else "start")))
-        way = way.or_(self.page.get_by_role("button", name=re.compile(self.say("back" if demo == 1 else "start"))))
+        words = re.compile(self.say("back" if demo == 1 else "start"))
+        way = self.page.get_by_role("button", name=words)
         way.first.click(timeout=45_000)  # the demo makes nine weeks first
         self.page.wait_for_timeout(1300)
         if demo == "next":
@@ -127,7 +127,7 @@ class Run:
         self.lang = lang
         shoot = lambda state: self.shoot(palette, size, state)  # noqa: E731
         want = lambda *names: any(name in states for name in names)  # noqa: E731
-        if want("card", "pad", "swipe", "rest", "rest-rpe"):
+        if want("card", "pad", "swipe", "rest", "rest-rpe", "classic"):
             self.open(palette, size, "next")
             page.mouse.move(2, 2)
             page.wait_for_timeout(500)
@@ -153,7 +153,14 @@ class Run:
                 self.click("RPE 8")
                 page.wait_for_timeout(500)
                 shoot("rest-rpe")
-        if not want("exercises", "finish", "classic", "dumbbell", "bodyweight", "summary", "summary-scrolled"):
+            if want("classic"):  # one work set done, not as planned
+                self.click(self.say("skiprest"))
+                self.click(self.say("menu"))
+                self.click(self.say("classic"))
+                self.click(self.say("close"))
+                page.wait_for_timeout(3000)
+                shoot("classic")
+        if not want("exercises", "finish", "dumbbell", "bodyweight", "summary", "summary-scrolled"):
             return
         self.open(palette, size, 1)
         self.click(self.say("skiprest"))
@@ -168,14 +175,6 @@ class Run:
             page.wait_for_timeout(400)
             shoot("finish")
             self.click(self.say("close"))
-        if want("classic"):
-            for mode in ["classic", "card"]:
-                self.click(self.say("menu"))
-                self.click(self.say(mode))
-                self.click(self.say("close"))
-                page.wait_for_timeout(500)
-                if mode == "classic":
-                    shoot("classic")
         if want("dumbbell"):
             self.add_exercise("Dumbbell row")
             self.click(self.say("enter"))
@@ -246,6 +245,7 @@ def main():
     parser.add_argument("--states", default=",".join(STATES))
     parser.add_argument("--ref", default=str(home / "fittin-ref-shots" / "en"))
     parser.add_argument("--site", help="another build than build/web")
+    parser.add_argument("--base", help="the address of a build that is served already")
     parser.add_argument("--sheets-only", action="store_true", help="only remake the sheets")
     args = parser.parse_args()
     out = pathlib.Path(args.out)
@@ -265,7 +265,7 @@ def main():
         return
     if args.site:
         web_test.SITE = pathlib.Path(args.site)
-    server, base = web_test.serve()
+    server, base = (None, args.base) if args.base else web_test.serve()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(
@@ -285,7 +285,8 @@ def main():
                         traceback.print_exc()
                     print(palette, lang, size[0], flush=True)
         browser.close()
-    server.shutdown()
+    if server:
+        server.shutdown()
     for sheet in sheets(out, run.taken, pathlib.Path(args.ref), columns):
         print(sheet)
     if run.problems:
