@@ -540,8 +540,7 @@ class _RestRegion extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Flexible(
-              flex: 3,
+            Expanded(
               child: Text(
                 meaning == null ? s.ss('rpeAsk') : 'RPE ${number(rpe!)} · $meaning',
                 key: const Key('rpe-last-label'),
@@ -551,8 +550,8 @@ class _RestRegion extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.x3),
-            Expanded(
-              flex: 2,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
               child: Text(
                 what,
                 maxLines: 1,
