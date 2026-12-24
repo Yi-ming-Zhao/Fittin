@@ -5,7 +5,6 @@ library;
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/design/design.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/today/today_screen.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
