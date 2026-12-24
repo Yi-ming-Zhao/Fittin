@@ -40,14 +40,14 @@ REFERENCE = {
 TEXT = {
     "en": {
         "start": "^Start", "only": "Only this set", "heavier": "More weight",
-        "back": "Back to the workout|Continue|Resume", "done": "Done", "undo": "Undo", "close": "Close",
+        "back": "^(Back to the workout|Continue|Resume)", "done": "Done", "undo": "Undo", "close": "Close",
         "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
         "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
         "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
     },
     "zh": {
         "start": "^开始", "only": "只改这组", "heavier": "加重量",
-        "back": "回到训练|继续", "done": "完成", "undo": "撤销", "close": "关闭",
+        "back": "^(回到训练|继续)", "done": "完成", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
         "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加",
         "skiprest": "跳过休息", "enter": "输入重量", "more": "加一次", "set": "确定",
