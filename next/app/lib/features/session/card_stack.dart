@@ -350,9 +350,7 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
   List<Found> _behind(Found now) {
     final all = orderedSets(widget.view);
     final at = all.indexWhere((found) => found.set.id == now.set.id);
-    return [
-      for (var i = at + 1; i < all.length && i <= at + 2; i++) all[i],
-    ];
+    return [for (var i = at + 1; i < all.length && i <= at + 2; i++) all[i]];
   }
 
   static SwipeDirection? _way(Offset drag) {

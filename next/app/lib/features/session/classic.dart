@@ -203,10 +203,7 @@ class _SetRow extends StatelessWidget {
               width: 26,
               child: Text(
                 '$index',
-                style: type.numInline.copyWith(
-                  fontSize: 14,
-                  color: current ? t.accent : t.fgMuted,
-                ),
+                style: type.numInline.copyWith(fontSize: 14, color: current ? t.accent : t.fgMuted),
               ),
             ),
             Expanded(

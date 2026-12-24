@@ -163,10 +163,13 @@ class _RingPainter extends CustomPainter {
 
 /// "Rest 2:45" in the head of the card.
 class RestHead extends StatelessWidget {
-  const RestHead({super.key, required this.rest, required this.over});
+  const RestHead({super.key, required this.rest, required this.over, this.menu});
 
   final RestTimer rest;
   final bool over;
+
+  /// The set's own menu, which stays while the rest has the head.
+  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +204,7 @@ class RestHead extends StatelessWidget {
                   ),
                 ),
               ),
+            ?menu,
           ],
         );
       },

@@ -76,9 +76,9 @@ class SummaryScreenState extends State<SummaryScreen> {
     return mounted ? next : null;
   }
 
-  Future<void> _toSession(WorkoutView view) => Navigator.of(context).pushReplacement(
-    summaryRoute(context, SessionScreen(workoutId: view.id, initial: view)),
-  );
+  Future<void> _toSession(WorkoutView view) =>
+      Navigator.of(context)
+          .pushReplacement(summaryRoute(context, SessionScreen(workoutId: view.id, initial: view)));
 
   /// Takes the finish back.
   Future<void> undo({String? id}) async {
@@ -195,6 +195,10 @@ class SummaryScreenState extends State<SummaryScreen> {
     final record = widget.mode == SummaryMode.record;
     final finished = view.status is StatusFinished;
     final day = dateText(s, view.startedAt);
+    final hint = Text(
+      s.t('tapToCorrect'),
+      style: context.type.label.copyWith(color: context.tokens.fgMuted),
+    );
     final duration = view.totals.duration;
     return PageScaffold(
       layout: PageLayout.detail,
@@ -241,6 +245,11 @@ class SummaryScreenState extends State<SummaryScreen> {
         SummaryStats(view: view),
         ProgramOutcome(view: view, record: record),
         SectionLabel(s.su('exercises')),
+        if (record && finished && view.entries.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.x3),
+            child: hint,
+          ),
         for (final (i, entry) in view.entries.indexed) ...[
           if (i > 0) const SizedBox(height: Space.cardGap),
           _ExerciseTable(
@@ -249,13 +258,10 @@ class SummaryScreenState extends State<SummaryScreen> {
             onSet: finished ? (set) => correct(entry, set) : null,
           ),
         ],
-        if (finished && view.entries.isNotEmpty)
+        if (!record && finished && view.entries.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Space.x3),
-            child: Text(
-              s.t('tapToCorrect'),
-              style: context.type.label.copyWith(color: context.tokens.fgMuted),
-            ),
+            child: hint,
           ),
         if (view.note.isNotEmpty) ...[
           SectionLabel(s.su('note')),

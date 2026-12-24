@@ -130,7 +130,11 @@ class SetCardBody extends StatelessWidget {
           SizedBox(
             height: Targets.min,
             child: rest != null
-                ? RestHead(rest: rest!, over: restOver)
+                ? RestHead(
+                    rest: rest!,
+                    over: restOver,
+                    menu: _SetMenu(state: state, set: found.set),
+                  )
                 : _Head(state: state, view: view, found: found),
           ),
           SizedBox(height: compact ? 2 : Space.x1),
@@ -178,7 +182,9 @@ class SetCardBody extends StatelessWidget {
                   ),
                 ),
                 if (offer != null)
-                  Positioned.fill(child: _OfferPanel(state: state, offer: offer))
+                  Positioned.fill(
+                    child: _OfferPanel(state: state, offer: offer),
+                  )
                 else if (resting)
                   Positioned.fill(
                     child: Column(
@@ -353,80 +359,103 @@ class _Head extends StatelessWidget {
     final type = context.type;
     final role = roleText(s, found.entry, found.set);
     final done = found.set.done != null;
-    return Row(
-      children: [
-        Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Radii.pill),
-            border: Border.all(
-              color: done ? t.success.withValues(alpha: 0.6) : t.accent.withValues(alpha: 0.7),
-              width: 1,
+    final pill = Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(
+          color: done ? t.success.withValues(alpha: 0.6) : t.accent.withValues(alpha: 0.7),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (done) ...[
+            Icon(Icons.check_rounded, size: 14, color: t.success),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            pillText(s, found.entry, found.set),
+            maxLines: 1,
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+            style: type.label.copyWith(
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+              letterSpacing: type.zh ? 0 : 0.9,
+              color: t.fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (done) ...[
-                Icon(Icons.check_rounded, size: 14, color: t.success),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                pillText(s, found.entry, found.set),
-                maxLines: 1,
-                style: type.label.copyWith(
-                  fontSize: 12,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: type.zh ? 0 : 0.9,
-                  color: t.fg,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          // The pill keeps its words on one line however large the text is.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: (box.maxWidth - 72).clamp(0, double.infinity)),
+            child: FittedBox(fit: BoxFit.scaleDown, child: pill),
           ),
-        ),
-        const SizedBox(width: Space.x3),
-        Expanded(
-          child: role != null
-              ? Text(
-                  role,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.label.copyWith(color: t.fgDim),
-                )
-              : state.showHint
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    s.ss('gestureHint'),
-                    key: const Key('gesture-hint'),
-                    style: type.label.copyWith(color: t.fgMuted),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        Pressable(
-          onTap: () => showSetMenu(context, state, found.set.id),
-          overlay: false,
-          pressedScale: 0.92,
-          haptic: Haptic.selection,
-          tooltip: s.t('setOptions'),
-          semanticLabel: s.t('setOptions'),
-          excludeChildSemantics: true,
-          child: SizedBox(
-            width: 40,
-            height: Targets.min,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Icon(Icons.more_horiz_rounded, size: 22, color: t.fgDim),
-            ),
+          const SizedBox(width: Space.x3),
+          Expanded(
+            child: role != null
+                ? Text(
+                    role,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.label.copyWith(color: t.fgDim),
+                  )
+                : state.showHint
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      s.ss('gestureHint'),
+                      key: const Key('gesture-hint'),
+                      style: type.label.copyWith(color: t.fgMuted),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
+          _SetMenu(state: state, set: found.set),
+        ],
+      ),
+    );
+  }
+}
+
+/// The ⋯ of the set.
+class _SetMenu extends StatelessWidget {
+  const _SetMenu({required this.state, required this.set});
+
+  final SessionState state;
+  final SetView set;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final t = context.tokens;
+    return Pressable(
+      onTap: () => showSetMenu(context, state, set.id),
+      overlay: false,
+      pressedScale: 0.92,
+      haptic: Haptic.selection,
+      tooltip: s.t('setOptions'),
+      semanticLabel: s.t('setOptions'),
+      excludeChildSemantics: true,
+      child: SizedBox(
+        width: 40,
+        height: Targets.min,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Icon(Icons.more_horiz_rounded, size: 22, color: t.fgDim),
         ),
-      ],
+      ),
     );
   }
 }
@@ -636,10 +665,7 @@ class _OfferPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: SlotButton(
-                label: s.t('onlyThis'),
-                onPressed: () => state.answerOffer(false),
-              ),
+              child: SlotButton(label: s.t('onlyThis'), onPressed: () => state.answerOffer(false)),
             ),
             const SizedBox(width: Space.x2),
             Expanded(

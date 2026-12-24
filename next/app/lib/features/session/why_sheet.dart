@@ -63,9 +63,7 @@ class _WhyBody extends StatelessWidget {
         text: load == null
             ? (set != null && set.planned == null ? s.t('whyAdded') : targetHint(s, target))
             : whyText(s, load),
-        more: set?.backOff == null
-            ? null
-            : s.t('backOffOf', {'pct': percent(set!.backOff!)}),
+        more: set?.backOff == null ? null : s.t('backOffOf', {'pct': percent(set!.backOff!)}),
       ),
       if (aimDiffers && done == null)
         _Row(

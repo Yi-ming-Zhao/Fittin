@@ -322,10 +322,7 @@ class _Preview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            text,
-            style: type.body.copyWith(fontWeight: lines.isEmpty ? null : FontWeight.w600),
-          ),
+          Text(text, style: type.body.copyWith(fontWeight: lines.isEmpty ? null : FontWeight.w600)),
           for (final line in lines)
             Padding(
               padding: const EdgeInsets.only(top: Space.x1),

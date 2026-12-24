@@ -94,15 +94,9 @@ void main() {
         await app.closeSheet();
         await app.tap(find.byTooltip(app.t('setOptions')));
         await app.closeSheet();
-        await app.tap(
-          find.byTooltip(app.t('exOptions', {'name': view.entries.first.exercise.name})).first,
-        );
+        await app.exerciseMenu(view.entries.first.exercise.name);
         await app.closeSheet();
-        final weight = find.descendant(
-          of: find.byKey(const Key('weight-row')),
-          matching: find.byType(InkWell),
-        );
-        await app.tap(weight.at(1));
+        await app.tap(find.byKey(const Key('weight-row')));
         await app.closeSheet();
         await app.tap(find.byKey(const Key('done')));
         expect(find.byKey(const Key('rest')), findsOneWidget);
@@ -112,7 +106,7 @@ void main() {
         await app.closeSheet();
 
         // The summary.
-        await app.tap(find.byKey(const Key('finish')));
+        await app.finish();
         expect(find.byKey(const Key('effects')), findsOneWidget, reason: screenText());
         await app.tap(find.byKey(const Key('back-today')));
 
@@ -120,6 +114,7 @@ void main() {
         await app.tapText(app.t('history'));
         final card = (await tester.runAsync(app.core.history))!.single;
         await app.tap(find.byKey(Key('workout-${card.id}')));
+        await app.show(find.text(app.t('tapToCorrect')));
         expect(find.text(app.t('tapToCorrect')), findsOneWidget, reason: screenText());
         final record = (await tester.runAsync(() => app.core.workout(card.id)))!;
         await app.tap(find.byKey(Key('set-${record.entries.first.sets.first.id}')));

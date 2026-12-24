@@ -72,7 +72,9 @@ class _AppShellState extends State<AppShell> {
           left: 0,
           right: 0,
           bottom: inset,
-          child: Center(child: RestPill(onOpen: (workout) => openSession(context, id: workout))),
+          child: Center(
+            child: RestPill(onOpen: (workout) => openSession(context, id: workout)),
+          ),
         ),
         Positioned(
           left: 0,

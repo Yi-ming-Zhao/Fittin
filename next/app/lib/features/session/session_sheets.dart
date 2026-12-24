@@ -81,10 +81,7 @@ Future<void> showWorkoutMenu(BuildContext context, SessionState state) {
           const SizedBox(height: Space.x3),
           FittinSegmented<LogMode>(
             value: state.mode,
-            options: [
-              (LogMode.card, s.ss('modeCard')),
-              (LogMode.classic, s.ss('modeClassic')),
-            ],
+            options: [(LogMode.card, s.ss('modeCard')), (LogMode.classic, s.ss('modeClassic'))],
             onChanged: (mode) {
               state.setMode(mode);
               redraw(() {});
@@ -106,12 +103,7 @@ Future<void> showWorkoutMenu(BuildContext context, SessionState state) {
         state.note,
         sub: view.note.isEmpty ? null : view.note,
       ),
-      menuLine(
-        Icons.delete_outline_rounded,
-        s.t('discardWorkout'),
-        state.discard,
-        danger: true,
-      ),
+      menuLine(Icons.delete_outline_rounded, s.t('discardWorkout'), state.discard, danger: true),
     ],
   );
 }
@@ -165,11 +157,7 @@ Future<void> showSetMenu(BuildContext context, SessionState state, String setId)
         () => state.note(set: setId),
         sub: set.note.isEmpty ? null : set.note,
       ),
-      menuLine(
-        Icons.add_rounded,
-        s.t('addSetAfter'),
-        () => state.addSet(entry.id, after: setId),
-      ),
+      menuLine(Icons.add_rounded, s.t('addSetAfter'), () => state.addSet(entry.id, after: setId)),
       if (set.done != null)
         menuLine(Icons.remove_done_rounded, s.t('markNotDone'), () => state.clearSet(setId))
       else if (isSkipped(set))
@@ -298,10 +286,7 @@ class _ExerciseRow extends StatelessWidget {
     final work = entry.sets.where((set) => set.role is! RoleWarmup).firstOrNull;
     final sub = entry.skipped
         ? s.t('skippedTag')
-        : [
-            ?group,
-            if (work != null) shortAim(work, bodyweight: s.ss('bw')),
-          ].join(' · ');
+        : [?group, if (work != null) shortAim(work, bodyweight: s.ss('bw'))].join(' · ');
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.card),
@@ -527,10 +512,7 @@ Future<RpeChoice?> showRpePicker(BuildContext context, {required double? value})
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Radii.card),
               color: rpe == value ? t.accentDim : null,
-              border: Border.all(
-                color: rpe == value ? t.accent : t.border,
-                width: hairline(sheet),
-              ),
+              border: Border.all(color: rpe == value ? t.accent : t.border, width: hairline(sheet)),
             ),
             child: Text(
               number(rpe),
@@ -638,7 +620,11 @@ Future<void> showLastTime(BuildContext context, {required EntryView entry}) {
 
 /// A note typed by the lifter. Null when the sheet is closed.
 Future<String?> askNote(BuildContext context, {required String title, required String text}) =>
-    showFittinSheet<String>(context, title: title, builder: (_) => _Note(text: text));
+    showFittinSheet<String>(
+      context,
+      title: title,
+      builder: (_) => _Note(text: text),
+    );
 
 /// Owns its text, so it lives as long as the sheet, closing animation included.
 class _Note extends StatefulWidget {
@@ -758,7 +744,9 @@ class _ExercisePickerState extends State<_ExercisePicker> {
         constraints: const BoxConstraints(minHeight: Targets.gym),
         padding: const EdgeInsets.symmetric(horizontal: Space.x1),
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.divider, width: hairline(context))),
+          border: Border(
+            bottom: BorderSide(color: t.divider, width: hairline(context)),
+          ),
         ),
         child: Row(
           children: [
@@ -802,8 +790,9 @@ class _ExercisePickerState extends State<_ExercisePicker> {
               if (typed.isNotEmpty && !exact)
                 row(
                   s.t('newExercise', {'name': typed}),
-                  () => Navigator.of(context)
-                      .pop(ExerciseName(id: ownExerciseId(typed), name: typed)),
+                  () =>
+                      Navigator.of(context)
+                          .pop(ExerciseName(id: ownExerciseId(typed), name: typed)),
                   icon: Icons.add_rounded,
                 ),
               if (_found == null)

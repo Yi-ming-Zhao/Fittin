@@ -23,17 +23,15 @@ void main() {
   Future<SetView> correctLastSet(Harness app, WorkoutView finished) async {
     await app.tapText(app.t('history'));
     await app.tap(find.byKey(Key('workout-${finished.id}')));
+    await app.show(find.text(app.t('tapToCorrect')));
     expect(find.text(app.t('tapToCorrect')), findsOneWidget, reason: screenText());
     final entry = finished.entries.firstWhere((entry) => entry.sets.last.aimWeight != null);
     final set = entry.sets.last;
     await app.tap(find.byKey(Key('set-${set.id}')));
     expect(find.text(app.t('correctTitle')), findsOneWidget, reason: screenText());
     expect(find.text(app.t('noChangeYet')), findsOneWidget, reason: 'nothing changed yet');
-    final reps = find.descendant(
-      of: find.byKey(const Key('correct-reps')),
-      matching: find.byType(InkWell),
-    );
-    await app.tap(reps.at(1));
+    // The number itself, in the middle of its row, opens the pad.
+    await app.tap(find.byKey(const Key('correct-reps')));
     await app.pad('1');
     return set;
   }

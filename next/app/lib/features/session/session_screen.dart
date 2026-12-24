@@ -76,13 +76,16 @@ class SessionState extends State<SessionScreen> {
     view = widget.initial;
     if (view == null) _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) app.device.keepAwake(true);
+      if (!mounted) return;
+      app.device.keepAwake(true);
+      app.toasts.atTop = true;
     });
   }
 
   @override
   void dispose() {
     app.device.keepAwake(false);
+    app.toasts.atTop = false;
     super.dispose();
   }
 
@@ -611,14 +614,12 @@ class SessionState extends State<SessionScreen> {
       app.stopRest();
     }
     // A set that is open again (it was done or skipped) is where the lifter goes on.
-    final undone = before?.entries
-        .expand((entry) => entry.sets)
-        .where((set) => !isOpen(set))
-        .where((set) {
-          final now = findSet(next, set.id)?.set;
-          return now != null && isOpen(now);
-        })
-        .firstOrNull;
+    final undone = before?.entries.expand((entry) => entry.sets).where((set) => !isOpen(set)).where(
+      (set) {
+        final now = findSet(next, set.id)?.set;
+        return now != null && isOpen(now);
+      },
+    ).firstOrNull;
     setState(() {
       offer = null;
       if (undone != null && findSet(next, undone.id) != null) {
@@ -641,9 +642,8 @@ class SessionState extends State<SessionScreen> {
     if (next == null || !mounted || next.status is! StatusFinished) return;
     _leaving = true;
     app.stopRest();
-    await Navigator.of(context).pushReplacement(
-      summaryRoute(context, SummaryScreen(workoutId: next.id, initial: next)),
-    );
+    await Navigator.of(context)
+        .pushReplacement(summaryRoute(context, SummaryScreen(workoutId: next.id, initial: next)));
   }
 
   Future<void> discard() async {

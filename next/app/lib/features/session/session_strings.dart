@@ -47,8 +47,7 @@ const sessionEn = <String, String>{
   'lastTitle': 'Last time',
   'lastNone': 'Not done before',
   'gestureHint': '↑ log · ↓ skip · ← → sets',
-  'cardSemantics':
-      'Set {i}. Swipe up to log it, down to skip it, left for the next set, right for the previous one.',
+  'cardSemantics': 'Set {i}. Swipe up to log it, down to skip it, left for the next set, right for the previous one.',
   'stampLog': 'LOG',
   'stampSkip': 'SKIP',
   'stampNext': 'NEXT',

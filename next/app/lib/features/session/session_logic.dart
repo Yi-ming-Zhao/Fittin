@@ -68,8 +68,7 @@ String setLabel(Strings s, EntryView entry, SetView set) {
   };
 }
 
-SetView? firstOpen(EntryView entry) =>
-    entry.skipped ? null : entry.sets.where(isOpen).firstOrNull;
+SetView? firstOpen(EntryView entry) => entry.skipped ? null : entry.sets.where(isOpen).firstOrNull;
 
 /// The entries of the superset of [entry] that are not skipped, in order.
 List<EntryView> members(WorkoutView view, EntryView entry) {
@@ -116,9 +115,8 @@ SetView? nextAfter(WorkoutView view, String entryId, String setId) {
   return null;
 }
 
-SetView? _firstOpenBut(EntryView entry, String setId) => entry.skipped
-    ? null
-    : entry.sets.where((set) => set.id != setId && isOpen(set)).firstOrNull;
+SetView? _firstOpenBut(EntryView entry, String setId) =>
+    entry.skipped ? null : entry.sets.where((set) => set.id != setId && isOpen(set)).firstOrNull;
 
 SetView? firstOpenOf(WorkoutView view) {
   for (final entry in view.entries) {
@@ -230,7 +228,17 @@ Equipment equipmentOf(EntryView entry, SetView set) {
   final id = entry.exercise.id.toLowerCase();
   bool has(List<String> words) => words.any(id.contains);
   if (has(['dumbbell', 'db_', 'split_squat'])) return Equipment.dumbbell;
-  if (has(['pull_up', 'pullup', 'pull-up', 'chin', 'dip', 'plank', 'push_up', 'pushup', 'push-up'])) {
+  if (has([
+    'pull_up',
+    'pullup',
+    'pull-up',
+    'chin',
+    'dip',
+    'plank',
+    'push_up',
+    'pushup',
+    'push-up',
+  ])) {
     return Equipment.bodyweight;
   }
   return Equipment.machine;
