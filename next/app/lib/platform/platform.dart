@@ -26,5 +26,7 @@ abstract interface class Device {
   void reload();
 }
 
-/// Loads the prefs. [folder] is where a phone keeps them; a browser ignores it.
-Future<Device> openDevice(String? folder) => impl.openDevice(folder);
+/// Loads the prefs. [folder] is where a phone keeps them; a browser ignores it. With
+/// [keep] off, a browser starts with no prefs and saves none.
+Future<Device> openDevice(String? folder, {bool keep = true}) =>
+    impl.openDevice(folder, keep: keep);

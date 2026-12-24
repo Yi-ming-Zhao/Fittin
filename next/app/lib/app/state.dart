@@ -58,6 +58,7 @@ class AppState extends ChangeNotifier {
     required this.device,
     required this.deviceLanguage,
     this.forcedLanguage,
+    this.prepare,
     String? forcedPalette,
   }) : design = DesignController(device, forcedPalette: forcedPalette);
 
@@ -69,6 +70,9 @@ class AppState extends ChangeNotifier {
 
   /// A preview build's `?lang=`: used instead of the lifter's choice, never saved.
   final String? forcedLanguage;
+
+  /// Runs once before the first screen is read: a preview fills its core here.
+  final Future<void> Function()? prepare;
 
   /// The palette and the glass.
   final DesignController design;
@@ -124,6 +128,7 @@ class AppState extends ChangeNotifier {
   /// Opens the core: the settings, the language, the first screen.
   Future<void> start() async {
     try {
+      await prepare?.call();
       var settings = await core.settings();
       final chosen = forcedLanguage ?? device.prefs['language'];
       final wanted = chosen is String && (chosen == 'en' || chosen == 'zh')
