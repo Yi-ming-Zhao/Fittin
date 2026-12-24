@@ -32,6 +32,10 @@ class ToastController extends ChangeNotifier {
   ToastMessage? _current;
   int _serial = 0;
 
+  /// Shown under the top bar instead of above the tab bar: for the session, whose buttons
+  /// between two sets are at the bottom and must never be covered.
+  bool atTop = false;
+
   ToastMessage? get current => _current;
   int get serial => _serial;
 
@@ -113,14 +117,16 @@ class _ToastHostState extends State<ToastHost> {
   @override
   Widget build(BuildContext context) {
     final message = widget.controller.current;
-    final bottom = MediaQuery.paddingOf(context).bottom + FittinTabBar.reserved;
+    final atTop = widget.controller.atTop;
+    final padding = MediaQuery.paddingOf(context);
     return Stack(
       children: [
         widget.child,
         Positioned(
           left: Space.x4,
           right: Space.x4,
-          bottom: bottom,
+          top: atTop ? padding.top + 60 : null,
+          bottom: atTop ? null : padding.bottom + FittinTabBar.reserved,
           child: Center(
             child: AnimatedSwitcher(
               duration: Motion.of(context, Motion.small),
@@ -129,7 +135,10 @@ class _ToastHostState extends State<ToastHost> {
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(animation),
+                  position: Tween(
+                    begin: Offset(0, atTop ? -0.4 : 0.4),
+                    end: Offset.zero,
+                  ).animate(animation),
                   child: child,
                 ),
               ),

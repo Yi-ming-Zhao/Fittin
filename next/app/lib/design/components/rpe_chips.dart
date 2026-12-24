@@ -76,17 +76,19 @@ class RpeChips extends StatelessWidget {
                 ),
               )
             else
-            sized(
-              Pressable(
-                onTap: onHelp,
-                overlay: false,
-                pressedScale: 0.94,
-                tooltip: s.t('rpeWhat'),
-                semanticLabel: s.t('rpeWhat'),
-                excludeChildSemantics: true,
-                child: Center(child: Icon(Icons.help_outline_rounded, size: 20, color: t.fgMuted)),
+              sized(
+                Pressable(
+                  onTap: onHelp,
+                  overlay: false,
+                  pressedScale: 0.94,
+                  tooltip: s.t('rpeWhat'),
+                  semanticLabel: s.t('rpeWhat'),
+                  excludeChildSemantics: true,
+                  child: Center(
+                    child: Icon(Icons.help_outline_rounded, size: 20, color: t.fgMuted),
+                  ),
+                ),
               ),
-            ),
           ],
         );
       },
