@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme_scope.dart';
 import '../tokens.dart';
 import 'canvas.dart';
 
@@ -73,11 +74,16 @@ class PageScaffold extends StatelessWidget {
           child: Column(
             children: [
               Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: Space.column + 40),
-                    child: content,
-                  ),
+                child: Stack(
+                  children: [
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: Space.column + 40),
+                        child: content,
+                      ),
+                    ),
+                    if (children != null && bottomBar != null) const _Fade(),
+                  ],
                 ),
               ),
               if (bottomBar != null)
@@ -91,6 +97,34 @@ class PageScaffold extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The list fades out over a pinned bar instead of being cut off.
+class _Fade extends StatelessWidget {
+  const _Fade();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ground = Color.lerp(t.bg, t.bgDeep, 0.4)!;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: Space.x6,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ground.withValues(alpha: 0), ground],
+            ),
           ),
         ),
       ),
