@@ -672,6 +672,13 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("set-formula", Request::SetFormula { formula: wire::Formula::Brzycki }),
         ("set-display-name", Request::SetDisplayName { name: " 小明 ".into() }),
         ("set-display-name-none", Request::SetDisplayName { name: String::new() }),
+        (
+            "start-preview",
+            Request::StartPreview {
+                program: "gzclp".into(),
+                maxes: vec![wire::LiftMax { lift: "squat".into(), max: kg(100.0) }],
+            },
+        ),
         ("demo", Request::Demo { now: 1_766_000_000_000.0, offset_minutes: 540 }),
         ("backups", Request::Backups),
         ("make-backup", Request::MakeBackup),
@@ -796,6 +803,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ),
         ("setup", Response::Setup(Setup { program, maxes: run_view(WeekKind::Normal).maxes })),
         ("day", Response::Day(planned_day())),
+        ("start-preview", Response::StartPreview(vec![planned_day()])),
         ("workout", Response::Workout(workout_view())),
         (
             "history",

@@ -421,6 +421,18 @@ class TraitHelpers {
     return List.generate(length, (_) => PlanName.deserialize(deserializer));
   }
 
+  static void serializeVectorPlannedDay(List<PlannedDay> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<PlannedDay> deserializeVectorPlannedDay(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => PlannedDay.deserialize(deserializer));
+  }
+
   static void serializeVectorPlannedSet(List<PlannedSet> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
