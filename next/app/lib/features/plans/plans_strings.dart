@@ -157,8 +157,8 @@ const plansEn = <String, String>{
   'maxes': 'Your maxes',
   'maxesAsked': 'The app asks for them when you start.',
   'maxUnknown': 'Not entered',
-  'optionalMaxes1': 'and 1 optional max for an accessory lift',
-  'optionalMaxesN': 'and {n} optional maxes for accessory lifts',
+  'optionalMaxes1': 'Plus 1 optional max for an accessory lift',
+  'optionalMaxesN': 'Plus {n} optional maxes for accessory lifts',
   'noMaxes': 'This plan needs no maxes. You choose every first weight.',
   // Day
   'dayOf': 'Week {i} · Day {n}',

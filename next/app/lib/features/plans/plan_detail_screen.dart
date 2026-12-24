@@ -665,11 +665,14 @@ class _Maxes extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(liftName(max.name), style: type.heading),
-                          const SizedBox(height: 2),
-                          Text(
-                            _kindTitle(s, max.kind),
-                            style: type.label.copyWith(color: t.fgMuted),
-                          ),
+                          // One kind for all is said above.
+                          if (kinds.length > 1) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _kindTitle(s, max.kind),
+                              style: type.label.copyWith(color: t.fgMuted),
+                            ),
+                          ],
                         ],
                       ),
                     ),
