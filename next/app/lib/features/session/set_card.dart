@@ -32,7 +32,7 @@ String pillText(Strings s, EntryView entry, SetView set) {
   };
 }
 
-/// What the pill does not say: "Done", "AMRAP", "Back-off −10 %", "Optional", or "Work" in
+/// What the pill does not say: "Done", "AMRAP", "Back-off −10%", "Optional", or "Work" in
 /// an exercise that has other sets too.
 String? roleText(Strings s, EntryView entry, SetView set) {
   if (set.done != null) return s.ss('roleDone');

@@ -27,7 +27,7 @@ class ProgressStrip extends StatelessWidget {
     final share = value.clamp(0.0, 1.0);
     return Semantics(
       label: semanticsLabel,
-      value: '${(share * 100).round()} %',
+      value: '${(share * 100).round()}%',
       child: SizedBox(
         height: height,
         child: TweenAnimationBuilder<double>(

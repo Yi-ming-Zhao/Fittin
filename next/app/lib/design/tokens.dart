@@ -311,14 +311,14 @@ class FittinTheme {
   /// 1.6 drew its cards (a line on the canvas, no fill).
   Color get cardHairline => borderHi;
 
-  /// The hairline of glass: `borderHi` at 35 %.
+  /// The hairline of glass: `borderHi` at 35%.
   Color get glassHairline => borderHi.withValues(alpha: 0.35);
 
-  /// The highlight at the top of glass: white 6 % on dark palettes, black 3 % on light.
+  /// The highlight at the top of glass: white 6% on dark palettes, black 3% on light.
   Color get glassHighlight => isDark ? const Color(0x0FFFFFFF) : const Color(0x08000000);
 
-  /// The glow of the canvas: accent 7 % top right, the second series 4 % bottom left
-  /// (4 % and 2 % on light palettes).
+  /// The glow of the canvas: accent 7% top right, the second series 4% bottom left
+  /// (4% and 2% on light palettes).
   Color get glowTop => accent.withValues(alpha: isDark ? 0.07 : 0.04);
   Color get glowBottom => chartSeries[1].withValues(alpha: isDark ? 0.04 : 0.02);
 

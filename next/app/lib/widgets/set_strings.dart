@@ -34,7 +34,7 @@ const sessionEn = <String, String>{
   'pillTopN': 'TOP SET {i} / {n}',
   'pillBack': 'BACK-OFF {i} / {n}',
   'roleWork': 'Work',
-  'roleBack': 'Back-off −{pct} %',
+  'roleBack': 'Back-off −{pct}%',
   'roleAmrap': 'AMRAP',
   'roleOptional': 'Optional',
   'roleDone': 'Done',

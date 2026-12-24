@@ -1,5 +1,5 @@
 /// A sheet from the bottom: glass with 28 px top corners, a grab handle, a title in the
-/// title size and a close button, at most 90 % of the screen tall.
+/// title size and a close button, at most 90% of the screen tall.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +11,7 @@ import 'eyebrow.dart';
 import 'glass.dart';
 import 'glass_icon_button.dart';
 
-/// Shows [builder]'s content in a [SheetFrame]. [tall] makes it 86 % of the screen
+/// Shows [builder]'s content in a [SheetFrame]. [tall] makes it 86% of the screen
 /// whatever its content (lists that scroll).
 Future<T?> showFittinSheet<T>(
   BuildContext context, {
