@@ -96,7 +96,10 @@ class _ClassicListState extends State<ClassicList> {
                           Container(
                             height: hairline(context),
                             margin: const EdgeInsets.symmetric(horizontal: Space.x3),
-                            color: t.divider,
+                            // The tint of the current row has edges of its own.
+                            color: set.id == now.set.id || entry.sets[i - 1].id == now.set.id
+                                ? t.divider.withValues(alpha: 0)
+                                : t.divider,
                           ),
                         KeyedSubtree(
                           key: set.id == now.set.id ? _currentRow : ValueKey(set.id),
@@ -219,9 +222,8 @@ class _SetRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 26,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
+              width: 38,
+              child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   kind == SetKind.warm ? s.ss('warmShort', {'i': at}) : '$at',
