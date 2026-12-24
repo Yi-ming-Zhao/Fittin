@@ -9,7 +9,7 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../session/session_screen.dart';
 import 'history_strings.dart';
-import 'workout_row.dart';
+import '../../widgets/workout_row.dart';
 
 const _day = 24 * 3600 * 1000;
 

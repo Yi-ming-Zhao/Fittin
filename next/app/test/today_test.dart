@@ -10,7 +10,7 @@ import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
-import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/widgets/workout_row.dart';
 import 'package:fittin/features/today/prescription.dart';
 import 'package:fittin/features/today/today_strings.dart';
 import 'package:flutter_test/flutter_test.dart';

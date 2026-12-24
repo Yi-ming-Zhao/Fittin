@@ -5,12 +5,12 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/format.dart';
-import '../../app/state.dart';
-import '../../app/strings.dart';
-import '../../bridge/core.dart';
-import '../../design/design.dart';
-import 'history_strings.dart';
+import '../app/format.dart';
+import '../app/state.dart';
+import '../app/strings.dart';
+import '../bridge/core.dart';
+import '../design/design.dart';
+import 'workout_strings.dart';
 
 /// Around a row: with the date block of 46 px, two lines of text make a row of 64 px.
 const _rowPadding = EdgeInsets.symmetric(horizontal: Space.x4, vertical: 9);
@@ -120,7 +120,7 @@ class WorkoutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final w = HistoryStrings(s);
+    final w = WorkoutStrings(s);
     final t = context.tokens;
     final type = context.type;
     final day = at(card.startedAt);
