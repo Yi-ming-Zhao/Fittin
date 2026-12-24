@@ -31,6 +31,7 @@ class WorkoutGroup extends StatelessWidget {
     return FittinCard(
       padding: EdgeInsets.zero,
       // The highlight of a pressed row keeps the card's corners.
+      // The first and last rows keep clear of the round corners.
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Radii.card),
         child: Column(
@@ -44,7 +45,14 @@ class WorkoutGroup extends StatelessWidget {
                   margin: EdgeInsets.only(left: inset),
                   color: t.borderSubtle,
                 ),
-              child,
+              _RowPadding(
+                _rowPadding +
+                    EdgeInsets.only(
+                      top: i == 0 ? Space.x1 : 0,
+                      bottom: i == children.length - 1 ? Space.x1 : 0,
+                    ),
+                child: child,
+              ),
             ],
           ],
         ),
@@ -53,13 +61,27 @@ class WorkoutGroup extends StatelessWidget {
   }
 }
 
+/// The padding of a row, larger at the ends of its card; inside the row, so that the
+/// highlight of a press fills the card's corners.
+class _RowPadding extends InheritedWidget {
+  const _RowPadding(this.value, {required super.child});
+
+  final EdgeInsets value;
+
+  static EdgeInsets of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RowPadding>()?.value ?? _rowPadding;
+
+  @override
+  bool updateShouldNotify(_RowPadding old) => old.value != value;
+}
+
 /// A row that is loading, the size of a [WorkoutRow].
 class WorkoutRowSkeleton extends StatelessWidget {
   const WorkoutRowSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: _rowPadding,
+    padding: _RowPadding.of(context),
     child: SizedBox(
       height: 46,
       child: Row(
@@ -203,7 +225,7 @@ class WorkoutRow extends StatelessWidget {
       ],
     );
     final content = Padding(
-      padding: _rowPadding,
+      padding: _RowPadding.of(context),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 46),
         child: footer == null

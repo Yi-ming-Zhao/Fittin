@@ -78,7 +78,7 @@ class ExerciseHeader extends StatelessWidget {
           SetRail(
             semanticsLabel: set == null ? null : setLabel(s, entry, set),
             onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
-            sets: [for (final one in entry.sets) _rail(s.ss('bw'), one, one.id == set?.id)],
+            sets: [for (final one in entry.sets) _rail(s, s.ss('bw'), one, one.id == set?.id)],
           ),
         if (entry.hint.isNotEmpty) _Line(entry.hint),
         if (entry.swappedFrom != null) _Line(s.t('swappedFrom', {'name': entry.swappedFrom!.name})),
@@ -87,7 +87,7 @@ class ExerciseHeader extends StatelessWidget {
     );
   }
 
-  RailSet _rail(String bodyweight, SetView set, bool now) {
+  RailSet _rail(Strings s, String bodyweight, SetView set, bool now) {
     final done = set.done;
     return RailSet(
       now
@@ -99,7 +99,7 @@ class ExerciseHeader extends StatelessWidget {
           : RailState.upcoming,
       warmup: set.role is RoleWarmup,
       label: done == null
-          ? shortAim(set, bodyweight: bodyweight)
+          ? shortAim(s, set, bodyweight: bodyweight)
           : shortDone(done, timed: isTimed(set)),
     );
   }

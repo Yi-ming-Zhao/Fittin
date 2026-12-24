@@ -146,10 +146,9 @@ class SetLine {
   final String load;
 }
 
-String planReps(Strings s, Reps reps) => switch (reps) {
-  RepsAmrap(:final min) when min <= 1 => s.ps('maxReps'),
+String planReps(Strings s, Reps reps, {bool afterFixed = false}) => switch (reps) {
   RepsSeconds(:final seconds) => s.ps('seconds', {'n': seconds}),
-  _ => repsText(reps),
+  _ => repsText(s, reps, afterFixed: afterFixed),
 };
 
 TrackView? trackOf(ProgramView program, String? id) {
@@ -552,8 +551,9 @@ String plannedSets(Strings s, List<PlannedSet> work) {
 
   final sets = [...work.takeWhile(same)];
   final last = sets.last.reps;
-  final reps = last is RepsAmrap && last.min == minReps(first.reps) ? last : first.reps;
-  return '${sets.length} × ${planReps(s, reps)}';
+  final open = last is RepsAmrap && last.min == minReps(first.reps);
+  final reps = planReps(s, open ? last : first.reps, afterFixed: first.reps is! RepsAmrap);
+  return '${sets.length} × $reps';
 }
 
 /// Where the first weight of [slot] comes from: "85 % of your 5RM", or that the lifter

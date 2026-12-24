@@ -301,7 +301,9 @@ Scroll view on the canvas. Top to bottom:
    - **The day's work** (new in 2.0): one row per exercise, at least 54 px, hairlines
      between: name in `heading` with the scheme under it in `label` ("3 × 5", AMRAP
      "4 × 3+", a range "3 × 8–12"), the weight right in `numInline`; unknown weights as
-     "Enter max" or "Your choice" in `fgMuted`. No T1/T2/T3 tag: the core does not send a
+     "Enter max" or "Your choice" ("自选") in `fgMuted`. Sets of as many reps as
+     possible without a least number are "4 × max" ("力竭"), but "5/3/1+" after fixed sets
+     (`repsText`, shared by every screen). No T1/T2/T3 tag: the core does not send a
      tier. A tap on a weight opens "Why this weight". At most 5 rows, then
      "+ 2 more" (the whole day with every set in a sheet). While the core works the weights
      out they are skeletons beside the names, which are there at once; when they cannot be

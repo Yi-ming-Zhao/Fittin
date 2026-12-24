@@ -251,7 +251,7 @@ class _ExerciseRow extends StatelessWidget {
     final work = entry.sets.where((set) => set.role is! RoleWarmup).firstOrNull;
     final sub = entry.skipped
         ? s.t('skippedTag')
-        : [?group, if (work != null) shortAim(work, bodyweight: s.ss('bw'))].join(' · ');
+        : [?group, if (work != null) shortAim(s, work, bodyweight: s.ss('bw'))].join(' · ');
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Radii.card),

@@ -273,8 +273,9 @@ String shortDone(DoneSet done, {bool timed = false}) {
 }
 
 /// "102.5 × 5", "BW × 8–12", "— × 5": the aim in few characters.
-String shortAim(SetView set, {required String bodyweight}) {
-  final reps = set.aimReps?.toString() ?? (set.planned == null ? '–' : repsText(set.planned!.reps));
+String shortAim(Strings s, SetView set, {required String bodyweight}) {
+  final reps =
+      set.aimReps?.toString() ?? (set.planned == null ? '–' : repsText(s, set.planned!.reps));
   final weight = set.aimWeight;
   if (isTimed(set)) return weight == null ? reps : '${number(weight.value)} × $reps';
   return '${weight == null ? bodyweight : number(weight.value)} × $reps';

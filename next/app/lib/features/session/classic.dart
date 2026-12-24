@@ -178,6 +178,7 @@ class _SetRow extends StatelessWidget {
     final kind = kindOf(entry, set);
     final at = placeOf(entry, set).$1;
     final aim = shortAim(
+      s,
       set,
       bodyweight: equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—',
     );
