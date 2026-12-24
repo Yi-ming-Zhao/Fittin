@@ -10,7 +10,6 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../screens/shared.dart';
 import '../summary/summary_screen.dart';
-import '../../screens/start_screen.dart';
 import '../history/history_screen.dart';
 import '../history/workout_row.dart';
 import 'hero_card.dart';
@@ -92,7 +91,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (mounted) await context.appRead.refreshHome();
   }
 
-  void _browse() => _go(const StartScreen());
+  void _browse() => context.appRead.openTab('plans');
 
   void _cardio() => context.appRead.say(TodayStrings(context.appRead.s).cardioComing);
 

@@ -3,7 +3,6 @@
 @TestOn('vm')
 library;
 
-import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,20 +14,11 @@ void main() {
   testWidgets('a program from its start to what it does with the first day', (tester) async {
     final app = await Harness.start(tester);
     await app.openPrograms();
-    expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
     final programs = await tester.runAsync(app.core.programs);
     expect(programs, hasLength(5));
     final gzclp = programs!.firstWhere((program) => program.id.contains('gzclp'));
 
-    await app.tapText(gzclp.name);
-    expect(find.text(app.t('yourMaxes')), findsOneWidget, reason: screenText());
-    final setup = await tester.runAsync(() => app.core.setup(gzclp.id));
-    for (final max in setup!.maxes) {
-      await app.tapText(liftName(max.name));
-      await app.pad('100');
-    }
-    expect(find.text('100 kg'), findsNWidgets(setup.maxes.length));
-    await app.tapText(app.t('startProgram'));
+    await app.startFromPlans(gzclp.id, max: '100');
 
     // Today.
     expect(find.byKey(const Key('today')), findsOneWidget, reason: screenText());

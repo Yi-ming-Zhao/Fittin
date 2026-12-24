@@ -8,6 +8,7 @@ import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/platform/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,25 @@ class Harness {
 
   /// From Today without a plan: the programs to choose from.
   Future<void> openPrograms() => tap(find.byKey(const Key('browse-plans')));
+
+  /// Plans tab → the plan [id] → the same [max] for every lift → review → Today.
+  Future<void> startFromPlans(String id, {required String max}) async {
+    await openTab('plans');
+    await tap(find.byKey(Key('plan-$id')));
+    await tester.tap(find.byKey(const Key('plan-start')));
+    await settle();
+    final lifts = (await tester.runAsync(() => core.program(id)))!.maxes.length;
+    for (var i = 0; i < lifts; i++) {
+      for (final digit in max.split('')) {
+        await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const Key('max-next')));
+      await settle();
+    }
+    await tester.tap(find.byKey(const Key('review-start')));
+    await settle(frames: const Duration(milliseconds: 1000));
+  }
 
   Future<void> openHistory() => tapText(t('history'));
 

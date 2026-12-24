@@ -6,7 +6,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
@@ -61,13 +60,11 @@ void main() {
         // Start, and Settings before any program.
         expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
         await app.openPrograms();
-        expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
         final programs = (await tester.runAsync(app.core.programs))!;
         for (final program in programs) {
           await app.show(find.text(program.name));
           expect(find.text(program.name), findsWidgets, reason: program.id);
         }
-        await app.back();
         await app.openTab('me');
         await app.show(find.text(app.t('about')));
         expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
@@ -75,14 +72,9 @@ void main() {
         await app.openTab('today');
         await app.openPrograms();
 
-        // Setup, with the pad.
+        // One plan from its page to its start.
         final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
-        await app.tapText(gzclp.name);
-        final setup = (await tester.runAsync(() => app.core.setup(gzclp.id)))!;
-        await app.tapText(liftName(setup.maxes.first.name));
-        expect(find.text(kindHelp(app.state.s, setup.maxes.first.kind)), findsWidgets);
-        await app.pad('80');
-        await app.tapText(app.t('startProgram'));
+        await app.startFromPlans(gzclp.id, max: '80');
 
         // Today, and why a weight is what it is.
         expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());

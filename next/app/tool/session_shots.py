@@ -96,16 +96,18 @@ class Run:
     def prepare(self, maximum):
         page = self.page
         self.open("obsidianBrass", "en", (390, 844))
-        page.get_by_role("button", name=re.compile("^GZCLP")).first.click()
-        blank = page.get_by_role("button", name=re.compile("Not entered"))
-        expect(blank.first).to_be_visible()
-        for _ in range(8):
-            if blank.count() == 0:
-                break
-            blank.first.click()
+        self.click("Browse plans")
+        page.wait_for_timeout(500)
+        page.get_by_role("button", name=re.compile("GZCLP")).first.click()
+        page.wait_for_timeout(800)
+        self.click("Start plan")
+        for action in ["Next", "Next", "Next", "Review loads"]:
             page.wait_for_timeout(300)
-            self.type_digits(maximum)
-        self.click("Start the program")
+            for digit in str(maximum):
+                self.button(digit).last.click()
+            self.click(action)
+        page.wait_for_timeout(800)
+        self.click("Start plan")
         page.wait_for_timeout(800)
         self.click(re.compile("^Start "))
         page.wait_for_timeout(800)

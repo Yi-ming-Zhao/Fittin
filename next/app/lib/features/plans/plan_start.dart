@@ -145,7 +145,7 @@ class _MaxesSheetState extends State<_MaxesSheet> {
     };
     if (shares.isNotEmpty) {
       final top = shares.reduce((a, b) => a > b ? a : b);
-      return s.ps('maxesHelpShare', {'pct': percent(top)});
+      return s.ps('maxesHelpShare', {'pct': planPercent(top)});
     }
     return kindHelp(s, (widget.needed.firstOrNull ?? widget.optional.first).max.kind);
   }
@@ -316,8 +316,16 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
       }
     });
     if (loaded == null || !mounted) return;
-    setState(() => (_days, _failure) = loaded);
+    setState(() {
+      _days = loaded.$1;
+      _failure = loaded.$2;
+    });
   }
+
+  SlotView? _planned(int day, int slot) => widget.program.blocks.first.weeks.first.days
+      .elementAtOrNull(day)
+      ?.slots
+      .elementAtOrNull(slot);
 
   Future<void> _start() async {
     if (_starting) return;
@@ -399,17 +407,15 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        s.ps('dayN', {'n': i + 1}),
-                        style: type.numberAt(22, color: t.fgDim),
-                      ),
+                      Text(s.ps('dayN', {'n': i + 1}), style: type.numberAt(22, color: t.fgDim)),
                       const SizedBox(width: Space.x3),
                       Expanded(child: Text(day.name, style: type.heading)),
                     ],
                   ),
                   const SizedBox(height: Space.x3),
                   const PlanDivider(),
-                  for (final slot in day.slots) _LoadRow(slot: slot),
+                  for (final (j, slot) in day.slots.indexed)
+                    _LoadRow(program: widget.program, slot: slot, plan: _planned(i, j)),
                 ],
               ),
             ),
@@ -420,7 +426,12 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
 }
 
 class _LoadRow extends StatelessWidget {
-  const _LoadRow({required this.slot});
+  const _LoadRow({required this.program, required this.slot, required this.plan});
+
+  final ProgramView program;
+
+  /// The same slot on the plan's page.
+  final SlotView? plan;
 
   final PlannedSlot slot;
 
@@ -441,12 +452,9 @@ class _LoadRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(slot.exercise.name, style: type.body.copyWith(fontWeight: FontWeight.w500)),
                 Text(
-                  slot.exercise.name,
-                  style: type.body.copyWith(fontWeight: FontWeight.w500),
-                ),
-                Text(
-                  '${plannedSets(s, work)} · ${sourceText(s, work.first)}',
+                  '${plannedSets(s, work)} · ${sourceText(s, program, plan, work.first)}',
                   style: type.label.copyWith(color: t.fgMuted),
                 ),
               ],

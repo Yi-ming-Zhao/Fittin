@@ -33,7 +33,11 @@ void main() {
     expect(find.text(app.t('restoreQ')), findsOneWidget, reason: 'a restore asks first');
     await app.tapText(app.t('restoreIt'));
     expect(app.state.unit, const WeightUnitKg(), reason: 'the data of the backup is back');
-    expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: 'back on the first screen');
+    expect(
+      find.byKey(const Key('browse-plans')),
+      findsOneWidget,
+      reason: 'back on the first screen',
+    );
     final after = (await tester.runAsync(app.core.backups))!;
     expect(after.any((backup) => backup.why is BackupWhyBeforeRestore), isTrue);
   });

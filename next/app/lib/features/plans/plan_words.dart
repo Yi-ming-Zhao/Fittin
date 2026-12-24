@@ -128,6 +128,14 @@ String _tidy(String text) => text.trim().replaceAll(RegExp(' {2,}'), ' ');
   );
 }
 
+/// A share as the page says it: whole percents, or a half when the plan really has one. The
+/// weight itself is worked out by the core from the exact share.
+String planPercent(double share) {
+  final halves = share * 200;
+  final exact = (halves - halves.round()).abs() < 0.01;
+  return percent(exact ? halves.round() / 200 : (share * 100).round() / 100);
+}
+
 // ---- Sets ----
 
 /// Equal sets on one line: "3 × 5+" and where their weight comes from.
@@ -151,9 +159,18 @@ TrackView? trackOf(ProgramView program, String? id) {
   return null;
 }
 
-String loadText(Strings s, ProgramView program, SlotView slot, GroupView group) {
+/// Where the weight of a group comes from.
+///
+/// [first] is for the first workout itself: "85 % of your 5RM", not "Starts at …".
+String loadText(
+  Strings s,
+  ProgramView program,
+  SlotView slot,
+  GroupView group, {
+  bool first = false,
+}) {
   String ofMax(String own, String other, double share, String lift, MaxKind kind) {
-    final values = {'pct': percent(share), 'kind': shortKind(s, kind), 'lift': liftName(lift)};
+    final values = {'pct': planPercent(share), 'kind': shortKind(s, kind), 'lift': liftName(lift)};
     // Its own max needs no name; the max of another lift does.
     // A max the program derives itself ("Leg Press") is not one the lifter enters.
     if (!program.maxes.any((max) => max.name == lift)) return _tidy(s.ps('loadOfItsMax', values));
@@ -166,16 +183,18 @@ String loadText(Strings s, ProgramView program, SlotView slot, GroupView group) 
     case PlanLoadFixed(:final weight):
       return weightText(weight);
     case PlanLoadOfTopSet(:final share):
-      return s.ps('loadTop', {'pct': percent(share)});
+      return s.ps('loadTop', {'pct': planPercent(share)});
     case PlanLoadOfWorking(:final share):
-      if ((share - 1).abs() > 0.0005) return s.ps('loadWorking', {'pct': percent(share)});
+      if ((share - 1).abs() > 0.0005) return s.ps('loadWorking', {'pct': planPercent(share)});
       switch (trackOf(program, slot.track)?.start) {
         case TrackStartOfMax(:final share, :final lift, :final kind):
-          return ofMax('loadStartOfMax', 'loadStartOfLift', share, lift, kind);
+          return first
+              ? ofMax('loadOfMax', 'loadOfLift', share, lift, kind)
+              : ofMax('loadStartOfMax', 'loadStartOfLift', share, lift, kind);
         case TrackStartWeight(:final weight):
           return s.ps('loadStart', {'w': weightText(weight)});
         case TrackStartOfTrack(:final share, :final track):
-          return s.ps('loadStartOfTrack', {'pct': percent(share), 'track': track});
+          return s.ps('loadStartOfTrack', {'pct': planPercent(share), 'track': track});
         default:
           return s.ps('loadAsk');
       }
@@ -261,11 +280,14 @@ class ProgressGroup {
   final List<String> steps;
   final List<Move> moves;
 
-  String title(Strings s) {
-    if (names.length <= 3) return names.join(s.ps('comma'));
+  /// The first names say who; the rest are a tap away.
+  bool get isLong => names.length > 4;
+
+  String title(Strings s, {bool all = false}) {
+    if (all || !isLong) return names.join(s.ps('names'));
     return s.ps('andMore', {
-      'names': names.take(2).join(s.ps('comma')),
-      'n': names.length - 2,
+      'names': names.take(3).join(s.ps('names')),
+      'n': names.length - 3,
       'all': names.length,
     });
   }
@@ -300,7 +322,7 @@ bool _choosesWeight(StageView stage) {
   if (actions case [ActionTakeLifted(:final share), ActionGoToStage(:final stage)] when share < 1) {
     return (
       MoveKind.reset,
-      s.ps('thenRestart', {'pct': percent(share), 'stage': stageText(stage)}),
+      s.ps('thenRestart', {'pct': planPercent(share), 'stage': stageText(stage)}),
     );
   }
   var kind = MoveKind.note;
@@ -315,13 +337,13 @@ bool _choosesWeight(StageView stage) {
         parts.add(s.ps('thenSubtract', {'w': weightText(weight)}));
       case ActionScale(:final share):
         kind = MoveKind.reset;
-        parts.add(s.ps('thenScale', {'pct': percent(share)}));
+        parts.add(s.ps('thenScale', {'pct': planPercent(share)}));
       case ActionTakeLifted(:final share):
         if (kind == MoveKind.note) kind = share < 1 ? MoveKind.reset : MoveKind.note;
         parts.add(
           (share - 1).abs() < 0.0005
               ? s.ps('thenLiftedAll')
-              : s.ps('thenLifted', {'pct': percent(share)}),
+              : s.ps('thenLifted', {'pct': planPercent(share)}),
         );
       case ActionGoToStage(:final stage):
         final next = at + 1 < stages.length ? stages[at + 1] : null;
@@ -428,9 +450,9 @@ List<ProgressGroup> progression(Strings s, ProgramView program) {
   for (final MapEntry(key: (kind, from, low, to, high), value: lifts) in spans.entries) {
     final values = {
       'kind': shortKind(s, kind),
-      'a': percent(low),
+      'a': planPercent(low),
       'i': from,
-      'b': percent(high),
+      'b': planPercent(high),
       'j': to,
     };
     groups.add(
@@ -534,22 +556,16 @@ String plannedSets(Strings s, List<PlannedSet> work) {
   return '${sets.length} × ${planReps(s, reps)}';
 }
 
-/// Where a first weight comes from: "85 % of your 5RM", "You choose it in the first
-/// workout".
-String sourceText(Strings s, PlannedSet set) {
+/// Where the first weight of [slot] comes from: "85 % of your 5RM", or that the lifter
+/// chooses it.
+String sourceText(Strings s, ProgramView program, SlotView? slot, PlannedSet set) {
   final target = set.target;
   if (target is! TargetLoad) {
-    return set.rpe == null
-        ? s.ps('srcChoose')
-        : s.ps('loadOpenRpe', {'rpe': fmt.number(set.rpe!)});
+    return set.rpe == null ? s.ps('srcChoose') : s.ps('loadOpenRpe', {'rpe': fmt.number(set.rpe!)});
   }
-  String share(double share, Weight max, String kind) => _tidy(
-    s.ps('srcShare', {'pct': percent(share), 'kind': s.ps(kind), 'max': weightText(max)}),
-  );
-  return switch (target.value.why) {
-    WhyPercentOfOneRepMax(share: final part, :final max) => share(part, max, 'kOneRm'),
-    WhyPercentOfTrainingMax(share: final part, :final max) => share(part, max, 'kTm'),
-    WhyRpe(:final rpe) => s.ps('srcRpe', {'rpe': fmt.number(rpe)}),
-    _ => s.ps('srcPlan'),
-  };
+  if (target.value.why case WhyRpe(:final rpe)) {
+    return s.ps('srcRpe', {'rpe': fmt.number(rpe)});
+  }
+  final group = slot?.groups.where((group) => group.role is RoleWork).firstOrNull;
+  return group == null ? s.ps('srcPlan') : loadText(s, program, slot!, group, first: true);
 }

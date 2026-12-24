@@ -299,22 +299,19 @@ class NumberKeys extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 3,
           child: Column(
             children: [
               for (final digits in ['123', '456', '789'])
                 row([
-                  for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) gap,
-                    Expanded(child: cell(digits[i])),
-                  ],
+                  for (var i = 0; i < 3; i++) ...[if (i > 0) gap, Expanded(child: cell(digits[i]))],
                 ]),
               row([Expanded(child: cell('.')), gap, Expanded(flex: 2, child: cell('0'))]),
             ],
           ),
         ),
         gap,
-        Expanded(
+        SizedBox(
+          width: 72,
           child: Column(
             children: [
               row([Expanded(child: cell('del'))]),
@@ -328,6 +325,7 @@ class NumberKeys extends StatelessWidget {
                 semanticLabel: action,
                 excludeChildSemantics: true,
                 builder: (context, pressed) => Container(
+                  width: double.infinity,
                   height: height * 3 + Space.x2 * 2,
                   padding: const EdgeInsets.symmetric(horizontal: Space.x1),
                   decoration: BoxDecoration(
