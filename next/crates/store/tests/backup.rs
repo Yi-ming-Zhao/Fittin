@@ -1433,17 +1433,25 @@ fn a_restore_cut_off_at_any_moment_leaves_the_old_data_or_the_new() {
         )
     };
 
-    // Not killed: how long a whole restore takes, with starting the process.
-    start_over();
-    let started = Instant::now();
-    let mut whole = helper(1);
-    assert!(whole.0.wait().unwrap().success());
-    let took = started.elapsed();
-    assert_eq!(contents(&live), new);
+    // Not killed: how long a whole restore takes, with starting the process. The shortest of
+    // three, because on a busy machine one of them can take much longer than the kills below.
+    let mut took = Duration::MAX;
+    for now in 1..4 {
+        start_over();
+        let started = Instant::now();
+        let mut whole = helper(now);
+        assert!(whole.0.wait().unwrap().success());
+        took = took.min(started.elapsed());
+        assert_eq!(contents(&live), new);
+    }
 
     let mut dice = Dice(7);
     let (mut olds, mut news, mut cut_work) = (0, 0, 0);
-    for round in 0..30 {
+    // Thirty kills; more when the machine's speed changed and they all came on one side.
+    for round in 0..150 {
+        if round >= 30 && olds >= 2 && news >= 2 && cut_work >= 1 {
+            break;
+        }
         start_over();
         let mut killed = helper(10 + round);
         // Up to well after the end, so that some kills come after the new data is in.
@@ -1475,10 +1483,10 @@ fn a_restore_cut_off_at_any_moment_leaves_the_old_data_or_the_new() {
     // What a cut-off restore left behind does not stop the next restore or backup.
     start_over();
     let mut store = Store::open(&live).unwrap();
-    backups.restore(&mut store, &new_file, 100).unwrap();
+    backups.restore(&mut store, &new_file, 1_000).unwrap();
     assert_eq!(contents(&live), new);
     assert_no_work_left(&backups);
-    backups.make(&store, 101, Why::Asked).unwrap();
+    backups.make(&store, 1_001, Why::Asked).unwrap();
 }
 
 // ---- open_keeping_a_copy ----
