@@ -12,7 +12,7 @@ import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'discarded_screen.dart';
 import 'history_screen.dart';
-import 'session_screen.dart';
+import '../features/session/session_screen.dart';
 
 /// The title of a workout: its day, or "Your own workout".
 String workoutTitle(BuildContext context, String title) =>

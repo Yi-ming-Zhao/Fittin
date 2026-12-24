@@ -8,7 +8,7 @@ import '../app/state.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
 import 'history_screen.dart';
-import 'session_screen.dart';
+import '../features/session/session_screen.dart';
 
 const _day = 24 * 3600 * 1000;
 

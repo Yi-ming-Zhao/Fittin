@@ -7,7 +7,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/session/rest.dart';
 import '../screens/settings_screen.dart';
+import '../screens/shared.dart' show openSession;
 import '../screens/start_screen.dart';
 import '../screens/today_screen.dart';
 import 'state.dart';
@@ -64,6 +66,13 @@ class _AppShellState extends State<AppShell> {
               ],
             ),
           ),
+        ),
+        // A rest that goes on after the session was left.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: inset,
+          child: Center(child: RestPill(onOpen: (workout) => openSession(context, id: workout))),
         ),
         Positioned(
           left: 0,

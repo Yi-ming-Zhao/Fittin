@@ -47,6 +47,48 @@ class _RestClockState extends State<RestClock> {
   Widget build(BuildContext context) => widget.builder(context, restLeft(widget.rest));
 }
 
+/// Follows the rest of [workout]: which one runs, if any, and whether it is over. Its end
+/// has a timer of its own here, so what shows changes the moment it comes.
+class RestWatch extends StatefulWidget {
+  const RestWatch({super.key, required this.workout, required this.builder});
+
+  final String workout;
+  final Widget Function(BuildContext context, RestTimer? rest, bool over) builder;
+
+  @override
+  State<RestWatch> createState() => _RestWatchState();
+}
+
+class _RestWatchState extends State<RestWatch> {
+  double? _watched;
+  double? _over;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final rest = app.rest?.workout == widget.workout ? app.rest : null;
+    if (rest?.end != _watched) {
+      _timer?.cancel();
+      _watched = rest?.end;
+      final left = rest == null ? 0.0 : restLeft(rest);
+      if (rest != null && left > 0) {
+        _timer = Timer(Duration(milliseconds: (left * 1000).ceil()), () {
+          if (mounted) setState(() => _over = rest.end);
+        });
+      }
+    }
+    final over = rest != null && (_over == rest.end || restLeft(rest) <= 0);
+    return widget.builder(context, rest, over);
+  }
+}
+
 /// The line around the card that runs down to the middle of its top edge; whole and in
 /// `success` once the rest is over.
 class RestRing extends StatelessWidget {

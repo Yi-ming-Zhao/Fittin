@@ -8,7 +8,7 @@ import '../app/state.dart';
 import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
-import 'record_screen.dart';
+import '../features/summary/summary_screen.dart';
 import 'shared.dart';
 
 const pageSize = 30;
@@ -53,7 +53,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _open(WorkoutCard card) async {
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => RecordScreen(workoutId: card.id)));
+        .push(MaterialPageRoute<void>(builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record)));
     if (mounted) await _load(reset: true);
   }
 

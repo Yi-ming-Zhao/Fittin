@@ -72,6 +72,7 @@ class SetCardBody extends StatelessWidget {
     required this.restOver,
     required this.onDone,
     required this.onSkip,
+    this.dock = false,
   });
 
   final SessionState state;
@@ -83,8 +84,17 @@ class SetCardBody extends StatelessWidget {
   final VoidCallback onDone;
   final VoidCallback onSkip;
 
+  /// Under the classic list: as low as it can be, without the drawing.
+  final bool dock;
+
   @override
   Widget build(BuildContext context) {
+    if (dock) {
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: _body(context, compact: true, low: true),
+      );
+    }
     // The numbers are large already; very large text would leave no room for the drawing.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
@@ -124,8 +134,13 @@ class SetCardBody extends StatelessWidget {
                 : _Head(state: state, view: view, found: found),
           ),
           SizedBox(height: compact ? 2 : Space.x1),
-          if (low || !draws) stage else Expanded(child: stage),
-          if (!low && !draws) const Spacer() else SizedBox(height: gap),
+          if (dock)
+            const SizedBox.shrink()
+          else if (low || !draws)
+            stage
+          else
+            Expanded(child: stage),
+          if (!low && !draws) const Spacer() else SizedBox(height: dock ? 0 : gap),
           _weight(context),
           SizedBox(height: compact ? Space.x1 : Space.x2),
           _reps(context),

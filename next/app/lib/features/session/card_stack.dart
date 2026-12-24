@@ -62,11 +62,6 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
   late final _rise = AnimationController(vsync: this, duration: Motion.card, value: 1);
   bool _fromAbove = false;
 
-  /// The end of the rest that is over, when its timer has gone off here.
-  double? _overEnd;
-  double? _watched;
-  Timer? _watch;
-
   @override
   void initState() {
     super.initState();
@@ -75,7 +70,6 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
 
   @override
   void dispose() {
-    _watch?.cancel();
     _spring.dispose();
     _fly.dispose();
     _rise.dispose();
@@ -203,25 +197,6 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
     return null;
   }
 
-  // ---- The rest ----
-
-  /// The running rest of this workout, and whether it is over. The end is watched here so
-  /// the card changes the moment it comes.
-  (RestTimer?, bool) _rest(AppState app) {
-    final rest = app.rest?.workout == widget.view.id ? app.rest : null;
-    if (rest?.end != _watched) {
-      _watch?.cancel();
-      _watched = rest?.end;
-      final left = rest == null ? 0.0 : restLeft(rest);
-      if (rest != null && left > 0) {
-        _watch = Timer(Duration(milliseconds: (left * 1000).ceil()), () {
-          if (mounted) setState(() => _overEnd = rest.end);
-        });
-      }
-    }
-    return (rest, rest != null && (_overEnd == rest.end || restLeft(rest) <= 0));
-  }
-
   // ---- Drawing ----
 
   Widget _card(Found now, {bool frozen = false, RestTimer? rest, bool over = false}) => SetCardBody(
@@ -237,13 +212,13 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
   );
 
   @override
-  Widget build(BuildContext context) {
-    final app = context.app;
-    final s = app.s;
+  Widget build(BuildContext context) => RestWatch(workout: widget.view.id, builder: _stack);
+
+  Widget _stack(BuildContext context, RestTimer? rest, bool over) {
+    final s = context.s;
     final t = context.tokens;
     final now = widget.current;
     if (now == null) return NoSetCard(state: widget.state, view: widget.view);
-    final (rest, over) = _rest(app);
     final way = _way(_drag);
     final allowed = way != null && _can(way, now);
     final progress = allowed ? (_drag.distance / _commitDistance).clamp(0.0, 1.0) : 0.0;
