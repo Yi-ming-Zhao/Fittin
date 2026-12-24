@@ -11,6 +11,8 @@ import '../../design/design.dart';
 import '../../screens/shared.dart';
 import '../summary/summary_screen.dart';
 import '../history/history_screen.dart';
+import '../history/history_strings.dart';
+import '../history/put_away_screen.dart';
 import '../history/workout_row.dart';
 import 'hero_card.dart';
 import 'today_sheets.dart';
@@ -36,6 +38,10 @@ class _TodayScreenState extends State<TodayScreen> {
   /// The program's page, for the weeks of its other blocks, and the run it was read for.
   ProgramView? _program;
   String? _programOf;
+  bool _programFailed = false;
+
+  /// Nothing is finished, but discarded workouts wait: they must stay within reach.
+  bool _onlyPutAway = false;
 
   @override
   void didChangeDependencies() {
@@ -44,6 +50,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (app.homeVersion == _version) return;
     _version = app.homeVersion;
     _days.clear();
+    if (app.home?.recent.isEmpty ?? false) _loadPutAway();
     final run = app.home?.run;
     if (run != null) {
       final open = run.days.any((day) => day.day == _shown && !day.done);
@@ -65,6 +72,17 @@ class _TodayScreenState extends State<TodayScreen> {
     if (planned != null && mounted && version == _version) setState(() => _days[day] = planned);
   }
 
+  /// Asked quietly: when it fails there is just no link to them.
+  Future<void> _loadPutAway() async {
+    var any = false;
+    try {
+      any = (await context.appRead.core.discarded()).isNotEmpty;
+    } on Exception {
+      any = false;
+    }
+    if (mounted && any != _onlyPutAway) setState(() => _onlyPutAway = any);
+  }
+
   Future<void> _loadProgram(String run) async {
     _programOf = run;
     final app = context.appRead;
@@ -73,7 +91,11 @@ class _TodayScreenState extends State<TodayScreen> {
       final active = (await app.core.programs()).where((card) => card.active).firstOrNull;
       return active == null ? null : app.core.program(active.id);
     });
-    if (mounted) setState(() => _program = program);
+    if (!mounted) return;
+    setState(() {
+      _program = program;
+      _programFailed = program == null;
+    });
   }
 
   Future<void> _choose(RunView run) async {
@@ -141,7 +163,9 @@ class _TodayScreenState extends State<TodayScreen> {
     }
 
     final cycle = run == null ? null : CyclePlace.of(run, _program);
-    final hasStats = cycle != null || home.trends.isNotEmpty;
+    // The place of a run of several blocks is known once its program is read.
+    final placing = run != null && cycle == null && run.blocks > 1 && !_programFailed;
+    final hasStats = cycle != null || placing || home.trends.isNotEmpty;
     final missing = run?.maxes.where((max) => max.max == null).length ?? 0;
     // The hero offers these two itself while there is no plan.
     final quick = open.isNotEmpty || hero is SessionHero;
@@ -166,9 +190,18 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         if (hasStats) ...[
           const SizedBox(height: Space.cardGap),
-          TodayStats(run: run, cycle: cycle, trends: home.trends),
+          TodayStats(run: run, cycle: cycle, placing: placing, trends: home.trends),
         ],
-        SectionLabel(w.recent, link: w.history, onLink: () => _go(const HistoryScreen())),
+        if (home.recent.isNotEmpty)
+          SectionLabel(w.recent, link: w.history, onLink: () => _go(const HistoryScreen()))
+        else if (_onlyPutAway)
+          SectionLabel(
+            w.recent,
+            link: HistoryStrings(s).putAway,
+            onLink: () => _go(const PutAwayScreen()),
+          )
+        else
+          SectionLabel(w.recent),
         if (home.recent.isEmpty)
           FittinCard(
             child: Text(
@@ -177,16 +210,17 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
           )
         else
-          for (final (i, card) in home.recent.indexed)
-            Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : Space.x2),
-              child: WorkoutRow(
-                key: Key('recent-${card.id}'),
-                card: card,
-                withMonth: true,
-                onTap: () => _go(SummaryScreen(workoutId: card.id, mode: SummaryMode.record)),
-              ),
-            ),
+          WorkoutGroup(
+            children: [
+              for (final card in home.recent)
+                WorkoutRow(
+                  key: Key('recent-${card.id}'),
+                  card: card,
+                  withMonth: true,
+                  onTap: () => _go(SummaryScreen(workoutId: card.id, mode: SummaryMode.record)),
+                ),
+            ],
+          ),
         if (quick) ...[
           const SizedBox(height: Space.section),
           IntrinsicHeight(

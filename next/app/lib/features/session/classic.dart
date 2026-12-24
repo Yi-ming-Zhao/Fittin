@@ -139,6 +139,7 @@ class _ClassicListState extends State<ClassicList> {
               rpe: state.rpeOf(now.set),
               rest: rest,
               restOver: over,
+              last: rest == null ? null : findSet(view, rest.set) ?? doneBefore(view, now.set.id),
               onDone: () => _done(now),
               onSkip: () {
                 HapticFeedback.selectionClick();

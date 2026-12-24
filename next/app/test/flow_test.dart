@@ -4,7 +4,10 @@
 library;
 
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/plans/plans_screen.dart';
+import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
+import 'package:fittin/features/today/today_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +17,7 @@ void main() {
   testWidgets('a program from its start to what it does with the first day', (tester) async {
     final app = await Harness.start(tester);
     await app.openPrograms();
+    expect(find.byType(PlansScreen), findsOneWidget, reason: screenText());
     final programs = await tester.runAsync(app.core.programs);
     expect(programs, hasLength(5));
     final gzclp = programs!.firstWhere((program) => program.id.contains('gzclp'));
@@ -21,7 +25,7 @@ void main() {
     await app.startFromPlans(gzclp.id, max: '100');
 
     // Today.
-    expect(find.byKey(const Key('today')), findsOneWidget, reason: screenText());
+    expect(find.byType(TodayScreen), findsOneWidget, reason: screenText());
     expect(find.text(gzclp.name), findsWidgets);
     expect(find.byKey(const Key('start-day')), findsOneWidget);
     expect(find.textContaining('kg'), findsWidgets, reason: 'the day shows its weights');
@@ -43,21 +47,26 @@ void main() {
     expect(view.entries.expand((entry) => entry.sets).first.done, isNull);
     expect(find.byKey(const Key('rest')), findsNothing, reason: 'the rest goes with the set');
 
-    // Record it again with RPE 8, then finish.
+    // Record the first work set (warm-ups have no RPE) with RPE 8, then finish.
+    final sets = view.entries.first.sets;
+    final work = sets.firstWhere((set) => set.role is RoleWork);
+    for (var i = 0; i < sets.indexOf(work); i++) {
+      await app.swipe(SwipeDirection.left);
+    }
     await app.tap(find.text('8').last);
     await app.tap(find.byKey(const Key('done')));
     view = (await tester.runAsync(() => app.core.workout(workout.id)))!;
-    expect(view.entries.expand((entry) => entry.sets).first.done!.rpe, 8);
+    expect(view.entries.first.sets.firstWhere((set) => set.id == work.id).done!.rpe, 8);
     await app.finish();
 
     // The summary says what the program does with it.
     expect(find.text(app.state.s.su('complete')), findsOneWidget, reason: screenText());
     expect(find.byKey(const Key('effects')), findsOneWidget);
-    expect(find.textContaining('/ ${view.totals.setsPlanned}', findRichText: true), findsWidgets);
+    expect(find.textContaining('1 / ${view.totals.setsPlanned}', findRichText: true), findsWidgets);
     await app.tap(find.byKey(const Key('back-today')));
 
     // History has it.
-    expect(find.byKey(const Key('today')), findsOneWidget);
+    expect(find.byType(TodayScreen), findsOneWidget);
     await app.openHistory();
     final history = (await tester.runAsync(() => app.core.history()))!;
     expect(history, hasLength(1));

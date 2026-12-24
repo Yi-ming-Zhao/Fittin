@@ -1,6 +1,7 @@
 // Runs the app in widget tests on the real Rust core (built by hook/build.dart for this
 // machine), with a database in a new folder for each test.
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fittin/app/app.dart';
 import 'package:fittin/app/format.dart';
@@ -9,10 +10,32 @@ import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/history/history_strings.dart';
 import 'package:fittin/features/session/card_stack.dart';
+import 'package:fittin/features/today/today_strings.dart';
 import 'package:fittin/platform/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
+
+/// The bundled fonts, so text is measured as on a phone (the test font is wider).
+Future<void> loadFonts() async {
+  const families = {
+    'Inter': 'Inter-Variable.ttf',
+    'Fraunces': 'Fraunces-Variable.ttf',
+    'JetBrains Mono': 'JetBrainsMono-Variable.ttf',
+    'Instrument Sans': 'InstrumentSans-Variable.ttf',
+    'Instrument Serif': 'InstrumentSerif-Regular.ttf',
+    'NotoSansSC': 'NotoSansSC-AppSubset.ttf',
+  };
+  for (final MapEntry(key: family, value: file) in families.entries) {
+    final path = File('assets/fonts/$file');
+    if (!path.existsSync()) continue;
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.sublistView(path.readAsBytesSync())));
+    await loader.load();
+  }
+}
 
 /// Prefs in memory, and a record of beeps.
 class TestDevice implements Device {
@@ -113,10 +136,11 @@ class Harness {
     await settle();
   }
 
-  /// From Today without a plan: the programs to choose from.
+  /// From Today without a plan: the plan library, on its own tab.
   Future<void> openPrograms() => tap(find.byKey(const Key('browse-plans')));
 
   /// Plans tab → the plan [id] → the same [max] for every lift → review → Today.
+  /// An empty [max] leaves every lift unknown.
   Future<void> startFromPlans(String id, {required String max}) async {
     await openTab('plans');
     await tap(find.byKey(Key('plan-$id')));
@@ -137,8 +161,12 @@ class Harness {
 
   Future<void> openHistory() => tapText(t('history'));
 
-  /// From Today: History → More → the workouts put away.
+  /// From Today: History → More → the workouts put away. Without a finished workout there
+  /// is no way to History, and Today links to them itself.
   Future<void> openPutAway() async {
+    final link = find.text(HistoryStrings(state.s).putAway);
+    await show(find.text(TodayStrings(state.s).recent));
+    if (link.evaluate().isNotEmpty) return tap(link);
     await openHistory();
     await tap(find.byKey(const Key('history-menu')));
     await tap(find.byKey(const Key('put-away')));
@@ -212,6 +240,9 @@ class Harness {
 
   /// The menu of an exercise of the session, from the list of its exercises.
   Future<void> exerciseMenu(String name) async {
+    // A message ("Note saved") lies over the title for three seconds.
+    if (find.byType(Toast).evaluate().isNotEmpty) await tester.pump(const Duration(seconds: 4));
+    await settle();
     await tap(find.byKey(const Key('exercise-title')));
     await tap(find.byTooltip(t('exOptions', {'name': name})).first);
   }

@@ -163,13 +163,10 @@ class _RingPainter extends CustomPainter {
 
 /// "Rest 2:45" in the head of the card.
 class RestHead extends StatelessWidget {
-  const RestHead({super.key, required this.rest, required this.over, this.menu});
+  const RestHead({super.key, required this.rest, required this.over});
 
   final RestTimer rest;
   final bool over;
-
-  /// The set's own menu, which stays while the rest has the head.
-  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
@@ -190,21 +187,6 @@ class RestHead extends StatelessWidget {
               ),
             ),
             BigNum(time, roll: !done, color: done ? t.success : null, align: Alignment.centerRight),
-            if (done)
-              Padding(
-                padding: const EdgeInsets.only(left: Space.x1),
-                child: Pressable(
-                  onTap: context.appRead.stopRest,
-                  tooltip: s.ss('restDismiss'),
-                  semanticLabel: s.ss('restDismiss'),
-                  overlay: false,
-                  child: SizedBox.square(
-                    dimension: 40,
-                    child: Icon(Icons.close_rounded, size: 20, color: t.fgMuted),
-                  ),
-                ),
-              ),
-            ?menu,
           ],
         );
       },
@@ -212,9 +194,11 @@ class RestHead extends StatelessWidget {
   }
 }
 
-/// "+30 s" and "Skip rest", 56 px tall, where the thumb is.
+/// "+30 s" and "Skip rest" (or "Close" once it is over), 56 px tall, where the thumb is.
 class RestActions extends StatelessWidget {
-  const RestActions({super.key});
+  const RestActions({super.key, required this.over});
+
+  final bool over;
 
   @override
   Widget build(BuildContext context) {
@@ -232,8 +216,8 @@ class RestActions extends StatelessWidget {
         const SizedBox(width: Space.x2),
         Expanded(
           child: SlotButton(
-            key: const Key('rest-skip'),
-            label: s.ss('restSkip'),
+            key: Key(over ? 'rest-close' : 'rest-skip'),
+            label: s.ss(over ? 'restDismiss' : 'restSkip'),
             onPressed: app.stopRest,
           ),
         ),
@@ -248,11 +232,20 @@ class RestPill extends StatelessWidget {
 
   final void Function(String workout) onOpen;
 
+  /// The room it takes above the tab bar.
+  static const height = Targets.min + Space.x2;
+
+  /// A rest of an open workout runs, or is over and not closed yet.
+  static bool shows(AppState app) {
+    final rest = app.rest;
+    return rest != null && (app.home?.open.any((card) => card.id == rest.workout) ?? false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final rest = app.rest;
-    if (rest == null || !(app.home?.open.any((card) => card.id == rest.workout) ?? false)) {
+    if (rest == null || !shows(app)) {
       return const SizedBox.shrink();
     }
     final s = app.s;
@@ -268,6 +261,7 @@ class RestPill extends StatelessWidget {
           onTap: () => onOpen(rest.workout),
           borderRadius: BorderRadius.circular(Radii.pill),
           semanticLabel: s.ss('restBackTo'),
+          excludeChildSemantics: true,
           child: GlassSurface(
             floating: true,
             borderRadius: BorderRadius.circular(Radii.pill),

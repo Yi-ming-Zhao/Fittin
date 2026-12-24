@@ -144,15 +144,19 @@ class _ToastHostState extends State<ToastHost> {
               ),
               child: message == null
                   ? const SizedBox.shrink()
-                  : Toast(
+                  // A toast that only says something lets taps through to what is under it.
+                  : IgnorePointer(
                       key: ValueKey(widget.controller.serial),
-                      message: message,
-                      onAction: message.onAction == null
-                          ? null
-                          : () {
-                              widget.controller.hide();
-                              message.onAction!();
-                            },
+                      ignoring: message.onAction == null,
+                      child: Toast(
+                        message: message,
+                        onAction: message.onAction == null
+                            ? null
+                            : () {
+                                widget.controller.hide();
+                                message.onAction!();
+                              },
+                      ),
                     ),
             ),
           ),

@@ -225,7 +225,7 @@ class SummaryScreenState extends State<SummaryScreen> {
           title: workoutTitle(context, view.title),
           subtitle: [
             if (record) timeText(view.startedAt) else day,
-            if (duration != null) s.t('minN', {'n': (duration / 60000).round().clamp(1, 100000)}),
+            if (duration != null) durationText(s, duration),
           ].join(' · '),
           trailing: [
             if (!record)
@@ -309,8 +309,7 @@ class SummaryStats extends StatelessWidget {
     final (volume, volumeUnit) = totals.volume.value > 0 ? volumeParts(totals.volume) : ('—', '');
     final out = [
       for (final entry in view.entries)
-        if (notDoneOf(entry) case final n when n > 0)
-          '${entry.exercise.name} ($n)',
+        if (notDoneOf(entry) case final n when n > 0) '${entry.exercise.name} ($n)',
     ];
     Widget stat(String label, String value, String? unit) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,7 +345,7 @@ class SummaryStats extends StatelessWidget {
                     Expanded(
                       child: stat(
                         s.su('topE1rm'),
-                        best == null ? '—' : number1(best.e1rm.value),
+                        best == null ? '—' : estimateNumber(best.e1rm),
                         best == null ? null : unitText(best.e1rm.unit),
                       ),
                     ),
@@ -744,7 +743,7 @@ class _SetLine extends StatelessWidget {
                         ),
                       )
                     : Text(
-                        set.e1rm == null ? '' : number1(set.e1rm!.value),
+                        set.e1rm == null ? '' : estimateNumber(set.e1rm!),
                         style: num.copyWith(color: best ? t.accent : t.fgDim),
                       ),
               ),

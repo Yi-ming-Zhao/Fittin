@@ -150,6 +150,8 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
         0,
         1,
         0,
+        // Half a pixel off is back.
+        tolerance: const Tolerance(distance: 0.004, velocity: 0.05),
         snapToEnd: true,
       ),
     );
@@ -199,14 +201,21 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
 
   // ---- Drawing ----
 
-  Widget _card(Found now, {bool frozen = false, RestTimer? rest, bool over = false}) => SetCardBody(
+  /// The rest as it was drawn last: a card flies off as it was.
+  RestTimer? _rest;
+  bool _over = false;
+
+  Widget _card(Found now, {bool frozen = false}) => SetCardBody(
     key: frozen ? null : const Key('set-panel'),
     state: widget.state,
     view: widget.view,
     found: now,
     rpe: widget.state.rpeOf(now.set),
-    rest: frozen ? null : rest,
-    restOver: over,
+    rest: _rest,
+    restOver: _over,
+    last: _rest == null
+        ? null
+        : findSet(widget.view, _rest!.set) ?? doneBefore(widget.view, now.set.id),
     onDone: () => commit(SwipeDirection.up),
     onSkip: () => commit(SwipeDirection.down),
   );
@@ -218,6 +227,8 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
     final s = context.s;
     final t = context.tokens;
     final now = widget.current;
+    _rest = rest;
+    _over = over;
     if (now == null) return NoSetCard(state: widget.state, view: widget.view);
     final way = _way(_drag);
     final allowed = way != null && _can(way, now);
@@ -296,7 +307,7 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
                           : Color.lerp(t.borderHi, _gestureColor(t, way), progress),
                       ring: rest == null ? null : RestRing(rest: rest, over: over),
                       stamp: way == null || !allowed ? null : _Stamp(way: way, progress: progress),
-                      child: _card(now, rest: rest, over: over),
+                      child: _card(now),
                     ),
                   ),
                 ),
@@ -412,8 +423,8 @@ class _Frame extends StatelessWidget {
   }
 }
 
-/// LOG, SKIP, NEXT or PREVIOUS on the card, fading in as it is dragged, near the edge that
-/// follows the finger, where the card stays in sight longest.
+/// LOG, SKIP, NEXT or PREVIOUS on the card, fading in as it is dragged: over the
+/// drawing, clear of the numbers that are being logged and of the thumb.
 class _Stamp extends StatelessWidget {
   const _Stamp({required this.way, required this.progress});
 
@@ -426,13 +437,13 @@ class _Stamp extends StatelessWidget {
     final type = context.type;
     final color = _gestureColor(t, way);
     final (key, icon, align) = switch (way) {
-      SwipeDirection.up => ('stampLog', Icons.check_rounded, const Alignment(0, 0.45)),
-      SwipeDirection.down => ('stampSkip', Icons.redo_rounded, const Alignment(0, -0.6)),
-      SwipeDirection.left => ('stampNext', Icons.arrow_back_rounded, const Alignment(0.7, 0)),
+      SwipeDirection.up => ('stampLog', Icons.check_rounded, const Alignment(0, -0.3)),
+      SwipeDirection.down => ('stampSkip', Icons.redo_rounded, const Alignment(0, -0.3)),
+      SwipeDirection.left => ('stampNext', Icons.arrow_back_rounded, const Alignment(0.6, -0.3)),
       SwipeDirection.right => (
         'stampPrevious',
         Icons.arrow_forward_rounded,
-        const Alignment(-0.7, 0),
+        const Alignment(-0.6, -0.3),
       ),
     };
     return ExcludeSemantics(
@@ -441,7 +452,9 @@ class _Stamp extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(Radii.setCard),
-            color: t.bgDeep.withValues(alpha: t.isDark ? 0.45 : 0.3),
+            color: t.bgDeep.withValues(alpha: t.isDark ? 0.3 : 0.22),
+            // The hairline again over the shade, in the colour of the gesture.
+            border: Border.all(color: color, width: 1.5),
           ),
           child: Align(
             alignment: align,

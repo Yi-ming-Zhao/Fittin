@@ -275,6 +275,7 @@ class SessionState extends State<SessionScreen> {
     final found = findSet(view, setId);
     final weight = found?.set.aimWeight;
     if (found == null || found.set.done != null || weight == null || !mounted) return;
+    if (found.set.role is RoleWarmup) return;
     final others = sameAfter(view, found.set, weight);
     setState(() {
       offer = others.isEmpty

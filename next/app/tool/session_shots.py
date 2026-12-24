@@ -1,14 +1,13 @@
 """Screenshots of the session and the summary, and a contact sheet per palette with the
 matching 1.6 screenshot beside each state.
 
-Build first:  tool/build_web_core.sh && flutter build web --release
+Build first:  FITTIN_DEMO=1 tool/build_web_core.sh && flutter build web --release
 Run:          python3 tool/session_shots.py [--out DIR] [--langs en,zh] [--sizes 390x844,320x640]
                   [--palettes obsidianBrass,porcelainInk] [--states card,swipe,…] [--ref DIR]
 
-It goes through a real first run (made-up numbers): a program, its first day up to the
-second work set, a dumbbell and a bodyweight exercise added. Every state is then reached
-the way a lifter reaches it, in every language, palette and size, and taken back.
-The libraries Chromium needs here are named in shots.py.
+It uses the made-up lifter of the demo (?demo=1: a workout open, a rest running). Nothing is
+saved there, so every load starts from the same state. The libraries Chromium needs here are
+named in shots.py.
 """
 
 import argparse
@@ -17,13 +16,13 @@ import re
 import sys
 import traceback
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from shots import address, settle  # noqa: E402
-from web_test import serve  # noqa: E402
+import web_test  # noqa: E402
 
-TIMEOUT_MS = 60_000
+TIMEOUT_MS = 15_000
 STATES = [
     "card", "swipe", "rest", "pad", "exercises", "dumbbell", "bodyweight",
     "finish", "classic", "summary", "summary-scrolled",
@@ -40,14 +39,16 @@ REFERENCE = {
 }
 TEXT = {
     "en": {
-        "continue": "Continue workout", "done": "Done", "undo": "Undo", "close": "Close",
+        "back": "Back to the workout|Continue", "done": "Done", "undo": "Undo", "close": "Close",
         "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
-        "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "go": "Go to ",
+        "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
+        "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
     },
     "zh": {
-        "continue": "继续训练", "done": "完成", "undo": "撤销", "close": "关闭",
+        "back": "回到训练|继续", "done": "完成", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
-        "finish": "结束", "yes": "结束训练", "exercises": "第 ", "go": "转到 ",
+        "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加",
+        "skiprest": "跳过休息", "enter": "输入重量", "more": "加一次", "set": "确定",
     },
 }
 
@@ -69,61 +70,31 @@ class Run:
     def say(self, key):
         return TEXT[self.lang][key]
 
-    def open(self, palette, lang, size):
-        self.lang = lang
+    def open(self, palette, size):
+        """The open workout of the demo, its rest still running."""
         self.page.set_viewport_size({"width": size[0], "height": size[1]})
-        self.page.goto(address(self.base, {"lang": lang, "palette": palette}))
-        settle(self.page, 1200)
+        self.page.goto(address(self.base, {"demo": 1, "lang": self.lang, "palette": palette}))
+        settle(self.page, 1500)
+        # The rest of the open workout leads back to it, or the button on Today.
+        way = self.page.get_by_label(re.compile(self.say("back")))
+        way = way.or_(self.page.get_by_role("button", name=re.compile(self.say("back"))))
+        way.first.click(timeout=45_000)  # the demo makes nine weeks first
+        self.page.wait_for_timeout(1300)
 
     def add_exercise(self, name):
-        self.click(re.compile("^" + self.say("exercises")), last=False)
-        self.click("Add")
+        self.click(re.compile("^" + self.say("exercises") + r".*\d"))
+        self.click(self.say("add"))
         self.page.get_by_role("textbox").first.click()
         self.page.keyboard.type(name, delay=30)
         self.page.wait_for_timeout(900)
-        found = self.page.get_by_role("button", name=re.compile("^" + name + "$", re.I))
-        if found.count():
-            found.first.click()
-        else:
-            self.click(re.compile("^New exercise"))
-        self.page.wait_for_timeout(700)
+        # The first line is "New exercise" unless the list has the name.
+        self.click(re.compile(re.escape(name), re.I))
+        self.page.wait_for_timeout(900)
 
     def type_digits(self, digits):
         for digit in digits:
             self.button(digit).last.click()
-        self.click("Set")
-
-    def prepare(self, maximum):
-        page = self.page
-        self.open("obsidianBrass", "en", (390, 844))
-        self.click("Browse plans")
-        page.wait_for_timeout(500)
-        page.get_by_role("button", name=re.compile("GZCLP")).first.click()
-        page.wait_for_timeout(800)
-        self.click("Start plan")
-        for action in ["Next", "Next", "Next", "Review loads"]:
-            page.wait_for_timeout(300)
-            for digit in str(maximum):
-                self.button(digit).last.click()
-            self.click(action)
-        page.wait_for_timeout(800)
-        self.click("Start plan")
-        page.wait_for_timeout(800)
-        self.click(re.compile("^Start "))
-        page.wait_for_timeout(800)
-        for n in range(4):  # three warm-ups and the first work set
-            if n == 3:
-                self.click("RPE 8")
-            self.click("Done")
-            self.click("Skip rest")
-        self.add_exercise("Dumbbell row")
-        self.click("Enter weight")
-        self.type_digits("22.5")
-        for _ in range(8):
-            self.click("More reps")
-        self.add_exercise("Pull-up")
-        for _ in range(8):
-            self.click("More reps")
+        self.click(self.say("set"))
 
     def shoot(self, palette, size, state):
         folder = self.out / palette / f"{self.lang}-{size[0]}"
@@ -132,22 +103,21 @@ class Run:
         self.page.screenshot(path=str(path))
         self.taken.append((palette, self.lang, size[0], state, path))
 
-    def go(self, name):
-        self.click(re.compile("^" + self.say("exercises") + r".*\d"))
-        self.click(re.compile("^" + self.say("go") + name, re.I))
-        self.page.wait_for_timeout(500)
-
     def all(self, palette, lang, size, states):
         page = self.page
+        self.lang = lang
         shoot = lambda state: self.shoot(palette, size, state)  # noqa: E731
         want = lambda *names: any(name in states for name in names)  # noqa: E731
-        self.open(palette, lang, size)
-        self.click(re.compile("^" + self.say("continue")))
-        page.wait_for_timeout(900)
+        self.open(palette, size)
+        if want("rest"):
+            shoot("rest")
+        self.click(self.say("skiprest"))
+        page.mouse.move(2, 2)
+        page.wait_for_timeout(500)
         if want("card"):
             shoot("card")
         if want("swipe"):
-            x, y = size[0] / 2, size[1] * 0.42
+            x, y = size[0] / 2, size[1] * 0.36
             page.mouse.move(x, y)
             page.mouse.down()
             for step in range(1, 13):
@@ -159,12 +129,6 @@ class Run:
             page.wait_for_timeout(300)
             page.mouse.up()
             page.wait_for_timeout(600)
-        if want("rest"):
-            self.click(self.say("done"))
-            page.wait_for_timeout(1500)
-            shoot("rest")
-            self.click(self.say("undo"))
-            page.wait_for_timeout(3600)  # the toast leaves
         if want("pad"):
             self.click(re.compile("^" + self.say("weight")))
             page.wait_for_timeout(400)
@@ -189,10 +153,18 @@ class Run:
                 if mode == "classic":
                     shoot("classic")
         if want("dumbbell"):
-            self.go("Dumbbell")
+            self.add_exercise("Dumbbell row")
+            self.click(self.say("enter"))
+            self.type_digits("22.5")
+            for _ in range(2):
+                self.click(self.say("more"))
+            page.wait_for_timeout(3000)  # the toast leaves
             shoot("dumbbell")
         if want("bodyweight"):
-            self.go("Pull")
+            self.add_exercise("Pull-up")
+            for _ in range(2):
+                self.click(self.say("more"))
+            page.wait_for_timeout(3000)
             shoot("bodyweight")
         if want("summary", "summary-scrolled"):
             self.click(self.say("finish"))
@@ -203,10 +175,6 @@ class Run:
             page.mouse.wheel(0, size[1] * 0.8)
             page.wait_for_timeout(900)
             shoot("summary-scrolled")
-            page.mouse.wheel(0, -4000)
-            page.wait_for_timeout(500)
-            self.click(self.say("undo"))
-            page.wait_for_timeout(900)
 
 
 def sheets(out, taken, reference, columns):
@@ -253,13 +221,27 @@ def main():
     parser.add_argument("--palettes", default="obsidianBrass,porcelainInk")
     parser.add_argument("--states", default=",".join(STATES))
     parser.add_argument("--ref", default=str(home / "fittin-ref-shots" / "en"))
-    parser.add_argument("--max", default="120", help="every max of the made-up lifter, in kg")
+    parser.add_argument("--site", help="another build than build/web")
+    parser.add_argument("--sheets-only", action="store_true", help="only remake the sheets")
     args = parser.parse_args()
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sizes = [tuple(int(n) for n in size.split("x")) for size in args.sizes.split(",")]
     langs, states = args.langs.split(","), args.states.split(",")
-    server, base = serve()
+    columns = [(lang, width) for lang in langs for width, _ in sizes]
+    if args.sheets_only:
+        taken = [
+            (palette, lang, width, state, path)
+            for palette in args.palettes.split(",")
+            for state in states
+            for lang, width in columns
+            if (path := out / palette / f"{lang}-{width}" / f"{state}.png").exists()
+        ]
+        print(*sheets(out, taken, pathlib.Path(args.ref), columns), sep="\n")
+        return
+    if args.site:
+        web_test.SITE = pathlib.Path(args.site)
+    server, base = web_test.serve()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context(
@@ -269,19 +251,18 @@ def main():
         page.set_default_timeout(TIMEOUT_MS)
         run = Run(page, base, out)
         page.on("pageerror", lambda error: run.problems.append(str(error)))
-        try:
-            run.prepare(args.max)
-            for palette in args.palettes.split(","):
-                for lang in langs:
-                    for size in sizes:
+        for palette in args.palettes.split(","):
+            for lang in langs:
+                for size in sizes:
+                    try:
                         run.all(palette, lang, size, states)
-                        print(palette, lang, size[0], flush=True)
-        except Exception:
-            page.screenshot(path=str(out / "stuck.png"))
-            traceback.print_exc()
+                    except Exception:
+                        page.screenshot(path=str(out / f"stuck-{palette}-{lang}-{size[0]}.png"))
+                        traceback.print_exc()
+                    print(palette, lang, size[0], flush=True)
         browser.close()
     server.shutdown()
-    for sheet in sheets(out, run.taken, pathlib.Path(args.ref), [(l, w) for l in langs for w, _ in sizes]):
+    for sheet in sheets(out, run.taken, pathlib.Path(args.ref), columns):
         print(sheet)
     if run.problems:
         print("page errors:", *run.problems, sep="\n")

@@ -38,6 +38,7 @@ class Preview {
     this.textScale,
     this.tab,
     this.demo,
+    this.loading = false,
   });
 
   /// `gallery`, or null for the app.
@@ -54,6 +55,9 @@ class Preview {
 
   /// Web only.
   final Demo? demo;
+
+  /// `&loading=1` with a demo: screens stay in their loading state.
+  final bool loading;
 
   bool get any =>
       screen != null ||
@@ -81,6 +85,7 @@ class Preview {
       textScale: scale != null && scale >= 0.8 && scale <= 2 ? scale : null,
       tab: query['tab'],
       demo: kIsWeb ? Demo.parse(query['demo']) : null,
+      loading: query['loading'] == '1',
     );
   }
 }

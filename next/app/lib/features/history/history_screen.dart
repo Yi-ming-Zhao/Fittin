@@ -74,12 +74,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _open(WorkoutCard card) async {
-    await Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record),
-          ),
-        );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SummaryScreen(workoutId: card.id, mode: SummaryMode.record),
+      ),
+    );
     if (mounted) await _load(reset: true);
   }
 
@@ -127,31 +126,37 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ],
       ),
     ];
-    (int, int)? month;
+    final waiting = _more && !_failed;
+    final months = <((int, int), List<WorkoutCard>)>[];
     for (final card in _cards) {
       final day = at(card.startedAt);
-      final its = (day.year, day.month);
-      if (its != month) {
-        final counts = _months[its];
-        final top = month == null ? Space.x4 : Space.section;
-        items.add(
-          () => SectionLabel(
-            monthText(s, its.$1, its.$2),
-            top: top,
-            trailing: counts == null
-                ? null
-                : [
-                    w.sessions(counts.sessions),
-                    if (counts.volume.value > 0) volumeText(counts.volume),
-                  ].join(' · '),
-          ),
-        );
-        month = its;
-      }
+      final month = (day.year, day.month);
+      if (months.lastOrNull?.$1 != month) months.add((month, []));
+      months.last.$2.add(card);
+    }
+    for (final (i, (month, cards)) in months.indexed) {
+      final counts = _months[month];
       items.add(
-        () => Padding(
-          padding: const EdgeInsets.only(bottom: Space.x2),
-          child: WorkoutRow(key: Key('workout-${card.id}'), card: card, onTap: () => _open(card)),
+        () => SectionLabel(
+          monthText(s, month.$1, month.$2),
+          top: i == 0 ? Space.x4 : Space.section,
+          trailing: counts == null
+              ? null
+              : [
+                  w.sessions(counts.sessions),
+                  if (counts.volume.value > 0) volumeText(counts.volume),
+                ].join(' · '),
+        ),
+      );
+      items.add(
+        () => WorkoutGroup(
+          children: [
+            for (final card in cards)
+              WorkoutRow(key: Key('workout-${card.id}'), card: card, onTap: () => _open(card)),
+            // The next page goes on in this card.
+            if (waiting && i == months.length - 1)
+              for (var n = 0; n < 2; n++) const WorkoutRowSkeleton(),
+          ],
         ),
       );
     }
@@ -167,19 +172,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       items.add(
         () => EmptyState(icon: Icons.menu_book_rounded, title: w.emptyTitle, body: w.emptyBody),
       );
-    } else if (_loading && _cards.isEmpty || _more) {
-      items.add(
-        () => Column(
-          children: [
-            if (_cards.isEmpty) const SizedBox(height: Space.x8),
-            for (var i = 0; i < (_cards.isEmpty ? 6 : 2); i++)
-              const Padding(
-                padding: EdgeInsets.only(bottom: Space.x2),
-                child: SkeletonCard(leading: true, lines: [0.6, 0.9]),
-              ),
-          ],
-        ),
-      );
+    } else if (_cards.isEmpty) {
+      items.add(() => const _HistorySkeleton());
     }
     final side = Space.side(MediaQuery.sizeOf(context).width);
     return PageScaffold.body(
@@ -192,4 +186,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
     );
   }
+}
+
+/// The first page while it is read: a month and its card.
+class _HistorySkeleton extends StatelessWidget {
+  const _HistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(height: Space.x5),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [Skeleton(width: 104, height: 10), Skeleton(width: 84, height: 10)],
+      ),
+      SizedBox(height: Space.x4),
+      WorkoutGroup(
+        children: [
+          WorkoutRowSkeleton(),
+          WorkoutRowSkeleton(),
+          WorkoutRowSkeleton(),
+          WorkoutRowSkeleton(),
+          WorkoutRowSkeleton(),
+          WorkoutRowSkeleton(),
+        ],
+      ),
+    ],
+  );
 }

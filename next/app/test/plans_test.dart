@@ -16,7 +16,6 @@ import 'package:fittin/features/plans/plans_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'design_test.dart' show loadFonts;
 import 'helpers.dart';
 
 const gzclp = 'gzclp-4day-12week';

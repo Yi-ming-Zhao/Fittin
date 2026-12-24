@@ -80,11 +80,9 @@ class _PutAwayScreenState extends State<PutAwayScreen> {
         if (_failed)
           ErrorState(title: w.errorTitle, body: w.errorBody, onRetry: _load)
         else if (cards == null)
-          for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: Space.x2),
-              child: SkeletonCard(leading: true, lines: [0.6, 0.9]),
-            )
+          const WorkoutGroup(
+            children: [WorkoutRowSkeleton(), WorkoutRowSkeleton(), WorkoutRowSkeleton()],
+          )
         else if (cards.isEmpty)
           EmptyState(
             icon: Icons.inventory_2_outlined,
@@ -92,36 +90,37 @@ class _PutAwayScreenState extends State<PutAwayScreen> {
             body: w.putAwayEmptyBody,
           )
         else
-          for (final card in cards)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.x2),
-              child: WorkoutRow(
-                card: card,
-                withMonth: true,
-                footer: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        w.daysLeft(
-                          (((card.discardedAt ?? now) + 30 * _day - now) / _day).ceil().clamp(
-                            1,
-                            30,
+          WorkoutGroup(
+            children: [
+              for (final card in cards)
+                WorkoutRow(
+                  card: card,
+                  withMonth: true,
+                  footer: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          w.daysLeft(
+                            (((card.discardedAt ?? now) + 30 * _day - now) / _day).ceil().clamp(
+                              1,
+                              30,
+                            ),
                           ),
+                          style: type.label.copyWith(color: t.fgMuted),
                         ),
-                        style: type.label.copyWith(color: t.fgMuted),
                       ),
-                    ),
-                    SecondaryButton(
-                      label: s.t('restore'),
-                      icon: Icons.restore_rounded,
-                      expand: false,
-                      height: Targets.min,
-                      onPressed: () => _restore(card),
-                    ),
-                  ],
+                      SecondaryButton(
+                        label: s.t('restore'),
+                        icon: Icons.restore_rounded,
+                        expand: false,
+                        height: Targets.min,
+                        onPressed: () => _restore(card),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+            ],
+          ),
       ],
     );
   }

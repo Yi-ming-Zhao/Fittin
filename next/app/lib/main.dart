@@ -29,12 +29,11 @@ Future<void> main() async {
     runApp(GalleryApp(device: device, preview: preview, deviceLanguage: deviceLanguage()));
     return;
   }
-  final core = Core(
-    openCoreChannel(
-      databasePath: folder == null ? 'fittin.db' : '$folder/fittin.db',
-      demo: demo != null,
-    ),
+  final channel = openCoreChannel(
+    databasePath: folder == null ? 'fittin.db' : '$folder/fittin.db',
+    demo: demo != null,
   );
+  final core = Core(demo != null && preview.loading ? LoadingChannel(channel) : channel);
   runApp(
     FittinApp(
       preview: preview,

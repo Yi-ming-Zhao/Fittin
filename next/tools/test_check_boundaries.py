@@ -128,13 +128,21 @@ class FlutterBoundaries(unittest.TestCase):
             import 'dart:async';
             import 'package:flutter/widgets.dart';
             import 'package:fittin/bridge/api.dart';
-            import '../../design_system/buttons.dart';
+            import '../../design/components/buttons.dart';
+            import '../../app/state.dart';
+            import '../../widgets/common.dart';
             import 'widgets/set_row.dart';
-            export 'package:fittin/l10n/strings.dart';
+            export 'package:fittin/platform/keep_awake.dart';
             """), [])
 
-    def test_importing_another_feature_is_reported(self) -> None:
-        errors = self.errors("import '../history/history_screen.dart';\n")
+    def test_a_feature_may_open_the_screens_and_sheets_of_another(self) -> None:
+        self.assertEqual(self.errors("""\
+            import '../history/history_screen.dart';
+            import 'package:fittin/features/session/why_sheet.dart';
+            """), [])
+
+    def test_importing_the_inside_of_another_feature_is_reported(self) -> None:
+        errors = self.errors("import '../history/history_strings.dart';\n")
         self.assertEqual(len(errors), 1)
         self.assertIn("feature `today` may not import", errors[0])
 
@@ -143,6 +151,13 @@ class FlutterBoundaries(unittest.TestCase):
 
     def test_importing_the_router_is_reported(self) -> None:
         self.assertEqual(len(self.errors("export 'package:fittin/router/routes.dart';\n")), 1)
+
+    def test_the_design_system_knows_no_feature_and_no_state(self) -> None:
+        for target in ["../features/today/today_screen.dart", "package:fittin/app/state.dart"]:
+            self.tree.write("app/lib/design/tokens.dart", f"import '{target}';\nimport 'palettes.dart';\n")
+            errors = cb.check_flutter(self.tree.root)
+            self.assertEqual(len(errors), 1, target)
+            self.assertIn("design/ may not import", errors[0])
 
 
 if __name__ == "__main__":

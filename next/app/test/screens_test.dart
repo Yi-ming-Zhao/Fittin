@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
+import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,6 +48,8 @@ extension on Harness {
 
   /// Back, and wait until the screen that left is gone, so the next back is its own.
   Future<void> back() async {
+    // The header scrolls with the screen, so it may be above.
+    await show(find.byTooltip(t('back')));
     await tap(find.byTooltip(t('back')).last);
     await settle(frames: const Duration(milliseconds: 1000));
   }
@@ -60,6 +64,7 @@ void main() {
         // Start, and Settings before any program.
         expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
         await app.openPrograms();
+        expect(find.byType(PlansScreen), findsOneWidget, reason: screenText());
         final programs = (await tester.runAsync(app.core.programs))!;
         for (final program in programs) {
           await app.show(find.text(program.name));
@@ -78,10 +83,11 @@ void main() {
 
         // Today, and why a weight is what it is.
         expect(find.byKey(const Key('start-day')), findsOneWidget, reason: screenText());
+        await app.show(find.byKey(const Key('why-link')));
         await app.tap(find.byKey(const Key('why-link')).first);
         await app.closeSheet();
         await app.tap(find.byKey(const Key('choose-day')));
-        await app.tap(find.byKey(const Key('day-1')));
+        await app.tap(find.byKey(const Key('day-0')));
         await app.tap(find.byKey(const Key('maxes')));
         await app.closeSheet();
 
@@ -92,7 +98,7 @@ void main() {
         final view = (await tester.runAsync(() => app.core.workout(open.id)))!;
         await app.tap(find.byTooltip(app.t('whyWeight')));
         await app.closeSheet();
-        await app.tap(find.byTooltip(app.t('setOptions')));
+        await app.tap(find.byTooltip(app.t('menu')));
         await app.closeSheet();
         await app.exerciseMenu(view.entries.first.exercise.name);
         await app.closeSheet();
@@ -170,6 +176,8 @@ void main() {
   testWidgets('a refusal of the core is said, and Try again asks again', (tester) async {
     late FailingChannel failing;
     final app = await Harness.start(tester, wrap: (real) => failing = FailingChannel(real));
+    await app.startProgram();
+    await app.finishDay();
     failing.failures = 1;
     await app.openHistory();
     expect(find.text(app.t('errStorage')), findsWidgets, reason: screenText());
@@ -179,7 +187,7 @@ void main() {
     await app.tap(
       find.descendant(of: find.byType(Toast), matching: find.text(app.t('retry'))).last,
     );
-    expect(find.text(HistoryStrings(app.state.s).emptyTitle), findsOneWidget, reason: screenText());
+    expect(find.byType(WorkoutRow), findsOneWidget, reason: screenText());
     expect(failing.failures, 0);
   });
 }

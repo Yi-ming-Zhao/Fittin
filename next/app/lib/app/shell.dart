@@ -50,7 +50,8 @@ class _AppShellState extends State<AppShell> {
       children: [
         Positioned.fill(
           child: ShellInsets(
-            bottom: inset,
+            // What a screen pins at its bottom stays clear of the rest.
+            bottom: inset + (RestPill.shows(app) ? RestPill.height : 0),
             child: IndexedStack(
               index: index,
               children: [
