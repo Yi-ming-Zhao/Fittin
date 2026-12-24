@@ -9,7 +9,6 @@ import '../app/state.dart';
 import '../design/design.dart';
 import '../bridge/core.dart';
 import '../widgets/common.dart';
-import 'start_screen.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key, required this.program});
@@ -80,6 +79,8 @@ class _SetupScreenState extends State<SetupScreen> {
     setState(() => _starting = false);
     if (home == null) return;
     app.showHome(home);
+    // Started from the Plans tab: the first workout is on Today.
+    app.openTab('today');
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -96,7 +97,7 @@ class _SetupScreenState extends State<SetupScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Scroll(
               children: [
-                ProgramTile(program: setup.program, showChevron: false),
+                _ProgramFacts(setup.program),
                 if (setup.maxes.isNotEmpty)
                   Panel(
                     child: Column(
@@ -170,6 +171,43 @@ class _MaxRow extends StatelessWidget {
             Icon(Icons.chevron_right_rounded, color: p.fgMuted),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What the program is, over the questions.
+class _ProgramFacts extends StatelessWidget {
+  const _ProgramFacts(this.program);
+
+  final ProgramCard program;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(program.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 2),
+          Muted(
+            s.t('programFacts', {
+              'blocks': s.n('blocks', program.blocks),
+              'weeks': program.weeks,
+              'days': program.daysAWeek,
+            }),
+          ),
+          if (program.description.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              program.description,
+              style: TextStyle(fontSize: 14, color: context.tokens.fgDim, height: 1.35),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Muted(s.t(program.ends ? 'ends' : 'repeats'), size: 12.5),
+        ],
       ),
     );
   }

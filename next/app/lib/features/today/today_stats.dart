@@ -42,10 +42,13 @@ class CyclePlace {
 }
 
 class TodayStats extends StatelessWidget {
-  const TodayStats({super.key, this.run, this.cycle, required this.trends});
+  const TodayStats({super.key, this.run, this.cycle, this.placing = false, required this.trends});
 
   final RunView? run;
   final CyclePlace? cycle;
+
+  /// The cycle is still being read: its card keeps its place.
+  final bool placing;
   final List<LiftTrend> trends;
 
   @override
@@ -64,7 +67,9 @@ class TodayStats extends StatelessWidget {
               ? '${w.round(run.round + 1)}${cycle.weeks == 1 ? '' : ' · ${w.week(cycle.week + 1)}'}'
               : w.weekOf(cycle.week + 1, cycle.weeks),
           footer: ProgressStrip(value: cycle.share),
-        ),
+        )
+      else if (placing)
+        _CycleSkeleton(label: w.cycle),
       if (trends.isNotEmpty) TrendPager(key: const Key('stat-trend'), trends: trends),
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
@@ -80,6 +85,30 @@ class TodayStats extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The cycle card while the program is read, in the size of the card to come.
+class _CycleSkeleton extends StatelessWidget {
+  const _CycleSkeleton({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => FittinCard(
+    padding: const EdgeInsets.all(Space.x4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Eyebrow(label),
+        const SizedBox(height: Space.x3),
+        const Skeleton(width: 64, height: 32),
+        const SizedBox(height: Space.x3),
+        const Skeleton(width: 96, height: 14),
+        const SizedBox(height: Space.x3),
+        const Skeleton(height: 3),
+      ],
+    ),
+  );
 }
 
 /// The estimated max of one lift; a tap or a swipe shows the next.
@@ -105,7 +134,7 @@ class _TrendPagerState extends State<TrendPager> {
     final all = widget.trends;
     final index = _at % all.length;
     final trend = all[index];
-    final change = trend.change30d;
+    final change = trend.change30d == null ? null : roundEstimate(trend.change30d!);
     final pages = all.length > 1;
     return GestureDetector(
       onHorizontalDragEnd: !pages
@@ -117,12 +146,12 @@ class _TrendPagerState extends State<TrendPager> {
       child: StatCard(
         onTap: pages ? () => _go(1) : null,
         label: '${shortLift(trend.exercise, zh: s.zh)} e1RM',
-        value: number(trend.e1rm.value),
+        value: estimateNumber(trend.e1rm),
         unit: unitText(trend.e1rm.unit),
         delta: change == null
             ? null
             : Delta(
-                change.value.abs() < 0.05
+                change.value == 0
                     ? Trend.flat
                     : change.value > 0
                     ? Trend.up
