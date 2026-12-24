@@ -161,7 +161,7 @@ TrackView? trackOf(ProgramView program, String? id) {
 
 /// Where the weight of a group comes from.
 ///
-/// [first] is for the first workout itself: "85 % of your 5RM", not "Starts at …".
+/// [first] is for the first workout itself: "85% of your 5RM", not "Starts at …".
 String loadText(
   Strings s,
   ProgramView program,
@@ -174,7 +174,7 @@ String loadText(
     // Its own max needs no name; the max of another lift does.
     // A max the program derives itself ("Leg Press") is not one the lifter enters.
     if (!program.maxes.any((max) => max.name == lift)) return _tidy(s.ps('loadOfItsMax', values));
-    return _tidy(s.ps(_isOwn(slot.exercise.name, lift) ? own : other, values));
+    return _tidy(s.ps(_isOwn(program, slot.exercise, lift) ? own : other, values));
   }
 
   switch (group.load) {
@@ -203,8 +203,12 @@ String loadText(
   }
 }
 
-bool _isOwn(String exercise, String lift) {
-  final a = exercise.toLowerCase(), b = liftName(lift).toLowerCase();
+/// Whether the max called [lift] is the exercise's own: by id ("OHP" is `overhead_press`), or
+/// by name.
+bool _isOwn(ProgramView program, ExerciseName exercise, String lift) {
+  if (exercise.id == lift) return true;
+  if (program.maxes.any((max) => max.name == lift && max.lift == exercise.id)) return true;
+  final a = exercise.name.toLowerCase(), b = liftName(lift).toLowerCase();
   return a == b || a.contains(b) || b.contains(a);
 }
 
@@ -556,12 +560,12 @@ String plannedSets(Strings s, List<PlannedSet> work) {
   return '${sets.length} × ${planReps(s, reps)}';
 }
 
-/// Where the first weight of [slot] comes from: "85 % of your 5RM", or that the lifter
+/// Where the first weight of [slot] comes from: "85% of your 5RM"; null when the lifter
 /// chooses it.
-String sourceText(Strings s, ProgramView program, SlotView? slot, PlannedSet set) {
+String? sourceText(Strings s, ProgramView program, SlotView? slot, PlannedSet set) {
   final target = set.target;
   if (target is! TargetLoad) {
-    return set.rpe == null ? s.ps('srcChoose') : s.ps('loadOpenRpe', {'rpe': fmt.number(set.rpe!)});
+    return set.rpe == null ? null : s.ps('loadOpenRpe', {'rpe': fmt.number(set.rpe!)});
   }
   if (target.value.why case WhyRpe(:final rpe)) {
     return s.ps('srcRpe', {'rpe': fmt.number(rpe)});
