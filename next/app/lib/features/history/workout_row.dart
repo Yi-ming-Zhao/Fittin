@@ -1,14 +1,103 @@
-/// A workout in a list: a date block, its name and best sets, and how long and how much on
-/// the right. Used by History, Today and the workouts put away.
+/// Workouts in a list: one card per group, with a hairline between its rows. A row is a
+/// date block, the name and best sets, and how long and how much on the right. Used by
+/// History (a card per month), Today and the workouts put away.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'history_strings.dart';
+
+/// Around a row: with the date block of 46 px, two lines of text make a row of 64 px.
+const _rowPadding = EdgeInsets.symmetric(horizontal: Space.x4, vertical: 9);
+const _dateWidth = 42.0;
+
+/// The card around the rows of a month, or of the last workouts.
+class WorkoutGroup extends StatelessWidget {
+  const WorkoutGroup({super.key, required this.children});
+
+  /// [WorkoutRow]s or [WorkoutRowSkeleton]s.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final inset =
+        _rowPadding.left + _dateWidth * MediaQuery.textScalerOf(context).scale(1) + Space.x3;
+    return FittinCard(
+      padding: EdgeInsets.zero,
+      // The highlight of a pressed row keeps the card's corners.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              // From the names to the card's edge, so the dates read as one column.
+              if (i > 0)
+                Container(
+                  height: hairline(context),
+                  margin: EdgeInsets.only(left: inset),
+                  color: t.borderSubtle,
+                ),
+              child,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row that is loading, the size of a [WorkoutRow].
+class WorkoutRowSkeleton extends StatelessWidget {
+  const WorkoutRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: _rowPadding,
+    child: SizedBox(
+      height: 46,
+      child: Row(
+        children: [
+          SizedBox(
+            width: _dateWidth * MediaQuery.textScalerOf(context).scale(1),
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: Skeleton(width: 28, height: 38),
+            ),
+          ),
+          const SizedBox(width: Space.x3),
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FractionallySizedBox(widthFactor: 0.6, child: Skeleton(height: 14)),
+                SizedBox(height: Space.x3),
+                FractionallySizedBox(widthFactor: 0.85, child: Skeleton(height: 10)),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.x6),
+          const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Skeleton(width: 44, height: 14),
+              SizedBox(height: Space.x3),
+              Skeleton(width: 30, height: 10),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class WorkoutRow extends StatelessWidget {
   const WorkoutRow({
@@ -25,7 +114,7 @@ class WorkoutRow extends StatelessWidget {
   /// "21 Dec" under the number in place of the weekday: in a list without months.
   final bool withMonth;
 
-  /// Under the row, inside the card (Restore).
+  /// Under the row (days left, Restore).
   final Widget? footer;
 
   @override
@@ -44,7 +133,7 @@ class WorkoutRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 42 * scale,
+          width: _dateWidth * scale,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -79,7 +168,7 @@ class WorkoutRow extends StatelessWidget {
                     ),
                   ),
                   if (duration != null) ...[
-                    const SizedBox(width: Space.x2),
+                    const SizedBox(width: Space.x3),
                     Text(durationText(s, duration), style: facts),
                   ],
                 ],
@@ -90,15 +179,20 @@ class WorkoutRow extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: Text(
-                      _best(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+                    child: FirstFit(
+                      children: [
+                        for (final text in _best(s))
+                          Text(
+                            text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+                          ),
+                      ],
                     ),
                   ),
                   if (volume.value > 0) ...[
-                    const SizedBox(width: Space.x2),
+                    const SizedBox(width: Space.x3),
                     Text(volumeText(volume), style: facts.copyWith(color: t.fgMuted)),
                   ],
                 ],
@@ -108,35 +202,40 @@ class WorkoutRow extends StatelessWidget {
         ),
       ],
     );
-    return FittinCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(Space.x4, 14, Space.x4, 14),
+    final content = Padding(
+      padding: _rowPadding,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: 46),
         child: footer == null
             ? row
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   row,
-                  const SizedBox(height: Space.x3),
+                  const SizedBox(height: Space.x1),
                   footer!,
                 ],
               ),
       ),
     );
+    if (onTap == null) return content;
+    // A row of a card does not shrink on its own; only its highlight shows.
+    return Pressable(onTap: onTap, pressedScale: 1, child: content);
   }
 
   /// The best sets of its first two exercises, which are a program's main lifts:
-  /// "Squat 120 × 5 · Bench 85 × 5". Without any, how many sets were done.
-  String _best(BuildContext context) {
-    final s = context.s;
+  /// "Squat 120 × 5 · Bench 85 × 5"; then the first alone, for when both do not fit.
+  /// A set never breaks inside. Without any, the names of the exercises.
+  List<String> _best(Strings s) {
     final best = [
       for (final line in card.lines)
         if (line.best != null) '${line.name} ${shortSet(s, line.best!)}',
     ];
-    if (best.isNotEmpty) return best.take(2).join(' · ');
-    return card.lines.map((line) => line.name).take(2).join(' · ');
+    final all = (best.isNotEmpty ? best : [for (final line in card.lines) line.name])
+        .take(2)
+        .map((text) => text.replaceAll(' ', '\u00a0'))
+        .toList();
+    return [all.join(' · '), if (all.length > 1) all.first];
   }
 
   static String _month(DateTime day, bool zh) => zh

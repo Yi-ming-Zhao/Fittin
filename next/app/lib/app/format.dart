@@ -47,6 +47,19 @@ String signedWeight(double value, WeightUnit unit) {
   return '$sign${number(value.abs())} ${unitText(unit)}';
 }
 
+/// An estimated max as it is shown: to the nearest 0.5 kg or 1 lb, since the estimate is
+/// not better than that. Also for a change of one. Weights really lifted stay exact.
+Weight roundEstimate(Weight e1rm) {
+  final step = isKg(e1rm.unit) ? 0.5 : 1.0;
+  return Weight(value: (e1rm.value / step).round() * step, unit: e1rm.unit);
+}
+
+/// "152.5": [roundEstimate] without its unit.
+String estimateNumber(Weight e1rm) => number(roundEstimate(e1rm).value);
+
+/// "152.5 kg": [roundEstimate] with its unit.
+String estimateText(Weight e1rm) => weightText(roundEstimate(e1rm));
+
 bool sameWeight(Weight a, Weight b) => a.unit == b.unit && (a.value - b.value).abs() < 0.005;
 
 // ---- Time ----
@@ -108,12 +121,10 @@ String clock(int seconds) {
   return '${h > 0 ? '$h:' : ''}$mm:${rest.toString().padLeft(2, '0')}';
 }
 
-/// A workout's length: "52 min", "1:12" from an hour on.
-String durationText(Strings s, double ms) {
-  final minutes = (ms / 60000).round();
-  if (minutes < 60) return s.t('minN', {'n': minutes < 1 ? 1 : minutes});
-  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}';
-}
+/// The length of a finished workout, always in minutes: "52 min", "72 min". `h:mm:ss` is
+/// for clocks that run.
+String durationText(Strings s, double ms) =>
+    s.t('minN', {'n': (ms / 60000).round().clamp(1, 100000)});
 
 /// A volume in tonnes from 1,000 kg on ("8.4 t"), else "640 kg"; pounds as "18.5k lb".
 String volumeText(Weight volume) {

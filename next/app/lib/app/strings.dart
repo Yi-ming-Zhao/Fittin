@@ -46,8 +46,6 @@ const enStrings = <String, String>{
   'errStorage': 'Could not save on this device. Nothing was lost; try again.',
   'errBug': 'Something went wrong inside the app. Nothing was changed.',
   // Start and setup
-  'chooseProgram': 'Choose a program',
-  'chooseProgramSub': 'No program is running',
   'blocks1': '1 block',
   'blocksN': '{n} blocks',
   'programFacts': '{blocks} · {weeks} weeks · up to {days} days a week',
@@ -440,8 +438,6 @@ const zhStrings = <String, String>{
   'errBadRequest': '应用发出了无法执行的请求，没有做任何改动。',
   'errStorage': '无法保存到本设备。没有丢失数据，请重试。',
   'errBug': '应用内部出错了，没有做任何改动。',
-  'chooseProgram': '选择训练计划',
-  'chooseProgramSub': '还没有进行中的计划',
   'blocks1': '1 个阶段',
   'blocksN': '{n} 个阶段',
   'programFacts': '{blocks} · {weeks} 周 · 每周最多 {days} 天',

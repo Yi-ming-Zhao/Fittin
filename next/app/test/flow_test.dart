@@ -5,9 +5,10 @@ library;
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/session/card_stack.dart';
-import 'package:fittin/features/today/today_screen.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
+import 'package:fittin/features/today/today_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,12 +18,12 @@ void main() {
   testWidgets('a program from its start to what it does with the first day', (tester) async {
     final app = await Harness.start(tester);
     await app.openPrograms();
-    expect(find.text(app.t('chooseProgram')), findsOneWidget, reason: screenText());
+    expect(find.byType(PlansScreen), findsOneWidget, reason: screenText());
     final programs = await tester.runAsync(app.core.programs);
     expect(programs, hasLength(5));
     final gzclp = programs!.firstWhere((program) => program.id.contains('gzclp'));
 
-    await app.tapText(gzclp.name);
+    await app.choosePlan(gzclp.name);
     expect(find.text(app.t('yourMaxes')), findsOneWidget, reason: screenText());
     final setup = await tester.runAsync(() => app.core.setup(gzclp.id));
     for (final max in setup!.maxes) {

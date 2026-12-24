@@ -3,6 +3,7 @@
 @TestOn('vm')
 library;
 
+import 'package:fittin/app/format.dart';
 import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
@@ -72,6 +73,21 @@ void main() {
     );
   });
 
+  test('estimates are shown to 0.5 kg or 1 lb, and a workout in minutes', () {
+    expect(estimateText(kg(152.57)), '152.5 kg');
+    expect(estimateNumber(kg(100.8)), '101');
+    expect(estimateText(Weight(value: 336.4, unit: const WeightUnitLbs())), '336 lb');
+    expect(roundEstimate(kg(-0.2)).value, 0);
+    expect(durationText(const Strings('en'), 67 * 60000), '67 min');
+    expect(durationText(const Strings('zh'), 67 * 60000), '67 分钟');
+  });
+
+  testWidgets('without a finished workout there is no link to History', (tester) async {
+    final app = await Harness.start(tester);
+    await app.show(find.text(TodayStrings(app.state.s).recent));
+    expect(find.textContaining(app.t('history')), findsNothing, reason: screenText());
+  });
+
   testWidgets('another day of the week can be chosen and started', (tester) async {
     final app = await Harness.start(tester);
     final home = await app.startProgram();
@@ -112,6 +128,7 @@ void main() {
     expect(find.byType(WorkoutRow), findsWidgets, reason: 'the last workouts are on Today');
     await app.openHistory();
     expect(find.byType(WorkoutRow), findsNWidgets(2), reason: screenText());
+    expect(find.byType(WorkoutGroup), findsOneWidget, reason: 'one card for the month');
     expect(find.textContaining('2 sessions · '), findsOneWidget, reason: screenText());
   });
 
