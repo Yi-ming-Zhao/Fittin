@@ -100,7 +100,7 @@ ThemeData buildMaterialTheme(FittinTheme t, FittinType type) {
           (states) => states.contains(WidgetState.disabled) ? t.fgFaint : t.fg,
         ),
         overlayColor: overlay(t.pressedOverlay),
-        side: WidgetStatePropertyAll(BorderSide(color: t.cardHairline, width: 1)),
+        side: WidgetStatePropertyAll(BorderSide(color: t.border, width: 1)),
         minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
         padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
         shape: WidgetStatePropertyAll(pill),

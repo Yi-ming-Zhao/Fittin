@@ -1,15 +1,24 @@
 /// A change: ▲ up in `success`, ▼ down in `danger`, = unchanged in `fgMuted`, then the
 /// amount and, quieter, what it is measured over ("in 30 days") (1.6 `FittinDelta`).
+/// Always one line, or the measure on a line of its own (see [FirstFit]).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../theme_scope.dart';
+import 'first_fit.dart';
 
 enum Trend { up, down, flat }
 
 class Delta extends StatelessWidget {
-  const Delta(this.trend, this.amount, {super.key, this.over, this.goodWhenDown = false});
+  const Delta(
+    this.trend,
+    this.amount, {
+    super.key,
+    this.over,
+    this.overShort,
+    this.goodWhenDown = false,
+  });
 
   final Trend trend;
 
@@ -18,6 +27,9 @@ class Delta extends StatelessWidget {
 
   /// "in 30 days", "vs last week".
   final String? over;
+
+  /// The same, shorter, for narrow cards: "30 d" ("▲ 5 kg · 30 d").
+  final String? overShort;
 
   /// For things that are better lower (bodyweight on a cut, rest time).
   final bool goodWhenDown;
@@ -38,7 +50,31 @@ class Delta extends StatelessWidget {
       fontWeight: FontWeight.w600,
       fontFeatures: type.numInline.fontFeatures,
     );
+    final quiet = type.label.copyWith(color: t.fgMuted);
     final scale = MediaQuery.textScalerOf(context).scale(1);
+    Widget line(String? after) => Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 5),
+              child: CustomPaint(
+                size: Size(8 * scale, 7 * scale),
+                painter: _TrendGlyph(trend, color),
+              ),
+            ),
+          ),
+          TextSpan(text: amount, style: style),
+          if (after != null) TextSpan(text: after, style: quiet),
+        ],
+      ),
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+    );
+    // One line when it fits; else the short form; else what it is measured over goes,
+    // whole, to a line of its own. Never a ragged wrap.
     return Semantics(
       label:
           '${switch (trend) {
@@ -47,31 +83,22 @@ class Delta extends StatelessWidget {
             Trend.flat => '±',
           }}$amount${over == null ? '' : ' $over'}',
       excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 5),
-                child: CustomPaint(
-                  size: Size(8 * scale, 7 * scale),
-                  painter: _TrendGlyph(trend, color),
+      child: over == null
+          ? line(null)
+          : FirstFit(
+              children: [
+                line(' $over'),
+                if (overShort != null) line(' · $overShort'),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    line(null),
+                    Text(over!, maxLines: 1, overflow: TextOverflow.ellipsis, style: quiet),
+                  ],
                 ),
-              ),
+              ],
             ),
-            TextSpan(text: amount, style: style),
-            if (over != null)
-              TextSpan(
-                text: ' $over',
-                style: type.label.copyWith(color: t.fgMuted),
-              ),
-          ],
-        ),
-        // In a narrow stat card "in 30 days" goes to a second line rather than being cut.
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
     );
   }
 }

@@ -62,7 +62,7 @@ class EmptyState extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Radii.pill),
                 border: Border.all(color: t.cardHairline, width: hairline(context)),
               ),
-              child: Text(type.eyebrowText(tag!), style: type.eyebrow.copyWith(color: t.accent)),
+              child: Text(tag!, style: type.eyebrow.copyWith(color: t.accent)),
             ),
             const SizedBox(height: Space.x3),
           ],
