@@ -93,9 +93,9 @@ void main() {
   });
 
   test('estimates are shown to 0.5 kg or 1 lb, and a workout in minutes', () {
-    expect(estimateText(kg(152.57)), '152.5 kg');
+    expect(estimateText(kg(152.57)), '152.5\u00a0kg');
     expect(estimateNumber(kg(100.8)), '101');
-    expect(estimateText(Weight(value: 336.4, unit: const WeightUnitLbs())), '336 lb');
+    expect(estimateText(Weight(value: 336.4, unit: const WeightUnitLbs())), '336\u00a0lb');
     expect(roundEstimate(kg(-0.2)).value, 0);
     DoneSet done(double? weight, int reps) =>
         DoneSet(weight: weight == null ? null : kg(weight), reps: reps);
