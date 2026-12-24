@@ -680,11 +680,12 @@ fn an_open_workout_whose_suggestion_moved_shows_the_weight_it_kept() {
 fn last_time_shows_the_work_sets_of_the_newest_finished_workout() {
     let mut core = core();
     start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    // Pulldowns are on Monday and on Wednesday, each day with a track of its own.
     let lat = |day: &fittin_api::wire::PlannedDay| {
         let slot = day.slots.iter().find(|slot| slot.exercise.id == "lat_pulldowns").unwrap();
-        (slot.last_time.clone(), slot.last_time_at)
+        (slot.last_time.clone(), slot.last_time_at, slot.last_time_other_day)
     };
-    assert_eq!(lat(&day(&mut core, 2)), (vec![], None));
+    assert_eq!(lat(&day(&mut core, 2)), (vec![], None, false));
 
     // Monday: the warm-ups and two of the three sets of lat pulldowns.
     let w1 = start_workout(&mut core, "w1", Some(0));
@@ -703,29 +704,33 @@ fn last_time_shows_the_work_sets_of_the_newest_finished_workout() {
     changes.push(Change::Finish);
     send(&mut core, "w1", "c1", changes);
     let monday = vec![done(40.0, 10), DoneSet { weight: Some(kg(42.5)), reps: 9, rpe: Some(9.5) }];
-    assert_eq!(lat(&day(&mut core, 2)), (monday.clone(), Some(START)));
+    assert_eq!(lat(&day(&mut core, 0)), (monday.clone(), Some(START), false));
+    assert_eq!(lat(&day(&mut core, 2)), (monday.clone(), Some(START), true));
 
-    // Wednesday: the next workout shows it, and when it is done it is the newest.
+    // Wednesday was never done: the workout shows Monday, as another day.
     wait(2.0 * DAY);
     let w2 = start_workout(&mut core, "w2", Some(2));
     let entry = w2.entries.iter().find(|entry| entry.exercise.id == "lat_pulldowns").unwrap();
     assert_eq!((entry.last_time.clone(), entry.last_time_at), (monday.clone(), Some(START)));
+    assert!(entry.last_time_other_day);
     let at = entry.id.clone();
     let mut changes: Vec<Change> =
         (4..=6).map(|n| Change::Record { set: format!("{at}s{n}"), done: done(50.0, 8) }).collect();
     changes.push(Change::Finish);
     send(&mut core, "w2", "c1", changes);
-    let wednesday = (vec![done(50.0, 8); 3], Some(START + 2.0 * DAY));
-    assert_eq!(lat(&day(&mut core, 0)), wednesday);
+    let wednesday = (vec![done(50.0, 8); 3], Some(START + 2.0 * DAY), false);
+    assert_eq!(lat(&day(&mut core, 2)), wednesday);
+    // The newer one of the other day does not take the place of Monday's own.
+    assert_eq!(lat(&day(&mut core, 0)), (monday.clone(), Some(START), false));
     // An older workout looks back from its own start.
     assert_eq!(workout(&mut core, "w1").entries[2].last_time, []);
 
     // Put away, it no longer counts; restored, it does again.
     send(&mut core, "w2", "c2", vec![Change::Discard]);
-    assert_eq!(lat(&day(&mut core, 0)), (monday, Some(START)));
+    assert_eq!(lat(&day(&mut core, 2)), (monday, Some(START), true));
     send(&mut core, "w2", "c3", vec![Change::Restore]);
-    assert_eq!(lat(&day(&mut core, 0)), wednesday);
+    assert_eq!(lat(&day(&mut core, 2)), wednesday);
     // A correction of the newest one is what last time shows.
     send(&mut core, "w2", "c4", vec![Change::Clear { set: format!("{at}s6") }]);
-    assert_eq!(lat(&day(&mut core, 0)).0, vec![done(50.0, 8); 2]);
+    assert_eq!(lat(&day(&mut core, 2)).0, vec![done(50.0, 8); 2]);
 }

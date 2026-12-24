@@ -615,9 +615,13 @@ pub struct PlannedSlot {
     /// What the program says about it.
     pub hint: String,
     pub sets: Vec<PlannedSet>,
-    /// The sets of the last time this exercise was done, and when that was.
+    /// The work sets of the last time this work was done, and when that was: of the same
+    /// track, or without one of the same day of the week.
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
+    /// This work was not done before, and `last_time` is of another day with the same
+    /// exercise, such as the T2 bench for a T1 bench: "Other day: 75 x 10".
+    pub last_time_other_day: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -796,8 +800,11 @@ pub struct EntryView {
     pub skipped: bool,
     pub note: String,
     pub sets: Vec<SetView>,
+    /// As in [`PlannedSlot::last_time`]. For an exercise the program did not plan here, the
+    /// last time it was done at all.
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
+    pub last_time_other_day: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
