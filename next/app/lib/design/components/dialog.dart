@@ -75,6 +75,8 @@ class FittinDialog extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: GlassSurface(
+            // Solid: the dimmed page behind would turn a light sheet grey.
+            frosted: false,
             floating: true,
             borderRadius: BorderRadius.circular(Radii.sheet - 4),
             padding: const EdgeInsets.fromLTRB(Space.x6, Space.x6, Space.x3, Space.x2),

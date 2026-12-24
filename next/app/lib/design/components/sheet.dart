@@ -119,6 +119,8 @@ class SheetFrame extends StatelessWidget {
         child: SizedBox(
           height: tall ? media.size.height * 0.86 : null,
           child: GlassSurface(
+            // Solid: the dimmed page behind would turn a light sheet grey.
+            frosted: false,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
             child: body,
           ),

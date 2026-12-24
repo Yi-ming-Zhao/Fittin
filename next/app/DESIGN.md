@@ -68,10 +68,10 @@ scrolls under it): `surfaceSolid` at the user's glass opacity (Me → Appearance
 0.72) over a backdrop blur of 24, a hairline `borderHi` at 35%, and a top inner highlight
 (linear gradient white 6% → 0 over the first 40% of the height; on light palettes black
 3% → 0). The glass-opacity setting from 1.6 must really change this.
-Only a surface that floats over content that moves or shows under it blurs (tab bar, sheets,
-dialogs, toasts, pinned bars, the rest pill): the phone draws a blur again in every frame.
-The set card, header buttons and filled cards lie on the canvas, so they use the same fill
-mixed with the canvas (`GlassSurface(frosted: false)`); it looks the same and swiping stays
+Only a surface that floats over content that moves or shows under it blurs (tab bar, toasts,
+pinned bars, the rest pill): the phone draws a blur again in every frame. The set card,
+header buttons, sheets and dialogs use the same fill mixed with the canvas
+(`GlassSurface(frosted: false)`); it looks the same and swiping stays
 smooth.
 
 ### Shape and space
