@@ -22,6 +22,7 @@ const heroRows = 5;
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.eyebrow,
+    this.shortEyebrow,
     required this.title,
     this.live = false,
     this.subtitle,
@@ -30,6 +31,9 @@ class _Hero extends StatelessWidget {
   });
 
   final String eyebrow;
+
+  /// Where [eyebrow] does not fit beside the button.
+  final String? shortEyebrow;
   final String title;
 
   /// A workout is open: the pulsing dot, the eyebrow in the accent.
@@ -53,8 +57,17 @@ class _Hero extends StatelessWidget {
             child: Row(
               children: [
                 if (live) ...[const PulsingDot(), const SizedBox(width: Space.x2)],
-                Expanded(child: Eyebrow(eyebrow, color: live ? t.accent : null, maxLines: 2)),
-                if (action != null)
+                Expanded(
+                  child: FirstFit(
+                    children: [
+                      Eyebrow(eyebrow, color: live ? t.accent : null, maxLines: 2),
+                      if (shortEyebrow != null) Eyebrow(shortEyebrow!, maxLines: 2),
+                    ],
+                  ),
+                ),
+                if (action != null) ...[
+                  // Clear of the button, whose circle is wider than its box.
+                  const SizedBox(width: Space.x3),
                   SizedBox(
                     width: 40,
                     child: OverflowBox(
@@ -63,6 +76,7 @@ class _Hero extends StatelessWidget {
                       child: action,
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -138,17 +152,19 @@ class SessionHero extends StatelessWidget {
         ? heroRows
         : slots.length;
     final count = slots?.length ?? card.exercises.length;
+    final when = [
+      if (card.done)
+        w.doneThisWeek
+      else if (card.day == run.nextDay)
+        w.nextSession
+      else
+        w.chosenSession,
+      w.week(run.week + 1),
+    ].join(' · ');
     return _Hero(
-      eyebrow: [
-        if (card.done)
-          w.doneThisWeek
-        else if (card.day == run.nextDay)
-          w.nextSession
-        else
-          w.chosenSession,
-        w.week(run.week + 1),
-        if (own) number,
-      ].join(' · '),
+      eyebrow: own ? '$when · $number' : when,
+      // The strip below says the day too.
+      shortEyebrow: when,
       title: own ? card.name : number,
       subtitle: run.program,
       action: GlassIconButton(

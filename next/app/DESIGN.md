@@ -294,6 +294,8 @@ Scroll view on the canvas. Top to bottom:
    (the `surface` fill over a blur) with a faint accent glow in its top-right corner:
    - eyebrow "Next session · Week 3 · Day 2" with an `accent` dot + "In progress"
      when a workout is open; calendar `GlassIconButton` top-right ("Choose today's workout").
+   - On a narrow screen the eyebrow leaves out the day ("Next session · Week 3"; the strip
+     below has it) rather than touch the button.
    - workout name in `title`, here at 30/34 as the one big thing on the screen (e.g. "Bench Focus"), plan name in `label` `fgDim`.
    - The week as a strip of equal segments, one per training day (done, today, to come),
      with "Day 2 of 4" right-aligned in `label`. How far the whole program is stands in the

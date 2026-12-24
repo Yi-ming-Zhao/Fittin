@@ -203,6 +203,15 @@ void main() {
       await app.finishDay();
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      // What the card says of the week stays clear of the calendar button.
+      final eyebrow = find.ancestor(
+        of: find.textContaining(TodayStrings(app.state.s).week(1)).first,
+        matching: find.byType(FirstFit),
+      );
+      expect(
+        tester.getRect(eyebrow).right,
+        lessThanOrEqualTo(tester.getRect(find.byKey(const Key('choose-day'))).left),
+      );
       await app.tap(find.byKey(const Key('choose-day')));
       await app.tap(find.byKey(const Key('day-1')));
       await app.openHistory();
