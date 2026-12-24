@@ -263,6 +263,7 @@ void main() {
       await app.settle();
       await app.tap(find.byKey(const Key('finish')));
       await app.tap(find.byKey(const Key('finish-yes')));
+      await app.show(find.byKey(const Key('effects')));
       expect(find.byKey(const Key('effects')), findsOneWidget, reason: screenText());
     });
   }

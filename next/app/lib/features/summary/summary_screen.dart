@@ -309,7 +309,7 @@ class SummaryStats extends StatelessWidget {
     final (volume, volumeUnit) = totals.volume.value > 0 ? volumeParts(totals.volume) : ('—', '');
     final out = [
       for (final entry in view.entries)
-        if (entry.sets.where((set) => set.done == null).length case final n when n > 0)
+        if (notDoneOf(entry) case final n when n > 0)
           '${entry.exercise.name} ($n)',
     ];
     Widget stat(String label, String value, String? unit) => Column(

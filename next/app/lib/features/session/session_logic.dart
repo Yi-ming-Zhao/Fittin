@@ -204,9 +204,14 @@ int openCount(WorkoutView view) => view.entries.fold(
   (sum, entry) => sum + (entry.skipped ? 0 : entry.sets.where(isOpen).length),
 );
 
+/// Work sets of [entry] that are not done. Warm-ups never count for the program, nor in the
+/// core's totals.
+int notDoneOf(EntryView entry) =>
+    entry.sets.where((set) => set.role is! RoleWarmup && set.done == null).length;
+
 /// Sets that will count as not done at the finish: open, skipped, or of a skipped exercise.
 int notDoneCount(WorkoutView view) =>
-    view.entries.fold(0, (sum, entry) => sum + entry.sets.where((set) => set.done == null).length);
+    view.entries.fold(0, (sum, entry) => sum + notDoneOf(entry));
 
 /// An id for an exercise the lifter types: the same name gives the same id, so "last
 /// time" finds it again.

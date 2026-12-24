@@ -831,8 +831,8 @@ Future<bool> confirmFinish(BuildContext context, {required WorkoutView view}) as
     for (final entry in view.entries)
       (
         name: entry.exercise.name,
-        left: entry.sets.where((set) => set.done == null).length,
-        all: entry.sets.length,
+        left: notDoneOf(entry),
+        all: entry.sets.where((set) => set.role is! RoleWarmup).length,
       ),
   ].where((line) => line.left > 0).toList();
   final yes = await showFittinSheet<bool>(
@@ -871,11 +871,8 @@ Future<bool> confirmFinish(BuildContext context, {required WorkoutView view}) as
                               Expanded(child: Text(line.name, style: type.body)),
                               const SizedBox(width: Space.x3),
                               Text(
-                                s.sn('setsLeft', line.left),
-                                style: type.label.copyWith(
-                                  color: t.fgMuted,
-                                  fontFeatures: type.numInline.fontFeatures,
-                                ),
+                                '${line.all - line.left} / ${line.all}',
+                                style: type.numInline.copyWith(color: t.fgDim),
                               ),
                             ],
                           ),
