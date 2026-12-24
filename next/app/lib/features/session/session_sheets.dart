@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../screens/shared.dart' show workoutTitle;
@@ -34,7 +35,9 @@ Future<void> showMenuSheet(
   required String title,
   String? eyebrow,
   required List<MenuLine> lines,
-  Widget? top,
+  List<(String, List<MenuLine>)> more = const [],
+  String? lead,
+  Widget? bottom,
 }) => showFittinSheet<void>(
   context,
   title: title,
@@ -43,37 +46,57 @@ Future<void> showMenuSheet(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (top != null) ...[top, const SizedBox(height: Space.x5)],
-        RowGroup(
-          children: [
-            for (final line in lines)
-              SettingsRow(
-                icon: line.icon,
-                label: line.label,
-                sub: line.sub,
-                danger: line.danger,
-                chevron: false,
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  line.onTap();
-                },
-              ),
-          ],
-        ),
+        if (lead != null) ...[Eyebrow(lead), const SizedBox(height: Space.x3)],
+        _MenuLines(sheet: sheet, lines: lines),
+        for (final (title, lines) in more) ...[
+          SectionLabel(title, top: Space.x5),
+          _MenuLines(sheet: sheet, lines: lines),
+        ],
+        if (bottom != null) ...[const SizedBox(height: Space.x5), bottom],
       ],
     ),
   ),
 );
+
+class _MenuLines extends StatelessWidget {
+  const _MenuLines({required this.sheet, required this.lines});
+
+  final BuildContext sheet;
+  final List<MenuLine> lines;
+
+  @override
+  Widget build(BuildContext context) => RowGroup(
+    children: [
+      for (final line in lines)
+        SettingsRow(
+          icon: line.icon,
+          label: line.label,
+          sub: line.sub,
+          danger: line.danger,
+          chevron: false,
+          onTap: () {
+            Navigator.of(sheet).pop();
+            line.onTap();
+          },
+        ),
+    ],
+  );
+}
 
 /// The ⋯ of the workout.
 Future<void> showWorkoutMenu(BuildContext context, SessionState state) {
   final s = context.appRead.s;
   final view = state.view;
   if (view == null) return Future.value();
+  final now = state.current;
   return showMenuSheet(
     context,
-    title: workoutTitle(context, view.title),
-    top: StatefulBuilder(
+    title: s.t('menu'),
+    eyebrow: workoutTitle(context, view.title),
+    lines: now == null ? _workoutLines(s, state, view) : setLines(s, state, now),
+    more: [if (now != null) (s.ss('menuWorkout'), _workoutLines(s, state, view))],
+    lead: now == null ? null : '${s.ss('menuSet')} · ${setLabel(s, now.entry, now.set)}',
+    bottom: StatefulBuilder(
       builder: (context, redraw) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -95,18 +118,19 @@ Future<void> showWorkoutMenu(BuildContext context, SessionState state) {
         ],
       ),
     ),
-    lines: [
-      menuLine(Icons.add_rounded, s.t('addExercise'), state.addExercise),
-      menuLine(
-        Icons.sticky_note_2_outlined,
-        s.t(view.note.isEmpty ? 'workoutNote' : 'editNote'),
-        state.note,
-        sub: view.note.isEmpty ? null : view.note,
-      ),
-      menuLine(Icons.delete_outline_rounded, s.t('discardWorkout'), state.discard, danger: true),
-    ],
   );
 }
+
+List<MenuLine> _workoutLines(Strings s, SessionState state, WorkoutView view) => [
+  menuLine(Icons.add_rounded, s.t('addExercise'), state.addExercise),
+  menuLine(
+    Icons.sticky_note_2_outlined,
+    s.t('workoutNote'),
+    state.note,
+    sub: view.note.isEmpty ? null : view.note,
+  ),
+  menuLine(Icons.delete_outline_rounded, s.t('discardWorkout'), state.discard, danger: true),
+];
 
 Future<void> showExerciseMenu(BuildContext context, SessionState state, String entryId) {
   final s = context.appRead.s;
@@ -139,38 +163,44 @@ Future<void> showExerciseMenu(BuildContext context, SessionState state, String e
   );
 }
 
+/// The menu of one set, by holding its row in the classic list.
 Future<void> showSetMenu(BuildContext context, SessionState state, String setId) {
   final s = context.appRead.s;
   final view = state.view;
   final found = view == null ? null : findSet(view, setId);
   if (found == null) return Future.value();
-  final (:entry, :set) = found;
   return showMenuSheet(
     context,
-    title: setLabel(s, entry, set),
-    eyebrow: entry.exercise.name,
-    lines: [
-      menuLine(Icons.help_outline_rounded, s.t('whyWeight'), () => state.showWhyOf(setId)),
-      menuLine(
-        Icons.sticky_note_2_outlined,
-        s.t(set.note.isEmpty ? 'addSetNote' : 'editNote'),
-        () => state.note(set: setId),
-        sub: set.note.isEmpty ? null : set.note,
-      ),
-      menuLine(Icons.add_rounded, s.t('addSetAfter'), () => state.addSet(entry.id, after: setId)),
-      if (set.done != null)
-        menuLine(Icons.remove_done_rounded, s.t('markNotDone'), () => state.clearSet(setId))
-      else if (isSkipped(set))
-        menuLine(Icons.undo_rounded, s.t('unskipEx'), () => state.unskipSet(setId)),
-      if (set.planned == null)
-        menuLine(
-          Icons.delete_outline_rounded,
-          s.t('removeSet'),
-          () => state.removeSet(setId),
-          danger: true,
-        ),
-    ],
+    title: setLabel(s, found.entry, found.set),
+    eyebrow: found.entry.exercise.name,
+    lines: setLines(s, state, found),
   );
+}
+
+List<MenuLine> setLines(Strings s, SessionState state, Found found) {
+  final (:entry, :set) = found;
+  return [
+    if (set.planned != null)
+      menuLine(Icons.info_outline_rounded, s.t('whyWeight'), () => state.showWhyOf(set.id)),
+    menuLine(
+      Icons.sticky_note_2_outlined,
+      s.t(set.note.isEmpty ? 'addSetNote' : 'setNote'),
+      () => state.note(set: set.id),
+      sub: set.note.isEmpty ? null : set.note,
+    ),
+    menuLine(Icons.add_rounded, s.t('addSetAfter'), () => state.addSet(entry.id, after: set.id)),
+    if (set.done != null)
+      menuLine(Icons.remove_done_rounded, s.t('markNotDone'), () => state.clearSet(set.id))
+    else if (isSkipped(set))
+      menuLine(Icons.undo_rounded, s.t('unskipEx'), () => state.unskipSet(set.id)),
+    if (set.planned == null)
+      menuLine(
+        Icons.delete_outline_rounded,
+        s.t('removeSet'),
+        () => state.removeSet(set.id),
+        danger: true,
+      ),
+  ];
 }
 
 // ---- The exercises ----

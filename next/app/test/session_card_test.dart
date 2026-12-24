@@ -116,7 +116,7 @@ void main() {
     await tester.pump();
     expect(app.device.beeps, 1);
     expect(find.byKey(const Key('rest-skip')), findsNothing);
-    await app.tap(find.byTooltip(app.state.s.ss('restDismiss')));
+    await app.tap(find.byKey(const Key('rest-close')));
     expect(app.state.rest, isNull);
     expect(find.byKey(const Key('rest')), findsNothing);
   });
@@ -154,7 +154,8 @@ void main() {
   ) async {
     final app = await Harness.start(tester);
     final workout = await app.openDay();
-    final id = app.now!;
+    expect(find.byType(RpeChips), findsNothing, reason: 'a warm-up has no RPE');
+    final id = (await app.toWork()).id;
     Finder chip(String rpe) => find.descendant(of: find.byType(RpeChips), matching: find.text(rpe));
     await app.tap(chip('8.5'));
     expect(app.session.rpe[id], 8.5);
@@ -168,7 +169,19 @@ void main() {
     expect(app.session.rpe[id], isNull);
     await app.tap(chip('9'));
     await app.tap(find.byKey(const Key('done')));
-    expect((await app.sets(workout)).first.done!.rpe, 9);
+    Future<double?> logged() async =>
+        (await app.sets(workout)).firstWhere((set) => set.id == id).done!.rpe;
+    expect(await logged(), 9);
+
+    // During the rest the chips are those of the set just done.
+    expect(app.now, isNot(id));
+    await app.tap(chip('8'));
+    expect(await logged(), 8);
+    expect(app.session.rpe, isEmpty, reason: 'the next set has none yet');
+    expect(find.text('RPE 8 · ${app.t('rpe8')}'), findsOneWidget, reason: screenText());
+    await app.tap(chip('8'));
+    expect(await logged(), isNull);
+    expect(find.text(app.state.s.ss('rpeAsk')), findsOneWidget);
   });
 
   testWidgets('the last set asks for the reps when the plan says as many as possible', (
@@ -252,6 +265,7 @@ void main() {
       expect(find.byKey(const Key('rest-plus')), findsOneWidget);
       await app.tap(find.byKey(const Key('exercise-title')));
       await app.tap(find.byTooltip(app.t('close')).last);
+      await app.tap(find.byKey(const Key('rest-skip')));
       await app.tap(find.byKey(const Key('prescribed')));
       await app.tap(find.byTooltip(app.t('close')).last);
       // Every exercise once, then the classic list.
@@ -289,7 +303,7 @@ void main() {
         expect(box.shortestSide, greaterThanOrEqualTo(Targets.gym));
       }
       await app.tap(find.byKey(const Key('done')));
-      check(['reps-row', 'rpe-pill', 'rest-plus', 'rest-skip', 'done', 'skip']);
+      check(['reps-row', 'rest-plus', 'rest-skip', 'done', 'skip']);
       // A screen reader can do what the swipes do.
       final node = tester.getSemantics(find.byKey(const Key('set-card')));
       expect(node.getSemanticsData().customSemanticsActionIds, isNotEmpty);

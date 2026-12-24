@@ -13,7 +13,6 @@ import '../../design/design.dart';
 import 'rest.dart';
 import 'session_logic.dart';
 import 'session_screen.dart';
-import 'session_sheets.dart';
 import 'session_strings.dart';
 import 'slot_button.dart';
 
@@ -70,6 +69,7 @@ class SetCardBody extends StatelessWidget {
     required this.rpe,
     required this.rest,
     required this.restOver,
+    this.last,
     required this.onDone,
     required this.onSkip,
     this.dock = false,
@@ -81,6 +81,9 @@ class SetCardBody extends StatelessWidget {
   final double? rpe;
   final RestTimer? rest;
   final bool restOver;
+
+  /// The set whose end started the rest.
+  final Found? last;
   final VoidCallback onDone;
   final VoidCallback onSkip;
 
@@ -110,98 +113,106 @@ class SetCardBody extends StatelessWidget {
   }
 
   Widget _body(BuildContext context, {required bool compact, required bool low}) {
-    final entry = found.entry, set = found.set;
+    final set = found.set;
     final offer = state.offer?.set == set.id ? state.offer : null;
-    final resting = rest != null && !restOver;
     final pad = compact ? Space.x4 : Space.card;
     final gap = compact ? Space.x2 : Space.x3;
     final draws = _drawing(context, compact: true) != null;
     final stage = _Stage(
       state: state,
       found: found,
+      small: rest != null,
       drawing: low ? null : (small) => _drawing(context, compact: small),
     );
+    final region = _region(context, compact: compact);
+    // A machine has nothing to draw: the numbers get the room instead. A low card has none
+    // to give.
+    final spread = !low && !compact && !draws;
     return Padding(
-      padding: EdgeInsets.fromLTRB(pad, compact ? Space.x2 : Space.x3, pad, pad),
+      padding: EdgeInsets.fromLTRB(pad, compact ? Space.x1 : Space.x3, pad, compact ? 14 : pad),
       child: Column(
         mainAxisSize: low ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: Targets.min,
+            height: compact ? 44 : Targets.min,
             child: rest != null
-                ? RestHead(
-                    rest: rest!,
-                    over: restOver,
-                    menu: _SetMenu(state: state, set: found.set),
-                  )
-                : _Head(state: state, view: view, found: found),
+                ? RestHead(rest: rest!, over: restOver)
+                : _Head(state: state, found: found),
           ),
-          SizedBox(height: compact ? 2 : Space.x1),
           if (dock)
             const SizedBox.shrink()
-          else if (low || !draws)
+          else if (low || spread)
             stage
           else
             Expanded(child: stage),
-          if (!low && !draws) const Spacer() else SizedBox(height: dock ? 0 : gap),
+          if (spread) const Spacer() else SizedBox(height: dock ? 0 : Space.x1),
           _weight(context),
           SizedBox(height: compact ? Space.x1 : Space.x2),
           _reps(context),
-          if (!low && !draws) const Spacer() else SizedBox(height: gap),
-          if (compact)
-            SizedBox(
-              height: Targets.gym,
-              child: offer != null
-                  ? _OfferRow(state: state, offer: offer)
-                  : Row(
-                      children: [
-                        Expanded(child: _rpePill(context)),
-                        if (resting) ...[
-                          const SizedBox(width: Space.x2),
-                          const Expanded(flex: 2, child: RestActions()),
-                        ],
-                      ],
-                    ),
-            )
-          else
-            // The chips keep their room while something else stands there, so nothing
-            // moves under the thumb when a rest ends.
+          if (spread) const Spacer() else SizedBox(height: gap),
+          if (region != null) ...[
+            // The offer stands over the region, which keeps its room: the weight is being
+            // tapped just above it, so nothing may move.
             Stack(
               children: [
                 Visibility(
-                  visible: offer == null && !resting,
+                  visible: offer == null,
                   maintainSize: true,
                   maintainAnimation: true,
                   maintainState: true,
-                  child: RpeChips(
-                    value: rpe,
-                    cellHeight: Targets.gym,
-                    onChanged: (value) => state.chooseRpe(set.id, value),
-                    onMore: () => state.pickRpe(set.id),
-                  ),
+                  child: region,
                 ),
                 if (offer != null)
                   Positioned.fill(
-                    child: _OfferPanel(state: state, offer: offer),
-                  )
-                else if (resting)
-                  Positioned.fill(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _rpePill(context),
-                        const SizedBox(height: Space.x2),
-                        const RestActions(),
-                      ],
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SizedBox(
+                        height: compact ? Targets.gym : 124,
+                        child: compact
+                            ? _OfferRow(state: state, offer: offer)
+                            : _OfferPanel(state: state, offer: offer),
+                      ),
                     ),
                   ),
               ],
             ),
-          SizedBox(height: gap),
-          _actions(context, entry, set),
+            SizedBox(height: gap),
+          ],
+          _actions(context, found.entry, set),
         ],
       ),
+    );
+  }
+
+  /// What stands between the reps and Done: the RPE of this set, or while a rest is shown
+  /// the RPE of the set just done and what the rest can do. Warm-ups have no RPE.
+  Widget? _region(BuildContext context, {required bool compact}) {
+    final set = found.set;
+    if (rest != null) {
+      final last = this.last;
+      return _RestRegion(
+        state: state,
+        last: last == null || last.set.role is RoleWarmup ? null : last,
+        name: last?.entry.id != found.entry.id,
+        over: restOver,
+        compact: compact,
+      );
+    }
+    if (set.role is RoleWarmup) return null;
+    if (compact) {
+      return SlotButton(
+        key: const Key('rpe-pill'),
+        label: context.s.ss('rpePill', {'v': rpe == null ? '—' : number(rpe!)}),
+        accent: rpe != null,
+        onPressed: () => state.pickRpe(set.id),
+      );
+    }
+    return RpeChips(
+      value: rpe,
+      cellHeight: Targets.gym,
+      onChanged: (value) => state.chooseRpe(set.id, value),
+      onMore: () => state.pickRpe(set.id),
     );
   }
 
@@ -287,13 +298,6 @@ class SetCardBody extends StatelessWidget {
     );
   }
 
-  Widget _rpePill(BuildContext context) => SlotButton(
-    key: const Key('rpe-pill'),
-    label: context.s.ss('rpePill', {'v': rpe == null ? '—' : number(rpe!)}),
-    accent: rpe != null,
-    onPressed: () => state.pickRpe(found.set.id),
-  );
-
   Widget _actions(BuildContext context, EntryView entry, SetView set) {
     final s = context.s;
     if (set.done != null) {
@@ -344,12 +348,11 @@ class SetCardBody extends StatelessWidget {
   }
 }
 
-/// The pill, what else there is to say about the set, and its menu.
+/// The pill, what else there is to say about the set, and what it was last time.
 class _Head extends StatelessWidget {
-  const _Head({required this.state, required this.view, required this.found});
+  const _Head({required this.state, required this.found});
 
   final SessionState state;
-  final WorkoutView view;
   final Found found;
 
   @override
@@ -358,6 +361,7 @@ class _Head extends StatelessWidget {
     final t = context.tokens;
     final type = context.type;
     final role = roleText(s, found.entry, found.set);
+    final last = lastDone(found.entry, found.set);
     final done = found.set.done != null;
     final pill = Container(
       height: 28,
@@ -393,77 +397,188 @@ class _Head extends StatelessWidget {
         ],
       ),
     );
+    final Widget right;
+    if (last != null) {
+      final text = s.ss('lastShort', {'what': shortDone(last, timed: isTimed(found.set))});
+      right = Pressable(
+        key: const Key('last-time'),
+        onTap: () => state.showLastTimeOf(found.entry.id),
+        haptic: Haptic.selection,
+        overlay: false,
+        pressedScale: 0.97,
+        tooltip: s.ss('lastTitle'),
+        semanticLabel: text,
+        excludeChildSemantics: true,
+        child: SizedBox(
+          height: Targets.min,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                style: type.label.copyWith(
+                  color: t.fgMuted,
+                  fontFeatures: type.numInline.fontFeatures,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (state.showHint && role == null) {
+      right = FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerRight,
+        child: Text(
+          s.ss('gestureHint'),
+          key: const Key('gesture-hint'),
+          style: type.label.copyWith(color: t.fgMuted),
+        ),
+      );
+    } else {
+      right = const SizedBox.shrink();
+    }
     return LayoutBuilder(
       builder: (context, box) => Row(
         children: [
           // The pill keeps its words on one line however large the text is.
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: (box.maxWidth - 72).clamp(0, double.infinity)),
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
             child: FittedBox(fit: BoxFit.scaleDown, child: pill),
           ),
-          const SizedBox(width: Space.x3),
-          Expanded(
-            child: role != null
-                ? Text(
-                    role,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.label.copyWith(color: t.fgDim),
-                  )
-                : state.showHint
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      s.ss('gestureHint'),
-                      key: const Key('gesture-hint'),
-                      style: type.label.copyWith(color: t.fgMuted),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          _SetMenu(state: state, set: found.set),
+          if (role != null) ...[
+            const SizedBox(width: Space.x2 + 2),
+            Flexible(
+              flex: last == null ? 1 : 0,
+              child: Text(
+                role,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: type.label.copyWith(color: t.fgDim),
+              ),
+            ),
+          ],
+          const SizedBox(width: Space.x2),
+          Expanded(child: right),
         ],
       ),
     );
   }
 }
 
-/// The ⋯ of the set.
-class _SetMenu extends StatelessWidget {
-  const _SetMenu({required this.state, required this.set});
+/// While a rest is shown: how hard the set just done was, and what the rest can do. Only
+/// after a set does a lifter know how hard it was.
+class _RestRegion extends StatelessWidget {
+  const _RestRegion({
+    required this.state,
+    required this.last,
+    required this.name,
+    required this.over,
+    required this.compact,
+  });
 
   final SessionState state;
-  final SetView set;
+  final Found? last;
+
+  /// The set belongs to another exercise than the one shown: say which.
+  final bool name;
+  final bool over;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final t = context.tokens;
-    return Pressable(
-      onTap: () => showSetMenu(context, state, set.id),
-      overlay: false,
-      pressedScale: 0.92,
-      haptic: Haptic.selection,
-      tooltip: s.t('setOptions'),
-      semanticLabel: s.t('setOptions'),
-      excludeChildSemantics: true,
-      child: SizedBox(
-        width: 40,
-        height: Targets.min,
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Icon(Icons.more_horiz_rounded, size: 22, color: t.fgDim),
+    final type = context.type;
+    final actions = RestActions(over: over);
+    final set = last?.set;
+    final done = set?.done;
+    if (last == null || set == null || done == null) return actions;
+    final rpe = done.rpe;
+    final numbers = shortDone(
+      DoneSet(weight: done.weight, reps: done.reps),
+      timed: isTimed(set),
+    );
+    final what = name ? '${last!.entry.exercise.name} $numbers' : numbers;
+    if (compact) {
+      return Column(
+        children: [
+          SlotButton(
+            key: const Key('rpe-last'),
+            label: rpe == null
+                ? s.ss('rpeAskShort', {'what': numbers})
+                : '$numbers · RPE ${number(rpe)}',
+            accent: rpe != null,
+            onPressed: () => state.pickRpe(set.id),
+          ),
+          const SizedBox(height: 6),
+          actions,
+        ],
+      );
+    }
+    final meaning = rpe == null
+        ? null
+        : rpeValues.contains(rpe)
+        ? s.t('rpe${number(rpe).replaceAll('.', '_')}')
+        : s.t('rpeLow');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(
+              flex: 3,
+              child: Text(
+                meaning == null ? s.ss('rpeAsk') : 'RPE ${number(rpe!)} · $meaning',
+                key: const Key('rpe-last-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: type.label.copyWith(color: meaning == null ? t.fgDim : t.fg),
+              ),
+            ),
+            const SizedBox(width: Space.x3),
+            Expanded(
+              flex: 2,
+              child: Text(
+                what,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: type.label.copyWith(
+                  color: t.fgMuted,
+                  fontFeatures: type.numInline.fontFeatures,
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: 2),
+        RpeChips(
+          key: const Key('rpe-last'),
+          header: false,
+          value: rpe,
+          cellHeight: Targets.gym,
+          onChanged: (value) => state.chooseRpe(set.id, value),
+          onMore: () => state.pickRpe(set.id),
+        ),
+        const SizedBox(height: Space.x2),
+        actions,
+      ],
     );
   }
 }
 
-/// The box the bar lies in (1.6): on top what the plan asks for next to what was done last
-/// time, below it the equipment.
+/// What the plan asks for, and the equipment, directly on the card.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.state, required this.found, required this.drawing});
+  const _Stage({
+    required this.state,
+    required this.found,
+    required this.drawing,
+    required this.small,
+  });
 
   final SessionState state;
   final Found found;
@@ -471,167 +586,111 @@ class _Stage extends StatelessWidget {
   /// The drawing in its full or small size; null (or a null answer) when there is none.
   final Widget? Function(bool compact)? drawing;
 
+  /// Small whatever the room: a rest needs it.
+  final bool small;
+
+  /// The lifter's numbers are not what the plan asks for.
+  bool get _differs {
+    final set = found.set;
+    final planned = set.planned;
+    if (planned == null) return false;
+    final target = targetWeight(planned.target), weight = state.weightOf(set);
+    if (target != null && (weight == null || !sameWeight(weight, target))) return true;
+    final reps = state.repsOf(set);
+    if (reps == null) return false;
+    return switch (planned.reps) {
+      RepsFixed(reps: final n) => reps != n,
+      RepsRange(:final min, :final max) => reps < min || reps > max,
+      RepsAmrap(:final min) => reps < min,
+      RepsSeconds(:final seconds) => reps != seconds,
+      _ => false,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final t = context.tokens;
+    final type = context.type;
     final set = found.set;
-    final planned = set.planned;
-    final last = lastDone(found.entry, set);
-    final cells = [
-      if (planned != null)
-        _Fact(
-          key: const Key('prescribed'),
-          caps: s.ss('prescribed'),
-          text: planShort(set),
-          icon: Icons.info_outline_rounded,
-          tooltip: s.t('whyWeight'),
-          onTap: () => state.showWhyOf(set.id),
-        ),
-      if (last != null)
-        _Fact(
-          key: const Key('last-time'),
-          caps: s.ss('lastCaps'),
-          text: shortDone(last, timed: isTimed(set)),
-          tooltip: s.ss('lastTitle'),
-          onTap: () => state.showLastTimeOf(found.entry.id),
-        ),
-    ];
-    final strip = cells.isEmpty
+    final differs = _differs;
+    final plan = set.planned == null
         ? null
-        : Row(
-            children: [
-              for (var i = 0; i < cells.length; i++) ...[
-                if (i > 0) Container(width: hairline(context), height: 28, color: t.divider),
-                Expanded(child: cells[i]),
-              ],
-            ],
-          );
-    if (strip == null && drawing?.call(true) == null) return const SizedBox.shrink();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: t.borderHi.withValues(alpha: 0.5), width: hairline(context)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [t.surfaceHi.withValues(alpha: 0.55), t.bgDeep.withValues(alpha: 0.35)],
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (!box.hasBoundedHeight || drawing?.call(true) == null) {
-            return strip ?? const SizedBox.shrink();
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ?strip,
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, rest) {
-                    if (rest.maxHeight < 44) return const SizedBox.shrink();
-                    final small = rest.maxHeight < 136;
-                    return Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        Space.x3,
-                        strip == null ? Space.x2 : 0,
-                        Space.x3,
-                        Space.x2,
+        : Pressable(
+            key: const Key('prescribed'),
+            onTap: () => state.showWhyOf(set.id),
+            haptic: Haptic.selection,
+            overlay: false,
+            pressedScale: 0.98,
+            tooltip: s.t('whyWeight'),
+            semanticLabel: '${s.ss('prescribed')} ${planShort(set)}. ${s.t('whyWeight')}',
+            excludeChildSemantics: true,
+            child: SizedBox(
+              height: 40,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${s.ss('prescribed')} ',
+                        style: type.label.copyWith(color: differs ? t.fgDim : t.fgMuted),
                       ),
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: SizedBox(
-                            width: rest.maxWidth - 2 * Space.x3,
-                            child: Center(child: drawing!(small)),
-                          ),
+                      Text(
+                        planShort(set),
+                        style: type.label.copyWith(
+                          color: differs ? t.accent : t.fgMuted,
+                          fontWeight: differs ? FontWeight.w600 : FontWeight.w500,
+                          fontFeatures: type.numInline.fontFeatures,
                         ),
                       ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// "PRESCRIBED" over "102.5 × 5 @8".
-class _Fact extends StatelessWidget {
-  const _Fact({
-    super.key,
-    required this.caps,
-    required this.text,
-    required this.tooltip,
-    required this.onTap,
-    this.icon,
-  });
-
-  final String caps;
-  final String text;
-  final String tooltip;
-  final IconData? icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final type = context.type;
-    return Pressable(
-      onTap: onTap,
-      haptic: Haptic.selection,
-      overlay: false,
-      pressedScale: 0.97,
-      tooltip: tooltip,
-      semanticLabel: '$caps $text. $tooltip',
-      excludeChildSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Targets.gym),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      caps,
-                      style: type.eyebrow.copyWith(
-                        fontSize: type.zh ? 12 : 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: type.zh ? 0 : 1.4,
-                      ),
-                    ),
-                    if (icon != null) ...[
-                      const SizedBox(width: 4),
-                      Icon(icon, size: 13, color: t.fgMuted),
+                      const SizedBox(width: 6),
+                      Icon(Icons.info_outline_rounded, size: 15, color: t.fgMuted),
                     ],
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  style: type.numInline.copyWith(fontSize: 16, color: t.fg),
+            ),
+          );
+    if (drawing?.call(true) == null) return _bounded(plan ?? const SizedBox.shrink(), plan != null);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // With room for one of them, the plates to load matter more than a plan that the
+        // numbers below repeat.
+        final showPlan =
+            plan != null && (box.maxHeight >= 40 + 58 || differs || box.maxHeight < 50);
+        final room = box.maxHeight - (showPlan ? 40 : 0);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showPlan && box.maxHeight >= 40) plan,
+            if (room >= 50)
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Center(child: drawing!(small || room < 128)),
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
+
+  /// [child] where it fits, nothing where it does not.
+  static Widget _bounded(Widget child, bool any) => !any
+      ? child
+      : LayoutBuilder(
+          builder: (context, box) => !box.hasBoundedHeight || box.maxHeight >= 40
+              ? Align(alignment: Alignment.topCenter, heightFactor: 1, child: child)
+              : const SizedBox.shrink(),
+        );
 }
 
 String _offerText(Strings s, Offer offer) => s.n('offer', offer.ids.length);

@@ -103,7 +103,7 @@ void main() {
         final view = (await tester.runAsync(() => app.core.workout(open.id)))!;
         await app.tap(find.byTooltip(app.t('whyWeight')));
         await app.closeSheet();
-        await app.tap(find.byTooltip(app.t('setOptions')));
+        await app.tap(find.byTooltip(app.t('menu')));
         await app.closeSheet();
         await app.exerciseMenu(view.entries.first.exercise.name);
         await app.closeSheet();

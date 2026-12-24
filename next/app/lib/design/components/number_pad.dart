@@ -97,7 +97,7 @@ class _NumberPadState extends State<NumberPad> {
     final type = design.type;
     final s = Strings(design.language);
     final compact = MediaQuery.sizeOf(context).height < 700;
-    final keyHeight = compact ? 56.0 : 64.0;
+    final keyHeight = compact ? 52.0 : 64.0;
     final keys = [
       '1',
       '2',
@@ -113,6 +113,43 @@ class _NumberPadState extends State<NumberPad> {
       'del',
     ];
     final empty = _buffer.isEmpty;
+    final value = SizedBox(
+      height: compact ? 72 : 92,
+      child: Center(
+        child: Semantics(
+          liveRegion: true,
+          child: KeyedSubtree(
+            key: const Key('pad-value'),
+            child: BigNum(
+              empty ? '0' : _buffer,
+              unit: widget.units.isEmpty ? widget.unit : null,
+              size: NumSize.hero,
+              color: empty ? t.fgFaint : null,
+              align: Alignment.center,
+            ),
+          ),
+        ),
+      ),
+    );
+    final toggle = widget.units.length < 2
+        ? null
+        : SizedBox(
+            width: (compact ? 52.0 : 64.0) * widget.units.length + 8,
+            child: FittinSegmented<String>(
+              value: widget.unit,
+              options: [for (final unit in widget.units) (unit, unit)],
+              onChanged: widget.onUnit,
+            ),
+          );
+    final chips = [
+      for (final (label, value) in widget.quick)
+        FittinChip(
+          label: label,
+          number: true,
+          onTap: () =>
+              widget.onQuick != null ? widget.onQuick!(value) : widget.onDone(_plain(value)),
+        ),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,55 +166,33 @@ class _NumberPadState extends State<NumberPad> {
             textAlign: TextAlign.center,
             style: type.label.copyWith(color: t.fgMuted),
           ),
-        SizedBox(
-          height: compact ? 76 : 92,
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
-              child: KeyedSubtree(
-                key: const Key('pad-value'),
-                child: BigNum(
-                  empty ? '0' : _buffer,
-                  unit: widget.units.isEmpty ? widget.unit : null,
-                  size: NumSize.hero,
-                  color: empty ? t.fgFaint : null,
-                  align: Alignment.center,
-                ),
-              ),
+        // On a low screen the unit stands beside the value, so every key stays in sight.
+        if (compact && toggle != null)
+          Row(
+            children: [
+              Expanded(child: value),
+              const SizedBox(width: Space.x2),
+              toggle,
+            ],
+          )
+        else ...[
+          value,
+          if (toggle != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.x2),
+              child: Center(child: toggle),
             ),
-          ),
-        ),
-        if (widget.units.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.x2),
-            child: Center(
-              child: SizedBox(
-                width: 64.0 * widget.units.length + 8,
-                child: FittinSegmented<String>(
-                  value: widget.unit,
-                  options: [for (final unit in widget.units) (unit, unit)],
-                  onChanged: widget.onUnit,
-                ),
-              ),
-            ),
-          ),
+        ],
         if (widget.quick.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.x2),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              spacing: Space.x2,
-              children: [
-                for (final (label, value) in widget.quick)
-                  FittinChip(
-                    label: label,
-                    number: true,
-                    onTap: () => widget.onQuick != null
-                        ? widget.onQuick!(value)
-                        : widget.onDone(_plain(value)),
-                  ),
-              ],
-            ),
+            child: compact
+                // One line, scaled down when it does not fit.
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(spacing: Space.x2, mainAxisSize: MainAxisSize.min, children: chips),
+                  )
+                : Wrap(alignment: WrapAlignment.center, spacing: Space.x2, children: chips),
           ),
         for (var row = 0; row < 4; row++)
           Padding(

@@ -309,8 +309,7 @@ class SummaryStats extends StatelessWidget {
     final (volume, volumeUnit) = totals.volume.value > 0 ? volumeParts(totals.volume) : ('—', '');
     final out = [
       for (final entry in view.entries)
-        if (notDoneOf(entry) case final n when n > 0)
-          '${entry.exercise.name} ($n)',
+        if (notDoneOf(entry) case final n when n > 0) '${entry.exercise.name} ($n)',
     ];
     Widget stat(String label, String value, String? unit) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,

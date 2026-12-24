@@ -29,7 +29,7 @@ extension on Harness {
   }
 
   Future<void> setMenu(String item) async {
-    await tap(find.byTooltip(t('setOptions')));
+    await tap(find.byTooltip(t('menu')));
     await tapText(t(item));
   }
 
