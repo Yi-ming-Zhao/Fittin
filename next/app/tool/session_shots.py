@@ -39,7 +39,7 @@ REFERENCE = {
 }
 TEXT = {
     "en": {
-        "back": "Back to the workout|Continue", "done": "Done", "undo": "Undo", "close": "Close",
+        "back": "Back to the workout|Continue|Resume", "done": "Done", "undo": "Undo", "close": "Close",
         "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
         "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
         "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
