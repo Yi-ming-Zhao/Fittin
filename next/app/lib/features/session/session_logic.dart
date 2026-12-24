@@ -195,6 +195,13 @@ List<SetView> sameAfter(WorkoutView view, SetView set, Weight weight) {
   ];
 }
 
+/// The set done last, as far as the order tells: the one before [current].
+Found? doneBefore(WorkoutView view, String? current) {
+  final all = orderedSets(view);
+  final at = all.indexWhere((found) => found.set.id == current);
+  return all.take(at < 0 ? all.length : at).where((found) => found.set.done != null).lastOrNull;
+}
+
 int doneCount(WorkoutView view) =>
     view.entries.fold(0, (sum, entry) => sum + entry.sets.where((set) => set.done != null).length);
 
