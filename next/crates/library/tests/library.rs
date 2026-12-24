@@ -13,6 +13,7 @@ fn own(id: &str, en: &str, zh: &str) -> Exercise {
     Exercise {
         id: id.to_string(),
         names: Names { en: en.to_string(), zh: zh.to_string() },
+        short: Names::default(),
         aliases: Vec::new(),
         legacy_ids: Vec::new(),
         movement: Movement::HorizontalPress,

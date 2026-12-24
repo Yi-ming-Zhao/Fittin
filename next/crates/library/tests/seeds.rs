@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fittin_core::Kind;
-use fittin_library::{Family, LoadMeaning, Muscle, Origin, built_in, choices, key};
+use fittin_library::{Family, Found, LoadMeaning, Muscle, Names, Origin, built_in, choices, key};
 use serde_json::Value;
 
 fn file() -> Value {
@@ -86,25 +86,61 @@ fn every_exercise_is_as_the_file_says() {
     }
 }
 
+/// Id, names in full, short names, other names, older ids.
+type Called = (&'static str, &'static Names, &'static Names, &'static [String], &'static [String]);
+
+fn all_called() -> Vec<Called> {
+    let exercises = built_in().iter().map(|one| {
+        (one.id.as_str(), &one.names, &one.short, one.aliases.as_slice(), one.legacy_ids.as_slice())
+    });
+    let choices = choices().iter().map(|one| {
+        (one.id.as_str(), &one.names, &one.short, one.aliases.as_slice(), one.legacy_ids.as_slice())
+    });
+    exercises.chain(choices).collect()
+}
+
 #[test]
 fn every_id_and_name_belongs_to_one_exercise() {
     let mut owners: BTreeMap<String, &str> = BTreeMap::new();
-    let exercises =
-        built_in().iter().map(|one| (one.id.as_str(), &one.names, &one.aliases, &one.legacy_ids));
-    let choices =
-        choices().iter().map(|one| (one.id.as_str(), &one.names, &one.aliases, &one.legacy_ids));
-    for (id, names, aliases, legacy) in exercises.chain(choices) {
+    for (id, names, short, aliases, legacy) in all_called() {
         assert!(id.starts_with(|c: char| c.is_ascii_lowercase()), "{id}");
         assert!(id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'));
         assert_eq!(names.all().count(), 2, "{id} has a name in both languages");
         assert_ne!(key(&names.en), key(&names.zh), "{id}");
-        for text in [id].into_iter().chain(names.all()).chain(texts_of(aliases, legacy)) {
+        let names = names.all().chain(short.all());
+        for text in [id].into_iter().chain(names).chain(texts_of(aliases, legacy)) {
             let key = key(text);
             assert!(!key.is_empty(), "{id}: {text:?}");
             let owner = *owners.entry(key).or_insert(id);
             assert_eq!(owner, id, "{text:?}");
         }
     }
+}
+
+#[test]
+fn what_an_exercise_is_called_in_the_gym_fits_on_a_phone() {
+    for (language, most) in [("en", 22), ("zh", 8)] {
+        for (id, names, short, _, _) in all_called() {
+            let exercise = built_in().iter().find(|one| one.id == id);
+            let choice = choices().iter().find(|one| one.id == id).map(Found::Choice);
+            let found = exercise.map(Found::Exercise).or(choice).unwrap();
+            let name = found.short_name(language);
+            assert!(name.chars().count() <= most, "{id}: {name}");
+            // A short name is only there where the full one is longer.
+            let short = if language == "en" { &short.en } else { &short.zh };
+            let full = names.in_language(language);
+            assert!(short.is_empty() || short.chars().count() < full.chars().count(), "{id}");
+            assert_eq!(name, if short.is_empty() { full } else { short }, "{id}");
+        }
+    }
+    let called = |id: &str| {
+        let one = built_in().iter().find(|one| one.id == id).unwrap();
+        [one.short_name("en"), one.short_name("zh")]
+    };
+    assert_eq!(called("squat"), ["Squat", "深蹲"]);
+    assert_eq!(called("bench_press"), ["Bench Press", "卧推"]);
+    assert_eq!(called("deadlift"), ["Deadlift", "硬拉"]);
+    assert_eq!(called("overhead_press"), ["Overhead Press", "站姿杠铃推举"]);
 }
 
 fn texts_of<'a>(aliases: &'a [String], legacy: &'a [String]) -> impl Iterator<Item = &'a str> {

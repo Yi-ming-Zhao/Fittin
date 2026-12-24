@@ -37,14 +37,23 @@ impl<'a> Found<'a> {
         }
     }
 
+    /// What to call it while training and in lists.
+    pub fn short_name(self, language: &str) -> &'a str {
+        match self {
+            Self::Exercise(exercise) => exercise.short_name(language),
+            Self::Choice(choice) => choice.names.or_short(&choice.short, language),
+        }
+    }
+
     /// Whether this is one of its names, however it is written.
     pub fn is_called(self, name: &str) -> bool {
-        let aliases = match self {
-            Self::Exercise(exercise) => &exercise.aliases,
-            Self::Choice(choice) => &choice.aliases,
+        let (short, aliases) = match self {
+            Self::Exercise(exercise) => (&exercise.short, &exercise.aliases),
+            Self::Choice(choice) => (&choice.short, &choice.aliases),
         };
         let name = key(name);
-        self.names().all().chain(aliases.iter().map(String::as_str)).any(|own| key(own) == name)
+        let aliases = aliases.iter().map(String::as_str);
+        self.names().all().chain(short.all()).chain(aliases).any(|own| key(own) == name)
     }
 }
 
@@ -55,16 +64,17 @@ pub fn key(text: &str) -> String {
 
 /// Everything the built-in exercises and choices are known by. No two share a key.
 static KEYS: LazyLock<HashMap<String, Found<'static>>> = LazyLock::new(|| {
-    let exercises = built_in().iter().map(|exercise| {
-        (Found::Exercise(exercise), &exercise.names, &exercise.aliases, &exercise.legacy_ids)
-    });
+    let exercises = built_in()
+        .iter()
+        .map(|it| (Found::Exercise(it), [&it.names, &it.short], [&it.aliases, &it.legacy_ids]));
     let choices = choices()
         .iter()
-        .map(|choice| (Found::Choice(choice), &choice.names, &choice.aliases, &choice.legacy_ids));
+        .map(|it| (Found::Choice(it), [&it.names, &it.short], [&it.aliases, &it.legacy_ids]));
     let mut keys = HashMap::new();
-    for (found, names, aliases, legacy) in exercises.chain(choices) {
-        let others = aliases.iter().chain(legacy).map(String::as_str);
-        for text in names.all().chain(others).chain([found.id()]) {
+    for (found, names, others) in exercises.chain(choices) {
+        let names = names.into_iter().flat_map(Names::all);
+        let others = others.into_iter().flatten().map(String::as_str);
+        for text in names.chain(others).chain([found.id()]) {
             keys.insert(key(text), found);
         }
     }

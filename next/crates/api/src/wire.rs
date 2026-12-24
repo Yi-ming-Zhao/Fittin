@@ -1185,7 +1185,10 @@ pub enum EquipmentKind {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct ExerciseCard {
     pub id: String,
+    /// What it is called everywhere else: short enough for a phone.
     pub name: String,
+    /// Its name in full. The same for the lifter's own exercises.
+    pub full_name: String,
     /// `None` for an exercise that is only known from the lifter's workouts.
     pub equipment: Option<EquipmentKind>,
     pub per_hand: bool,

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use fittin_library::{
     self as library, Execution, Filter, Fit, Found, Library, Loading, MAX_ALIASES, Names, Origin,
-    Wrong, check,
+    Wrong, check, key,
 };
 use fittin_plan::program::{Exercise, Program, Text};
 
@@ -38,7 +38,7 @@ impl Shown {
 
     /// What to call an exercise. Programs and workouts keep the names they were saved
     /// with, sometimes in one language only. When these are names of an exercise in the
-    /// library, its name in the language of the app is shown. A name that says something
+    /// library, its short name in the language of the app is shown. A name that says something
     /// else, such as "Barbell Curl (21s)", stays.
     pub(crate) fn title(&self, exercise: &Exercise) -> String {
         let saved = exercise.name.in_language(&self.language);
@@ -46,7 +46,7 @@ impl Shown {
             exercise.names().all(|name| name.trim().is_empty() || found.is_called(name))
         });
         match known {
-            Some(found) => found.names().in_language(&self.language).to_string(),
+            Some(found) => found.short_name(&self.language).to_string(),
             None if saved.trim().is_empty() => exercise.id.clone(),
             None => saved.to_string(),
         }
@@ -60,7 +60,8 @@ impl Shown {
         let loading = Loading::of(None, Some(known), self.unit);
         ExerciseCard {
             id: known.id.clone(),
-            name: known.names.in_language(&self.language).to_string(),
+            name: known.short_name(&self.language).to_string(),
+            full_name: known.names.in_language(&self.language).to_string(),
             equipment: loading.kind.map(Into::into),
             per_hand: loading.per_hand,
             muscles: known.muscles.primary.iter().map(|&muscle| muscle.into()).collect(),
@@ -76,6 +77,7 @@ impl Shown {
         ExerciseCard {
             id: exercise.id.clone(),
             name: self.title(exercise),
+            full_name: self.title(exercise),
             equipment: loading.kind.map(Into::into),
             per_hand: loading.per_hand,
             muscles: Vec::new(),
@@ -154,6 +156,7 @@ fn filled(
     Ok(library::Exercise {
         id: id.to_string(),
         names: Names { en: form.name_en, zh: form.name_zh },
+        short: Names::default(),
         aliases: Vec::new(),
         legacy_ids: Vec::new(),
         movement: form.movement.into(),
@@ -176,6 +179,12 @@ fn filled(
         copied_from: None,
         origin: Origin::Own,
     })
+}
+
+/// The aliases that are not its short name, which the lifter sees everywhere already.
+fn other_names(shown: &Shown, exercise: &library::Exercise) -> Vec<String> {
+    let short = key(exercise.short_name(&shown.language));
+    exercise.aliases.iter().filter(|alias| key(alias) != short).cloned().collect()
 }
 
 /// The names an exercise had and has no longer, so that old workouts are still
@@ -263,12 +272,12 @@ impl Core {
         let last_at = self.used(&shown)?.get(&exercise.id).and_then(|used| used.last_at);
         let source = exercise.copied_from.as_deref().and_then(|source| {
             let source = shown.library.find(source, std::iter::empty())?;
-            let name = source.names().in_language(&shown.language).to_string();
+            let name = source.short_name(&shown.language).to_string();
             Some(ExerciseName { id: source.id().to_string(), name })
         });
         Ok(ExerciseView {
             card: shown.card(exercise, last_at),
-            aliases: exercise.aliases.clone(),
+            aliases: other_names(&shown, exercise),
             form: form(&shown, exercise),
             copied_from: source,
             deleted: exercise.origin == Origin::Deleted,

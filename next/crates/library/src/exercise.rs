@@ -24,6 +24,13 @@ impl Names {
         if wanted.is_empty() { other } else { wanted }
     }
 
+    /// The short name in `language` when there is one, and otherwise the name in full.
+    /// `self` is the full one.
+    pub(crate) fn or_short<'a>(&'a self, short: &'a Self, language: &str) -> &'a str {
+        let short = if language == "zh" { &short.zh } else { &short.en };
+        if short.is_empty() { self.in_language(language) } else { short }
+    }
+
     /// The names there are.
     pub fn all(&self) -> impl Iterator<Item = &str> {
         [self.en.as_str(), self.zh.as_str()].into_iter().filter(|name| !name.is_empty())
@@ -94,6 +101,10 @@ pub enum Origin {
 pub struct Exercise {
     pub id: String,
     pub names: Names,
+    /// Shorter names, for a phone in the gym. Only built-in exercises have them, and only
+    /// where the name in full is long.
+    #[serde(skip)]
+    pub short: Names,
     /// Other names it is found by. A name the lifter changed stays here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
@@ -127,7 +138,12 @@ pub struct Exercise {
 impl Exercise {
     /// Every name it goes by.
     pub fn all_names(&self) -> impl Iterator<Item = &str> {
-        self.names.all().chain(self.aliases.iter().map(String::as_str))
+        self.names.all().chain(self.short.all()).chain(self.aliases.iter().map(String::as_str))
+    }
+
+    /// What to call it while training and in lists.
+    pub fn short_name(&self, language: &str) -> &str {
+        self.names.or_short(&self.short, language)
     }
 
     /// Its step for a lifter who trains in `unit`. The step of the lifter's own exercise is

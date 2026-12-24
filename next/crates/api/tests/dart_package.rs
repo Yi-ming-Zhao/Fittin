@@ -440,6 +440,7 @@ fn exercise_card() -> wire::ExerciseCard {
     wire::ExerciseCard {
         id: "custom:sled".into(),
         name: "Sled".into(),
+        full_name: "Sled".into(),
         equipment: None,
         per_hand: false,
         muscles: vec![],
@@ -454,6 +455,7 @@ fn exercise_view() -> wire::ExerciseView {
         card: wire::ExerciseCard {
             id: "user-exercise:1".into(),
             name: "Belt Squat".into(),
+            full_name: "Hip Belt Squat".into(),
             equipment: Some(wire::EquipmentKind::Machine),
             per_hand: true,
             muscles: vec![wire::Muscle::Quadriceps],

@@ -6,6 +6,7 @@ class ExerciseCard {
   const ExerciseCard({
     required this.id,
     required this.name,
+    required this.fullName,
     this.equipment,
     required this.perHand,
     required this.muscles,
@@ -19,6 +20,7 @@ class ExerciseCard {
     final instance = ExerciseCard(
       id: deserializer.deserializeString(),
       name: deserializer.deserializeString(),
+      fullName: deserializer.deserializeString(),
       equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
       perHand: deserializer.deserializeBool(),
       muscles: TraitHelpers.deserializeVectorMuscle(deserializer),
@@ -41,6 +43,7 @@ class ExerciseCard {
 
   final String id;
   final String name;
+  final String fullName;
   final EquipmentKind? equipment;
   final bool perHand;
   final List<Muscle> muscles;
@@ -51,6 +54,7 @@ class ExerciseCard {
   ExerciseCard copyWith({
     String? id,
     String? name,
+    String? fullName,
     EquipmentKind? Function()? equipment,
     bool? perHand,
     List<Muscle>? muscles,
@@ -61,6 +65,7 @@ class ExerciseCard {
     return ExerciseCard(
       id: id ?? this.id,
       name: name ?? this.name,
+      fullName: fullName ?? this.fullName,
       equipment: equipment == null ? this.equipment : equipment(),
       perHand: perHand ?? this.perHand,
       muscles: muscles ?? this.muscles,
@@ -74,6 +79,7 @@ class ExerciseCard {
     serializer.increaseContainerDepth();
     serializer.serializeString(id);
     serializer.serializeString(name);
+    serializer.serializeString(fullName);
     TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
     serializer.serializeBool(perHand);
     TraitHelpers.serializeVectorMuscle(muscles, serializer);
@@ -97,6 +103,7 @@ class ExerciseCard {
     return other is ExerciseCard
       && id == other.id
       && name == other.name
+      && fullName == other.fullName
       && equipment == other.equipment
       && perHand == other.perHand
       && listEquals(muscles, other.muscles)
@@ -109,6 +116,7 @@ class ExerciseCard {
   int get hashCode => Object.hash(
         id,
         name,
+        fullName,
         equipment,
         perHand,
         muscles,
@@ -125,6 +133,7 @@ class ExerciseCard {
       fullString = '$runtimeType('
         'id: $id, '
         'name: $name, '
+        'fullName: $fullName, '
         'equipment: $equipment, '
         'perHand: $perHand, '
         'muscles: $muscles, '

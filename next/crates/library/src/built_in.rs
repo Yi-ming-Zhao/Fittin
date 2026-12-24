@@ -6,6 +6,7 @@ use fittin_core::{Kind, Weight};
 use serde::Deserialize;
 
 use crate::exercise::{Execution, Exercise, Family, Muscles, Names, Origin, RatioPrior};
+use crate::short_names::short_names;
 use crate::words::{
     Grip, Laterality, LoadMeaning, Measurement, Movement, Position, Technique, Variation,
 };
@@ -22,6 +23,8 @@ const FILE: &str = include_str!(concat!(
 pub struct Choice {
     pub id: String,
     pub names: Names,
+    /// Shorter names, where the name in full is long.
+    pub short: Names,
     pub aliases: Vec<String>,
     pub legacy_ids: Vec<String>,
     /// What every exercise one could choose here is loaded with.
@@ -159,6 +162,7 @@ impl TryFrom<ExerciseSeed> for Exercise {
         let step = Weight::kg(seed.rounding_increment_kg)
             .ok_or_else(|| serde::de::Error::custom("the step is not a weight"))?;
         Ok(Self {
+            short: short_names(&seed.id),
             id: seed.id,
             names: seed.names.into(),
             aliases: seed.aliases,
@@ -196,6 +200,7 @@ fn read(json: &str) -> Result<(Vec<Exercise>, Vec<Choice>), serde_json::Error> {
                     "auxiliary_squat_slot" | "secondary_bench_press_slot" => Some(Kind::Barbell),
                     _ => None,
                 },
+                short: short_names(&seed.id),
                 id: seed.id,
                 names: seed.names.into(),
                 aliases: seed.aliases,
@@ -217,6 +222,17 @@ mod tests {
         let ez = (Kind::Barbell, Some(Variation::EzBar));
         assert_eq!(equipment(Kind::Barbell, "ezBar").unwrap(), ez);
         assert!(equipment(Kind::Barbell, "axle").is_err());
+    }
+
+    #[test]
+    fn a_short_name_is_of_an_exercise_that_exists_and_is_there_once() {
+        let known = |id: &str| {
+            built_in().iter().any(|one| one.id == id) || choices().iter().any(|one| one.id == id)
+        };
+        let mut ids: Vec<&str> = crate::short_names::ids().collect();
+        assert!(ids.iter().all(|id| known(id)), "{ids:?}");
+        ids.sort_unstable();
+        assert!(ids.windows(2).all(|pair| pair[0] != pair[1]), "{ids:?}");
     }
 
     #[test]

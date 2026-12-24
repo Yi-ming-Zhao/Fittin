@@ -133,6 +133,7 @@ fn the_exercises_done_last_come_first_and_the_others_by_name() {
         ExerciseCard {
             id: "zercher_carry".into(),
             name: "Zercher Carry".into(),
+            full_name: "Zercher Carry".into(),
             equipment: None,
             per_hand: false,
             muscles: vec![],
@@ -197,7 +198,18 @@ fn an_exercise_is_shown_with_everything_about_it() {
     assert_eq!((press.card.id.as_str(), press.card.per_hand), ("seated_dumbbell_press", true));
     assert_eq!(press.card.equipment, Some(EquipmentKind::Dumbbell));
     assert_eq!((press.deleted, press.card.own, press.copied_from), (false, false, None));
+    // Short everywhere, in full on its own page and to be copied.
+    assert_eq!(press.card.name, "Seated DB Press");
+    assert_eq!(press.card.full_name, "Seated Dumbbell Shoulder Press");
+    assert_eq!(press.form.name_en, press.card.full_name);
     assert_eq!(press.form.name_zh, "坐姿哑铃推举");
+    assert!(press.aliases.contains(&"Dumbbell Shoulder Press".to_string()));
+    let overhead = exercise(&mut core, "overhead_press");
+    assert_eq!(overhead.card.name, "Overhead Press");
+    assert_eq!(overhead.card.full_name, "Standing Barbell Overhead Press");
+    // The name it has everywhere is not one of its other names.
+    assert!(!overhead.aliases.contains(&"Overhead Press".to_string()));
+    assert!(overhead.aliases.contains(&"OHP".to_string()));
     assert_eq!(press.form.position, Position::Seated);
     assert_eq!(press.form.load, LoadMeaning::PerDumbbell);
     let squat = exercise(&mut core, "squat");
@@ -340,7 +352,7 @@ fn an_exercise_is_called_as_the_library_does_unless_its_name_says_more() {
     // The program says "Bench" and "DB Seated Press".
     let names: Vec<&str> = bench.slots.iter().map(|slot| slot.exercise.name.as_str()).collect();
     assert_eq!(names[0], "Bench Press");
-    assert!(names.contains(&"Seated Dumbbell Shoulder Press"), "{names:?}");
+    assert!(names.contains(&"Seated DB Press"), "{names:?}");
     // The ids stay those of the program.
     assert_eq!(bench.slots[0].exercise.id, "bench_press");
 
