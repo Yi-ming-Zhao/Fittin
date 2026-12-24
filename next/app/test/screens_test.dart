@@ -10,7 +10,7 @@ import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
-import 'package:fittin/features/history/workout_row.dart';
+import 'package:fittin/widgets/workout_row.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

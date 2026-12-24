@@ -11,9 +11,9 @@ import '../../design/design.dart';
 import '../../screens/shared.dart';
 import '../summary/summary_screen.dart';
 import '../history/history_screen.dart';
-import '../history/history_strings.dart';
+import '../../widgets/workout_strings.dart';
 import '../history/put_away_screen.dart';
-import '../history/workout_row.dart';
+import '../../widgets/workout_row.dart';
 import 'hero_card.dart';
 import 'today_sheets.dart';
 import 'today_stats.dart';
@@ -227,7 +227,7 @@ class _TodayScreenState extends State<TodayScreen> {
         else if (_onlyPutAway)
           SectionLabel(
             w.recent,
-            link: HistoryStrings(s).putAway,
+            link: WorkoutStrings(s).putAway,
             onLink: () => _go(const PutAwayScreen()),
           )
         else

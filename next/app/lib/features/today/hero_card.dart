@@ -552,7 +552,8 @@ class ResumeHero extends StatelessWidget {
   /// What was done of exercise [i]: "97.5 × 3, 3, 3, 4", every weight when they fit, else
   /// the last one. A line never breaks inside a set.
   List<String> _done(Strings s, int i, CardLine line) {
-    final entry = sets?.entries.elementAtOrNull(i);
+    // The core's lines leave out skipped exercises.
+    final entry = sets?.entries.where((entry) => !entry.skipped).elementAtOrNull(i);
     final done = [
       if (entry != null && entry.exercise.name == line.name)
         for (final set in entry.sets)

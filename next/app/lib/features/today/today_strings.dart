@@ -2,6 +2,7 @@
 library;
 
 import '../../app/strings.dart';
+import '../../widgets/workout_strings.dart';
 
 class TodayStrings {
   const TodayStrings(this.s);
@@ -54,7 +55,7 @@ class TodayStrings {
   String get programDoneBody =>
       _('Every week is done. Choose what comes next, or run it again.', '所有周次都已完成。选择下一个计划，或再来一轮。');
   String get browse => _('Browse plans', '浏览计划');
-  String get freeTraining => _('Free training', '自由训练');
+  String get freeTraining => WorkoutStrings(s).freeTraining;
   String get cardio => _('Record cardio', '记录有氧');
   String get coming => _('Coming in 2.0', '2.0 即将推出');
   String get cardioComing => _('Cardio recording is still being built for 2.0.', '有氧记录正在为 2.0 开发。');

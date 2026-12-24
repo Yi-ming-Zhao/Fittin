@@ -10,7 +10,7 @@ import '../../design/design.dart';
 import '../summary/summary_screen.dart';
 import 'history_strings.dart';
 import 'put_away_screen.dart';
-import 'workout_row.dart';
+import '../../widgets/workout_row.dart';
 
 const pageSize = 30;
 
