@@ -124,7 +124,10 @@ void main() {
 
     await app.reveal(find.byKey(const Key('plan-day-1')));
     expect(find.text(view.blocks.first.weeks.first.days.first.name), findsWidgets);
-    expect(find.text('Starts at 85\u00a0% of your 5RM · last set as many as you can'), findsWidgets);
+    expect(
+      find.text('Starts at 85\u00a0% of your 5RM · last set as many as you can'),
+      findsWidgets,
+    );
     expect(find.text('3 × 5+'), findsWidgets);
 
     await app.reveal(find.byKey(const Key('plan-progression')));
@@ -173,7 +176,7 @@ void main() {
         expect(first.title(s), 'Squat, Deadlift');
         expect(first.steps, ['3 × 5+', '4 × 3+', '5 × 2+', '5RM']);
         expect(
-          [for (final move in first.moves) move.text.replaceAll('\u00a0', ' '),
+          [for (final move in first.moves) move.text.replaceAll('\u00a0', ' ')],
           [
             'All reps done: add 5 kg.',
             'Reps missed: same weight, next step.',
