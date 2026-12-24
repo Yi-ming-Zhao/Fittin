@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'platform.dart';
 
-Future<Device> openDevice(String? folder) async {
+Future<Device> openDevice(String? folder, {bool keep = true}) async {
   final file = folder == null ? null : File('$folder/prefs.json');
   var prefs = <String, Object?>{};
   try {

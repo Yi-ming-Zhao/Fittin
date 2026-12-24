@@ -33,6 +33,17 @@ pub async fn start() -> Result<(), JsError> {
     Ok(())
 }
 
+/// A core in memory for `?demo=1`: it never touches the database of the site, and it is
+/// gone when the page is.
+#[cfg(feature = "demo")]
+#[wasm_bindgen(js_name = startDemo)]
+pub fn start_demo() -> Result<(), JsError> {
+    console_error_panic_hook::set_once();
+    let core = Core::in_memory(now).map_err(|failure| JsError::new(&format!("{failure:?}")))?;
+    CORE.with_borrow_mut(|slot| *slot = Some(core));
+    Ok(())
+}
+
 /// One encoded request in, one encoded response out.
 #[wasm_bindgen]
 pub fn handle(request: &[u8]) -> Vec<u8> {

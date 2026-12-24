@@ -8,7 +8,8 @@ import 'package:ffi/ffi.dart';
 import 'core.dart';
 import 'core_library.dart';
 
-CoreChannel openCoreChannel({required String databasePath}) => NativeCoreChannel(databasePath);
+CoreChannel openCoreChannel({required String databasePath, bool demo = false}) =>
+    NativeCoreChannel(databasePath);
 
 /// The core on its own thread in this process. There is one core per process, so opening
 /// a second channel takes it away from the first.
