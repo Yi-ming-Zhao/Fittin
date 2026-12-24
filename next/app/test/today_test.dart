@@ -3,6 +3,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:typed_data';
+
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/strings.dart';
@@ -37,6 +39,23 @@ String _scheme(List<PlannedSet> sets) => Prescription.of(
     lastTime: const [],
   ),
 ).scheme;
+
+/// The real core, which refuses to say a day's weights while [broken].
+class _NoDay implements CoreChannel {
+  _NoDay(this._real);
+
+  final CoreChannel _real;
+  bool broken = false;
+
+  @override
+  Future<Uint8List> send(Uint8List request) async =>
+      broken && Request.bincodeDeserialize(request) is RequestDay
+      ? const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize()
+      : _real.send(request);
+
+  @override
+  Future<void> close() => _real.close();
+}
 
 void main() {
   // With the test font every letter is as wide as it is tall, and nothing fits.
@@ -78,8 +97,34 @@ void main() {
     expect(estimateNumber(kg(100.8)), '101');
     expect(estimateText(Weight(value: 336.4, unit: const WeightUnitLbs())), '336 lb');
     expect(roundEstimate(kg(-0.2)).value, 0);
+    DoneSet done(double? weight, int reps) =>
+        DoneSet(weight: weight == null ? null : kg(weight), reps: reps);
+    const en = Strings('en');
+    expect(
+      shortSets(en, [
+        for (final n in [3, 3, 3, 4]) done(97.5, n),
+      ]),
+      ['97.5 × 3, 3, 3, 4'],
+    );
+    expect(shortSets(en, [done(140, 1), done(110, 5), done(110, 4)]), ['140 × 1', '110 × 5, 4']);
+    expect(shortSets(en, [done(null, 8), done(null, 6)]), ['BW × 8, 6']);
     expect(durationText(const Strings('en'), 67 * 60000), '67 min');
     expect(durationText(const Strings('zh'), 67 * 60000), '67 分钟');
+  });
+
+  testWidgets('weights that cannot be read are said in the card, and asked for again', (
+    tester,
+  ) async {
+    late _NoDay channel;
+    final app = await Harness.start(tester, wrap: (real) => channel = _NoDay(real));
+    channel.broken = true;
+    final home = await app.startProgram();
+    await app.show(find.byKey(const Key('day-retry')));
+    expect(find.text(home.run!.days.first.exercises.first), findsOneWidget, reason: screenText());
+    channel.broken = false;
+    await app.tap(find.byKey(const Key('day-retry')));
+    expect(find.byKey(const Key('day-retry')), findsNothing);
+    expect(find.byKey(const Key('why-link')), findsWidgets, reason: screenText());
   });
 
   testWidgets('without a finished workout there is no link to History', (tester) async {

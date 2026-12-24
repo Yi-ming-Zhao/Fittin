@@ -136,8 +136,25 @@ String volumeText(Weight volume) {
 }
 
 /// "120 × 5": a done set in a list, where the unit is known; "BW × 8" without a weight.
-String shortSet(Strings s, DoneSet done) =>
-    '${done.weight == null ? (s.zh ? '自重' : 'BW') : number(done.weight!.value)} × ${done.reps}';
+String shortSet(Strings s, DoneSet done) => shortSets(s, [done]).single;
+
+/// Done sets in few characters, one text per weight in the order they were done:
+/// "140 × 1", "110 × 5, 5, 4".
+List<String> shortSets(Strings s, List<DoneSet> sets) {
+  final groups = <(Weight?, List<int>)>[];
+  for (final set in sets) {
+    final weight = set.weight, last = groups.lastOrNull?.$1;
+    final same =
+        groups.isNotEmpty &&
+        (weight == null || last == null ? weight == last : sameWeight(weight, last));
+    if (!same) groups.add((weight, []));
+    groups.last.$2.add(set.reps);
+  }
+  return [
+    for (final (weight, reps) in groups)
+      '${weight == null ? (s.zh ? '自重' : 'BW') : number(weight.value)} × ${reps.join(', ')}',
+  ];
+}
 
 int minutesBetween(double from, double to) => ((to - from) / 60000).round().clamp(1, 100000);
 

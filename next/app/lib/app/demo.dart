@@ -10,10 +10,12 @@ import 'preview.dart';
 
 /// `?demo=next&loading=1`: what a screen asks for itself never comes, so its loading state
 /// stays and can be looked at. The first screen's own data still comes.
+/// With `&failing=1` the same requests are refused, for the error states.
 class LoadingChannel implements CoreChannel {
-  LoadingChannel(this._real);
+  LoadingChannel(this._real, {this.failing = false});
 
   final CoreChannel _real;
+  final bool failing;
 
   @override
   Future<Uint8List> send(Uint8List request) => switch (Request.bincodeDeserialize(request)) {
@@ -22,7 +24,12 @@ class LoadingChannel implements CoreChannel {
     RequestMonths() ||
     RequestWorkout() ||
     RequestPrograms() ||
-    RequestProgram() => Completer<Uint8List>().future,
+    RequestProgram() =>
+      failing
+          ? Future.value(
+              const ResponseFailed(value: FailureStorage(detail: 'preview')).bincodeSerialize(),
+            )
+          : Completer<Uint8List>().future,
     _ => _real.send(request),
   };
 

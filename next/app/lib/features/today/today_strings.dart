@@ -59,6 +59,8 @@ class TodayStrings {
   String get coming => _('Coming in 2.0', '2.0 即将推出');
   String get cardioComing => _('Cardio recording is still being built for 2.0.', '有氧记录正在为 2.0 开发。');
 
+  String get dayFailed => _('The weights could not be read.', '无法读取这天的重量。');
+
   // Choosing the day.
   String get chooseDay => _("Choose today's workout", '选择今天的训练');
   String get chooseDaySub =>
