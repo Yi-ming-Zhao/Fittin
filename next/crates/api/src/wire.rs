@@ -6,6 +6,9 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod form;
+
+pub use form::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -194,6 +197,90 @@ pub enum Request {
     SetMilestones {
         exercises: Vec<String>,
     },
+
+    // Step T2: programs the lifter owns.
+    /// The form to change a program with; without an `id` that of a new one. Answered with
+    /// [`Response::ProgramForm`].
+    ProgramForm {
+        id: Option<String>,
+    },
+    /// Every problem in a form, each at its place; none when it can be saved. Answered with
+    /// [`Response::ProgramProblems`].
+    CheckProgram {
+        form: ProgramForm,
+    },
+    /// Saves a form. The lifter's own program gets a new version in its place; runs keep
+    /// the version they started with. A built-in program, the program of the current run
+    /// and a new one are saved as a program of their own under `new_id`, and so is
+    /// everything with `as_copy`. The app makes `new_id`: `user-program:` and something
+    /// unique. Answered with [`Response::SavedProgram`]; or nothing is saved, with
+    /// [`Response::ProgramProblems`], or with [`Response::NewerProgram`] when the program
+    /// was saved elsewhere since the form was read.
+    SaveProgram {
+        form: ProgramForm,
+        new_id: String,
+        as_copy: bool,
+    },
+    /// Copies a program as it is. Answered with [`Response::SavedProgram`].
+    CopyProgram {
+        id: String,
+        new_id: String,
+    },
+    /// Changes only the name of one of the lifter's own programs, also while it is run.
+    /// Answered with [`Response::SavedProgram`].
+    RenameProgram {
+        id: String,
+        name: String,
+    },
+    /// Takes one of the lifter's own programs out of the list. Its runs and workouts stay.
+    /// Refused while it is the current program. Answered with [`Response::Programs`].
+    DeleteProgram {
+        id: String,
+    },
+    /// Groups of sets as text: `wu 1x5 50%, 1x1 @8, 4x3 -10%`. Answered with
+    /// [`Response::Text`].
+    SetsText {
+        groups: Vec<GroupForm>,
+    },
+    /// The groups in a text; an empty text has none. Answered with [`Response::Sets`] or
+    /// [`Response::TextProblem`].
+    ReadSets {
+        text: String,
+    },
+    /// A day as text, with an exercise and its sets on each line. Answered with
+    /// [`Response::Text`].
+    DayText {
+        day: DayForm,
+    },
+    /// The day with the exercises and sets of a text, in its order. A line with the name of
+    /// an exercise of the day changes its sets and leaves the rest of it as it is. Other
+    /// names must be in the library. Answered with [`Response::DayForm`] or
+    /// [`Response::TextProblem`].
+    ReadDay {
+        text: String,
+        day: DayForm,
+    },
+    /// A program as a code to share. Answered with [`Response::ProgramCode`], or with
+    /// [`Response::CodeProblem`] when it is too large.
+    ShareProgram {
+        id: String,
+    },
+    /// The same for a program that is being changed. Also answered with
+    /// [`Response::ProgramProblems`].
+    ShareForm {
+        form: ProgramForm,
+    },
+    /// The program in a code of 1.6 or 2.0. Nothing is saved. Answered with
+    /// [`Response::CodePreview`] or [`Response::CodeProblem`].
+    ReadCode {
+        code: String,
+    },
+    /// Saves the program in a code as one of the lifter's own. Answered with
+    /// [`Response::SavedProgram`] or [`Response::CodeProblem`].
+    ImportCode {
+        code: String,
+        new_id: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -218,6 +305,22 @@ pub enum Response {
     Exercise(ExerciseView),
     ExerciseProblems(Vec<ExerciseProblem>),
     Milestones(Milestones),
+
+    // Step T2: programs the lifter owns.
+    ProgramForm(ProgramForm),
+    ProgramProblems(Vec<ProgramProblem>),
+    SavedProgram(SavedProgram),
+    /// Not saved: this newer version is there. Read the form again, or save as a copy.
+    NewerProgram {
+        version: u32,
+    },
+    Text(String),
+    Sets(Vec<GroupForm>),
+    TextProblem(TextProblem),
+    DayForm(DayForm),
+    ProgramCode(ProgramCode),
+    CodePreview(CodePreview),
+    CodeProblem(CodeProblem),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
