@@ -8,6 +8,8 @@ import 'package:fittin_api/fittin_api.dart';
 
 export 'package:fittin_api/fittin_api.dart';
 
+export 'core_me.dart';
+
 /// Carries one encoded request to the core and brings back its encoded response.
 abstract interface class CoreChannel {
   /// Throws [CoreUnavailable] when the core cannot be reached.

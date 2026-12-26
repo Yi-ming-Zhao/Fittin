@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'platform.dart';
 
@@ -46,6 +49,42 @@ class _NativeDevice implements Device {
 
   @override
   void keepAwake(bool on) {}
+
+  @override
+  Future<bool> shareFile(String name, String text, {required String type}) async {
+    final folder = await getTemporaryDirectory();
+    final file = File('${folder.path}/$name');
+    await file.writeAsString(text, flush: true);
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path, mimeType: type)]),
+      );
+      return result.status != ShareResultStatus.dismissed;
+    } finally {
+      // The other app has its own copy by now, or never asked for one.
+      file.delete().ignore();
+    }
+  }
+
+  @override
+  Future<void> openUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
+  @override
+  Future<String> fetch(Uri url) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final response = await (await client.getUrl(url)).close();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('answered ${response.statusCode}', uri: url);
+      }
+      return await response.transform(utf8.decoder).join().timeout(const Duration(seconds: 15));
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @override
+  String get system => Platform.operatingSystem;
 
   @override
   bool get isWeb => false;

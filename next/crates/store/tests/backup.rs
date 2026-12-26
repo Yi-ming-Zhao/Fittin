@@ -291,6 +291,8 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
             rows: counts(&[
                 ("exercise_states", 2),
                 ("exercises", 0),
+                ("gyms", 0),
+                ("palettes", 0),
                 ("plan_templates", templates),
                 ("program_instances", 1),
                 ("programs", 1),

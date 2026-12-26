@@ -13,8 +13,8 @@
 //! ```
 //!
 //! * `fittin_start` opens the database at `path` (UTF-8) and returns at once: 0, or 1 when
-//!   the path is not text. A database that cannot be opened answers every request with
-//!   `Failure::Storage`. Starting again stops the running core first.
+//!   the path is not text. A database that cannot be opened is tried again at
+//!   every request, and answers with `Failure::Storage` until it can. Starting again stops the running core first.
 //! * `fittin_send` queues one request. Its answer comes later, on the core's thread, as
 //!   `reply(id, data, len)`. Answers arrive in the order the requests were sent.
 //! * The receiver owns `data` and gives it back with `fittin_free(data, len)`.
@@ -61,8 +61,12 @@ fn now() -> f64 {
 }
 
 fn serve(path: String, jobs: Receiver<Job>) {
-    let mut core = Core::open(path, now);
+    let mut core = Core::open(&path, now);
     for job in jobs {
+        // The disk may be free again, or the file back: "Try again" is a real try.
+        if core.is_err() {
+            core = Core::open(&path, now);
+        }
         let answer = match &mut core {
             Ok(core) => guarded(|| core.handle(&job.request)),
             Err(failure) => failed(failure.clone()),

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design/design.dart';
 import 'preview.dart';
 import 'shell.dart';
+import 'splash.dart';
 import 'state.dart';
 
 class FittinApp extends StatefulWidget {
@@ -114,34 +115,11 @@ class Root extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    if (app.phase == Phase.starting || app.home == null) return const StartingScreen();
-    return AppShell(initialTab: initialTab);
-  }
-}
-
-class StartingScreen extends StatelessWidget {
-  const StartingScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      type: MaterialType.transparency,
-      child: FittinCanvas(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 2, color: t.accent),
-              ),
-              const SizedBox(height: Space.x4),
-              Text(context.s.t('starting'), style: context.type.label.copyWith(color: t.fgMuted)),
-            ],
-          ),
-        ),
-      ),
+    final starting = app.phase == Phase.starting || app.home == null;
+    return AnimatedSwitcher(
+      // The first screen can be used at once; the splash only fades behind it.
+      duration: Motion.of(context, Motion.small),
+      child: starting ? const StartingScreen() : AppShell(initialTab: initialTab),
     );
   }
 }
@@ -199,15 +177,13 @@ class UnavailableScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.x3),
                   Text(app.unavailableDetail ?? '', style: type.label.copyWith(color: t.fgFaint)),
-                  if (web) ...[
-                    const SizedBox(height: Space.x6),
-                    PrimaryButton(
-                      key: const Key('reload'),
-                      icon: Icons.refresh_rounded,
-                      label: s.t('reload'),
-                      onPressed: app.device.reload,
-                    ),
-                  ],
+                  const SizedBox(height: Space.x6),
+                  PrimaryButton(
+                    key: const Key('reload'),
+                    icon: Icons.refresh_rounded,
+                    label: s.t(web ? 'reload' : 'retry'),
+                    onPressed: web ? app.device.reload : app.start,
+                  ),
                 ],
               ),
             ),

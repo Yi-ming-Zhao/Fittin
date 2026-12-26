@@ -180,7 +180,7 @@ impl Core {
     pub(crate) fn start_workout(&mut self, id: &str, day: Option<u32>) -> Result<(), Failure> {
         let at = self.now_ms();
         let Some(day) = day else {
-            return self.start_from(id, |_| Ok(Start { at, source: None, entries: Vec::new() }));
+            return self.start_from(id, |_| Ok(Start { at, source: None, ..Start::default() }));
         };
         self.start_from(id, |core| {
             core.start_of_day(|running| Ok(DayRef { week: running.state().week, day }))
@@ -209,6 +209,7 @@ impl Core {
                     entry.rest_seconds = Some(own);
                 }
             }
+            let start = Start { gym: Some(self.active_gym()?.id), ..start };
             self.store.add_workout(&Record::new(id, start))?;
         }
         Ok(())
@@ -438,8 +439,12 @@ impl Core {
         let replay = record.replay();
         let workout = &replay.workout;
         let running = self.source_of(workout)?;
-        let place = self.place()?;
-        let suggested = suggested(workout, running.as_ref(), &place);
+        // The suggestions were made in the gym it was started in. An open workout goes on
+        // where the lifter is now.
+        let started_in = self.place_of(record.start.gym.as_deref())?;
+        let suggested = suggested(workout, running.as_ref(), &started_in);
+        let open = workout.status() == session::Status::Open;
+        let place = if open { self.place()? } else { started_in };
         let from = running.as_ref().zip(workout.source.as_ref());
         let sought = workout.entries.iter().map(|entry| Sought {
             exercise: shown.known_id(&entry.exercise),
@@ -579,6 +584,12 @@ impl Core {
             totals: totals(&workout, shown),
             rest: rest_view(&workout),
         }))
+    }
+
+    /// What a workout is called: the name of its day.
+    pub(crate) fn title_of(&self, workout: &Workout, shown: &Shown) -> Result<String, Failure> {
+        let program = self.program_of(workout)?;
+        Ok(title(workout, program.as_deref(), &shown.language))
     }
 
     pub(crate) fn history(
