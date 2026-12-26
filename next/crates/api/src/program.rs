@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use fittin_core::Rpe;
-use fittin_engine::run::State;
+use fittin_engine::run::{State, working_weight};
 use fittin_plan::program::{
     Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
 };
@@ -26,8 +26,19 @@ impl Core {
         };
         let card = self.card(&program, &self.language()?)?;
         let running = self.current()?.filter(|running| running.run.program_id == id);
-        let state = running.map_or_else(State::default, |running| running.state().clone());
-        self.view(&program, card, &state)
+        let Some(running) = running else {
+            let stopped = self.stopped_run(id)?;
+            return Ok(ProgramView { stopped, ..self.view(&program, card, &State::default())? });
+        };
+        let state = running.state();
+        let mut view = self.view(&program, card, state)?;
+        // The program may have been changed since the run started: what the run does not
+        // have has no weight yet.
+        for track in &mut view.tracks {
+            track.weight = working_weight(&running.program, state, &track.id).map(weight);
+            track.stage = state.tracks.get(&track.id).map(|track| track.stage.clone());
+        }
+        Ok(view)
     }
 
     /// The page of a program that is not saved yet.
@@ -69,13 +80,17 @@ impl Core {
                 .collect(),
             tracks: program.tracks.iter().map(|track| track_view(program, track, &shown)).collect(),
             maxes: maxes(program, state, lang),
+            stopped: None,
         })
     }
 }
 
 /// The groups of a slot at the start of a run: its own, or those of the first stage of
 /// its track, with that stage.
-fn groups_of<'p>(program: &'p Program, slot: &'p Slot) -> (&'p [SetGroup], Option<&'p Stage>) {
+pub(crate) fn groups_of<'p>(
+    program: &'p Program,
+    slot: &'p Slot,
+) -> (&'p [SetGroup], Option<&'p Stage>) {
     if !slot.sets.is_empty() {
         return (&slot.sets, None);
     }
@@ -203,6 +218,8 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
                 TrackStart::OfTrack { share: share(*of), track: track_name(program, track, shown) }
             }
         },
+        weight: None,
+        stage: None,
         stages: track
             .stages
             .iter()

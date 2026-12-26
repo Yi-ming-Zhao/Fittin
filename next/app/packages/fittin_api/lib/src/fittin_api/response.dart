@@ -40,6 +40,8 @@ abstract class Response {
       case 28: return ResponseProgramCode.load(deserializer);
       case 29: return ResponseCodePreview.load(deserializer);
       case 30: return ResponseCodeProblem.load(deserializer);
+      case 31: return ResponseStartReview.load(deserializer);
+      case 32: return ResponseWeight.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -1887,5 +1889,123 @@ class ResponseCodeProblem extends Response {
     }());
 
     return fullString ?? 'ResponseCodeProblem';
+  }
+}
+
+@immutable
+class ResponseStartReview extends Response {
+  const ResponseStartReview({
+    required this.value,
+  }) : super();
+
+  static ResponseStartReview load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseStartReview(
+      value: TraitHelpers.deserializeVectorFirstWeight(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<FirstWeight> value;
+
+  ResponseStartReview copyWith({
+    List<FirstWeight>? value,
+  }) {
+    return ResponseStartReview(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(31);
+    TraitHelpers.serializeVectorFirstWeight(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseStartReview
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseStartReview';
+  }
+}
+
+@immutable
+class ResponseWeight extends Response {
+  const ResponseWeight({
+    required this.value,
+  }) : super();
+
+  static ResponseWeight load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseWeight(
+      value: Weight.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Weight value;
+
+  ResponseWeight copyWith({
+    Weight? value,
+  }) {
+    return ResponseWeight(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(32);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseWeight
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseWeight';
   }
 }

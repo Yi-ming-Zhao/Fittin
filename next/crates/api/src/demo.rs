@@ -154,7 +154,12 @@ impl Core {
             max: Weight { value, unit: WeightUnit::Kg },
         };
         let maxes = MAXES.map(max).to_vec();
-        let run = Request::StartRun { id: "demo".into(), program: PROGRAM.into(), maxes };
+        let run = Request::StartRun {
+            id: "demo".into(),
+            program: PROGRAM.into(),
+            maxes,
+            weights: vec![],
+        };
         self.try_answer(run)?;
 
         for day in 0..DAYS {
@@ -441,7 +446,12 @@ mod tests {
             id: "c".into(),
             changes: vec![change],
         };
-        let run = || Request::StartRun { id: "r".into(), program: PROGRAM.into(), maxes: vec![] };
+        let run = || Request::StartRun {
+            id: "r".into(),
+            program: PROGRAM.into(),
+            maxes: vec![],
+            weights: vec![],
+        };
         for steps in [
             vec![start(None)],
             vec![start(None), change(Change::Finish)],
