@@ -70,7 +70,7 @@ impl Core {
     }
 
     /// Every stored plan as a program that can be started.
-    fn startable(&self) -> Result<Vec<Program>, Failure> {
+    pub(crate) fn startable(&self) -> Result<Vec<Program>, Failure> {
         let mut programs = Vec::new();
         for (id, _) in self.store.template_names()? {
             if let Some(template) = self.store.template(&id)? {

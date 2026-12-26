@@ -6,6 +6,9 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod me;
+
+pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -194,6 +197,92 @@ pub enum Request {
     SetMilestones {
         exercises: Vec<String>,
     },
+
+    // Me: settings, palettes, gyms, all data. The types are in `wire/me.rs`.
+    /// Answered with [`Response::Settings`].
+    SetLogging {
+        mode: LoggingMode,
+    },
+    /// What happens when a rest is over. Answered with [`Response::Settings`].
+    SetRestSignal {
+        sound: bool,
+        vibration: bool,
+    },
+    /// Chooses a palette of the app or of the lifter. Answered with [`Response::Settings`].
+    SetPalette {
+        id: String,
+    },
+    /// How much glass covers what is behind it, from 0.35 to 1. Answered with
+    /// [`Response::Settings`].
+    SetGlass {
+        opacity: f64,
+    },
+    /// Looks at a palette while it is edited. Answered with [`Response::PaletteChecks`].
+    CheckPalette {
+        palette: Palette,
+    },
+    /// Saves a palette over the one with the same id. Answered with
+    /// [`Response::Settings`], or with [`Response::PaletteChecks`] when a check does not
+    /// pass, and nothing is saved.
+    SavePalette {
+        palette: Palette,
+    },
+    /// When it was the chosen one, the app is back to its first palette. Answered with
+    /// [`Response::Settings`].
+    DeletePalette {
+        id: String,
+    },
+    /// The gyms of the lifter, the active one first. Never empty.
+    Gyms,
+    /// Saves a gym over the one with the same id. The app makes the id of a new one: `gym:`
+    /// and something unique. Answered with [`Response::Gyms`], or with
+    /// [`Response::GymProblems`] and nothing is saved.
+    SaveGym {
+        id: String,
+        form: GymForm,
+    },
+    /// Weights are rounded to what this gym has from now on, also those of the sets of an
+    /// open workout that are not done yet. Answered with [`Response::Gyms`].
+    UseGym {
+        id: String,
+    },
+    /// Workouts that were done there keep their weights. Answered with [`Response::Gyms`].
+    DeleteGym {
+        id: String,
+    },
+    /// What a gym makes of a weight, saved or not. Without `bar` on its main bar. Answered
+    /// with [`Response::GymSample`] or [`Response::GymProblems`].
+    GymSample {
+        form: GymForm,
+        bar: Option<String>,
+        wanted: Weight,
+        pick: Pick,
+    },
+    /// Answered with [`Response::Converted`].
+    Convert {
+        weight: Weight,
+        to: WeightUnit,
+    },
+    /// Answered with [`Response::ExerciseUse`].
+    ExerciseUse {
+        id: String,
+    },
+    /// How much data there is. Answered with [`Response::Data`].
+    Data,
+    /// What is in a backup, before it is put back. Answered with
+    /// [`Response::BackupContents`].
+    BackupContents {
+        name: String,
+    },
+    /// The lifter's data as a file. `offset_minutes` is as in [`Request::Months`]. Answered
+    /// with [`Response::Export`].
+    Export {
+        format: ExportFormat,
+        offset_minutes: i32,
+    },
+    /// Deletes everything the lifter ever entered, and every backup on this device. This
+    /// cannot be taken back. Answered with [`Response::Home`].
+    DeleteEverything,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -218,6 +307,17 @@ pub enum Response {
     Exercise(ExerciseView),
     ExerciseProblems(Vec<ExerciseProblem>),
     Milestones(Milestones),
+
+    // Me: settings, palettes, gyms, all data.
+    PaletteChecks(Vec<PaletteCheck>),
+    Gyms(Vec<GymView>),
+    GymProblems(Vec<GymProblem>),
+    GymSample(GymSample),
+    Converted(Converted),
+    ExerciseUse(ExerciseUse),
+    Data(DataView),
+    BackupContents(BackupContents),
+    Export(ExportFile),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -242,6 +342,18 @@ pub struct Settings {
     pub formula: Formula,
     /// `None` until the lifter gives one.
     pub display_name: Option<String>,
+    /// `None` until the lifter chooses.
+    pub logging: Option<LoggingMode>,
+    /// A sound when a rest is over.
+    pub rest_sound: bool,
+    pub rest_vibration: bool,
+    /// The id of a palette of the app or of one of `palettes`. `None` until the lifter
+    /// chooses.
+    pub palette: Option<String>,
+    /// From 0.35 to 1. `None` until the lifter chooses.
+    pub glass: Option<f64>,
+    /// Those the lifter made, in that order.
+    pub palettes: Vec<Palette>,
 }
 
 /// The ways to estimate a one-rep max from a set to failure (`fittin_core::e1rm`).

@@ -16,6 +16,7 @@ use fittin_plan::program::Program;
 use fittin_session::Workout;
 use rusqlite::Connection;
 
+use crate::gyms::StoredGym;
 use crate::{Result, Store};
 
 #[derive(Debug, Default)]
@@ -24,6 +25,7 @@ pub(crate) struct Known {
     /// By id and version. A saved version never changes.
     programs: RefCell<HashMap<(String, i64), Arc<Program>>>,
     library: RefCell<Option<Arc<Library>>>,
+    gyms: RefCell<Option<Arc<Vec<StoredGym>>>>,
     /// SQLite's count of the writes of other connections, when it was last looked at.
     others: Cell<i64>,
 }
@@ -37,6 +39,11 @@ impl Known {
         self.workouts.borrow_mut().clear();
         self.programs.borrow_mut().clear();
         self.forget_library();
+        self.forget_gyms();
+    }
+
+    pub(crate) fn forget_gyms(&self) {
+        *self.gyms.borrow_mut() = None;
     }
 
     pub(crate) fn forget_library(&self) {
@@ -87,5 +94,17 @@ impl Store {
         let library = Arc::new(Library::new(self.own_exercises()?));
         *self.known.library.borrow_mut() = Some(Arc::clone(&library));
         Ok(library)
+    }
+
+    /// All gyms, also the deleted ones, by id. Working out what a gym can load takes a
+    /// while, and nearly every answer needs it.
+    pub fn gyms(&self) -> Result<Arc<Vec<StoredGym>>> {
+        self.known.look(&self.conn)?;
+        if let Some(gyms) = &*self.known.gyms.borrow() {
+            return Ok(Arc::clone(gyms));
+        }
+        let gyms = Arc::new(self.read_gyms()?);
+        *self.known.gyms.borrow_mut() = Some(Arc::clone(&gyms));
+        Ok(gyms)
     }
 }

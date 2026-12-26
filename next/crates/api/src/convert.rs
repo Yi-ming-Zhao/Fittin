@@ -6,8 +6,8 @@ use fittin_plan::program as plan;
 
 use crate::wire::{
     DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning, MaxKind,
-    Measurement, Missing, Movement, Muscle, Pick, PlateCount, Plates, Position, Reps, Role, Target,
-    Technique, Variation, WeekKind, Weight, WeightUnit, Why,
+    Measurement, Missing, Movement, Muscle, PalettePart, Pick, PlateCount, Plates, Position, Reps,
+    Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -41,6 +41,7 @@ same_words! {
     fittin_library::Grip => Grip { Standard, Pronated, Supinated, Neutral, Mixed, Hook }
     fittin_library::Position => Position { Standing, Seated, Supine, Prone, Incline, Decline, Hanging, Kneeling }
     fittin_library::Measurement => Measurement { Repetitions, Duration, Distance }
+    fittin_look::Part => PalettePart { Background, Surface, Foreground, MutedForeground, Accent, AccentInk, Strength, Cardio, Success, Warning, Danger }
     fittin_library::Technique => Technique { Paused, Tempo, DropSet, TwentyOne, Assisted, Explosive, Isometric, Partial, Deficit, Elevated, ConstantTension }
 }
 

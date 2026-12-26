@@ -96,6 +96,7 @@ dependencies = [
  "fittin-core",
  "fittin-engine",
  "fittin-library",
+ "fittin-look",
  "fittin-plan",
  "fittin-session",
  "fittin-store",
@@ -143,6 +144,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fittin-look"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fittin-plan"
 version = "0.1.0"
 dependencies = [
@@ -170,6 +179,7 @@ dependencies = [
  "fittin-core",
  "fittin-engine",
  "fittin-library",
+ "fittin-look",
  "fittin-plan",
  "fittin-session",
  "rusqlite",

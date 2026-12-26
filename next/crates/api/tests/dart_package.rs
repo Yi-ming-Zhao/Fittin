@@ -20,6 +20,9 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/me.rs"]
+mod me;
+
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
     // Enums first: the tracer must see every variant before a type that contains them.
@@ -55,6 +58,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Position>().unwrap();
     tracer.trace_simple_type::<wire::Measurement>().unwrap();
     tracer.trace_simple_type::<wire::Technique>().unwrap();
+    me::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -827,12 +831,20 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             },
         ));
     }
+    requests.extend(me::requests());
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
         formula: wire::Formula::Epley,
         display_name: Some("小明".into()),
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
     };
+    let plain = settings.clone();
     let trend = |change_30d| wire::LiftTrend {
         exercise: name("squat", "Squat"),
         e1rm: kg(152.5),
@@ -875,9 +887,10 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             language: "en".to_string(),
             formula,
             display_name,
+            ..plain.clone()
         })
     };
-    let responses = vec![
+    let mut responses = vec![
         (
             "about",
             Response::About(About {
@@ -894,6 +907,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Response::About(About { version: String::new(), schema: 0, plans: vec![] }),
         ),
         ("settings", formula(wire::Formula::Epley, None)),
+        ("settings-changed", Response::Settings(me::settings(settings.clone()))),
         ("settings-brzycki", formula(wire::Formula::Brzycki, Some("Sam".into()))),
         ("settings-landers", formula(wire::Formula::Landers, None)),
         ("settings-lombardi", formula(wire::Formula::Lombardi, None)),
@@ -1004,6 +1018,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
     ];
+    responses.extend(me::responses());
     (requests, responses)
 }
 

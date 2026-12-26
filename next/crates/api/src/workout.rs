@@ -158,7 +158,7 @@ impl Core {
         }
         let now = self.now_ms();
         let start = match day {
-            None => Start { at: now, source: None, entries: Vec::new() },
+            None => Start { at: now, ..Start::default() },
             Some(day) => {
                 let Some(running) = self.current()? else {
                     return Err(bad("no program is being run"));
@@ -171,6 +171,7 @@ impl Core {
                 from_day(&running.program, &plan, &running.run.id, now)
             }
         };
+        let start = Start { gym: Some(self.active_gym()?.id), ..start };
         self.store.add_workout(&Record::new(id, start))?;
         Ok(())
     }
@@ -304,8 +305,12 @@ impl Core {
         let replay = record.replay();
         let workout = &replay.workout;
         let running = self.source_of(workout)?;
-        let place = self.place()?;
-        let suggested = suggested(workout, running.as_ref(), &place);
+        // The suggestions were made in the gym it was started in. An open workout goes on
+        // where the lifter is now.
+        let started_in = self.place_of(record.start.gym.as_deref())?;
+        let suggested = suggested(workout, running.as_ref(), &started_in);
+        let open = workout.status() == session::Status::Open;
+        let place = if open { self.place()? } else { started_in };
         let from = running.as_ref().zip(workout.source.as_ref());
         let sought = workout.entries.iter().map(|entry| Sought {
             exercise: shown.known_id(&entry.exercise),
@@ -433,6 +438,12 @@ impl Core {
             lines: lines.collect(),
             totals: totals(&workout, shown),
         }))
+    }
+
+    /// What a workout is called: the name of its day.
+    pub(crate) fn title_of(&self, workout: &Workout, shown: &Shown) -> Result<String, Failure> {
+        let program = self.program_of(workout)?;
+        Ok(title(workout, program.as_deref(), &shown.language))
     }
 
     pub(crate) fn history(

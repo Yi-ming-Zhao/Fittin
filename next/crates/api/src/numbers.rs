@@ -164,7 +164,7 @@ pub(crate) fn offset_ms(minutes: i32) -> Result<i64, Failure> {
 
 /// The year and the month (from 1) of a day counted from 1970-01-01, in the calendar
 /// used today, also before it was. Howard Hinnant's `civil_from_days`, without the day.
-fn civil(days: i64) -> (i32, u32) {
+pub(crate) fn civil(days: i64) -> (i32, u32) {
     let days = days + 719_468;
     let era = days.div_euclid(146_097);
     let of_era = days.rem_euclid(146_097);
