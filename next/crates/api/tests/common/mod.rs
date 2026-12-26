@@ -261,7 +261,7 @@ pub fn plan_kg(value: f64) -> fittin_core::Weight {
 /// A slot of `exercise` on its lift, with sets in the text form and rules of its own.
 pub fn slot(exercise: &str, name: &str, lift: &str, sets: &str, rules: Vec<Rule>) -> Slot {
     Slot {
-        exercise: Exercise { id: exercise.into(), name: Text::plain(name) },
+        exercise: Exercise::named(exercise, name),
         lift: Some(lift.into()),
         track: None,
         sets: fittin_plan::program::sets::parse(sets).unwrap(),

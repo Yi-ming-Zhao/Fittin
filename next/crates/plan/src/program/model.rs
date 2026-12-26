@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use fittin_core::{Ratio, Rpe, Weight};
+use fittin_core::{Kind, Ratio, Rpe, Weight};
 use serde::{Deserialize, Serialize};
 
 use super::sets::SetGroup;
@@ -264,7 +264,24 @@ pub struct Slot {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Exercise {
-    /// The exercise's key in the catalog.
+    /// The exercise's key in the library.
     pub id: String,
     pub name: Text,
+    /// What the program loads it with, when it says so: a curl with dumbbells. The library
+    /// knows the usual equipment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<Kind>,
+}
+
+impl Exercise {
+    /// An exercise the program says nothing special about.
+    pub fn named(id: impl Into<String>, name: impl Into<String>) -> Self {
+        Self { id: id.into(), name: Text::plain(name), equipment: None }
+    }
+
+    /// Everything it is called: the text and its translations.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let translations = self.name.translations.values();
+        std::iter::once(&self.name.text).chain(translations).map(String::as_str)
+    }
 }

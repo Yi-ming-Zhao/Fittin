@@ -12,15 +12,14 @@ use fittin_plan::program::from_v1::convert;
 use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
-use crate::Core;
 use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::minutes;
-use crate::place::Place;
 use crate::wire::{
-    DayCard, ExerciseName, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot,
-    ProgramCard, ProposalView, RunView, Setup,
+    DayCard, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot, ProgramCard,
+    ProposalView, RunView, Setup,
 };
+use crate::{Core, Shown};
 
 /// A run with everything that is calculated from it.
 pub(crate) struct Running {
@@ -71,10 +70,6 @@ impl Core {
     }
 
     /// Every stored plan as a program that can be started.
-    pub(crate) fn programs_full(&self) -> Result<Vec<Program>, Failure> {
-        self.startable()
-    }
-
     fn startable(&self) -> Result<Vec<Program>, Failure> {
         let mut programs = Vec::new();
         for (id, _) in self.store.template_names()? {
@@ -217,7 +212,7 @@ impl Core {
     pub(crate) fn home(&self) -> Result<Home, Failure> {
         let shown = self.shown()?;
         let running = self.current()?;
-        let run = running.as_ref().map(|running| run_view(running, &shown.language));
+        let run = running.as_ref().map(|running| run_view(running, &shown));
         let mut open = Vec::new();
         for row in self.store.open_workouts()?.into_iter().rev() {
             open.extend(self.workout_card(&row.id, &shown)?);
@@ -241,25 +236,29 @@ impl Core {
         state: &State,
         day: u32,
     ) -> Result<PlannedDay, Failure> {
-        let language = self.language()?;
-        let place = Place::standard(self.unit()?)?;
+        let shown = self.shown()?;
+        let language = &shown.language;
+        let place = self.place()?;
         let at = DayRef { week: state.week, day };
         let planned = plan_day(program, state, at, &place);
         let (Some(planned), Some(of_program)) = (planned, day_of(program, at)) else {
             return Err(bad(format!("this week has no day {day}")));
         };
         let sought = of_program.slots.iter().zip(0..).map(|(slot, index)| Sought {
-            exercise: &slot.exercise.id,
+            exercise: shown.known_id(&slot.exercise),
             work: work_of(program, at, index),
         });
-        let last = self.last_times(&sought.collect::<Vec<_>>(), None)?;
+        let last = self.last_times(&sought.collect::<Vec<_>>(), &shown, None)?;
         let slots = planned.slots.iter().zip(&of_program.slots).zip(last);
         let slots = slots.map(|((planned, slot), last)| {
-            let equipment = place.equipment_for(&slot.exercise.id);
+            let equipment = place.equipment_for(&slot.exercise);
+            let loading = place.loading(&slot.exercise);
             PlannedSlot {
-                exercise: exercise_name(&slot.exercise, &language),
+                exercise: shown.exercise_name(&slot.exercise),
+                equipment: loading.kind.map(Into::into),
+                per_hand: loading.per_hand,
                 tier: slot.tier.clone(),
-                hint: slot.note.in_language(&language).to_string(),
+                hint: slot.note.in_language(language).to_string(),
                 sets: planned.sets.iter().map(|set| planned_set(equipment, set)).collect(),
                 last_time: last.sets,
                 last_time_at: last.at,
@@ -268,7 +267,7 @@ impl Core {
         });
         Ok(PlannedDay {
             day,
-            name: of_program.name.in_language(&language).to_string(),
+            name: of_program.name.in_language(language).to_string(),
             // The same answer as the day's card on the first screen.
             done: state.done_days.contains(&day),
             minutes: day_minutes(&planned, of_program),
@@ -304,13 +303,6 @@ pub(crate) fn planned_set(
         optional: set.optional,
         target: target(equipment, &set.target),
     }
-}
-
-pub(crate) fn exercise_name(
-    exercise: &fittin_plan::program::Exercise,
-    language: &str,
-) -> ExerciseName {
-    ExerciseName { id: exercise.id.clone(), name: exercise.name.in_language(language).to_string() }
 }
 
 fn card(
@@ -379,7 +371,8 @@ pub(crate) fn proposal_view(
     }
 }
 
-fn run_view(running: &Running, language: &str) -> RunView {
+fn run_view(running: &Running, shown: &Shown) -> RunView {
+    let language = shown.language.as_str();
     let (program, state) = (&running.program, running.state());
     let at = state.week;
     let block = program.blocks.get(at.block as usize);
@@ -392,11 +385,7 @@ fn run_view(running: &Running, language: &str) -> RunView {
         day: index as u32,
         name: day.name.in_language(language).to_string(),
         done: state.done_days.contains(&(index as u32)),
-        exercises: day
-            .slots
-            .iter()
-            .map(|slot| slot.exercise.name.in_language(language).to_string())
-            .collect(),
+        exercises: day.slots.iter().map(|slot| shown.title(&slot.exercise)).collect(),
         // The sets do not depend on where the weights are made.
         minutes: plan_day(program, state, DayRef { week: at, day: index as u32 }, &NoRack)
             .map_or(0, |planned| day_minutes(&planned, day)),

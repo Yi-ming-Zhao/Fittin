@@ -92,7 +92,7 @@ Not in this file:
 | SS-04 | Replace the exercise with another one | screens/active_session_screen.dart | session/exercise_sheet | `Change::Swap` | T | `app/test/session_test.dart::"the menu of an exercise: add a set, note, skip, bring back, move, swap"` | |
 | SS-05 | Replace after some sets: the done sets stay with the old exercise and the rest move (1.6 locked Replace once a set was resolved) | lib/src/application/active_session_provider.dart | session/exercise_sheet | `Change::Swap` | T | `crates/session/tests/changes.rs::a_swap_after_some_sets_keeps_them_with_their_exercise_and_moves_the_rest` | |
 | SS-06 | A bodyweight replacement drops the weights; the planned lift keeps its progress | lib/src/application/active_session_provider.dart | session/exercise_sheet | `Change::Swap` | T | `crates/session/tests/program.rs::swap_to_a_bodyweight_exercise_finishes_normally_and_the_lift_keeps_its_progress` | |
-| SS-07 | Exercise catalog sheet: search, equipment and muscle chips, rows with the equipment icon, "equipment · muscles" and a "custom" tag | widgets/exercise_catalog_sheet.dart | session/exercise_catalog | `Request::Exercises` (by name only); planned: library filters | T | | |
+| SS-07 | Exercise catalog sheet: search, equipment and muscle chips, rows with the equipment icon, "equipment · muscles" and a "custom" tag | widgets/exercise_catalog_sheet.dart | session/exercise_catalog | `Request::Exercises` (`query`, `equipment`, `muscle`), `ExerciseCard` | T | | |
 | SS-08 | KG/LB display toggle per exercise, only for kg or lb loads | screens/active_session_screen.dart | session/exercise_header | `Weight.unit`; planned: api display unit per entry | D | | |
 | SS-09 | A banner when saving the draft fails, with Retry | screens/active_session_screen.dart | session | `Failure::Storage` | D | | |
 | SS-10 | GZCLP instructions on the exercise: T1 5RM retest and T2 3×10 restart | screens/active_session_screen.dart | session/exercise_header | `EntryView.hint` | D | | |
@@ -174,7 +174,7 @@ Not in this file:
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
 | FT-01 | Free training screen from the Today quick action and the no-plan card: "Leaves your plan progress unchanged." | screens/free_training_screen.dart | today/free_training | — | T | | |
-| FT-02 | "Add from library" picks exercises; a numbered list "3 sets · 12 reps · adjustable while recording"; ✕ removes one | screens/free_training_screen.dart | today/free_training | `Request::Exercises`; planned: library catalog | T | | |
+| FT-02 | "Add from library" picks exercises; a numbered list "3 sets · 12 reps · adjustable while recording"; ✕ removes one | screens/free_training_screen.dart | today/free_training | `Request::Exercises` | T | | |
 | FT-03 | "Start free training" makes 3 × 12 sets with no weight (1.6: 0 kg), tier T3, 90 s rest, and opens the session in free mode | screens/free_training_screen.dart | today/free_training | `Request::StartWorkout` (no day), `Change::AddEntry`, `Change::AddSet` | T | | |
 | FT-04 | One free draft per account: "Resume free training", or "Discard unfinished free training" with a confirm | screens/free_training_screen.dart | today/free_training | `Home.open`, `Change::Discard` | T | | |
 | FT-05 | Finishing saves a free workout and leaves the plan as it is; the confirm says the plan is unchanged | lib/src/application/services/free_session_completion.dart | session/finish_sheet | `Change::Finish` | T | `crates/api/tests/workouts.rs::a_workout_of_the_lifters_own_moves_no_program` | |
@@ -398,17 +398,17 @@ Not in this file:
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| ME-06 | About 231 built-in exercises from the 1.6 seeds, with 7 equipment types (barbell, dumbbell, cable, machine, bodyweight, band, mixed), 19 muscles and 27 movement patterns | lib/src/domain/exercise_library.dart | me/exercises | planned: library catalog | T | | |
-| ME-07 | Search by name, equipment, muscle, tag, alias or execution; equipment and muscle chips | screens/exercise_library_management_screen.dart | me/exercises | `Request::Exercises` (by name only); planned: library search | T | | |
-| ME-08 | Row menu: Copy as custom; Edit and Delete for custom exercises; deleting one keeps its history | screens/exercise_library_management_screen.dart | me/exercises | planned: library custom exercises | T | | |
-| ME-09 | Custom exercise editor: Chinese and English names, movement pattern, equipment, load meaning, load increment (0–25), primary muscles (at least one) and secondary muscles | screens/exercise_library_management_screen.dart | me/exercises | planned: library custom exercises | T | | |
-| ME-10 | Editor: execution details (laterality, grip, position, measurement, equipment variation, up to 6 techniques) and tags (comma-separated, up to 20) | screens/exercise_library_management_screen.dart, lib/src/domain/exercise_execution.dart | me/exercises | planned: library custom exercises | T | | |
+| ME-06 | About 231 built-in exercises from the 1.6 seeds, with 7 equipment types (barbell, dumbbell, cable, machine, bodyweight, band, mixed), 19 muscles and 27 movement patterns | lib/src/domain/exercise_library.dart | me/exercises | `library::built_in`, `Request::Exercise` | T | `crates/library/tests/seeds.rs::every_exercise_is_as_the_file_says` | |
+| ME-07 | Search by name, equipment, muscle, tag, alias or execution; equipment and muscle chips | screens/exercise_library_management_screen.dart | me/exercises | `Request::Exercises` (`query`, `equipment`, `muscle`) | T | `crates/library/tests/library.rs::every_word_about_an_exercise_is_searched`; `crates/api/tests/exercises.rs::the_exercises_done_last_come_first_and_the_others_by_name` | |
+| ME-08 | Row menu: Copy as custom; Edit and Delete for custom exercises; deleting one keeps its history | screens/exercise_library_management_screen.dart | me/exercises | `Request::Exercise` (its form), `Request::SaveExercise` (`copied_from`), `Request::DeleteExercise` | T | `crates/api/tests/exercises.rs::the_lifter_makes_changes_and_deletes_an_exercise`; `crates/api/tests/exercises.rs::a_copy_starts_from_the_exercise_it_was_made_of` | |
+| ME-09 | Custom exercise editor: Chinese and English names, movement pattern, equipment, load meaning, load increment (0–25), primary muscles (at least one) and secondary muscles | screens/exercise_library_management_screen.dart | me/exercises | `Request::SaveExercise` (`ExerciseForm`), `Response::ExerciseProblems` | T | `crates/api/tests/exercises.rs::an_exercise_that_is_not_complete_is_not_saved` | |
+| ME-10 | Editor: execution details (laterality, grip, position, measurement, equipment variation, up to 6 techniques) and tags (comma-separated, up to 20) | screens/exercise_library_management_screen.dart, lib/src/domain/exercise_execution.dart | me/exercises | `ExerciseForm` (`laterality`, `grip`, `position`, `measurement`, `variation`, `techniques`, `tags`) | T | `crates/api/tests/exercises.rs::the_lifter_makes_changes_and_deletes_an_exercise` | |
 
 ### Milestones, weight tools and guide
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| ME-11 | Milestone exercises: search with clear, "N selected", checkboxes, "Reset to big three" (default squat, bench press, deadlift); the choice drives the PR milestones | screens/milestone_exercise_settings_screen.dart | me/milestones | planned: analytics milestone lifts | T | | |
+| ME-11 | Milestone exercises: search with clear, "N selected", checkboxes, "Reset to big three" (default squat, bench press, deadlift); the choice drives the PR milestones | screens/milestone_exercise_settings_screen.dart | me/milestones | `Request::Milestones`, `Request::SetMilestones` | T | `crates/api/tests/exercises.rs::the_lifter_chooses_the_milestone_lifts` | |
 | ME-12 | Weight tools card: the kg and lb bar weights (saved on submit) and "Open converter" | screens/profile_hub_screen.dart (WeightToolsSettingsCard) | me/training | `core::gym`; planned: api gym settings | T | | |
 | ME-13 | Training set guide: `assets/guides/set_types_{en,zh}.md` as numbered entries | screens/set_type_guide_screen.dart | me/guide | — | T | | |
 

@@ -44,6 +44,17 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::TrackStart>().unwrap();
     tracer.trace_simple_type::<wire::Condition>().unwrap();
     tracer.trace_simple_type::<wire::Action>().unwrap();
+    tracer.trace_simple_type::<wire::EquipmentKind>().unwrap();
+    tracer.trace_simple_type::<wire::ExerciseProblem>().unwrap();
+    tracer.trace_simple_type::<wire::Movement>().unwrap();
+    tracer.trace_simple_type::<wire::Muscle>().unwrap();
+    tracer.trace_simple_type::<wire::LoadMeaning>().unwrap();
+    tracer.trace_simple_type::<wire::Variation>().unwrap();
+    tracer.trace_simple_type::<wire::Laterality>().unwrap();
+    tracer.trace_simple_type::<wire::Grip>().unwrap();
+    tracer.trace_simple_type::<wire::Position>().unwrap();
+    tracer.trace_simple_type::<wire::Measurement>().unwrap();
+    tracer.trace_simple_type::<wire::Technique>().unwrap();
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -371,6 +382,8 @@ fn planned_day() -> wire::PlannedDay {
         minutes: 0,
         slots: vec![wire::PlannedSlot {
             exercise: name("deadlift", "Deadlift"),
+            equipment: Some(wire::EquipmentKind::Barbell),
+            per_hand: false,
             tier: Some("T1".into()),
             hint: "Rest 3 min".into(),
             sets,
@@ -378,6 +391,82 @@ fn planned_day() -> wire::PlannedDay {
             last_time_at: Some(1_765_000_000_000.0),
             last_time_other_day: true,
         }],
+    }
+}
+
+fn exercise_form() -> wire::ExerciseForm {
+    wire::ExerciseForm {
+        name_en: "Belt Squat".into(),
+        name_zh: "腰带深蹲".into(),
+        movement: wire::Movement::Squat,
+        equipment: wire::EquipmentKind::Machine,
+        load: wire::LoadMeaning::BodyweightPlusExternal,
+        step: lbs(5.0),
+        primary: vec![wire::Muscle::Quadriceps, wire::Muscle::Glutes],
+        secondary: vec![wire::Muscle::Core],
+        laterality: wire::Laterality::Unilateral,
+        grip: wire::Grip::Hook,
+        position: wire::Position::Hanging,
+        measurement: wire::Measurement::Distance,
+        techniques: vec![wire::Technique::ConstantTension],
+        variation: Some(wire::Variation::Landmine),
+        tags: vec!["home".into()],
+    }
+}
+
+/// A form with the word number `at` of every kind, going round.
+fn described(at: usize) -> wire::ExerciseForm {
+    fn word<T: Copy, W: From<T>>(all: &[T], at: usize) -> W {
+        all[at % all.len()].into()
+    }
+    use fittin_core::Kind::*;
+    let kinds = [Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed];
+    wire::ExerciseForm {
+        equipment: word(&kinds, at),
+        load: word(fittin_library::LoadMeaning::ALL, at),
+        primary: vec![word(fittin_library::Muscle::ALL, at)],
+        laterality: word(fittin_library::Laterality::ALL, at),
+        grip: word(fittin_library::Grip::ALL, at),
+        position: word(fittin_library::Position::ALL, at),
+        measurement: word(fittin_library::Measurement::ALL, at),
+        techniques: vec![word(fittin_library::Technique::ALL, at)],
+        variation: Some(word(fittin_library::Variation::ALL, at)),
+        ..exercise_form()
+    }
+}
+
+/// An exercise that only the lifter's workouts know.
+fn exercise_card() -> wire::ExerciseCard {
+    wire::ExerciseCard {
+        id: "custom:sled".into(),
+        name: "Sled".into(),
+        full_name: "Sled".into(),
+        equipment: None,
+        per_hand: false,
+        muscles: vec![],
+        measurement: wire::Measurement::Repetitions,
+        own: false,
+        last_at: Some(1_765_000_000_000.0),
+    }
+}
+
+fn exercise_view() -> wire::ExerciseView {
+    wire::ExerciseView {
+        card: wire::ExerciseCard {
+            id: "user-exercise:1".into(),
+            name: "Belt Squat".into(),
+            full_name: "Hip Belt Squat".into(),
+            equipment: Some(wire::EquipmentKind::Machine),
+            per_hand: true,
+            muscles: vec![wire::Muscle::Quadriceps],
+            measurement: wire::Measurement::Duration,
+            own: true,
+            last_at: None,
+        },
+        aliases: vec!["Hip Belt Squat".into()],
+        form: exercise_form(),
+        copied_from: Some(name("squat", "Squat")),
+        deleted: true,
     }
 }
 
@@ -441,6 +530,8 @@ fn workout_view() -> wire::WorkoutView {
     let entry = wire::EntryView {
         id: "e1".into(),
         exercise: name("squat", "Squat"),
+        equipment: Some(wire::EquipmentKind::Dumbbell),
+        per_hand: true,
         planned: true,
         swapped_from: Some(name("front_squat", "Front Squat")),
         superset: Some("A".into()),
@@ -555,6 +646,8 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
     ];
     let slot = wire::SlotView {
         exercise: name("squat", "Squat"),
+        equipment: Some(wire::EquipmentKind::Mixed),
+        per_hand: true,
         rest_seconds: Some(180),
         note: "Brace".into(),
         superset: Some("A".into()),
@@ -566,6 +659,8 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
     };
     let bare = wire::SlotView {
         exercise: name("plank", "Plank"),
+        equipment: None,
+        per_hand: false,
         rest_seconds: None,
         note: String::new(),
         superset: None,
@@ -612,7 +707,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         BackupCard, BackupWhy, Difference, Home, Loaded, PlaceView, ProgramCard, Setup, Status,
         WeekKind,
     };
-    let requests = vec![
+    let mut requests = vec![
         ("about", Request::About),
         ("settings", Request::Settings),
         ("set-unit", Request::SetUnit { unit: WeightUnit::Lbs }),
@@ -679,7 +774,27 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 pick: wire::Pick::Lighter,
             },
         ),
-        ("exercises", Request::Exercises { search: "卧推".into() }),
+        ("exercises", Request::Exercises { query: "卧推".into(), equipment: None, muscle: None }),
+        (
+            "exercises-filtered",
+            Request::Exercises {
+                query: String::new(),
+                equipment: Some(wire::EquipmentKind::Kettlebell),
+                muscle: Some(wire::Muscle::TibialisAnterior),
+            },
+        ),
+        ("exercise", Request::Exercise { id: "squat".into() }),
+        (
+            "save-exercise",
+            Request::SaveExercise {
+                id: "user-exercise:1".into(),
+                form: exercise_form(),
+                copied_from: Some("squat".into()),
+            },
+        ),
+        ("delete-exercise", Request::DeleteExercise { id: "user-exercise:1".into() }),
+        ("milestones", Request::Milestones),
+        ("set-milestones", Request::SetMilestones { exercises: vec!["squat".into()] }),
         ("program", Request::Program { id: "gzclp".into() }),
         ("months", Request::Months { offset_minutes: -300 }),
         ("months-utc", Request::Months { offset_minutes: 0 }),
@@ -701,6 +816,17 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Request::RestoreBackup { name: "fittin-0001766000000000-v3-asked.db".into() },
         ),
     ];
+    // Every word an exercise is described with is in one of these.
+    for (at, movement) in fittin_library::Movement::ALL.iter().enumerate() {
+        requests.push((
+            format!("save-exercise-{at}").leak(),
+            Request::SaveExercise {
+                id: format!("user-exercise:{at}"),
+                form: wire::ExerciseForm { movement: (*movement).into(), ..described(at) },
+                copied_from: None,
+            },
+        ));
+    }
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
@@ -828,9 +954,26 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ),
         ("loaded", Response::Loaded(Loaded { weight: Some(kg(102.5)), plates: Some(plates()) })),
         ("loaded-nothing", Response::Loaded(Loaded { weight: None, plates: None })),
+        ("exercises", Response::Exercises(vec![exercise_card(), exercise_view().card])),
+        ("exercise", Response::Exercise(exercise_view())),
         (
-            "exercises",
-            Response::Exercises(vec![name("bench_press", "卧推"), name("custom:sled", "Sled")]),
+            "exercise-problems",
+            Response::ExerciseProblems(vec![
+                wire::ExerciseProblem::NoName,
+                wire::ExerciseProblem::Name,
+                wire::ExerciseProblem::Step,
+                wire::ExerciseProblem::NoMuscle,
+                wire::ExerciseProblem::MuscleTwice,
+                wire::ExerciseProblem::Techniques,
+                wire::ExerciseProblem::Tags,
+            ]),
+        ),
+        (
+            "milestones",
+            Response::Milestones(wire::Milestones {
+                chosen: true,
+                exercises: vec![exercise_card()],
+            }),
         ),
         (
             "backups",

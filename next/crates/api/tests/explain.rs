@@ -74,8 +74,8 @@ fn a_share_of_a_one_rep_max_and_an_rpe_are_explained_and_loaded() {
         set(&first, 2, 0),
         (kg(92.5), kg(91.44), rpe(6, 7.0, 0.762, 120.0), vec![(20.0, 1), (15.0, 1), (1.25, 1)])
     );
-    // A row is not loaded with plates: the nearest whole kilogram, 52.24 kg as 52 kg.
-    assert_eq!(set(&first, 3, 0), (kg(52.0), kg(52.24), rpe(10, 7.0, 0.653, 80.0), vec![]));
+    // A supported row is a machine: the nearest step of 2.5 kg, 52.24 kg as 52.5 kg.
+    assert_eq!(set(&first, 3, 0), (kg(52.5), kg(52.24), rpe(10, 7.0, 0.653, 80.0), vec![]));
     let Target::Load(row) = &first.slots[3].sets[0].target else { panic!() };
     assert_eq!(row.plates, None);
 }

@@ -108,9 +108,16 @@ pub enum Request {
         wanted: Weight,
         pick: Pick,
     },
-    /// Exercises to add or to swap in, by a part of their name.
+    /// The exercises to choose from: those of the library, the lifter's own, and what the
+    /// lifter did under another name. `query`: words in any order, English or Chinese, that
+    /// are in the names or say what it is about ("chest", "哑铃"). First what is called so,
+    /// then what has the words in its name; of these, the ones done last come first, then
+    /// by name.
     Exercises {
-        search: String,
+        query: String,
+        equipment: Option<EquipmentKind>,
+        /// Trained first of all or also.
+        muscle: Option<Muscle>,
     },
     /// The backups on this device, newest first. A browser has none.
     Backups,
@@ -159,6 +166,34 @@ pub enum Request {
         program: String,
         maxes: Vec<LiftMax>,
     },
+    /// Everything about one exercise. Answered with [`Response::Exercise`].
+    Exercise {
+        id: String,
+    },
+    /// Saves an exercise of the lifter: a new one, or over the one with this id. To copy
+    /// an exercise, send its form under a new id. The app makes the id: `user-exercise:`
+    /// and something unique, as in 1.x. Saving one that was deleted brings it back.
+    /// Answered with [`Response::Exercise`], or with [`Response::ExerciseProblems`] and
+    /// nothing is saved.
+    SaveExercise {
+        id: String,
+        form: ExerciseForm,
+        /// The exercise it is a copy of. Only looked at when the exercise is new.
+        copied_from: Option<String>,
+    },
+    /// Deletes an exercise of the lifter. Workouts and programs that have it keep it and
+    /// its name. Answered with [`Response::Exercise`].
+    DeleteExercise {
+        id: String,
+    },
+    /// The exercises whose trends the first screen shows. Answered with
+    /// [`Response::Milestones`].
+    Milestones,
+    /// Chooses them, in this order. None: back to the lifts of the program, or the squat,
+    /// bench press and deadlift. Answered with [`Response::Milestones`].
+    SetMilestones {
+        exercises: Vec<String>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -174,12 +209,15 @@ pub enum Response {
     Workout(WorkoutView),
     History(Vec<WorkoutCard>),
     Loaded(Loaded),
-    Exercises(Vec<ExerciseName>),
+    Exercises(Vec<ExerciseCard>),
     Backups(Vec<BackupCard>),
     Preview(Vec<Difference>),
     Program(ProgramView),
     Months(Vec<MonthView>),
     StartPreview(Vec<PlannedDay>),
+    Exercise(ExerciseView),
+    ExerciseProblems(Vec<ExerciseProblem>),
+    Milestones(Milestones),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -272,9 +310,10 @@ pub struct Home {
     pub trends: Vec<LiftTrend>,
 }
 
-/// How the estimated one-rep max of a milestone lift goes. The milestone lifts are the
-/// main exercises of the current program's lifts with a max of their own; without such
-/// lifts, the squat, the bench press and the deadlift, as in 1.6.
+/// How the estimated one-rep max of a milestone lift goes. The milestone lifts are those
+/// the lifter chose ([`Request::SetMilestones`]). Without a choice they are the main
+/// exercises of the current program's lifts with a max of their own; without such lifts,
+/// the squat, the bench press and the deadlift, as in 1.6.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct LiftTrend {
     pub exercise: ExerciseName,
@@ -422,6 +461,11 @@ pub struct DayView {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct SlotView {
     pub exercise: ExerciseName,
+    /// What it is loaded with, for the drawing: as the program says, or else the library.
+    /// `None` when neither knows.
+    pub equipment: Option<EquipmentKind>,
+    /// Its weights are those in each hand.
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     pub rest_seconds: Option<u32>,
@@ -610,6 +654,9 @@ pub struct PlannedDay {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct PlannedSlot {
     pub exercise: ExerciseName,
+    /// As in [`SlotView`].
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     /// What the program says about it.
@@ -787,6 +834,9 @@ pub struct BestSet {
 pub struct EntryView {
     pub id: String,
     pub exercise: ExerciseName,
+    /// As in [`SlotView`], of the exercise that is done.
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     /// It stands for an exercise of the program, so its sets move the program.
@@ -1113,4 +1163,241 @@ pub fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     }
     // The same format as `bincode::serialize`, and it refuses bytes left over.
     bincode::options().with_fixint_encoding().deserialize(bytes).map_err(|error| error.to_string())
+}
+
+// ---- The exercise library ----
+
+/// What an exercise is loaded with.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EquipmentKind {
+    Barbell,
+    Dumbbell,
+    Kettlebell,
+    Cable,
+    Machine,
+    Bodyweight,
+    Band,
+    /// One thing or another, or something of its own: a sled.
+    Mixed,
+}
+
+/// An exercise in a list.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseCard {
+    pub id: String,
+    /// What it is called everywhere else: short enough for a phone.
+    pub name: String,
+    /// Its name in full. The same for the lifter's own exercises.
+    pub full_name: String,
+    /// `None` for an exercise that is only known from the lifter's workouts.
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
+    /// The muscles it trains first of all.
+    pub muscles: Vec<Muscle>,
+    pub measurement: Measurement,
+    /// Made by the lifter, so it can be changed and deleted.
+    pub own: bool,
+    /// When the lifter last did it.
+    pub last_at: Option<f64>,
+}
+
+/// An exercise with everything about it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseView {
+    pub card: ExerciseCard,
+    /// Its other names.
+    pub aliases: Vec<String>,
+    pub form: ExerciseForm,
+    pub copied_from: Option<ExerciseName>,
+    /// The lifter deleted it.
+    pub deleted: bool,
+}
+
+/// What the lifter fills in about an exercise.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseForm {
+    /// At least one of the names; the other may be empty.
+    pub name_en: String,
+    pub name_zh: String,
+    pub movement: Movement,
+    pub equipment: EquipmentKind,
+    pub load: LoadMeaning,
+    /// The smallest step its weight can change by, up to 25: that of a machine or a cable.
+    /// Bars and dumbbells go by what the gym has.
+    pub step: Weight,
+    /// Trained first of all; at least one.
+    pub primary: Vec<Muscle>,
+    /// Trained too.
+    pub secondary: Vec<Muscle>,
+    pub laterality: Laterality,
+    pub grip: Grip,
+    pub position: Position,
+    pub measurement: Measurement,
+    /// At most 6.
+    pub techniques: Vec<Technique>,
+    pub variation: Option<Variation>,
+    /// At most 20, of at most 32 characters.
+    pub tags: Vec<String>,
+}
+
+/// Why an exercise cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExerciseProblem {
+    NoName,
+    /// A name has more than 80 characters, or more than one line.
+    Name,
+    /// The step is not more than 0 and at most 25.
+    Step,
+    /// No muscle that is trained first of all.
+    NoMuscle,
+    /// A muscle is named twice.
+    MuscleTwice,
+    /// More than 6 techniques, or one twice.
+    Techniques,
+    /// More than 20 tags, or a tag of more than 32 characters.
+    Tags,
+}
+
+/// The exercises whose trends the first screen shows.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Milestones {
+    /// The lifter chose them. Otherwise they come from the program.
+    pub chosen: bool,
+    pub exercises: Vec<ExerciseCard>,
+}
+
+/// The pattern of a movement.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Movement {
+    Squat,
+    Hinge,
+    HorizontalPress,
+    VerticalPress,
+    HorizontalPull,
+    VerticalPull,
+    KneeDominant,
+    HipExtension,
+    ElbowFlexion,
+    ElbowExtension,
+    ShoulderAbduction,
+    ShoulderExternalRotation,
+    Locomotion,
+    Core,
+    KneeFlexion,
+    HipAbduction,
+    HipAdduction,
+    HipFlexion,
+    AnklePlantarFlexion,
+    AnkleDorsiflexion,
+    WristFlexion,
+    WristExtension,
+    ShoulderFlexion,
+    HorizontalAdduction,
+    ScapularElevation,
+    OlympicLift,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Muscle {
+    Chest,
+    AnteriorDeltoids,
+    LateralDeltoids,
+    RearDeltoids,
+    Triceps,
+    Biceps,
+    Forearms,
+    Lats,
+    UpperBack,
+    LowerBack,
+    Core,
+    Glutes,
+    Quadriceps,
+    Hamstrings,
+    Calves,
+    Adductors,
+    RotatorCuff,
+    HipFlexors,
+    TibialisAnterior,
+}
+
+/// What the number on a set of an exercise means.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadMeaning {
+    /// All of the weight, with the bar.
+    TotalExternal,
+    /// The weight in one hand.
+    PerDumbbell,
+    CableStack,
+    MachineStack,
+    Bodyweight,
+    /// What is added to the lifter's own weight.
+    BodyweightPlusExternal,
+    BandResistance,
+}
+
+/// A special piece of equipment, next to its kind.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Variation {
+    TrapBar,
+    SmithMachine,
+    EzBar,
+    SafetyBar,
+    Landmine,
+    Rings,
+    Suspension,
+    MedicineBall,
+    Sled,
+    ResistanceBand,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Laterality {
+    Bilateral,
+    Unilateral,
+    Alternating,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grip {
+    Standard,
+    Pronated,
+    Supinated,
+    Neutral,
+    Mixed,
+    Hook,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Position {
+    Standing,
+    Seated,
+    Supine,
+    Prone,
+    Incline,
+    Decline,
+    Hanging,
+    Kneeling,
+}
+
+/// What is counted on an exercise.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Measurement {
+    Repetitions,
+    Duration,
+    Distance,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Technique {
+    Paused,
+    Tempo,
+    DropSet,
+    TwentyOne,
+    Assisted,
+    Explosive,
+    Isometric,
+    Partial,
+    Deficit,
+    Elevated,
+    ConstantTension,
 }

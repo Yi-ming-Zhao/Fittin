@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 fittin-engine.workspace = true
+fittin-library.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 rusqlite.workspace = true

@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fittin_core::load::chart;
-use fittin_core::{Ratio, Rpe, Weight};
+use fittin_core::{Kind, Ratio, Rpe, Weight};
 
 use super::check::MAX_MINUTES;
 use super::exercise_names::both;
@@ -177,6 +177,21 @@ fn tie(exercise: &v1::Exercise) -> Option<(&str, Result<Ratio, Lost>)> {
 
 fn has_own_max(exercise: &v1::Exercise) -> bool {
     matches!(tie(exercise), Some((_, Err(_))))
+}
+
+/// What the exercise is loaded with, when the plan says so.
+fn equipment(exercise: &v1::Exercise) -> Option<Kind> {
+    match exercise.equipment_type {
+        // 1.x takes everything with "squat" in its name for a barbell lift
+        // ([`builtin::complete`]), also the choice between a leg press and a hack squat.
+        v1::EquipmentType::Barbell if exercise.exercise_id.contains("leg_press") => None,
+        v1::EquipmentType::Barbell => Some(Kind::Barbell),
+        v1::EquipmentType::Dumbbell => Some(Kind::Dumbbell),
+        v1::EquipmentType::Machine => Some(Kind::Machine),
+        v1::EquipmentType::Cable => Some(Kind::Cable),
+        v1::EquipmentType::Bodyweight => Some(Kind::Bodyweight),
+        v1::EquipmentType::General | v1::EquipmentType::Unknown(_) => None,
+    }
 }
 
 /// How the weights of an exercise are found.
@@ -529,6 +544,7 @@ impl Convert<'_> {
             exercise: Exercise {
                 id: exercise.exercise_id.clone(),
                 name: both(&exercise.name, &exercise.localized_name),
+                equipment: equipment(exercise),
             },
             lift,
             track,

@@ -6,8 +6,8 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    CardLine, Change, DoneSet, ExerciseName, Loaded, Pick, PlateCount, Request, Response, Status,
-    Weight, WeightUnit, WorkoutCard,
+    CardLine, Change, DoneSet, Loaded, Pick, PlateCount, Request, Response, Status, Weight,
+    WeightUnit, WorkoutCard,
 };
 
 fn done(weight: f64, reps: u32) -> DoneSet {
@@ -105,7 +105,7 @@ fn a_card_says_how_many_work_sets_were_done_and_the_best_one() {
                 Some(DoneSet { weight: None, reps: 10, rpe: None }),
                 None
             ),
-            line("Lat Pulldowns", "T2", 0, 3, None, None),
+            line("Lat Pulldown", "T2", 0, 3, None, None),
         ]
     );
 }
@@ -156,76 +156,6 @@ fn a_workout_put_away_leaves_the_history_and_the_program_and_comes_back() {
     assert_eq!(ids(&discarded(&mut core)), ["open"]);
 }
 
-fn exercises(core: &mut Core, search: &str) -> Vec<ExerciseName> {
-    match core.answer(Request::Exercises { search: search.into() }) {
-        Response::Exercises(found) => found,
-        other => panic!("{other:?}"),
-    }
-}
-
-fn names(found: &[ExerciseName]) -> Vec<&str> {
-    found.iter().map(|exercise| exercise.name.as_str()).collect()
-}
-
-#[test]
-fn exercises_are_found_by_a_part_of_their_name_once_each() {
-    let mut core = core();
-    let all = exercises(&mut core, "");
-    let mut ids: Vec<&str> = all.iter().map(|exercise| exercise.id.as_str()).collect();
-    let count = ids.len();
-    ids.sort();
-    ids.dedup();
-    assert_eq!(ids.len(), count, "no exercise twice");
-    assert!(count > 60, "{count}");
-    let lower: Vec<String> = all.iter().map(|exercise| exercise.name.to_lowercase()).collect();
-    assert!(lower.windows(2).all(|two| two[0] <= two[1]), "by name");
-
-    let squats = exercises(&mut core, "  SQUAT ");
-    assert!(
-        names(&squats).contains(&"Competition Squat") && names(&squats).contains(&"High-Bar Squat"),
-        "{squats:?}"
-    );
-    assert!(
-        squats.iter().all(|exercise| exercise.name.to_lowercase().contains("squat")
-            || exercise.id.contains("squat"))
-    );
-    // By a part of the id too.
-    let by_id = exercises(&mut core, "db_");
-    assert!(by_id.iter().any(|exercise| exercise.id == "incline_db_bench"), "{by_id:?}");
-    assert_eq!(exercises(&mut core, "no such thing"), []);
-
-    core.answer(Request::SetLanguage { language: "zh".into() });
-    let chinese = exercises(&mut core, "深蹲");
-    assert!(
-        names(&chinese).contains(&"深蹲") && names(&chinese).contains(&"比赛深蹲"),
-        "{chinese:?}"
-    );
-    assert!(
-        chinese
-            .iter()
-            .all(|exercise| exercise.name.contains("深蹲") || exercise.id.contains("深蹲"))
-    );
-    core.answer(Request::SetLanguage { language: "en".into() });
-
-    // An exercise the lifter added counts once its workout is finished.
-    let carry = ExerciseName { id: "zercher_carry".into(), name: "Zercher Carry".into() };
-    start_workout(&mut core, "w", None);
-    let add = Change::AddEntry { entry: "x".into(), after: None, exercise: carry.clone() };
-    send(&mut core, "w", "c1", vec![add]);
-    assert_eq!(exercises(&mut core, "zercher"), []);
-    send(&mut core, "w", "c2", vec![Change::Finish]);
-    assert_eq!(exercises(&mut core, "zercher"), std::slice::from_ref(&carry));
-    assert_eq!(exercises(&mut core, "carry"), [carry]);
-    // A name the lifter gave an exercise of a program does not make it twice.
-    start_workout(&mut core, "w2", None);
-    let own = ExerciseName { id: "squat".into(), name: "My Squat".into() };
-    let add = Change::AddEntry { entry: "x".into(), after: None, exercise: own };
-    send(&mut core, "w2", "c1", vec![add, Change::Finish]);
-    let squat: Vec<_> =
-        exercises(&mut core, "").into_iter().filter(|exercise| exercise.id == "squat").collect();
-    assert_eq!(squat.len(), 1);
-}
-
 fn load(core: &mut Core, exercise: &str, wanted: Weight, pick: Pick) -> Loaded {
     match core.answer(Request::Load { exercise: exercise.into(), wanted, pick }) {
         Response::Loaded(loaded) => loaded,
@@ -266,7 +196,7 @@ fn a_barbell_is_loaded_with_plates_and_the_rest_in_steps() {
     );
     assert_eq!(load(&mut core, "deadlift", kg(700.0), Pick::Nearest).weight, Some(kg(627.5)));
 
-    // A machine: whole kilograms, no plates.
+    // A machine: in its own steps, no plates.
     let raise =
         |core: &mut Core, wanted: f64, pick: Pick| load(core, "leg_press", kg(wanted), pick);
     assert_eq!(
@@ -275,7 +205,7 @@ fn a_barbell_is_loaded_with_plates_and_the_rest_in_steps() {
     );
     assert_eq!(
         raise(&mut core, 10.4, Pick::Heavier),
-        Loaded { weight: Some(kg(11.0)), plates: None }
+        Loaded { weight: Some(kg(15.0)), plates: None }
     );
     assert_eq!(
         raise(&mut core, 10.4, Pick::Lighter),
@@ -283,7 +213,7 @@ fn a_barbell_is_loaded_with_plates_and_the_rest_in_steps() {
     );
     assert_eq!(
         raise(&mut core, 10.0, Pick::Lighter),
-        Loaded { weight: Some(kg(9.0)), plates: None }
+        Loaded { weight: Some(kg(5.0)), plates: None }
     );
     assert_eq!(raise(&mut core, 0.0, Pick::Lighter), Loaded { weight: None, plates: None });
     // Dumbbells: the ones there are, up to the heaviest.
