@@ -336,6 +336,10 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             exercise: exercise(random).id,
             seconds: random.pick(&[None, Some(0), Some(90), Some(4000)]),
         },
+        106 if random.one_in(2) => {
+            let instead_of = random.one_in(2).then(|| exercise(random).id);
+            Request::Choices { instead_of }
+        }
         106 => Request::Milestones,
         107 => {
             let count = random.below(4);
@@ -427,6 +431,7 @@ fn name(request: &Request) -> &'static str {
         Request::Milestones => "Milestones",
         Request::SetMilestones { .. } => "SetMilestones",
         Request::SetRest { .. } => "SetRest",
+        Request::Choices { .. } => "Choices",
     }
 }
 
@@ -580,7 +585,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 37, "{requests:?}");
+    assert_eq!(requests.len(), 38, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 22, "{changes:?}");
     for (name, (done, _)) in &changes {

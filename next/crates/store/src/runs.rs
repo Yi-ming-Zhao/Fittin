@@ -22,7 +22,7 @@ pub struct Run {
 
 impl Store {
     /// Saves a program and gives its version: a new one, unless the newest saved version
-    /// is exactly this program.
+    /// is exactly this program. A program that was deleted is there again.
     pub fn save_program(&mut self, program: &Program, now_ms: i64) -> Result<i64> {
         let doc = serde_json::to_string(program)?;
         let tx = self.conn.transaction()?;
@@ -34,7 +34,14 @@ impl Store {
             )
             .optional()?;
         let version = match newest {
-            Some((version, saved)) if saved == doc => return Ok(version),
+            Some((version, saved)) if saved == doc => {
+                tx.execute(
+                    "UPDATE programs SET deleted = 0 WHERE id = ?1 AND version = ?2 AND deleted = 1",
+                    params![program.id, version],
+                )?;
+                tx.commit()?;
+                return Ok(version);
+            }
             Some((version, _)) => version + 1,
             None => 1,
         };
@@ -47,11 +54,12 @@ impl Store {
         Ok(version)
     }
 
+    /// Also a deleted one: a run through it can still be read.
     pub(crate) fn read_program(&self, id: &str, version: i64) -> Result<Option<Program>> {
         let doc: Option<String> = self
             .conn
             .query_row(
-                "SELECT doc FROM programs WHERE id = ?1 AND version = ?2 AND deleted = 0",
+                "SELECT doc FROM programs WHERE id = ?1 AND version = ?2",
                 params![id, version],
                 |r| r.get(0),
             )
@@ -68,6 +76,35 @@ impl Store {
             [id],
             |r| r.get(0),
         )?)
+    }
+
+    /// The programs the lifter made or imported, the one saved last first: their ids and
+    /// newest versions. The runs of a built-in program save versions of it too, and those
+    /// are not listed.
+    pub fn own_programs(&self) -> Result<Vec<(String, i64)>> {
+        let mut select = self.conn.prepare_cached(
+            "SELECT id, max(version) AS version FROM programs
+             WHERE deleted = 0 AND id NOT IN (SELECT id FROM plan_templates WHERE built_in = 1)
+             GROUP BY id ORDER BY max(created_at_ms) DESC, id",
+        )?;
+        let rows = select.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Takes a program out of the list. Its runs and their workouts stay and can still be
+    /// read. `false` when there is no such program.
+    pub fn delete_program(&mut self, id: &str, now_ms: i64) -> Result<bool> {
+        let tx = self.conn.transaction()?;
+        let saved =
+            tx.execute("UPDATE programs SET deleted = 1 WHERE id = ?1 AND deleted = 0", [id])?;
+        // One that 1.x made and nobody has saved since.
+        let old = tx.execute(
+            "UPDATE plan_templates SET deleted = 1, updated_at_ms = ?2
+             WHERE id = ?1 AND deleted = 0 AND built_in = 0",
+            params![id, now_ms],
+        )?;
+        tx.commit()?;
+        Ok(saved + old > 0)
     }
 
     /// Saves a new run. `false` when a run with this id is there already, or its program

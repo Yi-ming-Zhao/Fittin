@@ -29,6 +29,18 @@ abstract class Response {
       case 17: return ResponseExercise.load(deserializer);
       case 18: return ResponseExerciseProblems.load(deserializer);
       case 19: return ResponseMilestones.load(deserializer);
+      case 20: return ResponseProgramForm.load(deserializer);
+      case 21: return ResponseProgramProblems.load(deserializer);
+      case 22: return ResponseSavedProgram.load(deserializer);
+      case 23: return ResponseNewerProgram.load(deserializer);
+      case 24: return ResponseText.load(deserializer);
+      case 25: return ResponseSets.load(deserializer);
+      case 26: return ResponseTextProblem.load(deserializer);
+      case 27: return ResponseDayForm.load(deserializer);
+      case 28: return ResponseProgramCode.load(deserializer);
+      case 29: return ResponseCodePreview.load(deserializer);
+      case 30: return ResponseCodeProblem.load(deserializer);
+      case 31: return ResponseChoices.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -1227,5 +1239,713 @@ class ResponseMilestones extends Response {
     }());
 
     return fullString ?? 'ResponseMilestones';
+  }
+}
+
+@immutable
+class ResponseProgramForm extends Response {
+  const ResponseProgramForm({
+    required this.value,
+  }) : super();
+
+  static ResponseProgramForm load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseProgramForm(
+      value: ProgramForm.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final ProgramForm value;
+
+  ResponseProgramForm copyWith({
+    ProgramForm? value,
+  }) {
+    return ResponseProgramForm(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(20);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseProgramForm
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseProgramForm';
+  }
+}
+
+@immutable
+class ResponseProgramProblems extends Response {
+  const ResponseProgramProblems({
+    required this.value,
+  }) : super();
+
+  static ResponseProgramProblems load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseProgramProblems(
+      value: TraitHelpers.deserializeVectorProgramProblem(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ProgramProblem> value;
+
+  ResponseProgramProblems copyWith({
+    List<ProgramProblem>? value,
+  }) {
+    return ResponseProgramProblems(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(21);
+    TraitHelpers.serializeVectorProgramProblem(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseProgramProblems
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseProgramProblems';
+  }
+}
+
+@immutable
+class ResponseSavedProgram extends Response {
+  const ResponseSavedProgram({
+    required this.value,
+  }) : super();
+
+  static ResponseSavedProgram load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseSavedProgram(
+      value: SavedProgram.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final SavedProgram value;
+
+  ResponseSavedProgram copyWith({
+    SavedProgram? value,
+  }) {
+    return ResponseSavedProgram(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(22);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseSavedProgram
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseSavedProgram';
+  }
+}
+
+@immutable
+class ResponseNewerProgram extends Response {
+  const ResponseNewerProgram({
+    required this.version,
+  }) : super();
+
+  static ResponseNewerProgram load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseNewerProgram(
+      version: deserializer.deserializeUint32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int version;
+
+  ResponseNewerProgram copyWith({
+    int? version,
+  }) {
+    return ResponseNewerProgram(
+      version: version ?? this.version,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(23);
+    serializer.serializeUint32(version);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseNewerProgram
+      && version == other.version;
+  }
+
+  @override
+  int get hashCode => version.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'version: $version'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseNewerProgram';
+  }
+}
+
+@immutable
+class ResponseText extends Response {
+  const ResponseText({
+    required this.value,
+  }) : super();
+
+  static ResponseText load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseText(
+      value: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String value;
+
+  ResponseText copyWith({
+    String? value,
+  }) {
+    return ResponseText(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(24);
+    serializer.serializeString(value);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseText
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseText';
+  }
+}
+
+@immutable
+class ResponseSets extends Response {
+  const ResponseSets({
+    required this.value,
+  }) : super();
+
+  static ResponseSets load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseSets(
+      value: TraitHelpers.deserializeVectorGroupForm(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<GroupForm> value;
+
+  ResponseSets copyWith({
+    List<GroupForm>? value,
+  }) {
+    return ResponseSets(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(25);
+    TraitHelpers.serializeVectorGroupForm(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseSets
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseSets';
+  }
+}
+
+@immutable
+class ResponseTextProblem extends Response {
+  const ResponseTextProblem({
+    required this.value,
+  }) : super();
+
+  static ResponseTextProblem load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseTextProblem(
+      value: TextProblem.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final TextProblem value;
+
+  ResponseTextProblem copyWith({
+    TextProblem? value,
+  }) {
+    return ResponseTextProblem(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(26);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseTextProblem
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseTextProblem';
+  }
+}
+
+@immutable
+class ResponseDayForm extends Response {
+  const ResponseDayForm({
+    required this.value,
+  }) : super();
+
+  static ResponseDayForm load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseDayForm(
+      value: DayForm.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final DayForm value;
+
+  ResponseDayForm copyWith({
+    DayForm? value,
+  }) {
+    return ResponseDayForm(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(27);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseDayForm
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseDayForm';
+  }
+}
+
+@immutable
+class ResponseProgramCode extends Response {
+  const ResponseProgramCode({
+    required this.value,
+  }) : super();
+
+  static ResponseProgramCode load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseProgramCode(
+      value: ProgramCode.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final ProgramCode value;
+
+  ResponseProgramCode copyWith({
+    ProgramCode? value,
+  }) {
+    return ResponseProgramCode(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(28);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseProgramCode
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseProgramCode';
+  }
+}
+
+@immutable
+class ResponseCodePreview extends Response {
+  const ResponseCodePreview({
+    required this.value,
+  }) : super();
+
+  static ResponseCodePreview load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCodePreview(
+      value: CodePreview.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final CodePreview value;
+
+  ResponseCodePreview copyWith({
+    CodePreview? value,
+  }) {
+    return ResponseCodePreview(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(29);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCodePreview
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCodePreview';
+  }
+}
+
+@immutable
+class ResponseCodeProblem extends Response {
+  const ResponseCodeProblem({
+    required this.value,
+  }) : super();
+
+  static ResponseCodeProblem load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCodeProblem(
+      value: CodeProblem.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final CodeProblem value;
+
+  ResponseCodeProblem copyWith({
+    CodeProblem? value,
+  }) {
+    return ResponseCodeProblem(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(30);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCodeProblem
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCodeProblem';
+  }
+}
+
+@immutable
+class ResponseChoices extends Response {
+  const ResponseChoices({
+    required this.value,
+  }) : super();
+
+  static ResponseChoices load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseChoices(
+      value: TraitHelpers.deserializeVectorChoices(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<Choices> value;
+
+  ResponseChoices copyWith({
+    List<Choices>? value,
+  }) {
+    return ResponseChoices(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(31);
+    TraitHelpers.serializeVectorChoices(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseChoices
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseChoices';
   }
 }

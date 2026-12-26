@@ -5,15 +5,18 @@
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
 mod backups;
+mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
 mod exercises;
+mod form;
 mod home;
 mod last_time;
 mod numbers;
 mod place;
 mod program;
+mod programs;
 pub mod wire;
 mod workout;
 
@@ -37,6 +40,7 @@ pub type Clock = fn() -> f64;
 
 /// What numbers and names are shown with: the settings, and the library that knows what an
 /// exercise is called.
+#[derive(Clone)]
 pub(crate) struct Shown {
     pub(crate) library: Arc<Library>,
     pub(crate) language: String,
@@ -202,6 +206,9 @@ impl Core {
                 self.set_milestones(&exercises)?;
                 Response::Milestones(self.milestones()?)
             }
+            Request::Choices { instead_of } => {
+                Response::Choices(self.choices(instead_of.as_deref())?)
+            }
             Request::SetRest { exercise, seconds } => {
                 self.set_rest(&exercise, seconds)?;
                 Response::Settings(self.settings()?)
@@ -237,6 +244,31 @@ impl Core {
                 self.store.set_setting(DISPLAY_NAME, name, now)?;
                 Response::Settings(self.settings()?)
             }
+            Request::ProgramForm { id } => Response::ProgramForm(self.program_form(id.as_deref())?),
+            Request::CheckProgram { form } => {
+                Response::ProgramProblems(form::read_form(&form, &self.shown()?).1)
+            }
+            Request::SaveProgram { form, new_id, as_copy } => {
+                self.save_form(&form, &new_id, as_copy)?
+            }
+            Request::CopyProgram { id, new_id } => {
+                Response::SavedProgram(self.copy_program(&id, &new_id)?)
+            }
+            Request::RenameProgram { id, name } => {
+                Response::SavedProgram(self.rename_program(&id, &name)?)
+            }
+            Request::DeleteProgram { id } => {
+                self.delete_program(&id)?;
+                Response::Programs(self.programs()?)
+            }
+            Request::SetsText { groups } => self.sets_text(&groups)?,
+            Request::ReadSets { text } => programs::read_sets(&text),
+            Request::DayText { day } => self.day_text(&day)?,
+            Request::ReadDay { text, day } => self.read_day(&text, day)?,
+            Request::ShareProgram { id } => self.share_program(&id)?,
+            Request::ShareForm { form } => self.share_form(&form)?,
+            Request::ReadCode { code } => self.read_code(&code)?,
+            Request::ImportCode { code, new_id } => self.import_code(&code, &new_id)?,
         })
     }
 

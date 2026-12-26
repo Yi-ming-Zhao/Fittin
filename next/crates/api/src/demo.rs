@@ -196,7 +196,8 @@ impl Core {
                 return Ok(false);
             }
         }
-        Ok(self.store.active_run_id()?.is_none()
+        Ok(self.store.own_programs()?.is_empty()
+            && self.store.active_run_id()?.is_none()
             && self.store.open_workouts()?.is_empty()
             && self.store.finished_workouts()?.is_empty()
             && self.store.discarded_workouts()?.is_empty())

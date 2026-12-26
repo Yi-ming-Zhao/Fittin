@@ -20,6 +20,9 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/owned.rs"]
+mod owned;
+
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
     // Enums first: the tracer must see every variant before a type that contains them.
@@ -55,6 +58,8 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Position>().unwrap();
     tracer.trace_simple_type::<wire::Measurement>().unwrap();
     tracer.trace_simple_type::<wire::Technique>().unwrap();
+    owned::trace(&mut tracer);
+    tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -813,6 +818,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("milestones", Request::Milestones),
         ("set-milestones", Request::SetMilestones { exercises: vec!["squat".into()] }),
         ("set-rest", Request::SetRest { exercise: "squat".into(), seconds: Some(240) }),
+        ("choices", Request::Choices { instead_of: Some("squat".into()) }),
         ("set-rest-none", Request::SetRest { exercise: "squat".into(), seconds: None }),
         ("program", Request::Program { id: "gzclp".into() }),
         ("months", Request::Months { offset_minutes: -300 }),
@@ -866,7 +872,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         recent: vec![card(Status::Finished, Some(1_766_003_600_000.0), None)],
         trends: vec![trend(Some(kg(-2.5))), trend(None)],
     };
-    let program = ProgramCard {
+    let program_card = ProgramCard {
         id: "gzclp".into(),
         name: "GZCLP".into(),
         description: "Linear progression".into(),
@@ -896,7 +902,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             display_name,
         })
     };
-    let responses = vec![
+    requests.extend(owned::requests());
+    let mut responses = vec![
         (
             "about",
             Response::About(About {
@@ -951,8 +958,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 trends: vec![],
             }),
         ),
-        ("programs", Response::Programs(vec![program.clone()])),
-        ("program", Response::Program(program_view(program.clone()))),
+        ("programs", Response::Programs(vec![program_card.clone()])),
+        ("program", Response::Program(program_view(program_card.clone()))),
         (
             "months",
             Response::Months(vec![
@@ -960,7 +967,13 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 wire::MonthView { year: -1, month: 1, sessions: 0, volume: lbs(0.0) },
             ]),
         ),
-        ("setup", Response::Setup(Setup { program, maxes: run_view(WeekKind::Normal).maxes })),
+        (
+            "setup",
+            Response::Setup(Setup {
+                program: program_card.clone(),
+                maxes: run_view(WeekKind::Normal).maxes,
+            }),
+        ),
         ("day", Response::Day(planned_day())),
         ("start-preview", Response::StartPreview(vec![planned_day()])),
         ("workout", Response::Workout(workout_view())),
@@ -985,6 +998,17 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 wire::ExerciseProblem::MuscleTwice,
                 wire::ExerciseProblem::Techniques,
                 wire::ExerciseProblem::Tags,
+            ]),
+        ),
+        (
+            "choices",
+            Response::Choices(vec![
+                wire::Choices {
+                    group: wire::ChoiceGroup::Similar,
+                    exercises: vec![exercise_card()],
+                },
+                wire::Choices { group: wire::ChoiceGroup::Recent, exercises: vec![] },
+                wire::Choices { group: wire::ChoiceGroup::Others, exercises: vec![] },
             ]),
         ),
         (
@@ -1023,6 +1047,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
     ];
+    responses.extend(owned::responses(program_view(program_card)));
     (requests, responses)
 }
 
