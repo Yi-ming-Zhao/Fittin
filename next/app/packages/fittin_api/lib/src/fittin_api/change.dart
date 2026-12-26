@@ -30,6 +30,7 @@ abstract class Change {
       case 18: return ChangeRestore.load(deserializer);
       case 19: return ChangeUndo.load(deserializer);
       case 20: return ChangeSkipSet.load(deserializer);
+      case 21: return ChangeRest.load(deserializer);
       default: throw Exception('Unknown variant index for Change: ' + index.toString());
     }
   }
@@ -1411,5 +1412,75 @@ class ChangeSkipSet extends Change {
     }());
 
     return fullString ?? 'ChangeSkipSet';
+  }
+}
+
+@immutable
+class ChangeRest extends Change {
+  const ChangeRest({
+    required this.entry,
+    this.seconds,
+  }) : super();
+
+  static ChangeRest load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeRest(
+      entry: deserializer.deserializeString(),
+      seconds: TraitHelpers.deserializeOptionU32(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String entry;
+  final int? seconds;
+
+  ChangeRest copyWith({
+    String? entry,
+    int? Function()? seconds,
+  }) {
+    return ChangeRest(
+      entry: entry ?? this.entry,
+      seconds: seconds == null ? this.seconds : seconds(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(21);
+    serializer.serializeString(entry);
+    TraitHelpers.serializeOptionU32(seconds, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeRest
+      && entry == other.entry
+      && seconds == other.seconds;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        entry,
+        seconds,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'entry: $entry, '
+        'seconds: $seconds'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeRest';
   }
 }

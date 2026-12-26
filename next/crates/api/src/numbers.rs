@@ -9,7 +9,7 @@ use fittin_core::load::chart;
 use fittin_core::{Mass, OneRepMaxFormula, Weight, WeightUnit, estimate_one_rep_max};
 use fittin_engine::run::{Performed, PlannedCopy};
 use fittin_plan::program::{MaxSource, Program, Reps, Role, Slot, Start};
-use fittin_session::{Entry, Set, Workout};
+use fittin_session::{Entry, REST_AFTER_WARMUP, Set, Workout};
 
 use crate::convert::{bad, done, ms, share, weight, wire_unit};
 use crate::home::Running;
@@ -20,7 +20,6 @@ use crate::{Core, Shown};
 const WORK_SECONDS: u64 = 40;
 /// The rest after a set whose slot names none.
 const REST_AFTER_WORK: u32 = 120;
-const REST_AFTER_WARMUP: u32 = 60;
 
 /// About how long these sets take, each with its role and the rest of its slot: 40
 /// seconds for a set and the rest after it, except after the last one, in minutes rounded

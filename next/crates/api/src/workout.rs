@@ -12,7 +12,7 @@ use fittin_store::workouts::Pushed;
 
 use crate::convert::{
     bad, core_day_place, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for,
-    reps, role, share, target, target_of_copy, weight,
+    reps, role, share, step_at, target, target_of_copy, weight,
 };
 use crate::exercises::chosen;
 use crate::home::{Running, day_of, proposal_view, waits};
@@ -22,7 +22,7 @@ use crate::place::Place;
 use crate::program::lift_named;
 use crate::wire::{
     CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
-    PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
+    PlaceView, PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
 use crate::{Core, Shown};
 
@@ -102,6 +102,35 @@ fn change(change: &Change, library: &Library) -> Result<session::Change, Failure
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
         Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
+        Change::Rest { entry, seconds } => {
+            To::Rest { entry: entry.clone(), seconds: rest_seconds(*seconds)? }
+        }
+    })
+}
+
+/// The longest rest an exercise can have.
+const MAX_REST: u32 = 3600;
+
+fn rest_seconds(seconds: Option<u32>) -> Result<Option<u32>, Failure> {
+    match seconds {
+        Some(seconds) if !(1..=MAX_REST).contains(&seconds) => {
+            Err(bad(format!("a rest is 1 to {MAX_REST} seconds, not {seconds}")))
+        }
+        seconds => Ok(seconds),
+    }
+}
+
+/// The setting with the lifter's own rest for an exercise.
+fn rest_setting(exercise: &str) -> String {
+    format!("rest:{exercise}")
+}
+
+fn rest_view(workout: &Workout) -> Option<RestView> {
+    workout.rest().map(|rest| RestView {
+        set: rest.set.id.clone(),
+        entry: rest.entry.id.clone(),
+        since: ms(rest.since),
+        planned: rest.planned,
     })
 }
 
@@ -173,7 +202,13 @@ impl Core {
             return Err(bad("a workout needs an id"));
         }
         if self.store.workout(id)?.is_none() {
-            let start = start(self)?;
+            let mut start = start(self)?;
+            let shown = self.shown()?;
+            for entry in &mut start.entries {
+                if let Some(own) = self.own_rest(&shown.known_id(&entry.exercise))? {
+                    entry.rest_seconds = Some(own);
+                }
+            }
             self.store.add_workout(&Record::new(id, start))?;
         }
         Ok(())
@@ -191,6 +226,37 @@ impl Core {
             return Err(bad(format!("this week has no day {}", at.day)));
         };
         Ok(from_day(&running.program, &plan, &running.run.id, self.now_ms()))
+    }
+
+    /// The rest the lifter always takes with the exercise, in seconds.
+    fn own_rest(&self, exercise: &str) -> Result<Option<u32>, Failure> {
+        let setting = self.store.setting(&rest_setting(exercise))?;
+        // Empty when the lifter went back to what the program says.
+        Ok(setting.and_then(|text| text.parse().ok()))
+    }
+
+    pub(crate) fn set_rest(&mut self, exercise: &str, seconds: Option<u32>) -> Result<(), Failure> {
+        let seconds = rest_seconds(seconds)?;
+        let known = self.shown()?.known_id(&self.written(exercise)?);
+        let text = seconds.map_or(String::new(), |seconds| seconds.to_string());
+        let now = self.now_ms();
+        self.store.set_setting(&rest_setting(&known), &text, now)?;
+        Ok(())
+    }
+
+    /// The lifter's own rests for the exercises that come into the workout with these
+    /// changes, as changes to go with them.
+    fn own_rests(&self, changes: &[session::Change]) -> Result<Vec<session::Change>, Failure> {
+        let shown = self.shown()?;
+        let mut rests = Vec::new();
+        for change in changes {
+            if let session::Change::AddEntry { entry, exercise, .. } = change
+                && let Some(own) = self.own_rest(&shown.known_id(exercise))?
+            {
+                rests.push(session::Change::Rest { entry: entry.clone(), seconds: Some(own) });
+            }
+        }
+        Ok(rests)
     }
 
     pub(crate) fn command(
@@ -233,7 +299,8 @@ impl Core {
         }
         let library = self.store.library()?;
         let changes = changes.iter().map(|one| change(one, &library));
-        let changes = changes.collect::<Result<Vec<_>, _>>()?;
+        let mut changes = changes.collect::<Result<Vec<_>, _>>()?;
+        changes.extend(self.own_rests(&changes)?);
         let mut command = Command { id: id.to_string(), at: self.now_ms(), changes };
         let place = self.place()?;
         let aims = back_off_aims(record, &command, &place);
@@ -383,7 +450,11 @@ impl Core {
         let sought: Vec<Sought> = sought.collect();
         let last = self.last_times(&sought, &shown, Some(workout.started_at))?;
 
-        let entries = workout.entries.iter().zip(last).map(|(entry, last)| {
+        let own_rests = workout.entries.iter().zip(&sought);
+        let own_rests = own_rests.map(|(_, sought)| self.own_rest(&sought.exercise));
+        let own_rests = own_rests.collect::<Result<Vec<_>, _>>()?;
+        let known = workout.entries.iter().zip(last).zip(own_rests);
+        let entries = known.map(|((entry, last), own_rest)| {
             let equipment = place.equipment_for(&entry.exercise);
             let timed = timed(entry);
             let sets = entry.sets.iter().map(|set| SetView {
@@ -413,6 +484,10 @@ impl Core {
                     .into_iter()
                     .map(|other| other.id.clone())
                     .collect(),
+                step: set
+                    .done
+                    .map_or(set.aim.weight, |done| done.weight)
+                    .and_then(|shown| step_at(equipment, shown)),
             });
             let loading = place.loading(&entry.exercise);
             EntryView {
@@ -435,6 +510,7 @@ impl Core {
                 last_time: last.sets,
                 last_time_at: last.at,
                 last_time_other_day: last.other_day,
+                own_rest,
             }
         });
         let ignored =
@@ -464,6 +540,7 @@ impl Core {
                 .map_or_else(Vec::new, |running| effects(running, &workout.id, &place, &shown)),
             totals: totals(workout, &shown),
             records: self.records(workout, &shown)?,
+            rest: rest_view(workout),
         })
     }
 
@@ -500,6 +577,7 @@ impl Core {
             title: title(&workout, program.as_deref(), language),
             lines: lines.collect(),
             totals: totals(&workout, shown),
+            rest: rest_view(&workout),
         }))
     }
 

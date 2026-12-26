@@ -5,6 +5,7 @@
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
 mod backups;
+mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
@@ -206,6 +207,13 @@ impl Core {
             Request::SetMilestones { exercises } => {
                 self.set_milestones(&exercises)?;
                 Response::Milestones(self.milestones()?)
+            }
+            Request::Choices { instead_of } => {
+                Response::Choices(self.choices(instead_of.as_deref())?)
+            }
+            Request::SetRest { exercise, seconds } => {
+                self.set_rest(&exercise, seconds)?;
+                Response::Settings(self.settings()?)
             }
             Request::Backups => Response::Backups(self.backups()?),
             Request::MakeBackup => {

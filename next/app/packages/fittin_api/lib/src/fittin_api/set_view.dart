@@ -17,6 +17,7 @@ class SetView {
     this.e1rm,
     required this.note,
     required this.sameAfter,
+    this.step,
   });
 
   static SetView deserialize(BinaryDeserializer deserializer) {
@@ -35,6 +36,7 @@ class SetView {
       e1rm: TraitHelpers.deserializeOptionWeight(deserializer),
       note: deserializer.deserializeString(),
       sameAfter: TraitHelpers.deserializeVectorStr(deserializer),
+      step: TraitHelpers.deserializeOptionWeight(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -62,6 +64,7 @@ class SetView {
   final Weight? e1rm;
   final String note;
   final List<String> sameAfter;
+  final Weight? step;
 
   SetView copyWith({
     String? id,
@@ -77,6 +80,7 @@ class SetView {
     Weight? Function()? e1rm,
     String? note,
     List<String>? sameAfter,
+    Weight? Function()? step,
   }) {
     return SetView(
       id: id ?? this.id,
@@ -92,6 +96,7 @@ class SetView {
       e1rm: e1rm == null ? this.e1rm : e1rm(),
       note: note ?? this.note,
       sameAfter: sameAfter ?? this.sameAfter,
+      step: step == null ? this.step : step(),
     );
   }
 
@@ -110,6 +115,7 @@ class SetView {
     TraitHelpers.serializeOptionWeight(e1rm, serializer);
     serializer.serializeString(note);
     TraitHelpers.serializeVectorStr(sameAfter, serializer);
+    TraitHelpers.serializeOptionWeight(step, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -137,7 +143,8 @@ class SetView {
       && skipped == other.skipped
       && e1rm == other.e1rm
       && note == other.note
-      && listEquals(sameAfter, other.sameAfter);
+      && listEquals(sameAfter, other.sameAfter)
+      && step == other.step;
   }
 
   @override
@@ -155,6 +162,7 @@ class SetView {
         e1rm,
         note,
         sameAfter,
+        step,
       );
 
   @override
@@ -175,7 +183,8 @@ class SetView {
         'skipped: $skipped, '
         'e1rm: $e1rm, '
         'note: $note, '
-        'sameAfter: $sameAfter'
+        'sameAfter: $sameAfter, '
+        'step: $step'
         ')';
       return true;
     }());
