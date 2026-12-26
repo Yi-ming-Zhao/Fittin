@@ -1,37 +1,63 @@
 //! A whole program for its page, without a run (`Request::Program`).
 
-use std::sync::Arc;
+use std::collections::BTreeSet;
 
 use fittin_core::Rpe;
-use fittin_engine::run::State;
+use fittin_engine::run::{State, working_weight};
 use fittin_plan::program::{
     Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
 };
 
-use crate::convert::{bad, max_kind, reps, role, share, week_kind, weight};
-use crate::home::maxes;
+use crate::convert::{bad, reps, role, share, weight};
+use crate::home::{card, maxes};
 use crate::numbers::minutes;
 use crate::place::Place;
 use crate::wire::{
-    Action, BlockView, Condition, DayView, Failure, GroupView, MaxKind, PlanLoad, ProgramView,
-    RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
+    Action, BlockView, Condition, DayView, Failure, GroupView, MaxKind, PlanLoad, ProgramCard,
+    ProgramView, RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
 };
 use crate::workout::{stage_name, track_name};
 use crate::{Core, Shown};
 
 impl Core {
     pub(crate) fn program_view(&self, id: &str) -> Result<ProgramView, Failure> {
+        let Some((program, _)) = self.startable_one(id)? else {
+            return Err(bad(format!("there is no program {id}")));
+        };
+        let card = self.card(&program, &self.language()?)?;
+        let running = self.current()?.filter(|running| running.run.program_id == id);
+        let Some(running) = running else {
+            let stopped = self.stopped_run(id)?;
+            return Ok(ProgramView { stopped, ..self.view(&program, card, &State::default())? });
+        };
+        let state = running.state();
+        let mut view = self.view(&program, card, state)?;
+        // The program may have been changed since the run started: what the run does not
+        // have has no weight yet.
+        for track in &mut view.tracks {
+            track.weight = working_weight(&running.program, state, &track.id).map(weight);
+            track.stage = state.tracks.get(&track.id).map(|track| track.stage.clone());
+        }
+        Ok(view)
+    }
+
+    /// The page of a program that is not saved yet.
+    pub(crate) fn view_of_new(&self, program: &Program) -> Result<ProgramView, Failure> {
+        let card = card(program, &self.language()?, &BTreeSet::new(), None);
+        self.view(program, card, &State::default())
+    }
+
+    fn view(
+        &self,
+        program: &Program,
+        card: ProgramCard,
+        state: &State,
+    ) -> Result<ProgramView, Failure> {
         let shown = self.shown()?;
         let place = self.place()?;
-        let program = match self.startable_one(id)? {
-            Some(program) => Arc::new(program),
-            None => self.saved(id)?.ok_or_else(|| bad(format!("there is no program {id}")))?,
-        };
-        let running = self.current()?.filter(|running| running.run.program_id == id);
-        let state = running.map_or_else(State::default, |running| running.state().clone());
         let lang = shown.language.as_str();
         Ok(ProgramView {
-            program: self.card(&program, lang)?,
+            program: card,
             blocks: program
                 .blocks
                 .iter()
@@ -42,37 +68,29 @@ impl Core {
                         .iter()
                         .map(|week| WeekView {
                             name: week.name.in_language(lang).to_string(),
-                            kind: week_kind(week.kind),
+                            kind: week.kind.into(),
                             days: week
                                 .days
                                 .iter()
-                                .map(|day| day_view(&program, day, &shown, &place))
+                                .map(|day| day_view(program, day, &shown, &place))
                                 .collect(),
                         })
                         .collect(),
                 })
                 .collect(),
-            tracks: program
-                .tracks
-                .iter()
-                .map(|track| track_view(&program, track, &shown))
-                .collect(),
-            maxes: maxes(&program, &state, lang),
+            tracks: program.tracks.iter().map(|track| track_view(program, track, &shown)).collect(),
+            maxes: maxes(program, state, lang),
+            stopped: None,
         })
-    }
-
-    /// The newest saved version of a program.
-    fn saved(&self, id: &str) -> Result<Option<Arc<Program>>, Failure> {
-        match self.store.newest_program_version(id)? {
-            Some(version) => Ok(self.store.program(id, version)?),
-            None => Ok(None),
-        }
     }
 }
 
 /// The groups of a slot at the start of a run: its own, or those of the first stage of
 /// its track, with that stage.
-fn groups_of<'p>(program: &'p Program, slot: &'p Slot) -> (&'p [SetGroup], Option<&'p Stage>) {
+pub(crate) fn groups_of<'p>(
+    program: &'p Program,
+    slot: &'p Slot,
+) -> (&'p [SetGroup], Option<&'p Stage>) {
     if !slot.sets.is_empty() {
         return (&slot.sets, None);
     }
@@ -167,7 +185,7 @@ pub(crate) fn lift_named(
     for _ in 0..program.lifts.len() {
         match &at.max {
             MaxSource::Own(kind) => {
-                return (named.name.in_language(language).into(), max_kind(*kind));
+                return (named.name.in_language(language).into(), (*kind).into());
             }
             MaxSource::OfLift { lift, .. } => match known(lift) {
                 Some(next) => at = next,
@@ -200,6 +218,8 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
                 TrackStart::OfTrack { share: share(*of), track: track_name(program, track, shown) }
             }
         },
+        weight: None,
+        stage: None,
         stages: track
             .stages
             .iter()
@@ -241,7 +261,7 @@ fn rule_view(program: &Program, track: Option<&str>, rule: &Rule, language: &str
 }
 
 /// The conditions that must all hold, with "all of these" taken apart.
-fn conditions(when: &When, into: &mut Vec<Condition>) {
+pub(crate) fn conditions(when: &When, into: &mut Vec<Condition>) {
     into.push(match when {
         When::AllSetsDone => Condition::AllSetsDone,
         When::AnySetMissed => Condition::AnySetMissed,

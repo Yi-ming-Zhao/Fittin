@@ -6,8 +6,13 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod form;
+mod start;
+
+pub use form::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+pub use start::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -37,10 +42,14 @@ pub enum Request {
     },
     /// Starts a run of a program and makes it the current one. The app makes the `id`, so
     /// asking twice starts one run. Answered with [`Response::Home`].
+    ///
+    /// `weights` are first working weights the lifter chose in place of those of the program
+    /// ([`Request::StartReview`]). A run that is going on ends here and can be resumed.
     StartRun {
         id: String,
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
     /// Ends the current run. Its workouts stay. Answered with [`Response::Home`].
     EndRun {
@@ -165,6 +174,7 @@ pub enum Request {
     StartPreview {
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
     /// Everything about one exercise. Answered with [`Response::Exercise`].
     Exercise {
@@ -194,6 +204,148 @@ pub enum Request {
     SetMilestones {
         exercises: Vec<String>,
     },
+
+    // Step T2: programs the lifter owns.
+    /// The form to change a program with; without an `id` that of a new one. Answered with
+    /// [`Response::ProgramForm`].
+    ProgramForm {
+        id: Option<String>,
+    },
+    /// Every problem in a form, each at its place; none when it can be saved. Answered with
+    /// [`Response::ProgramProblems`].
+    CheckProgram {
+        form: ProgramForm,
+    },
+    /// Saves a form. The lifter's own program gets a new version in its place; runs keep
+    /// the version they started with. A built-in program, the program of the current run
+    /// and a new one are saved as a program of their own under `new_id`, and so is
+    /// everything with `as_copy`. The app makes `new_id`: `user-program:` and something
+    /// unique. Answered with [`Response::SavedProgram`]; or nothing is saved, with
+    /// [`Response::ProgramProblems`], or with [`Response::NewerProgram`] when the program
+    /// was saved elsewhere since the form was read.
+    SaveProgram {
+        form: ProgramForm,
+        new_id: String,
+        as_copy: bool,
+    },
+    /// Copies a program as it is. Answered with [`Response::SavedProgram`].
+    CopyProgram {
+        id: String,
+        new_id: String,
+    },
+    /// Changes only the name of one of the lifter's own programs, also while it is run.
+    /// Answered with [`Response::SavedProgram`].
+    RenameProgram {
+        id: String,
+        name: String,
+    },
+    /// Takes one of the lifter's own programs out of the list. Its runs and workouts stay.
+    /// Refused while it is the current program. Answered with [`Response::Programs`].
+    DeleteProgram {
+        id: String,
+    },
+    /// Groups of sets as text: `wu 1x5 50%, 1x1 @8, 4x3 -10%`. Answered with
+    /// [`Response::Text`].
+    SetsText {
+        groups: Vec<GroupForm>,
+    },
+    /// The groups in a text; an empty text has none. Answered with [`Response::Sets`] or
+    /// [`Response::TextProblem`].
+    ReadSets {
+        text: String,
+    },
+    /// A day as text, with an exercise and its sets on each line. Answered with
+    /// [`Response::Text`].
+    DayText {
+        day: DayForm,
+    },
+    /// The day with the exercises and sets of a text, in its order. A line with the name of
+    /// an exercise of the day changes its sets and leaves the rest of it as it is. Other
+    /// names must be in the library. Answered with [`Response::DayForm`] or
+    /// [`Response::TextProblem`].
+    ReadDay {
+        text: String,
+        day: DayForm,
+    },
+    /// A program as a code to share. Answered with [`Response::ProgramCode`], or with
+    /// [`Response::CodeProblem`] when it is too large.
+    ShareProgram {
+        id: String,
+    },
+    /// The same for a program that is being changed. Also answered with
+    /// [`Response::ProgramProblems`].
+    ShareForm {
+        form: ProgramForm,
+    },
+    /// The program in a code of 1.6 or 2.0. Nothing is saved. Answered with
+    /// [`Response::CodePreview`] or [`Response::CodeProblem`].
+    ReadCode {
+        code: String,
+    },
+    /// Saves the program in a code as one of the lifter's own. A code that names a built-in
+    /// program saves nothing and is answered with that program, not `copied`. Answered with
+    /// [`Response::SavedProgram`] or [`Response::CodeProblem`].
+    ImportCode {
+        code: String,
+        new_id: String,
+    },
+
+    // Steps T3 and T4: the run, and days given back.
+    /// Every track of a program with its first weight: what the program says or works out
+    /// from the maxes, `weights` where the lifter chose one, and otherwise a suggestion from
+    /// the lifter's own sets. Nothing is saved. Answered with [`Response::StartReview`].
+    StartReview {
+        program: String,
+        maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
+    },
+    /// The five-rep max that goes with a one-rep max, by the formula of the settings.
+    /// Answered with [`Response::Weight`].
+    FiveRepMax {
+        one_rep_max: Weight,
+    },
+    /// Goes on with a run that was stopped, where it was. A run that is going on ends.
+    /// Answered with [`Response::Home`].
+    ResumeRun {
+        run: String,
+    },
+    /// Leaves out a day of the current week: no workout, and no weight changes. The app
+    /// makes the `id`. Answered with [`Response::Home`].
+    SkipDay {
+        id: String,
+        day: u32,
+    },
+    /// Changes the working weight of a track of the current run. The app makes the `id`.
+    /// Answered with [`Response::Home`].
+    SetWorking {
+        id: String,
+        track: String,
+        weight: Weight,
+    },
+    /// Deletes a workout and gives its day back to the program. When later weeks were
+    /// trained already, the run stays where it is and the day waits in
+    /// [`RunView::released`]; otherwise it is open again in its week. The app makes the
+    /// `id`. Answered with [`Response::Workout`].
+    ReleaseWorkout {
+        workout: String,
+        id: String,
+    },
+    /// What that would change, without doing it. Answered with [`Response::Preview`].
+    PreviewRelease {
+        workout: String,
+    },
+    /// Starts a workout from a day in [`RunView::released`]. The app makes the `id`.
+    /// Answered with [`Response::Workout`].
+    StartReleased {
+        id: String,
+        at: DayPlace,
+    },
+    /// Leaves out a day in [`RunView::released`] for good. The app makes the `id`. Answered
+    /// with [`Response::Home`].
+    SkipReleased {
+        id: String,
+        at: DayPlace,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -218,6 +370,26 @@ pub enum Response {
     Exercise(ExerciseView),
     ExerciseProblems(Vec<ExerciseProblem>),
     Milestones(Milestones),
+
+    // Step T2: programs the lifter owns.
+    ProgramForm(ProgramForm),
+    ProgramProblems(Vec<ProgramProblem>),
+    SavedProgram(SavedProgram),
+    /// Not saved: this newer version is there. Read the form again, or save as a copy.
+    NewerProgram {
+        version: u32,
+    },
+    Text(String),
+    Sets(Vec<GroupForm>),
+    TextProblem(TextProblem),
+    DayForm(DayForm),
+    ProgramCode(ProgramCode),
+    CodePreview(CodePreview),
+    CodeProblem(CodeProblem),
+
+    // Steps T3 and T4: the run, and days given back.
+    StartReview(Vec<FirstWeight>),
+    Weight(Weight),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -331,6 +503,7 @@ pub struct LiftTrend {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct RunView {
     pub id: String,
+    pub program_id: String,
     /// The name of the program.
     pub program: String,
     /// How often the whole program was done before. From 0, like `block` and `week`.
@@ -352,6 +525,9 @@ pub struct RunView {
     pub maxes: Vec<MaxView>,
     /// Questions about a max that wait for the lifter's answer.
     pub proposals: Vec<ProposalView>,
+    /// Days of earlier weeks that were given back and can be done again, the first one
+    /// given back first ([`Request::StartReleased`]).
+    pub released: Vec<ReleasedDay>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -435,6 +611,9 @@ pub struct ProgramView {
     /// The maxes it needs: its lifts with a max of their own. With the values of the
     /// current run when it is the program of that run.
     pub maxes: Vec<MaxView>,
+    /// The last run of the program, when it was stopped before its end
+    /// ([`Request::ResumeRun`]). `None` while the program is being run.
+    pub stopped: Option<StoppedRun>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -526,6 +705,10 @@ pub struct TrackView {
     /// The name of the first exercise that uses it.
     pub name: String,
     pub start: TrackStart,
+    /// Its working weight now and the id of the stage it is in, when the program is that of
+    /// the current run.
+    pub weight: Option<Weight>,
+    pub stage: Option<String>,
     /// At least one; a track without a ladder has one.
     pub stages: Vec<StageView>,
 }
@@ -619,7 +802,8 @@ pub enum Action {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Setup {
     pub program: ProgramCard,
-    /// The maxes to enter before the first workout.
+    /// The maxes to enter before the first workout. With those that the last run of this
+    /// program ended with, to start from.
     pub maxes: Vec<MaxView>,
 }
 
@@ -803,6 +987,9 @@ pub struct WorkoutView {
     /// For a finished workout: what the program did with it.
     pub effects: Vec<Effect>,
     pub totals: Totals,
+    /// What the lifter never did before this workout; at most one of each kind for an
+    /// exercise. Empty until it is finished.
+    pub records: Vec<NewRecord>,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do

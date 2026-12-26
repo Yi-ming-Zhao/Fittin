@@ -20,6 +20,11 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/owned.rs"]
+mod owned;
+#[path = "dart_package/start.rs"]
+mod start;
+
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
     // Enums first: the tracer must see every variant before a type that contains them.
@@ -55,6 +60,8 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Position>().unwrap();
     tracer.trace_simple_type::<wire::Measurement>().unwrap();
     tracer.trace_simple_type::<wire::Technique>().unwrap();
+    owned::trace(&mut tracer);
+    start::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -241,6 +248,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
     };
     wire::RunView {
         id: "r1".into(),
+        program_id: "gzclp".into(),
         program: "GZCLP".into(),
         round: 1,
         block: 0,
@@ -265,6 +273,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
             max("deadlift", OneRepMax, Some(lbs(405.0))),
         ],
         proposals: vec![proposal()],
+        released: vec![start::released()],
     }
 }
 
@@ -570,6 +579,7 @@ fn workout_view() -> wire::WorkoutView {
             Effect::ProgramDone,
         ],
         totals: totals(true),
+        records: start::records(),
     }
 }
 
@@ -676,6 +686,8 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         id: id.into(),
         name: "Squat".into(),
         start,
+        weight: Some(kg(102.5)),
+        stage: Some("t1-3x5".into()),
         stages: vec![wire::StageView {
             id: "t1-3x5".into(),
             name: "3x5".into(),
@@ -696,6 +708,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
             track("t4", TrackStart::OfTrack { share: 0.595, track: "Bench".into() }),
         ],
         maxes: run_view(wire::WeekKind::Normal).maxes,
+        stopped: Some(start::stopped()),
     }
 }
 
@@ -725,6 +738,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                     wire::LiftMax { lift: "squat".into(), max: kg(100.0) },
                     wire::LiftMax { lift: "bench".into(), max: lbs(225.0) },
                 ],
+                weights: vec![],
             },
         ),
         ("end-run", Request::EndRun { run: "r1".into() }),
@@ -806,6 +820,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Request::StartPreview {
                 program: "gzclp".into(),
                 maxes: vec![wire::LiftMax { lift: "squat".into(), max: kg(100.0) }],
+                weights: vec![],
             },
         ),
         ("demo", Request::Demo { now: 1_766_000_000_000.0, offset_minutes: 540 }),
@@ -847,7 +862,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         recent: vec![card(Status::Finished, Some(1_766_003_600_000.0), None)],
         trends: vec![trend(Some(kg(-2.5))), trend(None)],
     };
-    let program = ProgramCard {
+    let program_card = ProgramCard {
         id: "gzclp".into(),
         name: "GZCLP".into(),
         description: "Linear progression".into(),
@@ -877,7 +892,9 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             display_name,
         })
     };
-    let responses = vec![
+    requests.extend(owned::requests());
+    requests.extend(start::requests());
+    let mut responses = vec![
         (
             "about",
             Response::About(About {
@@ -932,8 +949,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 trends: vec![],
             }),
         ),
-        ("programs", Response::Programs(vec![program.clone()])),
-        ("program", Response::Program(program_view(program.clone()))),
+        ("programs", Response::Programs(vec![program_card.clone()])),
+        ("program", Response::Program(program_view(program_card.clone()))),
         (
             "months",
             Response::Months(vec![
@@ -941,7 +958,13 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                 wire::MonthView { year: -1, month: 1, sessions: 0, volume: lbs(0.0) },
             ]),
         ),
-        ("setup", Response::Setup(Setup { program, maxes: run_view(WeekKind::Normal).maxes })),
+        (
+            "setup",
+            Response::Setup(Setup {
+                program: program_card.clone(),
+                maxes: run_view(WeekKind::Normal).maxes,
+            }),
+        ),
         ("day", Response::Day(planned_day())),
         ("start-preview", Response::StartPreview(vec![planned_day()])),
         ("workout", Response::Workout(workout_view())),
@@ -1004,6 +1027,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
     ];
+    responses.extend(owned::responses(program_view(program_card)));
+    responses.extend(start::responses());
     (requests, responses)
 }
 

@@ -7,6 +7,8 @@ class TrackView {
     required this.id,
     required this.name,
     required this.start,
+    this.weight,
+    this.stage,
     required this.stages,
   });
 
@@ -16,6 +18,8 @@ class TrackView {
       id: deserializer.deserializeString(),
       name: deserializer.deserializeString(),
       start: TrackStart.deserialize(deserializer),
+      weight: TraitHelpers.deserializeOptionWeight(deserializer),
+      stage: TraitHelpers.deserializeOptionStr(deserializer),
       stages: TraitHelpers.deserializeVectorStageView(deserializer),
     );
     deserializer.decreaseContainerDepth();
@@ -34,18 +38,24 @@ class TrackView {
   final String id;
   final String name;
   final TrackStart start;
+  final Weight? weight;
+  final String? stage;
   final List<StageView> stages;
 
   TrackView copyWith({
     String? id,
     String? name,
     TrackStart? start,
+    Weight? Function()? weight,
+    String? Function()? stage,
     List<StageView>? stages,
   }) {
     return TrackView(
       id: id ?? this.id,
       name: name ?? this.name,
       start: start ?? this.start,
+      weight: weight == null ? this.weight : weight(),
+      stage: stage == null ? this.stage : stage(),
       stages: stages ?? this.stages,
     );
   }
@@ -55,6 +65,8 @@ class TrackView {
     serializer.serializeString(id);
     serializer.serializeString(name);
     start.serialize(serializer);
+    TraitHelpers.serializeOptionWeight(weight, serializer);
+    TraitHelpers.serializeOptionStr(stage, serializer);
     TraitHelpers.serializeVectorStageView(stages, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -74,6 +86,8 @@ class TrackView {
       && id == other.id
       && name == other.name
       && start == other.start
+      && weight == other.weight
+      && stage == other.stage
       && listEquals(stages, other.stages);
   }
 
@@ -82,6 +96,8 @@ class TrackView {
         id,
         name,
         start,
+        weight,
+        stage,
         stages,
       );
 
@@ -94,6 +110,8 @@ class TrackView {
         'id: $id, '
         'name: $name, '
         'start: $start, '
+        'weight: $weight, '
+        'stage: $stage, '
         'stages: $stages'
         ')';
       return true;

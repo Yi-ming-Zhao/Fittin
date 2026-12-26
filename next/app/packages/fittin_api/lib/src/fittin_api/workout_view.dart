@@ -16,6 +16,7 @@ class WorkoutView {
     required this.ignored,
     required this.effects,
     required this.totals,
+    required this.records,
   });
 
   static WorkoutView deserialize(BinaryDeserializer deserializer) {
@@ -33,6 +34,7 @@ class WorkoutView {
       ignored: TraitHelpers.deserializeVectorIgnoredChange(deserializer),
       effects: TraitHelpers.deserializeVectorEffect(deserializer),
       totals: Totals.deserialize(deserializer),
+      records: TraitHelpers.deserializeVectorNewRecord(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -59,6 +61,7 @@ class WorkoutView {
   final List<IgnoredChange> ignored;
   final List<Effect> effects;
   final Totals totals;
+  final List<NewRecord> records;
 
   WorkoutView copyWith({
     String? id,
@@ -73,6 +76,7 @@ class WorkoutView {
     List<IgnoredChange>? ignored,
     List<Effect>? effects,
     Totals? totals,
+    List<NewRecord>? records,
   }) {
     return WorkoutView(
       id: id ?? this.id,
@@ -87,6 +91,7 @@ class WorkoutView {
       ignored: ignored ?? this.ignored,
       effects: effects ?? this.effects,
       totals: totals ?? this.totals,
+      records: records ?? this.records,
     );
   }
 
@@ -104,6 +109,7 @@ class WorkoutView {
     TraitHelpers.serializeVectorIgnoredChange(ignored, serializer);
     TraitHelpers.serializeVectorEffect(effects, serializer);
     totals.serialize(serializer);
+    TraitHelpers.serializeVectorNewRecord(records, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -130,7 +136,8 @@ class WorkoutView {
       && undo == other.undo
       && listEquals(ignored, other.ignored)
       && listEquals(effects, other.effects)
-      && totals == other.totals;
+      && totals == other.totals
+      && listEquals(records, other.records);
   }
 
   @override
@@ -147,6 +154,7 @@ class WorkoutView {
         ignored,
         effects,
         totals,
+        records,
       );
 
   @override
@@ -166,7 +174,8 @@ class WorkoutView {
         'undo: $undo, '
         'ignored: $ignored, '
         'effects: $effects, '
-        'totals: $totals'
+        'totals: $totals, '
+        'records: $records'
         ')';
       return true;
     }());

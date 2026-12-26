@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use fittin_plan::program::Program;
 
 use super::replay::{Replay, replay};
-use super::state::{Change, Checkpoint, Event, Workout};
+use super::state::{Change, Checkpoint, DayRef, Event, Workout};
 
 /// One event and where it stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,6 +76,26 @@ impl Timeline {
             events.push(Timed { at, id: id.to_string(), event: Event::Change(change) });
         }
         Self::new(events)
+    }
+
+    /// The days of earlier weeks whose workout was deleted and that wait to be done again,
+    /// in the order they were given back.
+    pub fn released(&self) -> Vec<DayRef> {
+        let mut days = Vec::new();
+        let mut trained = BTreeSet::new();
+        for timed in &self.events {
+            match &timed.event {
+                Event::Change(Change::Release(day)) => days.push(*day),
+                Event::Change(Change::SkipReleased(day)) => days.retain(|waits| waits != day),
+                Event::Change(_) => {}
+                Event::Workout(workout) => {
+                    trained.insert(workout.day);
+                }
+            }
+        }
+        // Given back twice it waits once. Trained, before or after: it is done.
+        days.retain(|day| trained.insert(*day));
+        days
     }
 
     /// The state after all of it. `log[i]` of the answer belongs to `events()[i]`.

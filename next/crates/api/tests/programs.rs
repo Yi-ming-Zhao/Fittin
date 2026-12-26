@@ -109,7 +109,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
         ("", GZCLP, vec![good()]),
     ];
     for (id, program, maxes) in wrong {
-        let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+        let request =
+            Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
         let detail = refused(core.answer(request.clone()));
         assert!(!detail.is_empty(), "{request:?}");
         assert_eq!(home(&mut core).run, None, "{request:?}");

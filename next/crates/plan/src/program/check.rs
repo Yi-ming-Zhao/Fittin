@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use super::model::{MaxSource, Program, Rule, Slot, Stage, Start, Then, Track, When};
+use super::model::{Day, MaxSource, Program, Rule, Slot, Stage, Start, Then, Track, When};
 use super::sets::{GroupProblem, Load, Role, SetGroup, Sets};
 
 pub const MAX_BLOCKS: usize = 50;
@@ -21,11 +21,80 @@ pub const MAX_MINUTES: u32 = 1440;
 /// The most characters in the label of a slot.
 pub const MAX_TIER: usize = 20;
 
+/// Where in a program, by the position in each list, counted from 0. An editor can go
+/// there. Nothing set is the program itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Place {
+    pub lift: Option<usize>,
+    pub track: Option<usize>,
+    pub block: Option<usize>,
+    pub week: Option<usize>,
+    pub day: Option<usize>,
+    pub slot: Option<usize>,
+    /// Of the track, or of the track of the slot.
+    pub stage: Option<usize>,
+    /// Of the slot, or of the stage when there is one.
+    pub group: Option<usize>,
+    /// Of the slot or of the stage.
+    pub rule: Option<usize>,
+    /// Of the maxes raised after the block.
+    pub review: Option<usize>,
+}
+
+/// For a person, counted from 1: `block 1, week 2, day 3, slot 4, group 2`.
+impl fmt::Display for Place {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let parts = [
+            ("lift", self.lift),
+            ("track", self.track),
+            ("block", self.block),
+            ("week", self.week),
+            ("day", self.day),
+            ("slot", self.slot),
+            ("stage", self.stage),
+            ("group", self.group),
+            ("rule", self.rule),
+            ("review", self.review),
+        ];
+        let parts: Vec<String> = parts
+            .into_iter()
+            .filter_map(|(part, index)| Some(format!("{part} {}", index? + 1)))
+            .collect();
+        f.write_str(if parts.is_empty() { "program" } else { "" })?;
+        f.write_str(&parts.join(", "))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
-    /// Where, for a person: `block 1, week 2, day 3, slot 4, group 2` or `track squat-t1`.
-    pub at: String,
+    pub at: Place,
     pub what: What,
+}
+
+/// The lists of a program that have a limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Blocks,
+    Weeks,
+    Days,
+    Slots,
+    Groups,
+    Stages,
+    Conditions,
+}
+
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Blocks => "blocks",
+            Self::Weeks => "weeks",
+            Self::Days => "days",
+            Self::Slots => "exercises",
+            Self::Groups => "groups of sets",
+            Self::Stages => "stages",
+            Self::Conditions => "conditions",
+        })
+    }
 }
 
 impl fmt::Display for Problem {
@@ -40,8 +109,8 @@ pub enum What {
     Empty,
     #[error("the id \"{0}\" is used twice")]
     Duplicate(String),
-    #[error("there must be from 1 to {0} of these")]
-    Count(usize),
+    #[error("there must be from 1 to {1} {0}")]
+    Count(Part, usize),
     #[error("the lift \"{0}\" does not exist")]
     NoSuchLift(String),
     #[error("the track \"{0}\" does not exist")]
@@ -85,35 +154,45 @@ pub fn check(program: &Program) -> Vec<Problem> {
     found.problems
 }
 
+impl Place {
+    fn of_lift(lift: usize) -> Self {
+        Self { lift: Some(lift), ..Self::default() }
+    }
+
+    fn of_track(track: usize) -> Self {
+        Self { track: Some(track), ..Self::default() }
+    }
+}
+
 struct Check<'p> {
     problems: Vec<Problem>,
     program: &'p Program,
 }
 
 impl Check<'_> {
-    fn add(&mut self, at: impl Into<String>, what: impl Into<What>) {
-        self.problems.push(Problem { at: at.into(), what: what.into() });
+    fn add(&mut self, at: Place, what: impl Into<What>) {
+        self.problems.push(Problem { at, what: what.into() });
     }
 
-    fn count(&mut self, at: &str, len: usize, most: usize) {
+    fn count(&mut self, at: Place, part: Part, len: usize, most: usize) {
         if !(1..=most).contains(&len) {
-            self.add(at, What::Count(most));
+            self.add(at, What::Count(part, most));
         }
     }
 
-    /// Reports empty and repeated ids.
-    fn ids<'a>(&mut self, at: &str, ids: impl Iterator<Item = &'a String>) {
+    /// Reports empty and repeated ids. `at` gives the place of each.
+    fn ids<'a>(&mut self, ids: impl Iterator<Item = &'a String>, at: impl Fn(usize) -> Place) {
         let mut seen = BTreeSet::new();
-        for id in ids {
+        for (index, id) in ids.enumerate() {
             if id.is_empty() {
-                self.add(at, What::Empty);
+                self.add(at(index), What::Empty);
             } else if !seen.insert(id) {
-                self.add(at, What::Duplicate(id.clone()));
+                self.add(at(index), What::Duplicate(id.clone()));
             }
         }
     }
 
-    fn lift_exists(&mut self, at: &str, lift: &str) -> bool {
+    fn lift_exists(&mut self, at: Place, lift: &str) -> bool {
         let exists = self.program.lifts.iter().any(|known| known.id == lift);
         if !exists {
             self.add(at, What::NoSuchLift(lift.to_string()));
@@ -128,34 +207,37 @@ impl Check<'_> {
     fn program(&mut self) {
         let program = self.program;
         if program.id.is_empty() || program.name.text.is_empty() {
-            self.add("program", What::Empty);
+            self.add(Place::default(), What::Empty);
         }
-        self.ids("lifts", program.lifts.iter().map(|lift| &lift.id));
-        self.ids("tracks", program.tracks.iter().map(|track| &track.id));
+        self.ids(program.lifts.iter().map(|lift| &lift.id), Place::of_lift);
+        self.ids(program.tracks.iter().map(|track| &track.id), Place::of_track);
         self.lifts();
         self.tracks();
-        self.count("blocks", program.blocks.len(), MAX_BLOCKS);
+        self.count(Place::default(), Part::Blocks, program.blocks.len(), MAX_BLOCKS);
         for (b, block) in program.blocks.iter().enumerate() {
-            let at = format!("block {}", b + 1);
-            self.count(&format!("{at}, weeks"), block.weeks.len(), MAX_WEEKS);
-            for change in &block.review {
-                self.own_max(&format!("{at}, review"), &change.lift);
+            let at = Place { block: Some(b), ..Place::default() };
+            self.count(at, Part::Weeks, block.weeks.len(), MAX_WEEKS);
+            for (r, change) in block.review.iter().enumerate() {
+                self.own_max(Place { review: Some(r), ..at }, &change.lift);
             }
             for (w, week) in block.weeks.iter().enumerate() {
-                let at = format!("{at}, week {}", w + 1);
-                self.count(&format!("{at}, days"), week.days.len(), MAX_DAYS);
+                let at = Place { week: Some(w), ..at };
+                self.count(at, Part::Days, week.days.len(), MAX_DAYS);
                 for (d, day) in week.days.iter().enumerate() {
-                    let at = format!("{at}, day {}", d + 1);
-                    self.count(&format!("{at}, slots"), day.slots.len(), MAX_SLOTS);
-                    if day.minutes.is_some_and(|minutes| !(1..=MAX_MINUTES).contains(&minutes)) {
-                        self.add(&at, What::Minutes);
-                    }
-                    self.supersets(&at, &day.slots);
-                    for (s, slot) in day.slots.iter().enumerate() {
-                        self.slot(&format!("{at}, slot {}", s + 1), slot);
-                    }
+                    self.day(Place { day: Some(d), ..at }, day);
                 }
             }
+        }
+    }
+
+    fn day(&mut self, at: Place, day: &Day) {
+        self.count(at, Part::Slots, day.slots.len(), MAX_SLOTS);
+        if day.minutes.is_some_and(|minutes| !(1..=MAX_MINUTES).contains(&minutes)) {
+            self.add(at, What::Minutes);
+        }
+        self.supersets(at, &day.slots);
+        for (s, slot) in day.slots.iter().enumerate() {
+            self.slot(Place { slot: Some(s), ..at }, slot);
         }
     }
 
@@ -169,24 +251,24 @@ impl Check<'_> {
                 MaxSource::Own(_) => None,
             })
             .collect();
-        for lift in &program.lifts {
-            let at = format!("lift {}", lift.id);
+        for (l, lift) in program.lifts.iter().enumerate() {
+            let at = Place::of_lift(l);
             if lift.name.text.is_empty() {
-                self.add(&at, What::Empty);
+                self.add(at, What::Empty);
             }
             if let MaxSource::OfLift { lift: parent_id, share } = &lift.max {
                 if share.millionths() == 0 {
-                    self.add(&at, What::ZeroShare);
+                    self.add(at, What::ZeroShare);
                 }
-                if self.lift_exists(&at, parent_id) && circles(&parent, &lift.id) {
-                    self.add(&at, What::Circle);
+                if self.lift_exists(at, parent_id) && circles(&parent, &lift.id) {
+                    self.add(at, What::Circle);
                 }
             }
         }
     }
 
     /// `lift` must exist and have a max of its own.
-    fn own_max(&mut self, at: &str, lift: &str) {
+    fn own_max(&mut self, at: Place, lift: &str) {
         if !self.lift_exists(at, lift) {
             return;
         }
@@ -210,45 +292,47 @@ impl Check<'_> {
                 _ => None,
             })
             .collect();
-        for track in &program.tracks {
-            let at = format!("track {}", track.id);
+        for (t, track) in program.tracks.iter().enumerate() {
+            let at = Place::of_track(t);
             match &track.start {
                 Start::Ask | Start::Weight(_) => {}
                 Start::OfMax { lift, share } => {
                     if share.millionths() == 0 {
-                        self.add(&at, What::ZeroShare);
+                        self.add(at, What::ZeroShare);
                     }
-                    self.lift_exists(&at, lift);
+                    self.lift_exists(at, lift);
                 }
                 Start::OfTrack { track: other, share } => {
                     if share.millionths() == 0 {
-                        self.add(&at, What::ZeroShare);
+                        self.add(at, What::ZeroShare);
                     }
                     if self.track(other).is_none() {
-                        self.add(&at, What::NoSuchTrack(other.clone()));
+                        self.add(at, What::NoSuchTrack(other.clone()));
                     } else if circles(&before, &track.id) {
-                        self.add(&at, What::Circle);
+                        self.add(at, What::Circle);
                     }
                 }
             }
-            self.count(&format!("{at}, stages"), track.stages.len(), MAX_GROUPS);
-            self.ids(&at, track.stages.iter().map(|stage| &stage.id));
-            for stage in &track.stages {
-                let at = format!("{at}, stage {}", stage.id);
+            self.count(at, Part::Stages, track.stages.len(), MAX_GROUPS);
+            let stage_at = |s: usize| Place { stage: Some(s), ..at };
+            self.ids(track.stages.iter().map(|stage| &stage.id), stage_at);
+            for (s, stage) in track.stages.iter().enumerate() {
+                let at = stage_at(s);
                 if stage.groups.len() > MAX_GROUPS {
-                    self.add(&at, What::Count(MAX_GROUPS));
+                    self.add(at, What::Count(Part::Groups, MAX_GROUPS));
                 }
                 if set_count(&stage.groups) > MAX_SLOT_SETS {
-                    self.add(&at, What::TooManySets);
+                    self.add(at, What::TooManySets);
                 }
-                self.rules(&at, &stage.rules, Some(&track.stages));
+                self.rules(at, &stage.rules, Some(&track.stages));
             }
         }
     }
 
     /// `stages` are those of the track the rules act on; `None` when there is no track.
-    fn rules(&mut self, at: &str, rules: &[Rule], stages: Option<&[Stage]>) {
-        for rule in rules {
+    fn rules(&mut self, at: Place, rules: &[Rule], stages: Option<&[Stage]>) {
+        for (r, rule) in rules.iter().enumerate() {
+            let at = Place { rule: Some(r), ..at };
             self.when(at, &rule.when);
             for then in &rule.then {
                 match then {
@@ -270,12 +354,12 @@ impl Check<'_> {
         }
     }
 
-    fn when(&mut self, at: &str, when: &When) {
+    fn when(&mut self, at: Place, when: &When) {
         match when {
             When::LastSetReps { at_least: 0 } => self.add(at, GroupProblem::Reps),
             When::All(parts) => {
                 if parts.is_empty() {
-                    self.add(at, What::Count(MAX_GROUPS));
+                    self.add(at, What::Count(Part::Conditions, MAX_GROUPS));
                 }
                 for part in parts {
                     self.when(at, part);
@@ -285,7 +369,7 @@ impl Check<'_> {
         }
     }
 
-    fn supersets(&mut self, at: &str, slots: &[Slot]) {
+    fn supersets(&mut self, at: Place, slots: &[Slot]) {
         let mut labels: BTreeMap<&str, usize> = BTreeMap::new();
         for label in slots.iter().filter_map(|slot| slot.superset.as_deref()) {
             *labels.entry(label).or_default() += 1;
@@ -299,7 +383,7 @@ impl Check<'_> {
         }
     }
 
-    fn slot(&mut self, at: &str, slot: &Slot) {
+    fn slot(&mut self, at: Place, slot: &Slot) {
         if slot.exercise.id.is_empty() || slot.exercise.name.text.is_empty() {
             self.add(at, What::Empty);
         }
@@ -329,7 +413,7 @@ impl Check<'_> {
         }
         let (has_lift, has_track) = (slot.lift.is_some(), slot.track.is_some());
         if slot.sets.len() > MAX_GROUPS {
-            self.add(at, What::Count(MAX_GROUPS));
+            self.add(at, What::Count(Part::Groups, MAX_GROUPS));
         }
         if set_count(&slot.sets) > MAX_SLOT_SETS {
             self.add(at, What::TooManySets);
@@ -340,9 +424,9 @@ impl Check<'_> {
         }
         match track {
             Some(track) if track.stages.iter().all(|stage| !stage.groups.is_empty()) => {
-                for stage in &track.stages {
-                    let at = format!("{at}, stage {}", stage.id);
-                    self.groups(&at, &stage.groups, has_lift, has_track);
+                for (s, stage) in track.stages.iter().enumerate() {
+                    let at = Place { stage: Some(s), ..at };
+                    self.groups(at, &stage.groups, has_lift, has_track);
                 }
             }
             Some(_) => self.add(at, What::NoSets),
@@ -351,17 +435,17 @@ impl Check<'_> {
         }
     }
 
-    fn groups(&mut self, at: &str, groups: &[SetGroup], has_lift: bool, has_track: bool) {
+    fn groups(&mut self, at: Place, groups: &[SetGroup], has_lift: bool, has_track: bool) {
         let mut top_set_seen = false;
         for (g, group) in groups.iter().enumerate() {
-            let at = format!("{at}, group {}", g + 1);
+            let at = Place { group: Some(g), ..at };
             if let Some(problem) = group.problem() {
-                self.add(&at, problem);
+                self.add(at, problem);
             }
             match group.load {
-                Load::OfMax(_) if !has_lift => self.add(&at, What::PercentWithoutLift),
-                Load::OfWorking(_) if !has_track => self.add(&at, What::WorkingWithoutTrack),
-                Load::OfTopSet(_) if !top_set_seen => self.add(&at, What::BackOffWithoutTopSet),
+                Load::OfMax(_) if !has_lift => self.add(at, What::PercentWithoutLift),
+                Load::OfWorking(_) if !has_track => self.add(at, What::WorkingWithoutTrack),
+                Load::OfTopSet(_) if !top_set_seen => self.add(at, What::BackOffWithoutTopSet),
                 _ => {}
             }
             if group.role == Role::Work && !matches!(group.load, Load::OfTopSet(_)) {

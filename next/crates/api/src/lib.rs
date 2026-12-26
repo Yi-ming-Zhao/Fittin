@@ -9,18 +9,22 @@ mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
 mod exercises;
+mod first_weights;
+mod form;
 mod home;
 mod last_time;
 mod numbers;
 mod place;
 mod program;
+mod programs;
+mod records;
+mod start;
 pub mod wire;
 mod workout;
 
 use std::sync::Arc;
 
 use fittin_core::{Loads, Mass, OneRepMaxFormula, Rack};
-use fittin_engine::run::Change as RunChange;
 use fittin_library::{Filter, Library};
 use fittin_plan::builtin;
 use fittin_store::{Store, StoreError};
@@ -37,6 +41,7 @@ pub type Clock = fn() -> f64;
 
 /// What numbers and names are shown with: the settings, and the library that knows what an
 /// exercise is called.
+#[derive(Clone)]
 pub(crate) struct Shown {
     pub(crate) library: Arc<Library>,
     pub(crate) language: String,
@@ -132,8 +137,8 @@ impl Core {
             Request::Home => Response::Home(self.home()?),
             Request::Programs => Response::Programs(self.programs()?),
             Request::Setup { program } => Response::Setup(self.setup(&program)?),
-            Request::StartRun { id, program, maxes } => {
-                self.start_run(&id, &program, &maxes)?;
+            Request::StartRun { id, program, maxes, weights } => {
+                self.start_run(&id, &program, &maxes, &weights)?;
                 Response::Home(self.home()?)
             }
             Request::EndRun { run } => {
@@ -163,7 +168,7 @@ impl Core {
             }
             Request::SetMax { id, lift, max } => {
                 let max = core_weight(max)?;
-                self.change_run(&id, &RunChange::SetMax { lift, max })?;
+                self.set_max(&id, &lift, max)?;
                 Response::Home(self.home()?)
             }
             Request::Load { exercise, wanted, pick } => {
@@ -213,8 +218,8 @@ impl Core {
             }
             Request::Program { id } => Response::Program(self.program_view(&id)?),
             Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
-            Request::StartPreview { program, maxes } => {
-                Response::StartPreview(self.start_preview(&program, &maxes)?)
+            Request::StartPreview { program, maxes, weights } => {
+                Response::StartPreview(self.start_preview(&program, &maxes, &weights)?)
             }
             Request::Demo { now, offset_minutes } => {
                 Response::Home(self.demo(now, offset_minutes)?)
@@ -232,6 +237,63 @@ impl Core {
                 let now = self.now_ms();
                 self.store.set_setting(DISPLAY_NAME, name, now)?;
                 Response::Settings(self.settings()?)
+            }
+            Request::ProgramForm { id } => Response::ProgramForm(self.program_form(id.as_deref())?),
+            Request::CheckProgram { form } => {
+                Response::ProgramProblems(form::read_form(&form, &self.shown()?).1)
+            }
+            Request::SaveProgram { form, new_id, as_copy } => {
+                self.save_form(&form, &new_id, as_copy)?
+            }
+            Request::CopyProgram { id, new_id } => {
+                Response::SavedProgram(self.copy_program(&id, &new_id)?)
+            }
+            Request::RenameProgram { id, name } => {
+                Response::SavedProgram(self.rename_program(&id, &name)?)
+            }
+            Request::DeleteProgram { id } => {
+                self.delete_program(&id)?;
+                Response::Programs(self.programs()?)
+            }
+            Request::SetsText { groups } => self.sets_text(&groups)?,
+            Request::ReadSets { text } => programs::read_sets(&text),
+            Request::DayText { day } => self.day_text(&day)?,
+            Request::ReadDay { text, day } => self.read_day(&text, day)?,
+            Request::ShareProgram { id } => self.share_program(&id)?,
+            Request::ShareForm { form } => self.share_form(&form)?,
+            Request::ReadCode { code } => self.read_code(&code)?,
+            Request::ImportCode { code, new_id } => self.import_code(&code, &new_id)?,
+            Request::StartReview { program, maxes, weights } => {
+                Response::StartReview(self.start_review(&program, &maxes, &weights)?)
+            }
+            Request::FiveRepMax { one_rep_max } => {
+                Response::Weight(self.five_rep_max(one_rep_max)?)
+            }
+            Request::ResumeRun { run } => {
+                self.resume_run(&run)?;
+                Response::Home(self.home()?)
+            }
+            Request::SkipDay { id, day } => {
+                self.skip_day(&id, day)?;
+                Response::Home(self.home()?)
+            }
+            Request::SetWorking { id, track, weight } => {
+                self.set_working(&id, &track, core_weight(weight)?)?;
+                Response::Home(self.home()?)
+            }
+            Request::ReleaseWorkout { workout, id } => {
+                Response::Workout(self.release_workout(&workout, &id)?)
+            }
+            Request::PreviewRelease { workout } => {
+                Response::Preview(self.preview_release(&workout)?)
+            }
+            Request::StartReleased { id, at } => {
+                self.start_released(&id, at)?;
+                Response::Workout(self.workout_view(&id, None)?)
+            }
+            Request::SkipReleased { id, at } => {
+                self.skip_released(&id, at)?;
+                Response::Home(self.home()?)
             }
         })
     }
