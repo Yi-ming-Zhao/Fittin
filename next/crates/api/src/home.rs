@@ -7,12 +7,10 @@ use fittin_engine::run::{
     self, Change, Checkpoint, DayRef, NoRack, Proposal, ProposalId, Replay, State, Timeline,
     max_of, next_day, plan_day,
 };
-use fittin_plan::builtin;
-use fittin_plan::program::from_v1::convert;
 use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
-use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
+use crate::convert::{bad, core_weight, reps, role, target, weight};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::minutes;
 use crate::wire::{
@@ -69,21 +67,6 @@ impl Core {
         }
     }
 
-    /// Every stored plan as a program that can be started.
-    fn startable(&self) -> Result<Vec<Program>, Failure> {
-        let mut programs = Vec::new();
-        for (id, _) in self.store.template_names()? {
-            if let Some(template) = self.store.template(&id)? {
-                programs.push(convert(&builtin::complete(template)).program);
-            }
-        }
-        Ok(programs)
-    }
-
-    pub(crate) fn startable_one(&self, id: &str) -> Result<Option<Program>, Failure> {
-        Ok(self.startable()?.into_iter().find(|program| program.id == id))
-    }
-
     /// The id of the program of the current run.
     pub(crate) fn active_program(&self) -> Result<Option<String>, Failure> {
         let Some(id) = self.store.active_run_id()? else { return Ok(None) };
@@ -110,7 +93,7 @@ impl Core {
 
     pub(crate) fn setup(&self, program: &str) -> Result<Setup, Failure> {
         let language = self.language()?;
-        let Some(program) = self.startable_one(program)? else {
+        let Some((program, _)) = self.startable_one(program)? else {
             return Err(bad(format!("there is no program {program}")));
         };
         let maxes = maxes(&program, &State::default(), &language);
@@ -151,8 +134,8 @@ impl Core {
         &self,
         program: &str,
         entered: &[LiftMax],
-    ) -> Result<(Program, Checkpoint), Failure> {
-        let Some(program) = self.startable_one(program)? else {
+    ) -> Result<(Arc<Program>, Checkpoint), Failure> {
+        let Some((program, _)) = self.startable_one(program)? else {
             return Err(bad(format!("there is no program {program}")));
         };
         let mut checkpoint = Checkpoint::default();
@@ -305,7 +288,7 @@ pub(crate) fn planned_set(
     }
 }
 
-fn card(
+pub(crate) fn card(
     program: &Program,
     language: &str,
     built_in: &BTreeSet<String>,
@@ -340,7 +323,7 @@ pub(crate) fn maxes(program: &Program, state: &State, language: &str) -> Vec<Max
     own.map(|(lift, kind)| MaxView {
         lift: lift.id.clone(),
         name: lift.name.in_language(language).to_string(),
-        kind: max_kind(kind),
+        kind: kind.into(),
         max: max_of(program, state, &lift.id).map(|max| weight(max.weight())),
     })
     .collect()
@@ -362,7 +345,7 @@ pub(crate) fn proposal_view(
             .map_or(proposal.lift.as_str(), |lift| lift.name.in_language(language))
             .to_string(),
         kind: match lift.map(|lift| &lift.max) {
-            Some(MaxSource::Own(kind)) => max_kind(*kind),
+            Some(MaxSource::Own(kind)) => (*kind).into(),
             _ => crate::wire::MaxKind::TrainingMax,
         },
         add: weight(proposal.add),
@@ -398,7 +381,7 @@ fn run_view(running: &Running, shown: &Shown) -> RunView {
         week: at.week,
         block_name: text(block.map(|block| &block.name)),
         week_name: text(week.map(|week| &week.name)),
-        week_kind: week_kind(week.map(|week| week.kind).unwrap_or_default()),
+        week_kind: week.map(|week| week.kind).unwrap_or_default().into(),
         blocks: program.blocks.len() as u32,
         weeks: block.map_or(0, |block| block.weeks.len() as u32),
         finished: state.finished,

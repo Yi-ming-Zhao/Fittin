@@ -19,7 +19,7 @@ fn group(sets: u32, reps: Reps, load: Load, rpe: Option<Rpe>) -> SetGroup {
 }
 
 fn problem(text: &str) -> (usize, TextProblem) {
-    let TextError { group, problem } = parse(text).unwrap_err();
+    let TextError { group, problem, .. } = parse(text).unwrap_err();
     (group, problem)
 }
 
@@ -169,6 +169,39 @@ fn text_that_is_not_a_group_says_which_group_and_why() {
     ];
     for (text, group, expected) in cases {
         assert_eq!(problem(text), (group, expected), "{text:?}");
+    }
+}
+
+#[test]
+fn a_problem_is_at_the_word_that_is_wrong_or_missing() {
+    let cases = [
+        ("", 1),
+        ("   ", 4),
+        ("wu", 3),
+        ("3x5,,2x3", 5),
+        ("3x5, 2x3,", 10),
+        ("  5", 3),
+        ("3x5.5", 3),
+        ("2x2,  12x8-", 10),
+        ("2x2, 3x5 85", 10),
+        ("3x5 80%  @x", 10),
+        ("3x5 100 kg  85", 13),
+        ("3x5 @8 @9", 8),
+        ("wu 3x5 80 % 90%", 13),
+        ("0x5 @8", 1),
+        ("wu <=6x3 80%", 4),
+        ("3x12-8 @8", 3),
+        ("3x1000", 3),
+        ("12x0s", 4),
+        ("3x5  0%", 6),
+        ("3×5 @8 -0%", 8),
+        // Characters, not bytes.
+        ("３x5", 1),
+        ("3x5 八 @8", 5),
+        ("3x5, 3x5 八, @", 10),
+    ];
+    for (text, column) in cases {
+        assert_eq!(parse(text).unwrap_err().column, column, "{text:?}");
     }
 }
 
