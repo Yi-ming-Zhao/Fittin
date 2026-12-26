@@ -202,6 +202,10 @@ impl Core {
                 self.set_milestones(&exercises)?;
                 Response::Milestones(self.milestones()?)
             }
+            Request::SetRest { exercise, seconds } => {
+                self.set_rest(&exercise, seconds)?;
+                Response::Settings(self.settings()?)
+            }
             Request::Backups => Response::Backups(self.backups()?),
             Request::MakeBackup => {
                 self.make_backup()?;

@@ -196,6 +196,8 @@ fn every_change() -> Vec<wire::Change> {
         Change::Superset { entries: vec!["e2".into(), "e3".into()], label: Some("A".into()) },
         Change::Skip { entry: "e3".into(), skipped: true },
         Change::SkipSet { set: "e1s3".into(), skipped: true },
+        Change::Rest { entry: "e1".into(), seconds: Some(150) },
+        Change::Rest { entry: "e2".into(), seconds: None },
         Change::NoteWorkout { text: "knees ok".into() },
         Change::NoteEntry { entry: "e1".into(), text: String::new() },
         Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
@@ -323,6 +325,17 @@ fn card(
             },
         ],
         totals: totals(finished_at.is_some()),
+        rest: (status == wire::Status::Open).then(rest_view),
+    }
+}
+
+/// A rest of an exercise that plans none.
+fn rest_view() -> wire::RestView {
+    wire::RestView {
+        set: "e1s2".into(),
+        entry: "e1".into(),
+        since: 1_766_000_400_000.0,
+        planned: None,
     }
 }
 
@@ -511,6 +524,7 @@ fn workout_view() -> wire::WorkoutView {
         e1rm: Some(kg(126.167)),
         note: "fast".into(),
         same_after: vec!["e1s2".into(), "e1s3".into()],
+        step: Some(kg(2.5)),
     };
     let bare = wire::SetView {
         id: "n1".into(),
@@ -526,6 +540,7 @@ fn workout_view() -> wire::WorkoutView {
         e1rm: None,
         note: String::new(),
         same_after: vec![],
+        step: None,
     };
     let entry = wire::EntryView {
         id: "e1".into(),
@@ -544,6 +559,7 @@ fn workout_view() -> wire::WorkoutView {
         last_time: vec![],
         last_time_at: None,
         last_time_other_day: false,
+        own_rest: Some(150),
     };
     wire::WorkoutView {
         id: "w1".into(),
@@ -570,6 +586,7 @@ fn workout_view() -> wire::WorkoutView {
             Effect::ProgramDone,
         ],
         totals: totals(true),
+        rest: Some(wire::RestView { planned: Some(180), ..rest_view() }),
     }
 }
 
@@ -795,6 +812,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("delete-exercise", Request::DeleteExercise { id: "user-exercise:1".into() }),
         ("milestones", Request::Milestones),
         ("set-milestones", Request::SetMilestones { exercises: vec!["squat".into()] }),
+        ("set-rest", Request::SetRest { exercise: "squat".into(), seconds: Some(240) }),
+        ("set-rest-none", Request::SetRest { exercise: "squat".into(), seconds: None }),
         ("program", Request::Program { id: "gzclp".into() }),
         ("months", Request::Months { offset_minutes: -300 }),
         ("months-utc", Request::Months { offset_minutes: 0 }),

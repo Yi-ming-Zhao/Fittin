@@ -198,6 +198,10 @@ fn any_change(
         }
         29 => Change::Skip { entry: entry_id(random, known), skipped: !random.one_in(3) },
         30 => Change::SkipSet { set: set_id(random, known), skipped: !random.one_in(3) },
+        31 if random.one_in(2) => Change::Rest {
+            entry: entry_id(random, known),
+            seconds: random.pick(&[None, Some(30), Some(180)]),
+        },
         31 | 32 => {
             let on = match random.below(3) {
                 0 => On::Workout,
@@ -262,6 +266,7 @@ fn kind(change: &Change) -> &'static str {
         Change::Superset { .. } => "superset",
         Change::Skip { .. } => "skip",
         Change::SkipSet { .. } => "skip_set",
+        Change::Rest { .. } => "rest",
         Change::Note { .. } => "note",
         Change::StartedAt { .. } => "started_at",
         Change::Finish => "finish",

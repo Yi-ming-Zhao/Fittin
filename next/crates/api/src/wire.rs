@@ -194,6 +194,15 @@ pub enum Request {
     SetMilestones {
         exercises: Vec<String>,
     },
+    // ---- Session, second round ----
+    /// The rest the lifter always takes after a set of this exercise, from 1 to 3600
+    /// seconds: workouts started from now on have it in place of what the program says.
+    /// `None`: as the program says. A workout that is open changes with [`Change::Rest`].
+    /// Answered with [`Response::Settings`].
+    SetRest {
+        exercise: String,
+        seconds: Option<u32>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -803,6 +812,8 @@ pub struct WorkoutView {
     /// For a finished workout: what the program did with it.
     pub effects: Vec<Effect>,
     pub totals: Totals,
+    /// While the workout is open, a set is done and another is left to do.
+    pub rest: Option<RestView>,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do
@@ -855,6 +866,8 @@ pub struct EntryView {
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
     pub last_time_other_day: bool,
+    /// The lifter's own rest for this exercise ([`Request::SetRest`]), in seconds.
+    pub own_rest: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -885,6 +898,9 @@ pub struct SetView {
     /// The sets after this one with the same plan that are not done: "also change the 3
     /// remaining sets like this one?".
     pub same_after: Vec<String>,
+    /// How much heavier the next weight the gym has is than the one that was done, or else
+    /// the one aimed at. `None` without a weight, and when nothing is heavier.
+    pub step: Option<Weight>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -1038,6 +1054,27 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    // ---- Session, second round ----
+    /// How long the rest after a set of this exercise is meant to be in this workout, from
+    /// 1 to 3600 seconds. `None`: as long as it takes. See [`Request::SetRest`].
+    Rest {
+        entry: String,
+        seconds: Option<u32>,
+    },
+}
+
+/// The rest since the set done last. The app counts it up until the next set is done.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RestView {
+    /// The set done last, and its exercise in the workout.
+    pub set: String,
+    pub entry: String,
+    /// When it was done.
+    pub since: f64,
+    /// How long the rest is meant to be, in seconds: after a warm-up 60 at most. `None`
+    /// when the exercise says nothing, and when the lifter goes straight on with the next
+    /// exercise of a superset.
+    pub planned: Option<u32>,
 }
 
 /// A workout in a list.
@@ -1051,6 +1088,8 @@ pub struct WorkoutCard {
     pub title: String,
     pub lines: Vec<CardLine>,
     pub totals: Totals,
+    /// As in [`WorkoutView`].
+    pub rest: Option<RestView>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

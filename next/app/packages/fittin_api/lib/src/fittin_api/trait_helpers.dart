@@ -127,6 +127,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionRestView(RestView? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static RestView? deserializeOptionRestView(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return RestView.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionRunView(RunView? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);

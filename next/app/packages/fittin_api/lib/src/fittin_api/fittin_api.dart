@@ -69,6 +69,7 @@ part 'proposal_view.dart';
 part 'reps.dart';
 part 'request.dart';
 part 'response.dart';
+part 'rest_view.dart';
 part 'role.dart';
 part 'rule_view.dart';
 part 'run_view.dart';

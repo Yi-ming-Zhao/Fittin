@@ -233,6 +233,15 @@ pub(crate) fn plates_for(
     (loaded.total == wanted.mass()).then(|| plates(equipment, &loaded)).flatten()
 }
 
+/// How far it is from the weight of the equipment nearest to `shown` to the next heavier
+/// one. Nothing when there is none.
+pub(crate) fn step_at(equipment: Option<&Equipment>, shown: fittin_core::Weight) -> Option<Weight> {
+    let equipment = equipment?;
+    let here = equipment.nearest(shown.mass()).total;
+    let next = equipment.load(here, fittin_core::Pick::Heavier)?;
+    Some(weight((next.total - here).to_weight(next.weight().unit())))
+}
+
 fn exact(load: WorkingLoad) -> Weight {
     weight(load.exact().to_weight(load.unit()))
 }

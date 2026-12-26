@@ -169,6 +169,12 @@ class Core {
     RequestCommandKeeping(workout: workout, id: id, changes: changes),
   )).value;
 
+  /// The rest the lifter always takes with [exercise], in seconds; null for what the
+  /// program says. For workouts started from now on.
+  Future<Settings> setRest(String exercise, int? seconds) async =>
+      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds)))
+          .value;
+
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;
 

@@ -45,6 +45,7 @@ abstract class Request {
       case 33: return RequestDeleteExercise.load(deserializer);
       case 34: return RequestMilestones.load(deserializer);
       case 35: return RequestSetMilestones.load(deserializer);
+      case 36: return RequestSetRest.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -2282,5 +2283,75 @@ class RequestSetMilestones extends Request {
     }());
 
     return fullString ?? 'RequestSetMilestones';
+  }
+}
+
+@immutable
+class RequestSetRest extends Request {
+  const RequestSetRest({
+    required this.exercise,
+    this.seconds,
+  }) : super();
+
+  static RequestSetRest load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSetRest(
+      exercise: deserializer.deserializeString(),
+      seconds: TraitHelpers.deserializeOptionU32(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String exercise;
+  final int? seconds;
+
+  RequestSetRest copyWith({
+    String? exercise,
+    int? Function()? seconds,
+  }) {
+    return RequestSetRest(
+      exercise: exercise ?? this.exercise,
+      seconds: seconds == null ? this.seconds : seconds(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(36);
+    serializer.serializeString(exercise);
+    TraitHelpers.serializeOptionU32(seconds, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSetRest
+      && exercise == other.exercise
+      && seconds == other.seconds;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        exercise,
+        seconds,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercise: $exercise, '
+        'seconds: $seconds'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSetRest';
   }
 }
