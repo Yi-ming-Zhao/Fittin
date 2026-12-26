@@ -44,7 +44,7 @@ void main() {
       final controller = DesignController(device);
       var changes = 0;
       controller.addListener(() => changes++);
-      controller.setPalette(FittinPaletteId.porcelainInk);
+      controller.setPalette('porcelainInk');
       controller.setGlassOpacity(0.5);
       expect(changes, 2);
       expect(device.prefs[DesignController.prefPalette], 'porcelainInk');
@@ -68,7 +68,8 @@ void main() {
 
     test('keeps custom palettes, and falls back when the chosen one is gone', () {
       final device = TestDevice();
-      final controller = DesignController(device)..setCustomPalette(_custom('user-palette:chalk'));
+      final controller = DesignController(device)
+        ..adopt(palette: 'user-palette:chalk', customs: [_custom('user-palette:chalk')]);
       expect(controller.paletteKey, 'user-palette:chalk');
       expect(controller.theme.customId, 'user-palette:chalk');
       expect(controller.theme.bg, const Color(0xFF0B0A09));
@@ -77,7 +78,9 @@ void main() {
       expect(again.customPalettes.single.name, 'Chalk');
       expect(again.theme.customId, 'user-palette:chalk');
 
-      again.removeCustomPalette('user-palette:chalk');
+      expect(again.theme, same(again.theme), reason: 'mixed once');
+
+      again.adopt(customs: const []);
       expect(again.customPalettes, isEmpty);
       expect(again.theme.paletteId, FittinPaletteId.obsidianBrass);
       expect(DesignController(device).paletteKey, 'obsidianBrass');

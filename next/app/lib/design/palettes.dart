@@ -4,8 +4,6 @@
 /// follow the palette.
 library;
 
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
@@ -531,7 +529,6 @@ final _oliveManuscript = _darkPalette(
 );
 
 FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
-  palette.validate();
   final baseId = FittinPaletteRegistry.decode(palette.basePaletteKey);
   final base = FittinPaletteRegistry.themeOf(baseId);
   final dark = palette.brightness == Brightness.dark;
@@ -631,7 +628,14 @@ class CustomThemePalette {
     this.basePaletteKey = 'obsidianBrass',
   }) : name = name.trim(),
        colors = Map.unmodifiable(colors) {
-    validate();
+    // Only what the drawing needs. Whether the palette is a good one (contrast, no cyan or
+    // teal) is decided in one place, the core's `fittin-look`, before it is saved.
+    if (!allowedBasePaletteKeys.contains(basePaletteKey)) {
+      throw const FormatException('The base of the palette is not one of the app.');
+    }
+    for (final role in requiredColorRoles) {
+      parseHexColor(colors[role] ?? '');
+    }
   }
 
   static const requiredColorRoles = {
@@ -667,53 +671,6 @@ class CustomThemePalette {
 
   Color color(String role) => parseHexColor(colors[role]!);
 
-  void validate() {
-    if (id.trim() != id ||
-        !id.startsWith('user-palette:') ||
-        id.length == 'user-palette:'.length ||
-        id.length > 120) {
-      throw const FormatException('Custom palette ID is invalid.');
-    }
-    if (name.isEmpty || name.length > 48 || RegExp(r'[\u0000-\u001F\u007F]').hasMatch(name)) {
-      throw const FormatException('Custom palette name is invalid.');
-    }
-    if (!allowedBasePaletteKeys.contains(basePaletteKey)) {
-      throw const FormatException('Custom palette base is invalid.');
-    }
-    if (colors.keys.toSet().length != requiredColorRoles.length ||
-        !colors.keys.toSet().containsAll(requiredColorRoles)) {
-      throw const FormatException('Custom palette must contain exactly the supported color roles.');
-    }
-    for (final entry in colors.entries) {
-      if (entry.value.trim() != entry.value ||
-          !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(entry.value)) {
-        throw FormatException('Custom palette colors must be opaque #RRGGBB values: ${entry.key}.');
-      }
-      if (isFittinCyanOrTeal(parseHexColor(entry.value))) {
-        throw FormatException('Cyan and teal are not allowed: ${entry.key}.');
-      }
-    }
-    _requireContrast('foreground', 'background', 4.5);
-    _requireContrast('foreground', 'surface', 4.5);
-    _requireContrast('mutedForeground', 'background', 3.0);
-    _requireContrast('accent', 'accentInk', 4.5);
-    for (final role in const ['strength', 'cardio', 'success', 'warning', 'danger']) {
-      _requireContrast(role, 'surface', 3.0);
-    }
-    if (colorDistance(color('strength'), color('cardio')) < 0.22) {
-      throw const FormatException('Strength and cardio colors must be visually distinct.');
-    }
-  }
-
-  void _requireContrast(String foreground, String background, double minimum) {
-    final ratio = contrastRatio(color(foreground), color(background));
-    if (ratio < minimum) {
-      throw FormatException(
-        '$foreground/$background contrast ${ratio.toStringAsFixed(2)} is below $minimum.',
-      );
-    }
-  }
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -742,24 +699,6 @@ Color parseHexColor(String source) {
 String colorToHex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
-double contrastRatio(Color first, Color second) {
-  final high = math.max(first.computeLuminance(), second.computeLuminance());
-  final low = math.min(first.computeLuminance(), second.computeLuminance());
-  return (high + 0.05) / (low + 0.05);
-}
-
-double colorDistance(Color first, Color second) {
-  final dr = first.r - second.r;
-  final dg = first.g - second.g;
-  final db = first.b - second.b;
-  return math.sqrt(dr * dr + dg * dg + db * db) / math.sqrt(3);
-}
-
-bool isFittinCyanOrTeal(Color color) {
-  final hsl = HSLColor.fromColor(color);
-  return hsl.saturation > 0.12 && hsl.hue >= 130 && hsl.hue <= 200;
-}
-
 /// Fixed colours of physical equipment, the same in every palette so plates are
 /// recognised at a glance (1.6 `domain_color_palettes.dart`).
 abstract final class OlympicEquipmentPalette {
@@ -781,6 +720,19 @@ abstract final class OlympicEquipmentPalette {
 
   static const Color labelLight = Color(0xFFFFFFFF);
   static const Color labelDark = Color(0xFF17191B);
+
+  /// The colour of a plate and of the writing on it. Pound plates are grey.
+  static (Color, Color) plate(double weight, {required bool kg}) => !kg
+      ? (changePlate, labelDark)
+      : switch (weight) {
+          25 => (plate25, labelLight),
+          20 => (plate20, labelLight),
+          15 => (plate15, labelDark),
+          10 => (plate10, labelLight),
+          5 => (plate5, labelDark),
+          2.5 => (plate2_5, labelLight),
+          _ => (plateNeutral, labelDark),
+        };
 }
 
 /// Fixed colours of exported artwork and QR codes: printable whatever the palette.

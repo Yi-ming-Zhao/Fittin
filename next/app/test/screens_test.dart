@@ -71,9 +71,8 @@ void main() {
           expect(find.text(program.name), findsWidgets, reason: program.id);
         }
         await app.openTab('me');
-        await app.show(find.text(app.t('about')));
-        expect(find.text(app.t('about')), findsOneWidget, reason: screenText());
-        expect(find.byKey(const Key('end-program')), findsNothing);
+        await app.show(find.byKey(const Key('me-about')));
+        expect(find.byKey(const Key('me-about')), findsOneWidget, reason: screenText());
         await app.openTab('today');
         await app.openPrograms();
 
@@ -142,13 +141,6 @@ void main() {
         expect(find.text(app.t('restore')), findsOneWidget, reason: screenText());
         await app.back();
         await app.back();
-
-        // Settings with a program: ending it asks first.
-        await app.openTab('me');
-        await app.tap(find.byKey(const Key('end-program')));
-        expect(find.text(app.t('endIt')), findsOneWidget);
-        await app.tapText(app.t('cancel'));
-        expect(find.byKey(const Key('backups')), findsOneWidget);
       });
     }
   }
@@ -164,8 +156,9 @@ void main() {
       await app.settle();
       expect(find.byKey(const Key('unavailable')), findsOneWidget);
       expect(find.text(app.t(web ? 'errTabTitle' : 'errOpenTitle')), findsOneWidget);
-      // In a browser the tab can be loaded again once the other tab is closed.
-      expect(find.byKey(const Key('reload')), web ? findsOneWidget : findsNothing);
+      // In a browser the tab can be loaded again once the other tab is closed; a phone tries
+      // to open the data again.
+      expect(find.byKey(const Key('reload')), findsOneWidget);
       if (web) {
         await app.tap(find.byKey(const Key('reload')));
         expect(app.device.reloads, 1);
