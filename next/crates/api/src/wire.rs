@@ -491,6 +491,9 @@ pub struct MaxView {
     pub kind: MaxKind,
     /// `None` when it was never entered.
     pub max: Option<Weight>,
+    /// The program takes weights from it. The others only help to suggest a weight where the
+    /// lifter chooses it.
+    pub needed: bool,
 }
 
 /// "Raise the bench training max by 2.5 kg?"

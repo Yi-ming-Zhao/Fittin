@@ -240,6 +240,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
     let max = |lift: &str, kind, max| wire::MaxView {
         lift: lift.into(),
         name: lift.to_uppercase(),
+        needed: kind != TrainingMax,
         kind,
         max,
     };
