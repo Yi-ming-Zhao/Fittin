@@ -438,6 +438,50 @@ Full screen, no tab bar, on the canvas. Layout from top:
    menu with Undo in a toast. Warm-ups never count as "not done".
 7. **Toasts** in the session stand under the top bar, never over the lower half.
 
+### 4.3b Session, second round (the user's review of 2026-12-27; replaces 4.3 where they differ)
+The user liked the recording speed and asked for three things: a real 3D barbell and dumbbells, a
+rest timer that counts **up**, and a bottom of the screen that is not cluttered. In the first round
+the resting card had sixteen buttons under the numbers. Now it has a ruler, two steppers and a dock.
+
+**The dock** (card and classic list alike) stands at the bottom, always at the same place: three
+things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
+- Undo: a 56 px round button, dimmed when there is nothing to undo.
+- The one primary button, 64 px high, takes the rest of the width and says what it does now:
+  "Log set", "Enter reps" (an open rep count), "Next set" (on a done set), "Finish workout" (all sets
+  done or skipped). One tap still logs; the promise of the alpha stays.
+- More (⋯), a 56 px round button, opens the **set sheet**: a grid of 4 × 2 tiles (icon over label,
+  72 px): Skip set, Add set, Note, Not done / Remove, Last time, Why this weight, Replace exercise,
+  Exercises. Under it a short list for the workout: Add exercise, Workout note, Card or list,
+  Discard. A tile that cannot be used is dimmed, not hidden, so that every tile keeps its place.
+- "Skip" is no button of its own any more: swipe down, or the first tile.
+- The top bar keeps only back, name + elapsed time, and Finish.
+
+**The numbers** are one line: "102.5 kg × 3" (`numHero`, reps in `numStat`), each number tappable for
+its pad. Under it one row with two stepper pills of 56 px: weight (− 2.5 kg +) and reps (− rep +).
+
+**RPE** is one 56 px ruler instead of ten chips: ticks from 6 to 10 in halves, whole numbers written,
+tap or drag; the thumb shows the value, a second tap on it clears it. Left of 6 it reads "≤ 5.5"
+and opens the picker. While resting it asks about the set just done ("102.5 × 3 — how hard?").
+
+**Rest counts up.** From the moment a set is logged, until the next one is logged.
+- The head of the card: "Rest" and the time since the last set ("1:32", `numStat`), beside it dimmed
+  the planned rest ("of 3:00"). The ring around the card fills toward the planned rest.
+- **Two colours, two states:** `restWithin` (from `success`) until the planned rest is over, then
+  `restOver` (from `warning`): the time, the ring (now full) and the pill outside the session all
+  change, and "+0:25" stands beside the time. Never colour alone: the words differ too. In every
+  palette the two differ from each other and from the accent; a palette test proves it.
+- At the planned rest: one haptic and one sound (both can be turned off), nothing blocks, nothing
+  must be closed. There is no "Skip rest" and no "+30 s": logging the next set ends the rest.
+- Tap the time → the **rest sheet**: the planned rest of this exercise (± 15 s, and 1:00 1:30 2:00
+  3:00 4:00 5:00), sound, vibration, "Start again from now".
+- An exercise without a planned rest just counts, in `fgDim`, without a ring.
+
+**The stage** shows the bar as a loader sees it: one sleeve, close, from the front and a little from
+the side, rendered in Blender after the calibrated plates and the bar of IPF meets; the caption says
+"Per side 25 · 15 · 1.25". A change of weight slides plates on and off. Dumbbells are rendered the
+same way, two of them when the weight is per hand. In lists and on low cards the whole bar is drawn
+from the front, small.
+
 ### 4.4 Workout summary (after Finish, and from any history record)
 Detail screen on the canvas, entering with a gentle rise:
 - eyebrow "Workout complete" (or the date for an old one), name in `display`, "Sun 21 Dec
