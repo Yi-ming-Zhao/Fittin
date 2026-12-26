@@ -5,6 +5,7 @@ part of 'fittin_api.dart';
 class RunView {
   const RunView({
     required this.id,
+    required this.programId,
     required this.program,
     required this.round,
     required this.block,
@@ -19,12 +20,14 @@ class RunView {
     this.nextDay,
     required this.maxes,
     required this.proposals,
+    required this.released,
   });
 
   static RunView deserialize(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
     final instance = RunView(
       id: deserializer.deserializeString(),
+      programId: deserializer.deserializeString(),
       program: deserializer.deserializeString(),
       round: deserializer.deserializeUint32(),
       block: deserializer.deserializeUint32(),
@@ -39,6 +42,7 @@ class RunView {
       nextDay: TraitHelpers.deserializeOptionU32(deserializer),
       maxes: TraitHelpers.deserializeVectorMaxView(deserializer),
       proposals: TraitHelpers.deserializeVectorProposalView(deserializer),
+      released: TraitHelpers.deserializeVectorReleasedDay(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -54,6 +58,7 @@ class RunView {
   }
 
   final String id;
+  final String programId;
   final String program;
   final int round;
   final int block;
@@ -68,9 +73,11 @@ class RunView {
   final int? nextDay;
   final List<MaxView> maxes;
   final List<ProposalView> proposals;
+  final List<ReleasedDay> released;
 
   RunView copyWith({
     String? id,
+    String? programId,
     String? program,
     int? round,
     int? block,
@@ -85,9 +92,11 @@ class RunView {
     int? Function()? nextDay,
     List<MaxView>? maxes,
     List<ProposalView>? proposals,
+    List<ReleasedDay>? released,
   }) {
     return RunView(
       id: id ?? this.id,
+      programId: programId ?? this.programId,
       program: program ?? this.program,
       round: round ?? this.round,
       block: block ?? this.block,
@@ -102,12 +111,14 @@ class RunView {
       nextDay: nextDay == null ? this.nextDay : nextDay(),
       maxes: maxes ?? this.maxes,
       proposals: proposals ?? this.proposals,
+      released: released ?? this.released,
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeString(id);
+    serializer.serializeString(programId);
     serializer.serializeString(program);
     serializer.serializeUint32(round);
     serializer.serializeUint32(block);
@@ -122,6 +133,7 @@ class RunView {
     TraitHelpers.serializeOptionU32(nextDay, serializer);
     TraitHelpers.serializeVectorMaxView(maxes, serializer);
     TraitHelpers.serializeVectorProposalView(proposals, serializer);
+    TraitHelpers.serializeVectorReleasedDay(released, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -138,6 +150,7 @@ class RunView {
 
     return other is RunView
       && id == other.id
+      && programId == other.programId
       && program == other.program
       && round == other.round
       && block == other.block
@@ -151,12 +164,14 @@ class RunView {
       && listEquals(days, other.days)
       && nextDay == other.nextDay
       && listEquals(maxes, other.maxes)
-      && listEquals(proposals, other.proposals);
+      && listEquals(proposals, other.proposals)
+      && listEquals(released, other.released);
   }
 
   @override
   int get hashCode => Object.hash(
         id,
+        programId,
         program,
         round,
         block,
@@ -171,6 +186,7 @@ class RunView {
         nextDay,
         maxes,
         proposals,
+        released,
       );
 
   @override
@@ -180,6 +196,7 @@ class RunView {
     assert(() {
       fullString = '$runtimeType('
         'id: $id, '
+        'programId: $programId, '
         'program: $program, '
         'round: $round, '
         'block: $block, '
@@ -193,7 +210,8 @@ class RunView {
         'days: $days, '
         'nextDay: $nextDay, '
         'maxes: $maxes, '
-        'proposals: $proposals'
+        'proposals: $proposals, '
+        'released: $released'
         ')';
       return true;
     }());

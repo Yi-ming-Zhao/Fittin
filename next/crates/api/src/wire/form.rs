@@ -359,16 +359,23 @@ pub enum TextFault {
     Group { problem: ProgramFault },
 }
 
+/// Both start with `fittin-plan:`, and [`Request::ReadCode`](super::Request::ReadCode) and
+/// [`Request::ImportCode`](super::Request::ImportCode) take either.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct ProgramCode {
-    /// `fittin-plan:` and more. The app of 1.6 reads the codes of the built-in programs.
-    pub code: String,
-    /// It is short enough for a QR code.
+    /// The whole program, to copy and send. The app of 1.6 reads those of the built-in
+    /// programs.
+    pub text: String,
+    /// What goes into a QR code: of a built-in program only its id, otherwise `text`.
+    pub qr: String,
+    /// `qr` is short enough for a QR code.
     pub fits_qr: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct CodePreview {
+    /// When its card says `builtin`, the code only names a program that comes with the app:
+    /// there is nothing to import, and the app opens that program.
     pub program: ProgramView,
     /// What the 1.6 plan in the code had that 2.0 has in another way or not at all. Each
     /// is told once.
@@ -393,7 +400,8 @@ pub enum ImportNote {
 pub enum CodeProblem {
     NotACode,
     TooLarge,
-    /// It was made with a newer version of the app.
+    /// It was made with a newer version of the app, or names a built-in program that this
+    /// version does not have.
     Newer,
     /// It is a code, and the program in it is not complete.
     BadProgram,

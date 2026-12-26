@@ -8,7 +8,7 @@ use fittin_library::{Found, Origin, key};
 use fittin_plan::builtin;
 use fittin_plan::program::day_text::{parse_day, print_day};
 use fittin_plan::program::from_v1::{Converted, Lost, convert};
-use fittin_plan::program::share::{self, MAX_QR};
+use fittin_plan::program::share::{self, MAX_QR, Shared};
 use fittin_plan::program::{Exercise, Program, SetGroup, Text, TextError, TextProblem, sets};
 
 use crate::convert::bad;
@@ -229,17 +229,18 @@ impl Core {
     // ---- Codes ----
 
     pub(crate) fn share_program(&self, id: &str) -> Result<Response, Failure> {
-        let built_in = self.store.built_in_templates()?;
+        let built_in = self.store.built_in_templates()?.contains(id);
         let (program, version) = self.wanted(id)?;
         // As 1.x has it, so that the 1.x app can read it too.
         let template = if version == 0 { self.store.template(id)? } else { None };
-        Ok(code(match template {
-            Some(template) if built_in.contains(id) => {
-                share::code_of_template(&builtin::complete(template))
+        Ok(match template {
+            Some(template) if built_in => {
+                let text = share::code_of_template(&builtin::complete(template));
+                code(text, Some(share::code_of_built_in(id)))
             }
-            Some(template) => share::code_of_template(&template),
-            None => share::code_of(&for_others(&program, &self.shown()?)),
-        }))
+            Some(template) => code(share::code_of_template(&template), None),
+            None => code(share::code_of(&for_others(&program, &self.shown()?)), None),
+        })
     }
 
     pub(crate) fn share_form(&self, form: &ProgramForm) -> Result<Response, Failure> {
@@ -248,27 +249,35 @@ impl Core {
         if !problems.is_empty() {
             return Ok(Response::ProgramProblems(problems));
         }
-        Ok(code(share::code_of(&for_others(&program, &shown))))
+        Ok(code(share::code_of(&for_others(&program, &shown)), None))
     }
 
     pub(crate) fn read_code(&self, code: &str) -> Result<Response, Failure> {
-        Ok(match share::read(code) {
-            Ok(Converted { program, notes }) => Response::CodePreview(CodePreview {
-                program: self.view_of_new(&program)?,
-                notes: notes
-                    .iter()
-                    .map(|note| import_note(&note.what))
-                    .collect::<BTreeSet<_>>()
-                    .into_iter()
-                    .collect(),
-            }),
-            Err(problem) => Response::CodeProblem(code_problem(&problem)),
-        })
+        let (program, notes) = match share::read(code) {
+            Ok(Shared::BuiltIn(id)) if self.store.built_in_templates()?.contains(&id) => {
+                (self.program_view(&id)?, Vec::new())
+            }
+            Ok(Shared::BuiltIn(_)) => return Ok(Response::CodeProblem(CodeProblem::Newer)),
+            Ok(Shared::Program(Converted { program, notes })) => {
+                (self.view_of_new(&program)?, notes)
+            }
+            Err(problem) => return Ok(Response::CodeProblem(code_problem(&problem))),
+        };
+        let notes: BTreeSet<_> = notes.iter().map(|note| import_note(&note.what)).collect();
+        Ok(Response::CodePreview(CodePreview { program, notes: notes.into_iter().collect() }))
     }
 
     pub(crate) fn import_code(&mut self, code: &str, new_id: &str) -> Result<Response, Failure> {
         Ok(match share::read(code) {
-            Ok(converted) => Response::SavedProgram(self.save_new(&converted.program, new_id)?),
+            Ok(Shared::BuiltIn(id)) if self.store.built_in_templates()?.contains(&id) => {
+                let (program, version) = self.wanted(&id)?;
+                let name = program.name.in_language(&self.language()?).to_string();
+                Response::SavedProgram(SavedProgram { id, version, name, copied: false })
+            }
+            Ok(Shared::BuiltIn(_)) => Response::CodeProblem(CodeProblem::Newer),
+            Ok(Shared::Program(converted)) => {
+                Response::SavedProgram(self.save_new(&converted.program, new_id)?)
+            }
             Err(problem) => Response::CodeProblem(code_problem(&problem)),
         })
     }
@@ -329,9 +338,13 @@ fn for_others(program: &Program, shown: &Shown) -> Program {
     program
 }
 
-fn code(made: Result<String, share::CodeProblem>) -> Response {
-    match made {
-        Ok(code) => Response::ProgramCode(ProgramCode { fits_qr: code.len() <= MAX_QR, code }),
+/// `short`: what the QR code has in place of the whole text.
+fn code(text: Result<String, share::CodeProblem>, short: Option<String>) -> Response {
+    match text {
+        Ok(text) => {
+            let qr = short.unwrap_or_else(|| text.clone());
+            Response::ProgramCode(ProgramCode { fits_qr: qr.len() <= MAX_QR, text, qr })
+        }
         Err(problem) => Response::CodeProblem(code_problem(&problem)),
     }
 }

@@ -1,13 +1,13 @@
 //! Between the values of the core and the values that cross to the app.
 
 use fittin_core::{Equipment, Loaded, Loads, Mass, Ratio, Rpe, Sides, Suggestion, WorkingLoad};
-use fittin_engine::run::{self, Performed, PlannedCopy};
+use fittin_engine::run::{self, DayRef, Performed, PlannedCopy, WeekRef};
 use fittin_plan::program as plan;
 
 use crate::wire::{
-    DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning, MaxKind,
-    Measurement, Missing, Movement, Muscle, Pick, PlateCount, Plates, Position, Reps, Role, Target,
-    Technique, Variation, WeekKind, Weight, WeightUnit, Why,
+    DayPlace, DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning,
+    MaxKind, Measurement, Missing, Movement, Muscle, Pick, PlateCount, Plates, Position, Reps,
+    Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -104,6 +104,14 @@ pub(crate) fn core_weight_or_none(
 
 pub(crate) fn bad(detail: impl Into<String>) -> Failure {
     Failure::BadRequest { detail: detail.into() }
+}
+
+pub(crate) fn day_place(at: DayRef) -> DayPlace {
+    DayPlace { round: at.week.round, block: at.week.block, week: at.week.week, day: at.day }
+}
+
+pub(crate) fn core_day_place(at: DayPlace) -> DayRef {
+    DayRef { week: WeekRef { round: at.round, block: at.block, week: at.week }, day: at.day }
 }
 
 /// Milliseconds as the app holds them.

@@ -339,7 +339,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
         },
         99 => match start_run(random, world) {
-            Request::StartRun { program, maxes, .. } => Request::StartPreview { program, maxes },
+            Request::StartRun { program, maxes, .. } => {
+                Request::StartPreview { program, maxes, weights: vec![] }
+            }
             other => other,
         },
         98 => Request::Demo { now: clock(), offset_minutes: 0 },
@@ -377,7 +379,7 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     let maxes = (0..random.below(5))
         .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
         .collect();
-    Request::StartRun { id: world.fresh("r"), program, maxes }
+    Request::StartRun { id: world.fresh("r"), program, maxes, weights: vec![] }
 }
 
 fn name(request: &Request) -> &'static str {

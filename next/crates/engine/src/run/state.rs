@@ -208,6 +208,12 @@ pub enum Change {
         proposal: ProposalId,
         accept: bool,
     },
+    /// The workout of this day was deleted after later weeks were trained. The run stays
+    /// where it is, and the day can be done again
+    /// ([`Timeline::released`](super::Timeline::released)).
+    Release(DayRef),
+    /// Leave out a released day for good.
+    SkipReleased(DayRef),
 }
 
 /// One thing an event did, for "why is my squat at 102.5 kg".

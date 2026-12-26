@@ -3,6 +3,9 @@
 //! The envelope is that of 1.x (`lib/src/application/services/export_service.dart`), with
 //! its limits: `fittin-plan:`, then gzipped JSON as base64url. Inside is a 1.x template,
 //! which the 1.x app reads too, or a program of 2.0, which has a mark of its own.
+//!
+//! No built-in plan fits in a QR code that way. Whoever scans one has the same plans, so
+//! there is a short code that only names it: `fittin-plan:@gzclp-4day-12week`.
 
 use std::io::{Read, Write};
 
@@ -27,13 +30,16 @@ pub const MAX_JSON: usize = 512 * 1024;
 /// The most bytes a QR code holds.
 pub const MAX_QR: usize = 2953;
 
+/// Stands before the id of a built-in plan. Base64 does not have this sign.
+const BUILT_IN: char = '@';
+
 /// The version of the program model that a code of this app has.
 const VERSION: u32 = 2;
 
 /// What is in the code of a 2.0 program. A 1.x template has no `fittinProgram`.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Shared<P> {
+struct Body<P> {
     fittin_program: u32,
     program: P,
 }
@@ -51,25 +57,48 @@ pub enum CodeProblem {
     BadPlan(String),
 }
 
+/// What a code has in it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Shared {
+    /// The id of a plan that comes with the app.
+    BuiltIn(String),
+    Program(Converted),
+}
+
+/// The short code of a plan that comes with the app.
+pub fn code_of_built_in(id: &str) -> String {
+    format!("{PREFIX}{BUILT_IN}{id}")
+}
+
 /// The code of a plan as 1.x has it.
 pub fn code_of_template(template: &PlanTemplate) -> Result<String, CodeProblem> {
     pack(&crate::encode(template))
 }
 
 pub fn code_of(program: &Program) -> Result<String, CodeProblem> {
-    let shared = Shared { fittin_program: VERSION, program };
+    let shared = Body { fittin_program: VERSION, program };
     pack(&serde_json::to_string(&shared).expect("programs always serialize"))
 }
 
-/// The plan in a code, which has no problems then. The prefix may be missing, and what a
-/// chat app does to long lines is undone.
-pub fn read(code: &str) -> Result<Converted, CodeProblem> {
-    let json: Value = serde_json::from_slice(&unpack(code)?).map_err(|_| CodeProblem::NotACode)?;
+/// The plan in a code. A program has no problems then. The prefix may be missing, and what
+/// a chat app does to long lines is undone.
+pub fn read(code: &str) -> Result<Shared, CodeProblem> {
+    let code: String = code.split_whitespace().collect();
+    let payload = code.strip_prefix(PREFIX).unwrap_or(&code);
+    match payload.strip_prefix(BUILT_IN) {
+        Some(id) => Ok(Shared::BuiltIn(id.to_string())),
+        None => read_program(payload).map(Shared::Program),
+    }
+}
+
+fn read_program(payload: &str) -> Result<Converted, CodeProblem> {
+    let json: Value =
+        serde_json::from_slice(&unpack(payload)?).map_err(|_| CodeProblem::NotACode)?;
     let converted = match json.get("fittinProgram") {
         None => of_template(json)?,
         Some(version) if version.as_u64() > Some(VERSION.into()) => return Err(CodeProblem::Newer),
         Some(_) => {
-            let shared: Shared<Program> = serde_json::from_value(json).map_err(bad)?;
+            let shared: Body<Program> = serde_json::from_value(json).map_err(bad)?;
             Converted { program: shared.program, notes: Vec::new() }
         }
     };
@@ -116,9 +145,7 @@ fn pack(json: &str) -> Result<String, CodeProblem> {
     Ok(format!("{PREFIX}{}", BASE64.encode(zipped)))
 }
 
-fn unpack(code: &str) -> Result<Vec<u8>, CodeProblem> {
-    let code: String = code.split_whitespace().collect();
-    let payload = code.strip_prefix(PREFIX).unwrap_or(&code);
+fn unpack(payload: &str) -> Result<Vec<u8>, CodeProblem> {
     if payload.len() > MAX_TEXT {
         return Err(CodeProblem::TooLarge);
     }

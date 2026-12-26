@@ -4,11 +4,12 @@ use std::io::Write;
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE};
-use fittin_plan::program::from_v1::{Lost, convert};
+use fittin_plan::program::from_v1::{Converted, Lost, convert};
 use fittin_plan::program::share::{
-    CodeProblem, MAX_JSON, MAX_TEXT, MAX_ZIPPED, PREFIX, code_of, code_of_template, read,
+    CodeProblem, MAX_JSON, MAX_TEXT, MAX_ZIPPED, PREFIX, Shared, code_of, code_of_built_in,
+    code_of_template,
 };
-use fittin_plan::program::{Program, Text};
+use fittin_plan::program::{Program, Text, share};
 use fittin_plan::{builtin, encode};
 use flate2::Compression;
 use flate2::write::GzEncoder;
@@ -21,6 +22,14 @@ fn gzip(json: &str) -> Vec<u8> {
 
 fn code(json: &str) -> String {
     format!("{PREFIX}{}", URL_SAFE.encode(gzip(json)))
+}
+
+/// The program in a code.
+fn read(code: &str) -> Result<Converted, CodeProblem> {
+    share::read(code).map(|shared| match shared {
+        Shared::Program(program) => program,
+        Shared::BuiltIn(id) => panic!("the code names {id}"),
+    })
 }
 
 fn problem(code: &str) -> CodeProblem {
@@ -83,6 +92,16 @@ fn what_1x_had_and_a_program_has_not_is_told() {
     let converted = read(&code_of_template(&template).unwrap()).unwrap();
     assert_eq!(converted, convert(&template));
     assert!(converted.notes.iter().any(|note| note.what == Lost::Reps), "{:?}", converted.notes);
+}
+
+#[test]
+fn a_short_code_names_a_built_in_plan() {
+    let code = code_of_built_in("gzclp-4day-12week");
+    assert_eq!(code, "fittin-plan:@gzclp-4day-12week");
+    let named = Shared::BuiltIn("gzclp-4day-12week".into());
+    for text in [code.as_str(), " fittin-plan:@gzclp-\n4day-12week ", "@gzclp-4day-12week"] {
+        assert_eq!(share::read(text), Ok(named.clone()), "{text}");
+    }
 }
 
 fn program() -> Program {

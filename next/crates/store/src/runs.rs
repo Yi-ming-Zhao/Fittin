@@ -202,6 +202,25 @@ impl Store {
         )? == 1)
     }
 
+    /// The run goes on where it was. `false` when there is no such run or it was not ended.
+    pub fn resume_run(&mut self, id: &str) -> Result<bool> {
+        Ok(self.conn.execute(
+            "UPDATE runs SET ended_at_ms = NULL
+             WHERE id = ?1 AND deleted = 0 AND ended_at_ms IS NOT NULL",
+            [id],
+        )? == 1)
+    }
+
+    /// The runs of a program, the one started last first.
+    pub fn runs_of(&self, program: &str) -> Result<Vec<String>> {
+        let mut select = self.conn.prepare_cached(
+            "SELECT id FROM runs WHERE program_id = ?1 AND deleted = 0
+             ORDER BY started_at_ms DESC, id DESC",
+        )?;
+        let rows = select.query_map([program], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Saves something the lifter decided by hand. `false` when a change with this id is
     /// saved for the run already, or there is no such run.
     pub fn push_run_change(
