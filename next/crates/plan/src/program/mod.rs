@@ -8,6 +8,7 @@ pub mod day_text;
 mod exercise_names;
 pub mod from_v1;
 pub mod model;
+mod needs;
 pub mod sets;
 pub mod share;
 
