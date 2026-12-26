@@ -144,8 +144,14 @@ class Core {
       (await _expect<ResponseLoaded>(RequestLoad(exercise: exercise, wanted: wanted, pick: pick)))
           .value;
 
-  Future<List<ExerciseName>> exercises(String search) async =>
-      (await _expect<ResponseExercises>(RequestExercises(search: search))).value;
+  /// The exercises that fit [query] by name or alias, the ones used lately first.
+  Future<List<ExerciseCard>> exercises(
+    String query, {
+    EquipmentKind? equipment,
+    Muscle? muscle,
+  }) async => (await _expect<ResponseExercises>(
+    RequestExercises(query: query, equipment: equipment, muscle: muscle),
+  )).value;
 
   /// What these changes to a finished workout would change in the program, making none.
   Future<List<Difference>> preview({

@@ -500,7 +500,8 @@ class _ExercisePickerState extends State<_ExercisePicker> {
   Future<void> _find(String text) async {
     final app = context.appRead;
     final asked = ++_asked;
-    final found = await app.attempt(() => app.core.exercises(text.trim()));
+    final cards = await app.attempt(() => app.core.exercises(text.trim()));
+    final found = cards?.map((card) => ExerciseName(id: card.id, name: card.name)).toList();
     if (found != null && mounted && asked == _asked) setState(() => _found = found);
   }
 
