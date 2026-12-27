@@ -9,27 +9,20 @@ abstract class GymProblem {
   static GymProblem deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return GymProblemName.load(deserializer);
-      case 1:
-        return GymProblemBarName.load(deserializer);
-      case 2:
-        return GymProblemPlates.load(deserializer);
-      case 3:
-        return GymProblemDumbbells.load(deserializer);
-      case 4:
-        return GymProblemKettlebells.load(deserializer);
-      case 5:
-        return GymProblemTooMany.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for GymProblem: ' + index.toString());
+      case 0: return GymProblemName.load(deserializer);
+      case 1: return GymProblemBarName.load(deserializer);
+      case 2: return GymProblemPlates.load(deserializer);
+      case 3: return GymProblemDumbbells.load(deserializer);
+      case 4: return GymProblemKettlebells.load(deserializer);
+      case 5: return GymProblemTooMany.load(deserializer);
+      default: throw Exception('Unknown variant index for GymProblem: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static GymProblem bincodeDeserialize(Uint8List input) {
@@ -42,13 +35,16 @@ abstract class GymProblem {
   }
 }
 
+
 @immutable
 class GymProblemName extends GymProblem {
-  const GymProblemName() : super();
+  const GymProblemName(
+  ) : super();
 
   static GymProblemName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemName();
+    final instance = GymProblemName(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -76,7 +72,7 @@ class GymProblemName extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -86,11 +82,13 @@ class GymProblemName extends GymProblem {
 
 @immutable
 class GymProblemBarName extends GymProblem {
-  const GymProblemBarName() : super();
+  const GymProblemBarName(
+  ) : super();
 
   static GymProblemBarName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemBarName();
+    final instance = GymProblemBarName(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -118,7 +116,7 @@ class GymProblemBarName extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -128,11 +126,13 @@ class GymProblemBarName extends GymProblem {
 
 @immutable
 class GymProblemPlates extends GymProblem {
-  const GymProblemPlates() : super();
+  const GymProblemPlates(
+  ) : super();
 
   static GymProblemPlates load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemPlates();
+    final instance = GymProblemPlates(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -160,7 +160,7 @@ class GymProblemPlates extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -170,11 +170,13 @@ class GymProblemPlates extends GymProblem {
 
 @immutable
 class GymProblemDumbbells extends GymProblem {
-  const GymProblemDumbbells() : super();
+  const GymProblemDumbbells(
+  ) : super();
 
   static GymProblemDumbbells load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemDumbbells();
+    final instance = GymProblemDumbbells(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -202,7 +204,7 @@ class GymProblemDumbbells extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -212,11 +214,13 @@ class GymProblemDumbbells extends GymProblem {
 
 @immutable
 class GymProblemKettlebells extends GymProblem {
-  const GymProblemKettlebells() : super();
+  const GymProblemKettlebells(
+  ) : super();
 
   static GymProblemKettlebells load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemKettlebells();
+    final instance = GymProblemKettlebells(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -244,7 +248,7 @@ class GymProblemKettlebells extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -254,11 +258,13 @@ class GymProblemKettlebells extends GymProblem {
 
 @immutable
 class GymProblemTooMany extends GymProblem {
-  const GymProblemTooMany() : super();
+  const GymProblemTooMany(
+  ) : super();
 
   static GymProblemTooMany load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GymProblemTooMany();
+    final instance = GymProblemTooMany(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -286,7 +292,7 @@ class GymProblemTooMany extends GymProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

@@ -9,31 +9,22 @@ abstract class Position {
   static Position deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return PositionStanding.load(deserializer);
-      case 1:
-        return PositionSeated.load(deserializer);
-      case 2:
-        return PositionSupine.load(deserializer);
-      case 3:
-        return PositionProne.load(deserializer);
-      case 4:
-        return PositionIncline.load(deserializer);
-      case 5:
-        return PositionDecline.load(deserializer);
-      case 6:
-        return PositionHanging.load(deserializer);
-      case 7:
-        return PositionKneeling.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Position: ' + index.toString());
+      case 0: return PositionStanding.load(deserializer);
+      case 1: return PositionSeated.load(deserializer);
+      case 2: return PositionSupine.load(deserializer);
+      case 3: return PositionProne.load(deserializer);
+      case 4: return PositionIncline.load(deserializer);
+      case 5: return PositionDecline.load(deserializer);
+      case 6: return PositionHanging.load(deserializer);
+      case 7: return PositionKneeling.load(deserializer);
+      default: throw Exception('Unknown variant index for Position: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Position bincodeDeserialize(Uint8List input) {
@@ -46,13 +37,16 @@ abstract class Position {
   }
 }
 
+
 @immutable
 class PositionStanding extends Position {
-  const PositionStanding() : super();
+  const PositionStanding(
+  ) : super();
 
   static PositionStanding load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionStanding();
+    final instance = PositionStanding(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -80,7 +74,7 @@ class PositionStanding extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -90,11 +84,13 @@ class PositionStanding extends Position {
 
 @immutable
 class PositionSeated extends Position {
-  const PositionSeated() : super();
+  const PositionSeated(
+  ) : super();
 
   static PositionSeated load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionSeated();
+    final instance = PositionSeated(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -122,7 +118,7 @@ class PositionSeated extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -132,11 +128,13 @@ class PositionSeated extends Position {
 
 @immutable
 class PositionSupine extends Position {
-  const PositionSupine() : super();
+  const PositionSupine(
+  ) : super();
 
   static PositionSupine load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionSupine();
+    final instance = PositionSupine(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -164,7 +162,7 @@ class PositionSupine extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -174,11 +172,13 @@ class PositionSupine extends Position {
 
 @immutable
 class PositionProne extends Position {
-  const PositionProne() : super();
+  const PositionProne(
+  ) : super();
 
   static PositionProne load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionProne();
+    final instance = PositionProne(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -206,7 +206,7 @@ class PositionProne extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -216,11 +216,13 @@ class PositionProne extends Position {
 
 @immutable
 class PositionIncline extends Position {
-  const PositionIncline() : super();
+  const PositionIncline(
+  ) : super();
 
   static PositionIncline load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionIncline();
+    final instance = PositionIncline(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -248,7 +250,7 @@ class PositionIncline extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -258,11 +260,13 @@ class PositionIncline extends Position {
 
 @immutable
 class PositionDecline extends Position {
-  const PositionDecline() : super();
+  const PositionDecline(
+  ) : super();
 
   static PositionDecline load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionDecline();
+    final instance = PositionDecline(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -290,7 +294,7 @@ class PositionDecline extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -300,11 +304,13 @@ class PositionDecline extends Position {
 
 @immutable
 class PositionHanging extends Position {
-  const PositionHanging() : super();
+  const PositionHanging(
+  ) : super();
 
   static PositionHanging load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionHanging();
+    final instance = PositionHanging(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -332,7 +338,7 @@ class PositionHanging extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -342,11 +348,13 @@ class PositionHanging extends Position {
 
 @immutable
 class PositionKneeling extends Position {
-  const PositionKneeling() : super();
+  const PositionKneeling(
+  ) : super();
 
   static PositionKneeling load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PositionKneeling();
+    final instance = PositionKneeling(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -374,7 +382,7 @@ class PositionKneeling extends Position {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

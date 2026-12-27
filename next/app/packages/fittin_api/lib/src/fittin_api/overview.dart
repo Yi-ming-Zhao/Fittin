@@ -90,9 +90,9 @@ class Overview {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class Overview {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Overview &&
-        workouts == other.workouts &&
-        workouts30d == other.workouts30d &&
-        trainedDays30d == other.trainedDays30d &&
-        volume30d == other.volume30d &&
-        workoutsWeek == other.workoutsWeek &&
-        hardSetsWeek == other.hardSetsWeek &&
-        volumeWeek == other.volumeWeek &&
-        mostImproved == other.mostImproved &&
-        topMuscle == other.topMuscle;
+    return other is Overview
+      && workouts == other.workouts
+      && workouts30d == other.workouts30d
+      && trainedDays30d == other.trainedDays30d
+      && volume30d == other.volume30d
+      && workoutsWeek == other.workoutsWeek
+      && hardSetsWeek == other.hardSetsWeek
+      && volumeWeek == other.volumeWeek
+      && mostImproved == other.mostImproved
+      && topMuscle == other.topMuscle;
   }
 
   @override
@@ -131,16 +131,16 @@ class Overview {
 
     assert(() {
       fullString = '$runtimeType('
-          'workouts: $workouts, '
-          'workouts30d: $workouts30d, '
-          'trainedDays30d: $trainedDays30d, '
-          'volume30d: $volume30d, '
-          'workoutsWeek: $workoutsWeek, '
-          'hardSetsWeek: $hardSetsWeek, '
-          'volumeWeek: $volumeWeek, '
-          'mostImproved: $mostImproved, '
-          'topMuscle: $topMuscle'
-          ')';
+        'workouts: $workouts, '
+        'workouts30d: $workouts30d, '
+        'trainedDays30d: $trainedDays30d, '
+        'volume30d: $volume30d, '
+        'workoutsWeek: $workoutsWeek, '
+        'hardSetsWeek: $hardSetsWeek, '
+        'volumeWeek: $volumeWeek, '
+        'mostImproved: $mostImproved, '
+        'topMuscle: $topMuscle'
+        ')';
       return true;
     }());
 

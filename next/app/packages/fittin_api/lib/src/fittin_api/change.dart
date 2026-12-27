@@ -9,61 +9,37 @@ abstract class Change {
   static Change deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return ChangeRecord.load(deserializer);
-      case 1:
-        return ChangeClear.load(deserializer);
-      case 2:
-        return ChangeAim.load(deserializer);
-      case 3:
-        return ChangeAddSet.load(deserializer);
-      case 4:
-        return ChangeRemoveSet.load(deserializer);
-      case 5:
-        return ChangeAddEntry.load(deserializer);
-      case 6:
-        return ChangeRemoveEntry.load(deserializer);
-      case 7:
-        return ChangeMove.load(deserializer);
-      case 8:
-        return ChangeSwap.load(deserializer);
-      case 9:
-        return ChangeSuperset.load(deserializer);
-      case 10:
-        return ChangeSkip.load(deserializer);
-      case 11:
-        return ChangeNoteWorkout.load(deserializer);
-      case 12:
-        return ChangeNoteEntry.load(deserializer);
-      case 13:
-        return ChangeNoteSet.load(deserializer);
-      case 14:
-        return ChangeStartedAt.load(deserializer);
-      case 15:
-        return ChangeFinish.load(deserializer);
-      case 16:
-        return ChangeReopen.load(deserializer);
-      case 17:
-        return ChangeDiscard.load(deserializer);
-      case 18:
-        return ChangeRestore.load(deserializer);
-      case 19:
-        return ChangeUndo.load(deserializer);
-      case 20:
-        return ChangeSkipSet.load(deserializer);
-      case 21:
-        return ChangeRest.load(deserializer);
-      case 22:
-        return ChangeRole.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Change: ' + index.toString());
+      case 0: return ChangeRecord.load(deserializer);
+      case 1: return ChangeClear.load(deserializer);
+      case 2: return ChangeAim.load(deserializer);
+      case 3: return ChangeAddSet.load(deserializer);
+      case 4: return ChangeRemoveSet.load(deserializer);
+      case 5: return ChangeAddEntry.load(deserializer);
+      case 6: return ChangeRemoveEntry.load(deserializer);
+      case 7: return ChangeMove.load(deserializer);
+      case 8: return ChangeSwap.load(deserializer);
+      case 9: return ChangeSuperset.load(deserializer);
+      case 10: return ChangeSkip.load(deserializer);
+      case 11: return ChangeNoteWorkout.load(deserializer);
+      case 12: return ChangeNoteEntry.load(deserializer);
+      case 13: return ChangeNoteSet.load(deserializer);
+      case 14: return ChangeStartedAt.load(deserializer);
+      case 15: return ChangeFinish.load(deserializer);
+      case 16: return ChangeReopen.load(deserializer);
+      case 17: return ChangeDiscard.load(deserializer);
+      case 18: return ChangeRestore.load(deserializer);
+      case 19: return ChangeUndo.load(deserializer);
+      case 20: return ChangeSkipSet.load(deserializer);
+      case 21: return ChangeRest.load(deserializer);
+      case 22: return ChangeRole.load(deserializer);
+      default: throw Exception('Unknown variant index for Change: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Change bincodeDeserialize(Uint8List input) {
@@ -75,6 +51,7 @@ abstract class Change {
     return value;
   }
 }
+
 
 @immutable
 class ChangeRecord extends Change {
@@ -119,7 +96,9 @@ class ChangeRecord extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeRecord && set == other.set && done == other.done;
+    return other is ChangeRecord
+      && set == other.set
+      && done == other.done;
   }
 
   @override
@@ -134,9 +113,9 @@ class ChangeRecord extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'done: $done'
-          ')';
+        'set: $set, '
+        'done: $done'
+        ')';
       return true;
     }());
 
@@ -181,7 +160,8 @@ class ChangeClear extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeClear && set == other.set;
+    return other is ChangeClear
+      && set == other.set;
   }
 
   @override
@@ -193,8 +173,8 @@ class ChangeClear extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set'
-          ')';
+        'set: $set'
+        ')';
       return true;
     }());
 
@@ -251,7 +231,10 @@ class ChangeAim extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeAim && set == other.set && weight == other.weight && reps == other.reps;
+    return other is ChangeAim
+      && set == other.set
+      && weight == other.weight
+      && reps == other.reps;
   }
 
   @override
@@ -267,10 +250,10 @@ class ChangeAim extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'weight: $weight, '
-          'reps: $reps'
-          ')';
+        'set: $set, '
+        'weight: $weight, '
+        'reps: $reps'
+        ')';
       return true;
     }());
 
@@ -345,13 +328,13 @@ class ChangeAddSet extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeAddSet &&
-        entry == other.entry &&
-        set == other.set &&
-        after == other.after &&
-        role == other.role &&
-        weight == other.weight &&
-        reps == other.reps;
+    return other is ChangeAddSet
+      && entry == other.entry
+      && set == other.set
+      && after == other.after
+      && role == other.role
+      && weight == other.weight
+      && reps == other.reps;
   }
 
   @override
@@ -370,13 +353,13 @@ class ChangeAddSet extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'set: $set, '
-          'after: $after, '
-          'role: $role, '
-          'weight: $weight, '
-          'reps: $reps'
-          ')';
+        'entry: $entry, '
+        'set: $set, '
+        'after: $after, '
+        'role: $role, '
+        'weight: $weight, '
+        'reps: $reps'
+        ')';
       return true;
     }());
 
@@ -421,7 +404,8 @@ class ChangeRemoveSet extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeRemoveSet && set == other.set;
+    return other is ChangeRemoveSet
+      && set == other.set;
   }
 
   @override
@@ -433,8 +417,8 @@ class ChangeRemoveSet extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set'
-          ')';
+        'set: $set'
+        ')';
       return true;
     }());
 
@@ -491,10 +475,10 @@ class ChangeAddEntry extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeAddEntry &&
-        entry == other.entry &&
-        after == other.after &&
-        exercise == other.exercise;
+    return other is ChangeAddEntry
+      && entry == other.entry
+      && after == other.after
+      && exercise == other.exercise;
   }
 
   @override
@@ -510,10 +494,10 @@ class ChangeAddEntry extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'after: $after, '
-          'exercise: $exercise'
-          ')';
+        'entry: $entry, '
+        'after: $after, '
+        'exercise: $exercise'
+        ')';
       return true;
     }());
 
@@ -558,7 +542,8 @@ class ChangeRemoveEntry extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeRemoveEntry && entry == other.entry;
+    return other is ChangeRemoveEntry
+      && entry == other.entry;
   }
 
   @override
@@ -570,8 +555,8 @@ class ChangeRemoveEntry extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry'
-          ')';
+        'entry: $entry'
+        ')';
       return true;
     }());
 
@@ -622,7 +607,9 @@ class ChangeMove extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeMove && entry == other.entry && after == other.after;
+    return other is ChangeMove
+      && entry == other.entry
+      && after == other.after;
   }
 
   @override
@@ -637,9 +624,9 @@ class ChangeMove extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'after: $after'
-          ')';
+        'entry: $entry, '
+        'after: $after'
+        ')';
       return true;
     }());
 
@@ -696,10 +683,10 @@ class ChangeSwap extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeSwap &&
-        entry == other.entry &&
-        exercise == other.exercise &&
-        rest == other.rest;
+    return other is ChangeSwap
+      && entry == other.entry
+      && exercise == other.exercise
+      && rest == other.rest;
   }
 
   @override
@@ -715,10 +702,10 @@ class ChangeSwap extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'exercise: $exercise, '
-          'rest: $rest'
-          ')';
+        'entry: $entry, '
+        'exercise: $exercise, '
+        'rest: $rest'
+        ')';
       return true;
     }());
 
@@ -769,7 +756,9 @@ class ChangeSuperset extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeSuperset && listEquals(entries, other.entries) && label == other.label;
+    return other is ChangeSuperset
+      && listEquals(entries, other.entries)
+      && label == other.label;
   }
 
   @override
@@ -784,9 +773,9 @@ class ChangeSuperset extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entries: $entries, '
-          'label: $label'
-          ')';
+        'entries: $entries, '
+        'label: $label'
+        ')';
       return true;
     }());
 
@@ -837,7 +826,9 @@ class ChangeSkip extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeSkip && entry == other.entry && skipped == other.skipped;
+    return other is ChangeSkip
+      && entry == other.entry
+      && skipped == other.skipped;
   }
 
   @override
@@ -852,9 +843,9 @@ class ChangeSkip extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'skipped: $skipped'
-          ')';
+        'entry: $entry, '
+        'skipped: $skipped'
+        ')';
       return true;
     }());
 
@@ -899,7 +890,8 @@ class ChangeNoteWorkout extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeNoteWorkout && text == other.text;
+    return other is ChangeNoteWorkout
+      && text == other.text;
   }
 
   @override
@@ -911,8 +903,8 @@ class ChangeNoteWorkout extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'text: $text'
-          ')';
+        'text: $text'
+        ')';
       return true;
     }());
 
@@ -963,7 +955,9 @@ class ChangeNoteEntry extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeNoteEntry && entry == other.entry && text == other.text;
+    return other is ChangeNoteEntry
+      && entry == other.entry
+      && text == other.text;
   }
 
   @override
@@ -978,9 +972,9 @@ class ChangeNoteEntry extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'text: $text'
-          ')';
+        'entry: $entry, '
+        'text: $text'
+        ')';
       return true;
     }());
 
@@ -1031,7 +1025,9 @@ class ChangeNoteSet extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeNoteSet && set == other.set && text == other.text;
+    return other is ChangeNoteSet
+      && set == other.set
+      && text == other.text;
   }
 
   @override
@@ -1046,9 +1042,9 @@ class ChangeNoteSet extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'text: $text'
-          ')';
+        'set: $set, '
+        'text: $text'
+        ')';
       return true;
     }());
 
@@ -1093,7 +1089,8 @@ class ChangeStartedAt extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeStartedAt && at == other.at;
+    return other is ChangeStartedAt
+      && at == other.at;
   }
 
   @override
@@ -1105,8 +1102,8 @@ class ChangeStartedAt extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'at: $at'
-          ')';
+        'at: $at'
+        ')';
       return true;
     }());
 
@@ -1116,11 +1113,13 @@ class ChangeStartedAt extends Change {
 
 @immutable
 class ChangeFinish extends Change {
-  const ChangeFinish() : super();
+  const ChangeFinish(
+  ) : super();
 
   static ChangeFinish load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChangeFinish();
+    final instance = ChangeFinish(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1148,7 +1147,7 @@ class ChangeFinish extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1158,11 +1157,13 @@ class ChangeFinish extends Change {
 
 @immutable
 class ChangeReopen extends Change {
-  const ChangeReopen() : super();
+  const ChangeReopen(
+  ) : super();
 
   static ChangeReopen load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChangeReopen();
+    final instance = ChangeReopen(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1190,7 +1191,7 @@ class ChangeReopen extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1200,11 +1201,13 @@ class ChangeReopen extends Change {
 
 @immutable
 class ChangeDiscard extends Change {
-  const ChangeDiscard() : super();
+  const ChangeDiscard(
+  ) : super();
 
   static ChangeDiscard load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChangeDiscard();
+    final instance = ChangeDiscard(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1232,7 +1235,7 @@ class ChangeDiscard extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1242,11 +1245,13 @@ class ChangeDiscard extends Change {
 
 @immutable
 class ChangeRestore extends Change {
-  const ChangeRestore() : super();
+  const ChangeRestore(
+  ) : super();
 
   static ChangeRestore load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChangeRestore();
+    final instance = ChangeRestore(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1274,7 +1279,7 @@ class ChangeRestore extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1319,7 +1324,8 @@ class ChangeUndo extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeUndo && command == other.command;
+    return other is ChangeUndo
+      && command == other.command;
   }
 
   @override
@@ -1331,8 +1337,8 @@ class ChangeUndo extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'command: $command'
-          ')';
+        'command: $command'
+        ')';
       return true;
     }());
 
@@ -1383,7 +1389,9 @@ class ChangeSkipSet extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeSkipSet && set == other.set && skipped == other.skipped;
+    return other is ChangeSkipSet
+      && set == other.set
+      && skipped == other.skipped;
   }
 
   @override
@@ -1398,9 +1406,9 @@ class ChangeSkipSet extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'skipped: $skipped'
-          ')';
+        'set: $set, '
+        'skipped: $skipped'
+        ')';
       return true;
     }());
 
@@ -1451,7 +1459,9 @@ class ChangeRest extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeRest && entry == other.entry && seconds == other.seconds;
+    return other is ChangeRest
+      && entry == other.entry
+      && seconds == other.seconds;
   }
 
   @override
@@ -1466,9 +1476,9 @@ class ChangeRest extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'entry: $entry, '
-          'seconds: $seconds'
-          ')';
+        'entry: $entry, '
+        'seconds: $seconds'
+        ')';
       return true;
     }());
 
@@ -1519,7 +1529,9 @@ class ChangeRole extends Change {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ChangeRole && set == other.set && role == other.role;
+    return other is ChangeRole
+      && set == other.set
+      && role == other.role;
   }
 
   @override
@@ -1534,9 +1546,9 @@ class ChangeRole extends Change {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'role: $role'
-          ')';
+        'set: $set, '
+        'role: $role'
+        ')';
       return true;
     }());
 

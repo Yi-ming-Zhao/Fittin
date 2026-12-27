@@ -9,23 +9,18 @@ abstract class LiftGroup {
   static LiftGroup deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return LiftGroupSquat.load(deserializer);
-      case 1:
-        return LiftGroupBench.load(deserializer);
-      case 2:
-        return LiftGroupDeadlift.load(deserializer);
-      case 3:
-        return LiftGroupOther.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for LiftGroup: ' + index.toString());
+      case 0: return LiftGroupSquat.load(deserializer);
+      case 1: return LiftGroupBench.load(deserializer);
+      case 2: return LiftGroupDeadlift.load(deserializer);
+      case 3: return LiftGroupOther.load(deserializer);
+      default: throw Exception('Unknown variant index for LiftGroup: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static LiftGroup bincodeDeserialize(Uint8List input) {
@@ -38,13 +33,16 @@ abstract class LiftGroup {
   }
 }
 
+
 @immutable
 class LiftGroupSquat extends LiftGroup {
-  const LiftGroupSquat() : super();
+  const LiftGroupSquat(
+  ) : super();
 
   static LiftGroupSquat load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LiftGroupSquat();
+    final instance = LiftGroupSquat(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +70,7 @@ class LiftGroupSquat extends LiftGroup {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -82,11 +80,13 @@ class LiftGroupSquat extends LiftGroup {
 
 @immutable
 class LiftGroupBench extends LiftGroup {
-  const LiftGroupBench() : super();
+  const LiftGroupBench(
+  ) : super();
 
   static LiftGroupBench load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LiftGroupBench();
+    final instance = LiftGroupBench(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -114,7 +114,7 @@ class LiftGroupBench extends LiftGroup {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -124,11 +124,13 @@ class LiftGroupBench extends LiftGroup {
 
 @immutable
 class LiftGroupDeadlift extends LiftGroup {
-  const LiftGroupDeadlift() : super();
+  const LiftGroupDeadlift(
+  ) : super();
 
   static LiftGroupDeadlift load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LiftGroupDeadlift();
+    final instance = LiftGroupDeadlift(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -156,7 +158,7 @@ class LiftGroupDeadlift extends LiftGroup {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -166,11 +168,13 @@ class LiftGroupDeadlift extends LiftGroup {
 
 @immutable
 class LiftGroupOther extends LiftGroup {
-  const LiftGroupOther() : super();
+  const LiftGroupOther(
+  ) : super();
 
   static LiftGroupOther load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LiftGroupOther();
+    final instance = LiftGroupOther(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -198,7 +202,7 @@ class LiftGroupOther extends LiftGroup {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

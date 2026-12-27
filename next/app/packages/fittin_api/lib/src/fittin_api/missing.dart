@@ -9,21 +9,17 @@ abstract class Missing {
   static Missing deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return MissingMax.load(deserializer);
-      case 1:
-        return MissingWorkingWeight.load(deserializer);
-      case 2:
-        return MissingTopSet.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Missing: ' + index.toString());
+      case 0: return MissingMax.load(deserializer);
+      case 1: return MissingWorkingWeight.load(deserializer);
+      case 2: return MissingTopSet.load(deserializer);
+      default: throw Exception('Unknown variant index for Missing: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Missing bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class Missing {
   }
 }
 
+
 @immutable
 class MissingMax extends Missing {
-  const MissingMax() : super();
+  const MissingMax(
+  ) : super();
 
   static MissingMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MissingMax();
+    final instance = MissingMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class MissingMax extends Missing {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -80,11 +79,13 @@ class MissingMax extends Missing {
 
 @immutable
 class MissingWorkingWeight extends Missing {
-  const MissingWorkingWeight() : super();
+  const MissingWorkingWeight(
+  ) : super();
 
   static MissingWorkingWeight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MissingWorkingWeight();
+    final instance = MissingWorkingWeight(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +113,7 @@ class MissingWorkingWeight extends Missing {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -122,11 +123,13 @@ class MissingWorkingWeight extends Missing {
 
 @immutable
 class MissingTopSet extends Missing {
-  const MissingTopSet() : super();
+  const MissingTopSet(
+  ) : super();
 
   static MissingTopSet load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MissingTopSet();
+    final instance = MissingTopSet(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -154,7 +157,7 @@ class MissingTopSet extends Missing {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

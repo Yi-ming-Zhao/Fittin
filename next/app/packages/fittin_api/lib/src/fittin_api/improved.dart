@@ -48,9 +48,9 @@ class Improved {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class Improved {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Improved && exercise == other.exercise && change30d == other.change30d;
+    return other is Improved
+      && exercise == other.exercise
+      && change30d == other.change30d;
   }
 
   @override
@@ -73,9 +75,9 @@ class Improved {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'change30d: $change30d'
-          ')';
+        'exercise: $exercise, '
+        'change30d: $change30d'
+        ')';
       return true;
     }());
 

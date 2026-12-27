@@ -25,6 +25,10 @@ serde_json.workspace = true
 # unit tests of this crate always have it.
 demo = []
 
+[[example]]
+name = "demo_db"
+required-features = ["demo"]
+
 [dev-dependencies]
 serde-generate = { version = "0.35", default-features = false, features = ["dart"] }
 serde-reflection = "0.7"

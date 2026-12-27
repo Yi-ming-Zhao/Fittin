@@ -60,9 +60,9 @@ class GymSample {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class GymSample {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GymSample &&
-        weight == other.weight &&
-        plates == other.plates &&
-        step == other.step &&
-        heaviest == other.heaviest;
+    return other is GymSample
+      && weight == other.weight
+      && plates == other.plates
+      && step == other.step
+      && heaviest == other.heaviest;
   }
 
   @override
@@ -91,11 +91,11 @@ class GymSample {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight, '
-          'plates: $plates, '
-          'step: $step, '
-          'heaviest: $heaviest'
-          ')';
+        'weight: $weight, '
+        'plates: $plates, '
+        'step: $step, '
+        'heaviest: $heaviest'
+        ')';
       return true;
     }());
 

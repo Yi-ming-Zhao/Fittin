@@ -48,9 +48,9 @@ class ReviewForm {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class ReviewForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ReviewForm && lift == other.lift && add == other.add;
+    return other is ReviewForm
+      && lift == other.lift
+      && add == other.add;
   }
 
   @override
@@ -73,9 +75,9 @@ class ReviewForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'add: $add'
-          ')';
+        'lift: $lift, '
+        'add: $add'
+        ')';
       return true;
     }());
 

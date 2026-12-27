@@ -9,19 +9,16 @@ abstract class VolumeBy {
   static VolumeBy deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return VolumeByWeek.load(deserializer);
-      case 1:
-        return VolumeByPlanWeek.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for VolumeBy: ' + index.toString());
+      case 0: return VolumeByWeek.load(deserializer);
+      case 1: return VolumeByPlanWeek.load(deserializer);
+      default: throw Exception('Unknown variant index for VolumeBy: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static VolumeBy bincodeDeserialize(Uint8List input) {
@@ -34,13 +31,16 @@ abstract class VolumeBy {
   }
 }
 
+
 @immutable
 class VolumeByWeek extends VolumeBy {
-  const VolumeByWeek() : super();
+  const VolumeByWeek(
+  ) : super();
 
   static VolumeByWeek load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VolumeByWeek();
+    final instance = VolumeByWeek(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -68,7 +68,7 @@ class VolumeByWeek extends VolumeBy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -78,11 +78,13 @@ class VolumeByWeek extends VolumeBy {
 
 @immutable
 class VolumeByPlanWeek extends VolumeBy {
-  const VolumeByPlanWeek() : super();
+  const VolumeByPlanWeek(
+  ) : super();
 
   static VolumeByPlanWeek load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VolumeByPlanWeek();
+    final instance = VolumeByPlanWeek(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -110,7 +112,7 @@ class VolumeByPlanWeek extends VolumeBy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

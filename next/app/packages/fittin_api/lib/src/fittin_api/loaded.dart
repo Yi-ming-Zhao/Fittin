@@ -48,9 +48,9 @@ class Loaded {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class Loaded {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Loaded && weight == other.weight && plates == other.plates;
+    return other is Loaded
+      && weight == other.weight
+      && plates == other.plates;
   }
 
   @override
@@ -73,9 +75,9 @@ class Loaded {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight, '
-          'plates: $plates'
-          ')';
+        'weight: $weight, '
+        'plates: $plates'
+        ')';
       return true;
     }());
 

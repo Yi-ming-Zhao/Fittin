@@ -54,9 +54,9 @@ class PlanWeek {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class PlanWeek {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlanWeek &&
-        number == other.number &&
-        round == other.round &&
-        kind == other.kind;
+    return other is PlanWeek
+      && number == other.number
+      && round == other.round
+      && kind == other.kind;
   }
 
   @override
@@ -83,10 +83,10 @@ class PlanWeek {
 
     assert(() {
       fullString = '$runtimeType('
-          'number: $number, '
-          'round: $round, '
-          'kind: $kind'
-          ')';
+        'number: $number, '
+        'round: $round, '
+        'kind: $kind'
+        ')';
       return true;
     }());
 

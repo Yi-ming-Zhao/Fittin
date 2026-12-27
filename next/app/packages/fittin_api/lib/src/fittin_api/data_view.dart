@@ -60,9 +60,9 @@ class DataView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class DataView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DataView &&
-        workouts == other.workouts &&
-        sets == other.sets &&
-        firstAt == other.firstAt &&
-        exercises == other.exercises;
+    return other is DataView
+      && workouts == other.workouts
+      && sets == other.sets
+      && firstAt == other.firstAt
+      && exercises == other.exercises;
   }
 
   @override
@@ -91,11 +91,11 @@ class DataView {
 
     assert(() {
       fullString = '$runtimeType('
-          'workouts: $workouts, '
-          'sets: $sets, '
-          'firstAt: $firstAt, '
-          'exercises: $exercises'
-          ')';
+        'workouts: $workouts, '
+        'sets: $sets, '
+        'firstAt: $firstAt, '
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 
