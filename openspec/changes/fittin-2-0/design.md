@@ -149,6 +149,15 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Search**: names that start with the words, names that contain them, then everything else the library says (muscles, equipment, movement, execution, tags); each in the order "done last first, then by name". It also has the exercises only the current program or a finished workout knows.
 - **Milestone lifts** are those the lifter chose; without a choice the main lifts of the program, else the big three.
 
+### Gyms, palettes and the lifter's choices (2026-12-27)
+
+- **Gyms** (`store/src/gyms.rs`, `api/src/gyms.rs`). Until one is saved there is the usual gym of the unit, made on the fly (`gym:kg`, `gym:lb`); the first change saves it under that id. One gym is in use. A gym has the unit of its collars; changing the unit of the app moves to a gym of that unit. A workout keeps the gym it was started in, so a finished one is always explained with the plates it was done with, also when the gym is deleted. Going to another gym in the middle of a workout aims the sets that are not done again, as one command that one undo takes back.
+- **Of two ways to load a weight** the one with fewer plates is used, then the one with the heavier plates: 25 + 25 + 10, not 20 + 20 + 20.
+- **Palettes** (`crates/look`, no IO). The contrast rules of 1.6 live only here: 4.5 for text on the background and on cards and for the text on the accent, 3 for quiet text and colours of data, no cyan or teal, strength and cardio far enough apart. A colour that fails comes back with the nearest one that passes. The app asks while a palette is edited; saving asks again.
+- **Settings** (logging mode, signals of a rest, palette, glass) are in the database, so they are part of a backup. What the alpha kept on the device goes there once.
+- **Export**: a table of every set that was done, in local time, and one JSON file with every table as it is stored. The JSON file cannot be read back yet (3.4b).
+- **Delete everything** empties every table and the file itself (`VACUUM`) and deletes the backups on the device.
+
 ## D6. Sync (A1, A2, A5, A11)
 
 - The order comes from a per-user number given by the server. Clocks are only shown, never compared.

@@ -27,7 +27,7 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [x] 3.1 Session commands and recovery of discarded workouts.
 - [x] 3.2 Store: workouts, runs, programs; kill-after-every-command test.
 - [x] 3.2b Gyms: the bar, plates, dumbbells or machine of each exercise (`fittin-core::gym`; the app uses one standard gym).
-- [ ] 3.2c Gyms stored per lifter, a gym on each workout, the Gyms screen.
+- [x] 3.2c Gyms stored per lifter, a gym on each workout, the Gyms screen.
 - [x] 3.3 History editing with recalculation preview (engine `correction`, store, api `Preview` / `CommandKeeping`, the app's correct sheet).
 - [ ] 3.3b Entering a past workout in the app (the core already takes a start time in the past).
 - [x] 3.4 Automatic backups and restore (a copy a day, before every update and restore; restore in one transaction; kill tests).
