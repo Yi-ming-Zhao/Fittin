@@ -5,9 +5,9 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Action, BlockView, Change, Condition, DayView, DoneSet, ExerciseName, GroupView, MaxKind,
-    MaxView, PlanLoad, ProgramCard, ProgramView, Reps, Request, Response, Role, RuleView, SlotView,
-    StageView, TrackStart, TrackView, WeekKind, WeekView,
+    Action, BlockView, Change, Condition, DayView, DoneSet, EquipmentKind, ExerciseName, GroupView,
+    MaxKind, MaxView, PlanLoad, ProgramCard, ProgramView, Reps, Request, Response, Role, RuleView,
+    SlotView, StageView, TrackStart, TrackView, WeekKind, WeekView,
 };
 use fittin_core::Ratio;
 use fittin_plan::program::{
@@ -53,6 +53,21 @@ fn a_card_says_what_a_program_is_and_whether_it_is_being_run() {
         card_of(&mut core, GZCLP).day_names,
         ["深蹲主项日", "卧推主项日", "硬拉主项日", "推举主项日"]
     );
+}
+
+#[test]
+fn a_program_needs_only_the_maxes_it_takes_weights_from() {
+    let mut core = core();
+    let mut needed = |id| -> Vec<String> {
+        let maxes = view(&mut core, id).maxes.into_iter();
+        maxes.filter(|max| max.needed).map(|max| max.lift).collect()
+    };
+    let four = ["squat", "bench", "deadlift", "overhead_press"];
+    assert_eq!(needed(GZCLP), four);
+    assert_eq!(needed(POWERBUILDING), four[..3]);
+    assert_eq!(needed(JACKED), four);
+    assert_eq!(needed(TSA), four[..3]);
+    assert_eq!(needed(SHENSHI), [""; 0]);
 }
 
 #[test]
@@ -113,6 +128,8 @@ fn a_built_in_program_is_shown_whole_without_a_run() {
         first.slots[0],
         SlotView {
             exercise: ExerciseName { id: "squat".into(), name: "Squat".into() },
+            equipment: Some(EquipmentKind::Barbell),
+            per_hand: false,
             rest_seconds: Some(180),
             note: String::new(),
             superset: None,
@@ -215,7 +232,7 @@ fn track(id: &str, start: Start, stages: Vec<Stage>) -> Track {
 
 fn on(exercise: &str, name: &str, lift: Option<&str>, track: Option<&str>, groups: &str) -> Slot {
     Slot {
-        exercise: Exercise { id: exercise.into(), name: Text::plain(name) },
+        exercise: Exercise::named(exercise, name),
         lift: lift.map(str::to_string),
         track: track.map(str::to_string),
         sets: if groups.is_empty() { vec![] } else { sets(groups) },
@@ -367,6 +384,8 @@ fn the_view_of_everything() -> ProgramView {
     let working = |share| PlanLoad::OfWorking { share };
     let slot = |exercise, track: Option<&str>, stage: Option<&str>, groups| SlotView {
         exercise,
+        equipment: Some(EquipmentKind::Barbell),
+        per_hand: false,
         rest_seconds: None,
         note: String::new(),
         superset: None,
@@ -415,12 +434,16 @@ fn the_view_of_everything() -> ProgramView {
                 note: "Brace".into(),
                 ..slot(name("squat", "Squat"), None, None, squat_groups)
             },
-            slot(
-                name("pause_squat", "Pause Squat"),
-                None,
-                None,
-                vec![group(Role::Work, 3, fixed(5), of_max(0.8, "Pause Squat", OneRepMax))],
-            ),
+            SlotView {
+                // The library knows no exercise with this name.
+                equipment: None,
+                ..slot(
+                    name("pause_squat", "Pause Squat"),
+                    None,
+                    None,
+                    vec![group(Role::Work, 3, fixed(5), of_max(0.8, "Pause Squat", OneRepMax))],
+                )
+            },
             SlotView {
                 rules: vec![rule(
                     vec![Condition::TotalRepsDone],
@@ -443,14 +466,18 @@ fn the_view_of_everything() -> ProgramView {
                     vec![group(Role::Work, 3, fixed(10), working(1.0))],
                 )
             },
-            slot(
-                name("pull_up", "Pull-up"),
-                Some("pull"),
-                Some("only"),
-                vec![group(Role::Work, 3, fixed(5), working(1.0))],
-            ),
+            SlotView {
+                equipment: Some(EquipmentKind::Bodyweight),
+                ..slot(
+                    name("pull_up", "Pull-Up"),
+                    Some("pull"),
+                    Some("only"),
+                    vec![group(Role::Work, 3, fixed(5), working(1.0))],
+                )
+            },
             SlotView {
                 rest_seconds: Some(60),
+                equipment: Some(EquipmentKind::Bodyweight),
                 ..slot(
                     name("plank", "Plank"),
                     None,
@@ -458,12 +485,15 @@ fn the_view_of_everything() -> ProgramView {
                     vec![group(Role::Work, 3, Reps::Seconds { seconds: 30 }, PlanLoad::Open)],
                 )
             },
-            slot(
-                name("dip", "Dip"),
-                Some("dip"),
-                Some("only"),
-                vec![group(Role::Work, 3, fixed(8), working(1.0))],
-            ),
+            SlotView {
+                equipment: Some(EquipmentKind::Bodyweight),
+                ..slot(
+                    name("dip", "Dip"),
+                    Some("dip"),
+                    Some("only"),
+                    vec![group(Role::Work, 3, fixed(8), working(1.0))],
+                )
+            },
             slot(name("front_squat", "Front Squat"), Some("front"), Some("only"), front.clone()),
         ],
     };
@@ -558,7 +588,7 @@ fn the_view_of_everything() -> ProgramView {
             ),
             track(
                 "pull",
-                "Pull-up",
+                "Pull-Up",
                 TrackStart::OfMax { share: 0.5, lift: "Bench".into(), kind: FiveRepMax },
                 only(vec![group(Role::Work, 3, fixed(5), working(1.0))]),
             ),
@@ -578,9 +608,23 @@ fn the_view_of_everything() -> ProgramView {
                 name: "Squat".into(),
                 kind: OneRepMax,
                 max: Some(kg(150.0)),
+                needed: true,
             },
-            MaxView { lift: "bench".into(), name: "Bench".into(), kind: FiveRepMax, max: None },
-            MaxView { lift: "press".into(), name: "Press".into(), kind: TrainingMax, max: None },
+            MaxView {
+                lift: "bench".into(),
+                name: "Bench".into(),
+                kind: FiveRepMax,
+                max: None,
+                needed: true,
+            },
+            MaxView {
+                lift: "press".into(),
+                name: "Press".into(),
+                kind: TrainingMax,
+                max: None,
+                // No weight is a share of it.
+                needed: false,
+            },
         ],
     }
 }

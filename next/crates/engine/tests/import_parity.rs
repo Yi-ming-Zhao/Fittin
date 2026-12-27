@@ -24,7 +24,7 @@ use fittin_engine::run::{
     apply, import, next_day, plan_day, start,
 };
 use fittin_engine::{ProgramEngine, ProgramInstance, TrainingState, WorkoutSession};
-use fittin_plan::program::{Reps, Role, check};
+use fittin_plan::program::{self, Reps, Role, check};
 use fittin_plan::{EngineFamily, Exercise, LoadUnitWire, PlanTemplate, SetRole, builtin};
 use serde_json::json;
 
@@ -81,8 +81,8 @@ impl Steps {
 }
 
 impl Gym for Steps {
-    fn equipment(&self, exercise: &str) -> Option<&dyn Loads> {
-        self.0.get(exercise).map(|rack| rack as &dyn Loads)
+    fn equipment(&self, exercise: &program::Exercise) -> Option<&dyn Loads> {
+        self.0.get(&exercise.id).map(|rack| rack as &dyn Loads)
     }
 }
 

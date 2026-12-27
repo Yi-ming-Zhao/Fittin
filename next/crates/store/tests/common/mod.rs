@@ -46,7 +46,7 @@ pub fn kg(value: f64) -> Weight {
 }
 
 pub fn exercise(id: &str) -> Exercise {
-    Exercise { id: id.into(), name: Text::plain(id) }
+    Exercise::named(id, id)
 }
 
 fn slot(exercise: &str, track: Option<&str>, sets: &str) -> Slot {

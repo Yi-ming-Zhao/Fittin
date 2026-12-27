@@ -110,7 +110,7 @@ void main() {
     await app.settle();
     await app.tap(find.byKey(const Key('start-day')));
     final entries = app.session.view!.entries;
-    final bench = entries.singleWhere((entry) => entry.exercise.name == 'Bench');
+    final bench = entries.singleWhere((entry) => entry.exercise.name == 'Bench Press');
     expect(bench.lastTimeOtherDay, isTrue);
     app.session.pick(bench.sets.firstWhere((set) => set.role is RoleWork).id);
     await app.settle();
@@ -296,7 +296,7 @@ void main() {
     await app.tap(find.byTooltip(app.t('menu')));
     await app.tapText(app.state.s.ss('modeClassic'));
     await app.tap(find.byTooltip(app.t('close')).last);
-    expect(app.device.prefs[logModePref], 'classic');
+    expect(app.state.logsInList, isTrue);
     expect(find.byKey(const Key('set-card')), findsNothing);
     final sets = await app.sets(workout);
     expect(find.byKey(Key('set-row-${sets.first.id}')), findsOneWidget);

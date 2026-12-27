@@ -6,6 +6,8 @@ class EntryView {
   const EntryView({
     required this.id,
     required this.exercise,
+    this.equipment,
+    required this.perHand,
     this.tier,
     required this.planned,
     this.swappedFrom,
@@ -18,6 +20,7 @@ class EntryView {
     required this.lastTime,
     this.lastTimeAt,
     required this.lastTimeOtherDay,
+    this.ownRest,
   });
 
   static EntryView deserialize(BinaryDeserializer deserializer) {
@@ -25,6 +28,8 @@ class EntryView {
     final instance = EntryView(
       id: deserializer.deserializeString(),
       exercise: ExerciseName.deserialize(deserializer),
+      equipment: TraitHelpers.deserializeOptionEquipmentKind(deserializer),
+      perHand: deserializer.deserializeBool(),
       tier: TraitHelpers.deserializeOptionStr(deserializer),
       planned: deserializer.deserializeBool(),
       swappedFrom: TraitHelpers.deserializeOptionExerciseName(deserializer),
@@ -37,6 +42,7 @@ class EntryView {
       lastTime: TraitHelpers.deserializeVectorDoneSet(deserializer),
       lastTimeAt: TraitHelpers.deserializeOptionF64(deserializer),
       lastTimeOtherDay: deserializer.deserializeBool(),
+      ownRest: TraitHelpers.deserializeOptionU32(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -53,6 +59,8 @@ class EntryView {
 
   final String id;
   final ExerciseName exercise;
+  final EquipmentKind? equipment;
+  final bool perHand;
   final String? tier;
   final bool planned;
   final ExerciseName? swappedFrom;
@@ -65,10 +73,13 @@ class EntryView {
   final List<DoneSet> lastTime;
   final double? lastTimeAt;
   final bool lastTimeOtherDay;
+  final int? ownRest;
 
   EntryView copyWith({
     String? id,
     ExerciseName? exercise,
+    EquipmentKind? Function()? equipment,
+    bool? perHand,
     String? Function()? tier,
     bool? planned,
     ExerciseName? Function()? swappedFrom,
@@ -81,10 +92,13 @@ class EntryView {
     List<DoneSet>? lastTime,
     double? Function()? lastTimeAt,
     bool? lastTimeOtherDay,
+    int? Function()? ownRest,
   }) {
     return EntryView(
       id: id ?? this.id,
       exercise: exercise ?? this.exercise,
+      equipment: equipment == null ? this.equipment : equipment(),
+      perHand: perHand ?? this.perHand,
       tier: tier == null ? this.tier : tier(),
       planned: planned ?? this.planned,
       swappedFrom: swappedFrom == null ? this.swappedFrom : swappedFrom(),
@@ -97,6 +111,7 @@ class EntryView {
       lastTime: lastTime ?? this.lastTime,
       lastTimeAt: lastTimeAt == null ? this.lastTimeAt : lastTimeAt(),
       lastTimeOtherDay: lastTimeOtherDay ?? this.lastTimeOtherDay,
+      ownRest: ownRest == null ? this.ownRest : ownRest(),
     );
   }
 
@@ -104,6 +119,8 @@ class EntryView {
     serializer.increaseContainerDepth();
     serializer.serializeString(id);
     exercise.serialize(serializer);
+    TraitHelpers.serializeOptionEquipmentKind(equipment, serializer);
+    serializer.serializeBool(perHand);
     TraitHelpers.serializeOptionStr(tier, serializer);
     serializer.serializeBool(planned);
     TraitHelpers.serializeOptionExerciseName(swappedFrom, serializer);
@@ -116,6 +133,7 @@ class EntryView {
     TraitHelpers.serializeVectorDoneSet(lastTime, serializer);
     TraitHelpers.serializeOptionF64(lastTimeAt, serializer);
     serializer.serializeBool(lastTimeOtherDay);
+    TraitHelpers.serializeOptionU32(ownRest, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -133,6 +151,8 @@ class EntryView {
     return other is EntryView
       && id == other.id
       && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
       && tier == other.tier
       && planned == other.planned
       && swappedFrom == other.swappedFrom
@@ -144,13 +164,16 @@ class EntryView {
       && listEquals(sets, other.sets)
       && listEquals(lastTime, other.lastTime)
       && lastTimeAt == other.lastTimeAt
-      && lastTimeOtherDay == other.lastTimeOtherDay;
+      && lastTimeOtherDay == other.lastTimeOtherDay
+      && ownRest == other.ownRest;
   }
 
   @override
   int get hashCode => Object.hash(
         id,
         exercise,
+        equipment,
+        perHand,
         tier,
         planned,
         swappedFrom,
@@ -163,6 +186,7 @@ class EntryView {
         lastTime,
         lastTimeAt,
         lastTimeOtherDay,
+        ownRest,
       );
 
   @override
@@ -173,6 +197,8 @@ class EntryView {
       fullString = '$runtimeType('
         'id: $id, '
         'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
         'tier: $tier, '
         'planned: $planned, '
         'swappedFrom: $swappedFrom, '
@@ -184,7 +210,8 @@ class EntryView {
         'sets: $sets, '
         'lastTime: $lastTime, '
         'lastTimeAt: $lastTimeAt, '
-        'lastTimeOtherDay: $lastTimeOtherDay'
+        'lastTimeOtherDay: $lastTimeOtherDay, '
+        'ownRest: $ownRest'
         ')';
       return true;
     }());

@@ -32,7 +32,9 @@ mod workout;
 
 pub use record::{Change, Command, On, Record, Source, Start};
 pub use start::from_day;
-pub use workout::{Aim, Entry, Ignored, Removed, Replay, Set, Status, Why, Workout};
+pub use workout::{
+    Aim, Entry, Ignored, REST_AFTER_WARMUP, Removed, Replay, Rest, Set, Status, Why, Workout,
+};
 
 /// The most exercises in a workout.
 pub const MAX_ENTRIES: usize = 100;

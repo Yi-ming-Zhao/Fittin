@@ -236,6 +236,7 @@ class SetCardBody extends StatelessWidget {
             : DumbbellGlyph(
                 weight: number(weight.value),
                 unit: unitText(weight.unit),
+                perHand: found.entry.perHand,
                 large: room >= 190,
               );
       case Equipment.bodyweight:

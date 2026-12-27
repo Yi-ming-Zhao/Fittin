@@ -12,6 +12,7 @@ class WorkoutCard {
     required this.title,
     required this.lines,
     required this.totals,
+    this.rest,
   });
 
   static WorkoutCard deserialize(BinaryDeserializer deserializer) {
@@ -25,6 +26,7 @@ class WorkoutCard {
       title: deserializer.deserializeString(),
       lines: TraitHelpers.deserializeVectorCardLine(deserializer),
       totals: Totals.deserialize(deserializer),
+      rest: TraitHelpers.deserializeOptionRestView(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -47,6 +49,7 @@ class WorkoutCard {
   final String title;
   final List<CardLine> lines;
   final Totals totals;
+  final RestView? rest;
 
   WorkoutCard copyWith({
     String? id,
@@ -57,6 +60,7 @@ class WorkoutCard {
     String? title,
     List<CardLine>? lines,
     Totals? totals,
+    RestView? Function()? rest,
   }) {
     return WorkoutCard(
       id: id ?? this.id,
@@ -67,6 +71,7 @@ class WorkoutCard {
       title: title ?? this.title,
       lines: lines ?? this.lines,
       totals: totals ?? this.totals,
+      rest: rest == null ? this.rest : rest(),
     );
   }
 
@@ -80,6 +85,7 @@ class WorkoutCard {
     serializer.serializeString(title);
     TraitHelpers.serializeVectorCardLine(lines, serializer);
     totals.serialize(serializer);
+    TraitHelpers.serializeOptionRestView(rest, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -102,7 +108,8 @@ class WorkoutCard {
       && discardedAt == other.discardedAt
       && title == other.title
       && listEquals(lines, other.lines)
-      && totals == other.totals;
+      && totals == other.totals
+      && rest == other.rest;
   }
 
   @override
@@ -115,6 +122,7 @@ class WorkoutCard {
         title,
         lines,
         totals,
+        rest,
       );
 
   @override
@@ -130,7 +138,8 @@ class WorkoutCard {
         'discardedAt: $discardedAt, '
         'title: $title, '
         'lines: $lines, '
-        'totals: $totals'
+        'totals: $totals, '
+        'rest: $rest'
         ')';
       return true;
     }());

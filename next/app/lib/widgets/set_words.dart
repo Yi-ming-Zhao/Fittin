@@ -236,29 +236,16 @@ String ownExerciseId(String name) {
 
 enum Equipment { barbell, plates, dumbbell, bodyweight, machine }
 
-/// What the set is done with, for the drawing on the card. Plates come from the core. The
-/// rest is guessed from the exercise's id the way the core's `place.rs` guesses it, HERE
-/// ONLY, until the core sends the kind of an exercise with the per-hand flag.
+/// What the set is done with, for the drawing on the card: the library's word, or the core's
+/// plates when the set has some. A free weight the library does not know has no drawing.
 Equipment equipmentOf(EntryView entry, SetView set) {
   final plates = set.plates;
   if (plates != null) return plates.bothSides ? Equipment.barbell : Equipment.plates;
-  final id = entry.exercise.id.toLowerCase();
-  bool has(List<String> words) => words.any(id.contains);
-  if (has(['dumbbell', 'db_', 'split_squat'])) return Equipment.dumbbell;
-  if (has([
-    'pull_up',
-    'pullup',
-    'pull-up',
-    'chin',
-    'dip',
-    'plank',
-    'push_up',
-    'pushup',
-    'push-up',
-  ])) {
-    return Equipment.bodyweight;
-  }
-  return Equipment.machine;
+  return switch (entry.equipment) {
+    EquipmentKindDumbbell() => Equipment.dumbbell,
+    EquipmentKindBodyweight() => Equipment.bodyweight,
+    _ => Equipment.machine,
+  };
 }
 
 /// The weight the card shows: what was done, else the aim.

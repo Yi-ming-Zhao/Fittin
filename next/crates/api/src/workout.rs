@@ -5,27 +5,26 @@ use std::collections::BTreeMap;
 
 use fittin_core::{Loads, Weight};
 use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction, plan_day};
-use fittin_plan::program::{Exercise, Program, Role as PlanRole, Text};
+use fittin_library::Library;
+use fittin_plan::program::{Exercise, Program, Role as PlanRole};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
-    bad, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for, reps, role,
-    share, target, target_of_copy, weight,
+    bad, core_day_place, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for,
+    reps, role, share, step_at, target, target_of_copy, weight,
 };
-use crate::home::{Running, day_of, exercise_name, proposal_view};
+use crate::exercises::chosen;
+use crate::home::{Running, day_of, proposal_view, waits};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
 use crate::program::lift_named;
 use crate::wire::{
-    CardLine, Change, Difference, Effect, EntryView, ExerciseName, Failure, IgnoredChange,
-    IgnoredWhy, PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
+    CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
+    PlaceView, PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
 use crate::{Core, Shown};
-
-/// How many finished workouts are searched for exercises the lifter has done.
-const LIFTED_REACH: usize = 120;
 
 fn status(workout: &Workout) -> Status {
     match workout.status() {
@@ -52,13 +51,6 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
     }
 }
 
-fn exercise(name: &ExerciseName) -> Result<Exercise, Failure> {
-    if name.id.is_empty() || name.name.trim().is_empty() {
-        return Err(bad("an exercise needs an id and a name"));
-    }
-    Ok(Exercise { id: name.id.clone(), name: Text::plain(name.name.clone()) })
-}
-
 /// The id of a new set or entry. The app makes it; an empty one is a mistake of the app.
 fn new_id(id: &str) -> Result<String, Failure> {
     if id.is_empty() {
@@ -67,7 +59,7 @@ fn new_id(id: &str) -> Result<String, Failure> {
     Ok(id.to_string())
 }
 
-fn change(change: &Change) -> Result<session::Change, Failure> {
+fn change(change: &Change, library: &Library) -> Result<session::Change, Failure> {
     use session::Change as To;
     Ok(match change {
         Change::Record { set, done } => To::Record { set: set.clone(), done: performed(*done)? },
@@ -84,13 +76,15 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
             reps: *reps,
         },
         Change::RemoveSet { set } => To::RemoveSet { set: set.clone() },
-        Change::AddEntry { entry, after, exercise: name } => {
-            To::AddEntry { entry: new_id(entry)?, after: after.clone(), exercise: exercise(name)? }
-        }
+        Change::AddEntry { entry, after, exercise: name } => To::AddEntry {
+            entry: new_id(entry)?,
+            after: after.clone(),
+            exercise: chosen(library, name)?,
+        },
         Change::RemoveEntry { entry } => To::RemoveEntry { entry: entry.clone() },
         Change::Move { entry, after } => To::Move { entry: entry.clone(), after: after.clone() },
         Change::Swap { entry, exercise: name, rest } => {
-            To::Swap { entry: entry.clone(), exercise: exercise(name)?, rest: new_id(rest)? }
+            To::Swap { entry: entry.clone(), exercise: chosen(library, name)?, rest: new_id(rest)? }
         }
         Change::Superset { entries, label } => {
             To::Superset { entries: entries.clone(), label: label.clone() }
@@ -108,6 +102,35 @@ fn change(change: &Change) -> Result<session::Change, Failure> {
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
         Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
+        Change::Rest { entry, seconds } => {
+            To::Rest { entry: entry.clone(), seconds: rest_seconds(*seconds)? }
+        }
+    })
+}
+
+/// The longest rest an exercise can have.
+const MAX_REST: u32 = 3600;
+
+fn rest_seconds(seconds: Option<u32>) -> Result<Option<u32>, Failure> {
+    match seconds {
+        Some(seconds) if !(1..=MAX_REST).contains(&seconds) => {
+            Err(bad(format!("a rest is 1 to {MAX_REST} seconds, not {seconds}")))
+        }
+        seconds => Ok(seconds),
+    }
+}
+
+/// The setting with the lifter's own rest for an exercise.
+fn rest_setting(exercise: &str) -> String {
+    format!("rest:{exercise}")
+}
+
+fn rest_view(workout: &Workout) -> Option<RestView> {
+    workout.rest().map(|rest| RestView {
+        set: rest.set.id.clone(),
+        entry: rest.entry.id.clone(),
+        since: ms(rest.since),
+        planned: rest.planned,
     })
 }
 
@@ -137,7 +160,7 @@ fn back_off_aims(record: &Record, command: &Command, place: &Place) -> Vec<sessi
             let lifted = top_set.done.map_or(top_set.aim.weight, |done| done.weight);
             let Some(lifted) = lifted else { continue };
             let exact = of_top.of(lifted.mass());
-            let to = match place.equipment_for(&entry.exercise.id) {
+            let to = match place.equipment_for(&entry.exercise) {
                 Some(equipment) => equipment.nearest(exact).weight(),
                 None => exact.to_weight(lifted.unit()),
             };
@@ -155,30 +178,86 @@ fn back_off_aims(record: &Record, command: &Command, place: &Place) -> Vec<sessi
 
 impl Core {
     pub(crate) fn start_workout(&mut self, id: &str, day: Option<u32>) -> Result<(), Failure> {
+        let at = self.now_ms();
+        let Some(day) = day else {
+            return self.start_from(id, |_| Ok(Start { at, source: None, ..Start::default() }));
+        };
+        self.start_from(id, |core| {
+            core.start_of_day(|running| Ok(DayRef { week: running.state().week, day }))
+        })
+    }
+
+    pub(crate) fn start_released(&mut self, id: &str, at: DayPlace) -> Result<(), Failure> {
+        let day = core_day_place(at);
+        self.start_from(id, |core| core.start_of_day(|running| waits(running, day).map(|()| day)))
+    }
+
+    /// Starts a workout, unless one with this id is there: then it was asked twice.
+    fn start_from(
+        &mut self,
+        id: &str,
+        start: impl FnOnce(&Self) -> Result<Start, Failure>,
+    ) -> Result<(), Failure> {
         if id.is_empty() {
             return Err(bad("a workout needs an id"));
         }
-        if self.store.workout(id)?.is_some() {
-            // Asked twice: it is started already.
-            return Ok(());
-        }
-        let now = self.now_ms();
-        let start = match day {
-            None => Start { at: now, source: None, entries: Vec::new() },
-            Some(day) => {
-                let Some(running) = self.current()? else {
-                    return Err(bad("no program is being run"));
-                };
-                let place = Place::standard(self.unit()?)?;
-                let at = DayRef { week: running.state().week, day };
-                let Some(plan) = plan_day(&running.program, running.state(), at, &place) else {
-                    return Err(bad(format!("this week has no day {day}")));
-                };
-                from_day(&running.program, &plan, &running.run.id, now)
+        if self.store.workout(id)?.is_none() {
+            let mut start = start(self)?;
+            let shown = self.shown()?;
+            for entry in &mut start.entries {
+                if let Some(own) = self.own_rest(&shown.known_id(&entry.exercise))? {
+                    entry.rest_seconds = Some(own);
+                }
             }
-        };
-        self.store.add_workout(&Record::new(id, start))?;
+            let start = Start { gym: Some(self.active_gym()?.id), ..start };
+            self.store.add_workout(&Record::new(id, start))?;
+        }
         Ok(())
+    }
+
+    fn start_of_day(
+        &self,
+        day: impl FnOnce(&Running) -> Result<DayRef, Failure>,
+    ) -> Result<Start, Failure> {
+        let Some(running) = self.current()? else {
+            return Err(bad("no program is being run"));
+        };
+        let at = day(&running)?;
+        let Some(plan) = plan_day(&running.program, running.state(), at, &self.place()?) else {
+            return Err(bad(format!("this week has no day {}", at.day)));
+        };
+        Ok(from_day(&running.program, &plan, &running.run.id, self.now_ms()))
+    }
+
+    /// The rest the lifter always takes with the exercise, in seconds.
+    fn own_rest(&self, exercise: &str) -> Result<Option<u32>, Failure> {
+        let setting = self.store.setting(&rest_setting(exercise))?;
+        // Empty when the lifter went back to what the program says.
+        Ok(setting.and_then(|text| text.parse().ok()))
+    }
+
+    pub(crate) fn set_rest(&mut self, exercise: &str, seconds: Option<u32>) -> Result<(), Failure> {
+        let seconds = rest_seconds(seconds)?;
+        let known = self.shown()?.known_id(&self.written(exercise)?);
+        let text = seconds.map_or(String::new(), |seconds| seconds.to_string());
+        let now = self.now_ms();
+        self.store.set_setting(&rest_setting(&known), &text, now)?;
+        Ok(())
+    }
+
+    /// The lifter's own rests for the exercises that come into the workout with these
+    /// changes, as changes to go with them.
+    fn own_rests(&self, changes: &[session::Change]) -> Result<Vec<session::Change>, Failure> {
+        let shown = self.shown()?;
+        let mut rests = Vec::new();
+        for change in changes {
+            if let session::Change::AddEntry { entry, exercise, .. } = change
+                && let Some(own) = self.own_rest(&shown.known_id(exercise))?
+            {
+                rests.push(session::Change::Rest { entry: entry.clone(), seconds: Some(own) });
+            }
+        }
+        Ok(rests)
     }
 
     pub(crate) fn command(
@@ -219,9 +298,12 @@ impl Core {
         if id.is_empty() {
             return Err(bad("a command needs an id"));
         }
-        let changes = changes.iter().map(change).collect::<Result<Vec<_>, _>>()?;
+        let library = self.store.library()?;
+        let changes = changes.iter().map(|one| change(one, &library));
+        let mut changes = changes.collect::<Result<Vec<_>, _>>()?;
+        changes.extend(self.own_rests(&changes)?);
         let mut command = Command { id: id.to_string(), at: self.now_ms(), changes };
-        let place = Place::standard(self.unit()?)?;
+        let place = self.place()?;
         let aims = back_off_aims(record, &command, &place);
         command.changes.extend(aims);
         Ok(command)
@@ -250,7 +332,7 @@ impl Core {
         workout: &str,
         changes: &[Change],
     ) -> Result<Vec<Difference>, Failure> {
-        let language = self.language()?;
+        let shown = self.shown()?;
         let Some(record) = self.store.workout(workout)? else {
             return Err(bad(format!("there is no workout {workout}")));
         };
@@ -258,7 +340,7 @@ impl Core {
         let Some((running, correction)) = self.correction(&record, &command)? else {
             return Ok(Vec::new());
         };
-        Ok(differences(&running, &correction, &Place::standard(self.unit()?)?, &language))
+        Ok(differences(&running, &correction, &self.place()?, &shown))
     }
 
     pub(crate) fn command_keeping(
@@ -267,24 +349,73 @@ impl Core {
         id: &str,
         changes: &[Change],
     ) -> Result<WorkoutView, Failure> {
-        let Some(record) = self.store.workout(workout)? else {
-            return Err(bad(format!("there is no workout {workout}")));
-        };
+        let record = self.record(workout)?;
         let command = self.whole_command(&record, id, changes)?;
         let Some((running, correction)) = self.correction(&record, &command)? else {
             return self.command(workout, id, changes);
         };
-        // After everything that happened, whatever the clock of this device says.
-        let last = running.timeline.events().last().map_or(0, |timed| timed.at);
-        let at = self.now_ms().max(last.saturating_add(1));
-        let keep: Vec<_> = correction
-            .keep()
-            .into_iter()
-            .enumerate()
-            .map(|(index, change)| (format!("{id}-keep-{index}"), at, change))
-            .collect();
-        self.store.push_command_keeping(workout, &command, &running.run.id, &keep)?;
+        self.push_with(&command, &record, &running, correction.keep())?;
         self.workout_view(workout, Some(id))
+    }
+
+    /// Saves a command together with changes of the run it belongs to.
+    fn push_with(
+        &mut self,
+        command: &Command,
+        record: &Record,
+        running: &Running,
+        changes: Vec<run::Change>,
+    ) -> Result<(), Failure> {
+        let at = self.after_all(running);
+        let id = &command.id;
+        let changes = changes.into_iter().zip(0..);
+        let changes: Vec<_> =
+            changes.map(|(change, index)| (format!("{id}-keep-{index}"), at, change)).collect();
+        self.store.push_command_keeping(&record.id, command, &running.run.id, &changes)?;
+        Ok(())
+    }
+
+    /// After everything that happened, whatever the clock of this device says.
+    fn after_all(&self, running: &Running) -> i64 {
+        let last = running.timeline.events().last().map_or(0, |timed| timed.at);
+        self.now_ms().max(last.saturating_add(1))
+    }
+
+    fn record(&self, workout: &str) -> Result<Record, Failure> {
+        let record = self.store.workout(workout)?;
+        record.ok_or_else(|| bad(format!("there is no workout {workout}")))
+    }
+
+    /// Puts a workout away and gives its day back to the program.
+    pub(crate) fn release_workout(
+        &mut self,
+        workout: &str,
+        id: &str,
+    ) -> Result<WorkoutView, Failure> {
+        let record = self.record(workout)?;
+        let command = self.whole_command(&record, id, &[Change::Discard])?;
+        let done_already = record.commands.iter().any(|known| known.id == id);
+        match self.source_of(&record.workout())? {
+            Some(running) if !done_already => {
+                let changes = release_changes(&running, workout);
+                self.push_with(&command, &record, &running, changes)?;
+                self.workout_view(workout, Some(id))
+            }
+            _ => self.command(workout, id, &[Change::Discard]),
+        }
+    }
+
+    pub(crate) fn preview_release(&self, workout: &str) -> Result<Vec<Difference>, Failure> {
+        let record = self.record(workout)?;
+        let Some(running) = self.source_of(&record.workout())? else { return Ok(Vec::new()) };
+        let mut timeline = running.timeline.with_workout(workout, None);
+        for (index, change) in release_changes(&running, workout).into_iter().enumerate() {
+            let id = format!("preview-{index}");
+            timeline = timeline.with_change(&id, self.after_all(&running), change);
+        }
+        let (program, checkpoint) = (&running.program, &running.run.checkpoint);
+        let correction = correction(program, checkpoint, &running.timeline, &timeline);
+        Ok(differences(&running, &correction, &self.place()?, &self.shown()?))
     }
 
     /// The program a workout was started from, replayed.
@@ -308,19 +439,28 @@ impl Core {
         let replay = record.replay();
         let workout = &replay.workout;
         let running = self.source_of(workout)?;
-        let place = Place::standard(self.unit()?)?;
-        let suggested = suggested(workout, running.as_ref(), &place);
+        // The suggestions were made in the gym it was started in. An open workout goes on
+        // where the lifter is now.
+        let started_in = self.place_of(record.start.gym.as_deref())?;
+        let suggested = suggested(workout, running.as_ref(), &started_in);
+        let open = workout.status() == session::Status::Open;
+        let place = if open { self.place()? } else { started_in };
         let from = running.as_ref().zip(workout.source.as_ref());
         let sought = workout.entries.iter().map(|entry| Sought {
-            exercise: &entry.exercise.id,
+            exercise: shown.known_id(&entry.exercise),
             work: from
                 .zip(entry.slot)
                 .and_then(|((running, source), slot)| work_of(&running.program, source.day, slot)),
         });
-        let last = self.last_times(&sought.collect::<Vec<_>>(), Some(workout.started_at))?;
+        let sought: Vec<Sought> = sought.collect();
+        let last = self.last_times(&sought, &shown, Some(workout.started_at))?;
 
-        let entries = workout.entries.iter().zip(last).map(|(entry, last)| {
-            let equipment = place.equipment_for(&entry.exercise.id);
+        let own_rests = workout.entries.iter().zip(&sought);
+        let own_rests = own_rests.map(|(_, sought)| self.own_rest(&sought.exercise));
+        let own_rests = own_rests.collect::<Result<Vec<_>, _>>()?;
+        let known = workout.entries.iter().zip(last).zip(own_rests);
+        let entries = known.map(|((entry, last), own_rest)| {
+            let equipment = place.equipment_for(&entry.exercise);
             let timed = timed(entry);
             let sets = entry.sets.iter().map(|set| SetView {
                 id: set.id.clone(),
@@ -349,15 +489,22 @@ impl Core {
                     .into_iter()
                     .map(|other| other.id.clone())
                     .collect(),
+                step: set
+                    .done
+                    .map_or(set.aim.weight, |done| done.weight)
+                    .and_then(|shown| step_at(equipment, shown)),
             });
+            let loading = place.loading(&entry.exercise);
             EntryView {
                 id: entry.id.clone(),
-                exercise: exercise_name(&entry.exercise, language),
+                exercise: shown.exercise_name(&entry.exercise),
+                equipment: loading.kind.map(Into::into),
+                per_hand: loading.per_hand,
                 planned: entry.slot.is_some(),
                 swapped_from: entry
                     .swapped_from
                     .as_ref()
-                    .map(|planned| exercise_name(planned, language)),
+                    .map(|planned| shown.exercise_name(planned)),
                 superset: entry.superset.clone(),
                 tier: entry.tier.clone(),
                 rest_seconds: entry.rest_seconds,
@@ -368,6 +515,7 @@ impl Core {
                 last_time: last.sets,
                 last_time_at: last.at,
                 last_time_other_day: last.other_day,
+                own_rest,
             }
         });
         let ignored =
@@ -394,8 +542,10 @@ impl Core {
                 .collect(),
             effects: running
                 .as_ref()
-                .map_or_else(Vec::new, |running| effects(running, &workout.id, &place, language)),
+                .map_or_else(Vec::new, |running| effects(running, &workout.id, &place, &shown)),
             totals: totals(workout, &shown),
+            records: self.records(workout, &shown)?,
+            rest: rest_view(workout),
         })
     }
 
@@ -415,7 +565,7 @@ impl Core {
                 .filter(|set| set.done.is_some())
                 .max_by_key(|set| set.done.map(|done| (done.weight.map(|w| w.mass()), done.reps)));
             CardLine {
-                name: entry.exercise.name.in_language(language).to_string(),
+                name: shown.title(&entry.exercise),
                 tier: entry.tier.clone(),
                 sets_done: work.clone().filter(|set| set.done.is_some()).count() as u32,
                 sets: work.count() as u32,
@@ -432,7 +582,14 @@ impl Core {
             title: title(&workout, program.as_deref(), language),
             lines: lines.collect(),
             totals: totals(&workout, shown),
+            rest: rest_view(&workout),
         }))
+    }
+
+    /// What a workout is called: the name of its day.
+    pub(crate) fn title_of(&self, workout: &Workout, shown: &Shown) -> Result<String, Failure> {
+        let program = self.program_of(workout)?;
+        Ok(title(workout, program.as_deref(), &shown.language))
     }
 
     pub(crate) fn history(
@@ -468,31 +625,23 @@ impl Core {
         Ok(cards)
     }
 
-    /// Exercises by a part of their name: those of the stored programs, then those of
-    /// the lifter's own workouts.
-    pub(crate) fn exercises(&self, search: &str) -> Result<Vec<ExerciseName>, Failure> {
-        let language = self.language()?;
-        let search = search.trim().to_lowercase();
-        let mut found: BTreeMap<String, ExerciseName> = BTreeMap::new();
-        let mut add = |exercise: &Exercise| {
-            let name = exercise_name(exercise, &language);
-            if name.name.to_lowercase().contains(&search) || name.id.contains(&search) {
-                found.entry(name.id.clone()).or_insert(name);
-            }
-        };
-        for card in self.programs_full()? {
-            let weeks = card.blocks.iter().flat_map(|block| &block.weeks);
-            let slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
-            slots.for_each(|slot| add(&slot.exercise));
-        }
-        for row in self.store.finished_workouts()?.iter().rev().take(LIFTED_REACH) {
-            if let Some(workout) = self.store.workout_now(&row.id)? {
-                workout.entries.iter().for_each(|entry| add(&entry.exercise));
+    /// The exercise the app means by its id alone: as the open workouts or the current
+    /// program have it, because they may say what it is loaded with.
+    pub(crate) fn written(&self, id: &str) -> Result<Exercise, Failure> {
+        for row in self.store.open_workouts()? {
+            let Some(workout) = self.store.workout_now(&row.id)? else { continue };
+            if let Some(entry) = workout.entries.iter().find(|entry| entry.exercise.id == id) {
+                return Ok(entry.exercise.clone());
             }
         }
-        let mut found: Vec<_> = found.into_values().collect();
-        found.sort_by_key(|a| a.name.to_lowercase());
-        Ok(found)
+        if let Some(running) = self.current()? {
+            let weeks = running.program.blocks.iter().flat_map(|block| &block.weeks);
+            let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
+            if let Some(slot) = slots.find(|slot| slot.exercise.id == id) {
+                return Ok(slot.exercise.clone());
+            }
+        }
+        Ok(Exercise::named(id, ""))
     }
 }
 
@@ -501,8 +650,9 @@ fn differences(
     running: &Running,
     correction: &Correction,
     gym: &Place,
-    language: &str,
+    shown: &Shown,
 ) -> Vec<Difference> {
+    let language = shown.language.as_str();
     let program = &running.program;
     let place = |place: &run::Place| PlaceView {
         round: place.week.round,
@@ -527,10 +677,10 @@ fn differences(
                 if from == to {
                     return None;
                 }
-                Difference::Working { name: track_name(program, track, language), from, to }
+                Difference::Working { name: track_name(program, track, shown), from, to }
             }
             run::Difference::Stage { track, from, to } => Difference::Stage {
-                name: track_name(program, track, language),
+                name: track_name(program, track, shown),
                 from: stage_name(program, track, from, language),
                 to: stage_name(program, track, to, language),
             },
@@ -546,11 +696,11 @@ fn differences(
 }
 
 /// A track is shown by the name of the first exercise that uses it.
-pub(crate) fn track_name(program: &Program, track: &str, language: &str) -> String {
+pub(crate) fn track_name(program: &Program, track: &str, shown: &Shown) -> String {
     let weeks = program.blocks.iter().flat_map(|block| &block.weeks);
     let mut slots = weeks.flat_map(|week| &week.days).flat_map(|day| &day.slots);
     let slot = slots.find(|slot| slot.track.as_deref() == Some(track));
-    slot.map_or(track.to_string(), |slot| slot.exercise.name.in_language(language).to_string())
+    slot.map_or(track.to_string(), |slot| shown.title(&slot.exercise))
 }
 
 pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: &str) -> String {
@@ -597,7 +747,7 @@ fn suggested<'a>(
         let Some(slot) = entry.slot.and_then(|slot| plan.slots.get(slot as usize)) else {
             continue;
         };
-        let equipment = place.equipment_for(&entry.exercise.id);
+        let equipment = place.equipment_for(&entry.exercise);
         for set in &entry.sets {
             // `from_day` names the sets of a slot `e<slot>s<place>`, from 1.
             let prefix = format!("e{}s", slot.slot + 1);
@@ -628,10 +778,37 @@ fn weight_today(program: &Program, workout: &run::Workout, track: &str) -> Optio
         .or_else(|| heaviest(&mut work.filter_map(|set| set.done?.weight)))
 }
 
+/// What else happens to the run when the day of a workout is given back.
+///
+/// Without the workout its week is not done, so the run would go back there. That is right
+/// while nothing was done since. After that it would take the later weeks away: the run then
+/// stays where it is, and the day waits on its own.
+fn release_changes(running: &Running, workout: &str) -> Vec<run::Change> {
+    let events = running.timeline.events();
+    let index = events
+        .iter()
+        .position(|timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout);
+    let Some(index) = index else { return Vec::new() };
+    let run::Event::Workout(done) = &events[index].event else { return Vec::new() };
+    let day = done.day;
+    let moved_on = |event: &run::Event| match event {
+        run::Event::Workout(later) => later.day.week > day.week,
+        run::Event::Change(change) => matches!(
+            change,
+            run::Change::SkipDay { .. } | run::Change::GoTo { .. } | run::Change::Place(_)
+        ),
+    };
+    let later = events[index..].iter().any(|timed| moved_on(&timed.event));
+    if running.state().week == day.week || !later {
+        return Vec::new();
+    }
+    vec![run::Change::Place(running.state().place()), run::Change::Release(day)]
+}
+
 /// The state of the run right after the event `index`.
 fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
     let events = running.timeline.events();
-    if index + 1 == events.len() {
+    if events[index..].len() == 1 {
         return Cow::Borrowed(running.state());
     }
     let mut state = run::start(&running.program, &running.run.checkpoint);
@@ -641,7 +818,8 @@ fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
     Cow::Owned(state)
 }
 
-fn effects(running: &Running, workout: &str, place: &Place, language: &str) -> Vec<Effect> {
+fn effects(running: &Running, workout: &str, place: &Place, shown: &Shown) -> Vec<Effect> {
+    let language = shown.language.as_str();
     let events = running.timeline.events();
     let is_it =
         |timed: &run::Timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout;
@@ -662,11 +840,11 @@ fn effects(running: &Running, workout: &str, place: &Place, language: &str) -> V
                 }
                 let to = run::next_weight(program, &state, track, place)?;
                 let from = weight_today(program, today, track);
-                let name = track_name(program, track, language);
+                let name = track_name(program, track, shown);
                 Some(Effect::Working { name, from: from.map(weight), to: weight(to) })
             }
             run::Effect::Stage { track, from, to } => Some(Effect::Stage {
-                name: track_name(program, track, language),
+                name: track_name(program, track, shown),
                 from: stage_name(program, track, from, language),
                 to: stage_name(program, track, to, language),
             }),

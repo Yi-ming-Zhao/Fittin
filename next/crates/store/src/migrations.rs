@@ -19,6 +19,8 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
     Migration { version: 3, name: "programs, runs and workouts", apply: v3 },
+    Migration { version: 4, name: "exercises of the lifter", apply: v4 },
+    Migration { version: 5, name: "gyms and palettes", apply: v5 },
 ];
 
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
@@ -164,6 +166,48 @@ fn v3(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             rev        INTEGER,
             PRIMARY KEY (workout_id, position),
             UNIQUE (workout_id, id)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v4(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- Exercises the lifter made. A deleted one keeps its document: workouts that have
+        -- it are still shown with its name.
+        CREATE TABLE exercises (
+            id            TEXT PRIMARY KEY,
+            doc           TEXT NOT NULL,            -- fittin_library::Exercise
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        ",
+    )
+}
+
+fn v5(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- Where the lifter trains. A deleted gym keeps its document: the workouts that were
+        -- done there are still explained with its plates.
+        CREATE TABLE gyms (
+            id            TEXT PRIMARY KEY,
+            doc           TEXT NOT NULL,            -- fittin_core::GymDoc
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        -- Palettes the lifter made.
+        CREATE TABLE palettes (
+            id            TEXT PRIMARY KEY,
+            doc           TEXT NOT NULL,            -- fittin_look::Palette
+            created_at_ms INTEGER NOT NULL,
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
         ) STRICT;
         ",
     )

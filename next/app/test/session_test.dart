@@ -80,12 +80,12 @@ void main() {
 
     // Swap for an exercise typed by name: the open sets move to it, weights cleared.
     await app.choose(first, 'swapEx');
-    await tester.enterText(find.byKey(const Key('exercise-search')), 'Safety bar squat');
+    await tester.enterText(find.byKey(const Key('exercise-search')), 'Backward sled drag');
     await app.settle();
-    await app.tapText(app.t('newExercise', {'name': 'Safety bar squat'}));
+    await app.tapText(app.t('newExercise', {'name': 'Backward sled drag'}));
     view = await app.read(workout);
     final swapped = view.entries.firstWhere((entry) => entry.swappedFrom != null);
-    expect(swapped.exercise.name, 'Safety bar squat');
+    expect(swapped.exercise.name, 'Backward sled drag');
     expect(swapped.swappedFrom!.id, first.exercise.id);
     expect(swapped.sets.where((set) => set.done == null), isNotEmpty);
   });

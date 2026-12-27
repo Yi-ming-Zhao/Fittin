@@ -4,8 +4,8 @@ use fittin_core::{Ratio, Rpe, Weight};
 use fittin_plan::program::check::MAX_SLOT_SETS;
 use fittin_plan::program::sets::parse;
 use fittin_plan::program::{
-    AtEnd, Block, Day, Exercise, GroupProblem, Lift, MaxChange, MaxKind, MaxSource, Program, Rule,
-    Slot, Stage, Start, Text, Then, Track, Week, WeekKind, What, When, check,
+    AtEnd, Block, Day, Exercise, GroupProblem, Lift, MaxChange, MaxKind, MaxSource, Part, Place,
+    Program, Rule, Slot, Stage, Start, Text, Then, Track, Week, WeekKind, What, When, check,
 };
 
 fn pct(percent: f64) -> Ratio {
@@ -18,7 +18,7 @@ fn kg(value: f64) -> Weight {
 
 fn slot(exercise: &str, lift: Option<&str>, track: Option<&str>, sets: &str) -> Slot {
     Slot {
-        exercise: Exercise { id: exercise.into(), name: Text::plain(exercise) },
+        exercise: Exercise::named(exercise, exercise),
         lift: lift.map(Into::into),
         track: track.map(Into::into),
         sets: if sets.is_empty() { vec![] } else { parse(sets).unwrap() },
@@ -146,7 +146,7 @@ fn good() -> Program {
 fn broken(change: impl FnOnce(&mut Program)) -> Vec<(String, What)> {
     let mut program = good();
     change(&mut program);
-    check(&program).into_iter().map(|problem| (problem.at, problem.what)).collect()
+    check(&program).into_iter().map(|problem| (problem.at.to_string(), problem.what)).collect()
 }
 
 fn first_slot(program: &mut Program, slot: usize) -> &mut Slot {
@@ -174,26 +174,26 @@ fn a_good_program_has_no_problems_and_survives_storage() {
 fn names_and_ids_must_be_there_and_ids_must_differ() {
     assert_eq!(broken(|p| p.id.clear()), at("program", What::Empty));
     assert_eq!(broken(|p| p.name.text.clear()), at("program", What::Empty));
-    assert_eq!(broken(|p| p.lifts[1].name.text.clear()), at("lift pause", What::Empty));
+    assert_eq!(broken(|p| p.lifts[1].name.text.clear()), at("lift 2", What::Empty));
     assert_eq!(
         broken(|p| p.lifts[1].id = "squat".into()),
         [
-            ("lifts".to_string(), What::Duplicate("squat".into())),
+            ("lift 2".to_string(), What::Duplicate("squat".into())),
             // Its own max is now a share of itself.
-            ("lift squat".to_string(), What::Circle),
+            ("lift 2".to_string(), What::Circle),
             (format!("{SLOT} 2"), What::NoSuchLift("pause".into())),
             ("block 1, week 2, day 1, slot 2".to_string(), What::NoSuchLift("pause".into())),
         ]
     );
     assert_eq!(
         broken(|p| p.tracks[3].id = "rows".into())[0],
-        ("tracks".to_string(), What::Duplicate("rows".into()))
+        ("track 4".to_string(), What::Duplicate("rows".into()))
     );
     assert_eq!(
         broken(|p| p.tracks[0].stages[1].id = "3x5".into())[0],
-        ("track squat-t1".to_string(), What::Duplicate("3x5".into()))
+        ("track 1, stage 2".to_string(), What::Duplicate("3x5".into()))
     );
-    assert_eq!(broken(|p| p.tracks[3].stages[0].id.clear()), at("track curls", What::Empty));
+    assert_eq!(broken(|p| p.tracks[3].stages[0].id.clear()), at("track 4, stage 1", What::Empty));
     assert_eq!(
         broken(|p| first_slot(p, 5).exercise.id.clear()),
         at(&format!("{SLOT} 6"), What::Empty)
@@ -206,19 +206,19 @@ fn names_and_ids_must_be_there_and_ids_must_differ() {
 
 #[test]
 fn every_level_needs_at_least_one_and_has_a_limit() {
-    assert_eq!(broken(|p| p.blocks.clear()), at("blocks", What::Count(50)));
-    assert_eq!(broken(|p| p.blocks[0].weeks.clear()), at("block 1, weeks", What::Count(104)));
+    assert_eq!(broken(|p| p.blocks.clear()), at("program", What::Count(Part::Blocks, 50)));
+    assert_eq!(broken(|p| p.blocks[0].weeks.clear()), at("block 1", What::Count(Part::Weeks, 104)));
     assert_eq!(
         broken(|p| p.blocks[0].weeks[1].days.clear()),
-        at("block 1, week 2, days", What::Count(14))
+        at("block 1, week 2", What::Count(Part::Days, 14))
     );
     assert_eq!(
         broken(|p| p.blocks[0].weeks[1].days[0].slots.clear()),
-        at("block 1, week 2, day 1, slots", What::Count(40))
+        at("block 1, week 2, day 1", What::Count(Part::Slots, 40))
     );
     assert_eq!(
         broken(|p| p.tracks[3].stages.clear())[0],
-        ("track curls, stages".into(), What::Count(20))
+        ("track 4".into(), What::Count(Part::Stages, 20))
     );
 
     let repeat = |p: &mut Program, blocks: usize, weeks: usize, days: usize, slots: usize| {
@@ -231,27 +231,30 @@ fn every_level_needs_at_least_one_and_has_a_limit() {
         p.blocks = vec![p.blocks[0].clone(); blocks];
     };
     assert_eq!(broken(|p| repeat(p, 50, 1, 1, 1)), []);
-    assert_eq!(broken(|p| repeat(p, 51, 1, 1, 1)), at("blocks", What::Count(50)));
+    assert_eq!(broken(|p| repeat(p, 51, 1, 1, 1)), at("program", What::Count(Part::Blocks, 50)));
     assert_eq!(broken(|p| repeat(p, 1, 104, 1, 1)), []);
-    assert_eq!(broken(|p| repeat(p, 1, 105, 1, 1)), at("block 1, weeks", What::Count(104)));
+    assert_eq!(broken(|p| repeat(p, 1, 105, 1, 1)), at("block 1", What::Count(Part::Weeks, 104)));
     assert_eq!(broken(|p| repeat(p, 1, 1, 14, 1)), []);
-    assert_eq!(broken(|p| repeat(p, 1, 1, 15, 1)), at("block 1, week 1, days", What::Count(14)));
+    assert_eq!(
+        broken(|p| repeat(p, 1, 1, 15, 1)),
+        at("block 1, week 1", What::Count(Part::Days, 14))
+    );
     assert_eq!(broken(|p| repeat(p, 1, 1, 1, 40)), []);
     assert_eq!(
         broken(|p| repeat(p, 1, 1, 1, 41)),
-        at("block 1, week 1, day 1, slots", What::Count(40))
+        at("block 1, week 1, day 1", What::Count(Part::Slots, 40))
     );
 
     let many = |count: usize| parse(&vec!["1x5"; count].join(", ")).unwrap();
     assert_eq!(broken(|p| first_slot(p, 5).sets = many(20)), []);
     assert_eq!(
         broken(|p| first_slot(p, 5).sets = many(21)),
-        at(&format!("{SLOT} 6"), What::Count(20))
+        at(&format!("{SLOT} 6"), What::Count(Part::Groups, 20))
     );
     assert_eq!(broken(|p| p.tracks[3].stages[0].groups = many(20)), []);
     assert_eq!(
         broken(|p| p.tracks[3].stages[0].groups = many(21)),
-        at("track curls, stage only", What::Count(20))
+        at("track 4, stage 1", What::Count(Part::Groups, 20))
     );
     // The sets of a slot or a stage, all groups together, "up to" groups at their most.
     let sets = |text: &str| parse(text).unwrap();
@@ -264,7 +267,7 @@ fn every_level_needs_at_least_one_and_has_a_limit() {
     ] {
         let slot = if fits { vec![] } else { at(&format!("{SLOT} 6"), What::TooManySets) };
         assert_eq!(broken(|p| first_slot(p, 5).sets = sets(text)), slot, "{text}");
-        let stage = if fits { vec![] } else { at("track curls, stage only", What::TooManySets) };
+        let stage = if fits { vec![] } else { at("track 4, stage 1", What::TooManySets) };
         assert_eq!(broken(|p| p.tracks[3].stages[0].groups = sets(text)), stage, "{text}");
     }
     assert_eq!(MAX_SLOT_SETS, 100);
@@ -274,7 +277,7 @@ fn every_level_needs_at_least_one_and_has_a_limit() {
     assert_eq!(broken(|p| p.tracks[3].stages = stages(20)), []);
     assert_eq!(
         broken(|p| p.tracks[3].stages = stages(21)),
-        at("track curls, stages", What::Count(20))
+        at("track 4", What::Count(Part::Stages, 20))
     );
 }
 
@@ -283,20 +286,20 @@ fn a_lift_that_takes_its_max_from_another_needs_that_lift_and_no_circle() {
     let of = |lift: &str, share: f64| MaxSource::OfLift { lift: lift.into(), share: pct(share) };
     assert_eq!(
         broken(|p| p.lifts[1].max = of("bench", 90.0)),
-        at("lift pause", What::NoSuchLift("bench".into()))
+        at("lift 2", What::NoSuchLift("bench".into()))
     );
-    assert_eq!(broken(|p| p.lifts[1].max = of("squat", 0.0)), at("lift pause", What::ZeroShare));
-    assert_eq!(broken(|p| p.lifts[1].max = of("pause", 90.0)), at("lift pause", What::Circle));
+    assert_eq!(broken(|p| p.lifts[1].max = of("squat", 0.0)), at("lift 2", What::ZeroShare));
+    assert_eq!(broken(|p| p.lifts[1].max = of("pause", 90.0)), at("lift 2", What::Circle));
     // squat → pause → squat: both are told. The squat's max is then not its own either.
     let circle = broken(|p| p.lifts[0].max = of("pause", 110.0));
-    assert_eq!(circle[0], ("lift squat".to_string(), What::Circle));
-    assert_eq!(circle[1], ("lift pause".to_string(), What::Circle));
+    assert_eq!(circle[0], ("lift 1".to_string(), What::Circle));
+    assert_eq!(circle[1], ("lift 2".to_string(), What::Circle));
     // A lift below a circle is not part of it.
     let below = broken(|p| {
         p.lifts[0].max = of("squat", 100.0);
     });
-    assert_eq!(below[0], ("lift squat".to_string(), What::Circle));
-    assert!(!below.contains(&("lift pause".to_string(), What::Circle)), "{below:?}");
+    assert_eq!(below[0], ("lift 1".to_string(), What::Circle));
+    assert!(!below.contains(&("lift 2".to_string(), What::Circle)), "{below:?}");
 }
 
 #[test]
@@ -306,30 +309,27 @@ fn a_track_starts_from_something_that_exists() {
         |track: &str, share: f64| Start::OfTrack { track: track.into(), share: pct(share) };
     assert_eq!(
         broken(|p| p.tracks[0].start = of_max("bench", 85.0)),
-        at("track squat-t1", What::NoSuchLift("bench".into()))
+        at("track 1", What::NoSuchLift("bench".into()))
     );
     assert_eq!(
         broken(|p| p.tracks[0].start = of_max("squat", 0.0)),
-        at("track squat-t1", What::ZeroShare)
+        at("track 1", What::ZeroShare)
     );
     assert_eq!(
         broken(|p| p.tracks[1].start = of_track("squat-t9", 70.0)),
-        at("track squat-t2", What::NoSuchTrack("squat-t9".into()))
+        at("track 2", What::NoSuchTrack("squat-t9".into()))
     );
     assert_eq!(
         broken(|p| p.tracks[1].start = of_track("squat-t1", 0.0)),
-        at("track squat-t2", What::ZeroShare)
+        at("track 2", What::ZeroShare)
     );
     assert_eq!(
         broken(|p| p.tracks[1].start = of_track("squat-t2", 70.0)),
-        at("track squat-t2", What::Circle)
+        at("track 2", What::Circle)
     );
     assert_eq!(
         broken(|p| p.tracks[0].start = of_track("squat-t2", 100.0)),
-        [
-            ("track squat-t1".to_string(), What::Circle),
-            ("track squat-t2".to_string(), What::Circle)
-        ]
+        [("track 1".to_string(), What::Circle), ("track 2".to_string(), What::Circle)]
     );
 }
 
@@ -337,7 +337,7 @@ fn a_track_starts_from_something_that_exists() {
 fn rules_point_at_stages_and_lifts_that_exist() {
     let rule = |when: When, then: Then| vec![Rule { when, then: vec![then] }];
     let set = |p: &mut Program, rules: Vec<Rule>| p.tracks[0].stages[0].rules = rules;
-    let place = "track squat-t1, stage 3x5";
+    let place = "track 1, stage 1, rule 1";
     assert_eq!(
         broken(|p| set(p, rule(When::AllSetsDone, Then::GoToStage("10x1".into())))),
         at(place, What::NoSuchStage("10x1".into()))
@@ -374,7 +374,7 @@ fn rules_point_at_stages_and_lifts_that_exist() {
     assert_eq!(broken(|p| set(p, rule(When::LastSetReps { at_least: 1 }, Then::Add(kg(5.0))))), []);
     assert_eq!(
         broken(|p| set(p, rule(When::All(vec![]), Then::Add(kg(5.0))))),
-        at(place, What::Count(20))
+        at(place, What::Count(Part::Conditions, 20))
     );
     let nested =
         When::All(vec![When::TopOfRange, When::All(vec![When::LastSetReps { at_least: 0 }])]);
@@ -389,7 +389,7 @@ fn rules_of_a_slot_get_the_same_checks_and_need_a_track_to_change_one() {
     let rule = |then: Then| vec![Rule { when: When::AllSetsDone, then: vec![then] }];
     let on_track = |p: &mut Program, rules: Vec<Rule>| first_slot(p, 4).rules = rules;
     let no_track = |p: &mut Program, rules: Vec<Rule>| first_slot(p, 1).rules = rules;
-    let (curl, pause) = (format!("{SLOT} 5"), format!("{SLOT} 2"));
+    let (curl, pause) = (format!("{SLOT} 5, rule 1"), format!("{SLOT} 2, rule 1"));
 
     // On a track: the stage must be one of that track's, shares must be above 0.
     assert_eq!(broken(|p| on_track(p, rule(Then::GoToStage("only".into())))), []);
@@ -403,7 +403,7 @@ fn rules_of_a_slot_get_the_same_checks_and_need_a_track_to_change_one() {
     assert_eq!(broken(|p| on_track(p, rule(Then::TakeLifted(pct(85.0))))), []);
     assert_eq!(
         broken(|p| on_track(p, vec![Rule { when: When::All(vec![]), then: vec![] }])),
-        at(&curl, What::Count(20))
+        at(&curl, What::Count(Part::Conditions, 20))
     );
     let raise = |lift: &str| Then::RaiseMax { lift: lift.into(), by: kg(5.0) };
     assert_eq!(
@@ -431,7 +431,7 @@ fn rules_of_a_slot_get_the_same_checks_and_need_a_track_to_change_one() {
     // A track that is named but missing is one problem, not one per rule.
     assert_eq!(
         broken(|p| first_slot(p, 4).track = Some("nothing".into())),
-        at(&curl, What::NoSuchTrack("nothing".into()))
+        at(&format!("{SLOT} 5"), What::NoSuchTrack("nothing".into()))
     );
 }
 
@@ -440,11 +440,11 @@ fn a_block_review_raises_only_maxes_the_lifter_owns() {
     let review = |lift: &str| vec![MaxChange { lift: lift.into(), add: kg(5.0) }];
     assert_eq!(
         broken(|p| p.blocks[0].review = review("bench")),
-        at("block 1, review", What::NoSuchLift("bench".into()))
+        at("block 1, review 1", What::NoSuchLift("bench".into()))
     );
     assert_eq!(
         broken(|p| p.blocks[0].review = review("pause")),
-        at("block 1, review", What::NotAnOwnMax("pause".into()))
+        at("block 1, review 1", What::NotAnOwnMax("pause".into()))
     );
 }
 
@@ -499,8 +499,8 @@ fn a_load_needs_what_it_refers_to() {
     assert_eq!(
         broken(|p| first_slot(p, 4).track = None),
         [
-            (format!("{SLOT} 5"), What::RuleWithoutTrack),
-            (format!("{SLOT} 5"), What::RuleWithoutTrack),
+            (format!("{SLOT} 5, rule 1"), What::RuleWithoutTrack),
+            (format!("{SLOT} 5, rule 2"), What::RuleWithoutTrack),
             (format!("{SLOT} 5, group 1"), What::WorkingWithoutTrack),
         ]
     );
@@ -511,16 +511,16 @@ fn a_load_needs_what_it_refers_to() {
             p.tracks[0].stages[1].groups = parse("5x2 80%").unwrap();
             first_slot(p, 0).lift = None;
         }),
-        at(&format!("{SLOT} 1, stage 6x2, group 1"), What::PercentWithoutLift)
+        at(&format!("{SLOT} 1, stage 2, group 1"), What::PercentWithoutLift)
     );
     let mut zero_share = parse("3x5, 2x5 50%w").unwrap();
     zero_share[1].load = fittin_plan::program::Load::OfWorking(pct(0.0));
     assert_eq!(
         broken(|p| p.tracks[0].stages[1].groups = zero_share),
         [
-            (format!("{SLOT} 1, stage 6x2, group 2"), GroupProblem::ZeroShare.into()),
+            (format!("{SLOT} 1, stage 2, group 2"), GroupProblem::ZeroShare.into()),
             (
-                "block 1, week 2, day 1, slot 1, stage 6x2, group 2".to_string(),
+                "block 1, week 2, day 1, slot 1, stage 2, group 2".to_string(),
                 GroupProblem::ZeroShare.into()
             ),
         ]
@@ -601,14 +601,28 @@ fn problems_read_as_sentences_with_their_place() {
     assert_eq!(
         said,
         [
-            "track squat-t1, stage 3x5: the stage \"10x1\" does not exist in this track",
+            "track 1, stage 1, rule 2: the stage \"10x1\" does not exist in this track",
             "block 1, week 1, day 1, slot 2, group 1: a back-off needs a work set before it that is not a back-off itself",
         ]
+    );
+    assert_eq!(Place::default().to_string(), "program");
+    let parts = [
+        Part::Blocks,
+        Part::Weeks,
+        Part::Days,
+        Part::Slots,
+        Part::Groups,
+        Part::Stages,
+        Part::Conditions,
+    ];
+    assert_eq!(
+        parts.map(|part| part.to_string()),
+        ["blocks", "weeks", "days", "exercises", "groups of sets", "stages", "conditions"]
     );
     let text = |what: What| what.to_string();
     assert_eq!(text(What::Empty), "a name or id is empty");
     assert_eq!(text(What::Duplicate("a".into())), "the id \"a\" is used twice");
-    assert_eq!(text(What::Count(14)), "there must be from 1 to 14 of these");
+    assert_eq!(text(What::Count(Part::Days, 14)), "there must be from 1 to 14 days");
     assert_eq!(text(What::NoSuchLift("a".into())), "the lift \"a\" does not exist");
     assert_eq!(text(What::NoSuchTrack("a".into())), "the track \"a\" does not exist");
     assert_eq!(text(What::Circle), "this refers back to itself");

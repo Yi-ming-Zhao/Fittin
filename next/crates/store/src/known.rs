@@ -11,10 +11,12 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use fittin_library::Library;
 use fittin_plan::program::Program;
 use fittin_session::Workout;
 use rusqlite::Connection;
 
+use crate::gyms::StoredGym;
 use crate::{Result, Store};
 
 #[derive(Debug, Default)]
@@ -22,6 +24,8 @@ pub(crate) struct Known {
     workouts: RefCell<HashMap<String, Arc<Workout>>>,
     /// By id and version. A saved version never changes.
     programs: RefCell<HashMap<(String, i64), Arc<Program>>>,
+    library: RefCell<Option<Arc<Library>>>,
+    gyms: RefCell<Option<Arc<Vec<StoredGym>>>>,
     /// SQLite's count of the writes of other connections, when it was last looked at.
     others: Cell<i64>,
 }
@@ -34,6 +38,16 @@ impl Known {
     pub(crate) fn forget_all(&self) {
         self.workouts.borrow_mut().clear();
         self.programs.borrow_mut().clear();
+        self.forget_library();
+        self.forget_gyms();
+    }
+
+    pub(crate) fn forget_gyms(&self) {
+        *self.gyms.borrow_mut() = None;
+    }
+
+    pub(crate) fn forget_library(&self) {
+        *self.library.borrow_mut() = None;
     }
 
     /// Forgets everything when another connection has written since the last look.
@@ -69,5 +83,28 @@ impl Store {
         let Some(program) = self.read_program(id, version)?.map(Arc::new) else { return Ok(None) };
         self.known.programs.borrow_mut().insert(key, Arc::clone(&program));
         Ok(Some(program))
+    }
+
+    /// The built-in exercises and those the lifter made.
+    pub fn library(&self) -> Result<Arc<Library>> {
+        self.known.look(&self.conn)?;
+        if let Some(library) = &*self.known.library.borrow() {
+            return Ok(Arc::clone(library));
+        }
+        let library = Arc::new(Library::new(self.own_exercises()?));
+        *self.known.library.borrow_mut() = Some(Arc::clone(&library));
+        Ok(library)
+    }
+
+    /// All gyms, also the deleted ones, by id. Working out what a gym can load takes a
+    /// while, and nearly every answer needs it.
+    pub fn gyms(&self) -> Result<Arc<Vec<StoredGym>>> {
+        self.known.look(&self.conn)?;
+        if let Some(gyms) = &*self.known.gyms.borrow() {
+            return Ok(Arc::clone(gyms));
+        }
+        let gyms = Arc::new(self.read_gyms()?);
+        *self.known.gyms.borrow_mut() = Some(Arc::clone(&gyms));
+        Ok(gyms)
     }
 }

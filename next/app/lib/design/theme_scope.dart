@@ -12,7 +12,14 @@ import 'palettes.dart';
 import 'tokens.dart';
 import 'typography.dart';
 
-/// The appearance settings, persisted in [Device.prefs].
+/// Where the choices are kept for good: the core. The prefs only have a copy, so that the
+/// app starts in the right colours before the core has answered.
+abstract interface class LookStore {
+  void palette(String key);
+  void glass(double opacity);
+}
+
+/// The appearance settings. A change shows at once and goes to [store].
 class DesignController extends ChangeNotifier {
   /// [forcedPalette] (a preview build's `?palette=`) is shown but never saved.
   DesignController(this._device, {String? forcedPalette}) : _forced = forcedPalette {
@@ -34,80 +41,77 @@ class DesignController extends ChangeNotifier {
   static const prefPalette = 'palette';
   static const prefGlass = 'glassOpacity';
   static const prefCustoms = 'customPalettes';
+  static const _prefKept = 'lookInCore';
 
   final Device? _device;
   final String? _forced;
+  LookStore? store;
   late String _palette;
   late double _glass;
   late List<CustomThemePalette> _customs;
 
   /// The stored key: a built-in storage key or a custom palette's id.
   String get paletteKey => _forced ?? _palette;
+
+  /// What the lifter chose, also while a preview shows another one.
+  String get chosenKey => _palette;
   double get glassOpacity => _glass;
   List<CustomThemePalette> get customPalettes => List.unmodifiable(_customs);
 
-  /// The roles of the chosen palette; the default when it is unknown or broken.
-  FittinTheme get theme => resolve(paletteKey, _customs);
+  /// Whether this device has a choice from before the core kept them (the alpha).
+  bool get chosenHere => _device?.prefs[prefPalette] is String && _device?.prefs[_prefKept] != true;
 
-  static FittinTheme resolve(String key, List<CustomThemePalette> customs) {
-    final builtIn = FittinPaletteRegistry.tryDecode(key);
+  /// The roles of the chosen palette; the default when it is unknown.
+  FittinTheme get theme {
+    final builtIn = FittinPaletteRegistry.tryDecode(paletteKey);
     if (builtIn != null) return FittinPaletteRegistry.themeOf(builtIn);
-    for (final custom in customs) {
-      if (custom.id == key) {
-        try {
-          return themeFromCustomPalette(custom);
-        } on FormatException {
-          break;
-        }
-      }
+    for (final custom in _customs) {
+      if (custom.id == paletteKey) return themeOf(custom);
     }
     return FittinPaletteRegistry.themeOf(FittinPaletteRegistry.defaultId);
   }
 
-  void setPalette(FittinPaletteId id) => _setKey(id.storageKey);
+  /// The roles of a palette the lifter made: mixed once, so that a screen that is drawn
+  /// again does not get a new look every time.
+  FittinTheme themeOf(CustomThemePalette palette) =>
+      _made[palette] ??= themeFromCustomPalette(palette);
+  final _made = Expando<FittinTheme>();
 
-  /// Adds or replaces [palette] and chooses it.
-  void setCustomPalette(CustomThemePalette palette) {
-    _customs = [
-      for (final custom in _customs)
-        if (custom.id != palette.id) custom,
-      palette,
-    ];
-    _device?.prefs[prefCustoms] = [for (final custom in _customs) custom.toJson()];
-    _setKey(palette.id);
-  }
-
-  void removeCustomPalette(String id) {
-    _customs = [
-      for (final custom in _customs)
-        if (custom.id != id) custom,
-    ];
-    _device?.prefs[prefCustoms] = [for (final custom in _customs) custom.toJson()];
-    if (_palette == id) {
-      _setKey(FittinPaletteRegistry.defaultId.storageKey);
-    } else {
-      _save();
-      notifyListeners();
-    }
-  }
-
-  void setGlassOpacity(double value) {
-    final clamped = value.clamp(Glass.minOpacity, Glass.maxOpacity).toDouble();
-    if (clamped == _glass) return;
-    _glass = clamped;
-    _device?.prefs[prefGlass] = clamped;
-    _save();
-    notifyListeners();
-  }
-
-  void _setKey(String key) {
+  /// Chooses a palette of the app or of the lifter by its key.
+  void setPalette(String key) {
+    if (key == _palette) return;
     _palette = key;
-    _device?.prefs[prefPalette] = key;
-    _save();
-    notifyListeners();
+    _changed();
+    store?.palette(key);
   }
 
-  void _save() => _device?.savePrefs();
+  /// While the slider moves, [done] is false: only the end is kept in the core.
+  void setGlassOpacity(double value, {bool done = true}) {
+    final clamped = value.clamp(Glass.minOpacity, Glass.maxOpacity).toDouble();
+    if (clamped != _glass) {
+      _glass = clamped;
+      _changed();
+    }
+    if (done) store?.glass(clamped);
+  }
+
+  /// What the core has: after a start, a restore, or a change of the lifter's palettes.
+  /// Nothing chosen is the first palette and the usual glass.
+  void adopt({String? palette, double? glass, required List<CustomThemePalette> customs}) {
+    _palette = palette ?? FittinPaletteRegistry.defaultId.storageKey;
+    _glass = (glass ?? Glass.defaultOpacity).clamp(Glass.minOpacity, Glass.maxOpacity).toDouble();
+    _customs = customs;
+    _device?.prefs[_prefKept] = true;
+    _changed();
+  }
+
+  void _changed() {
+    _device?.prefs[prefPalette] = _palette;
+    _device?.prefs[prefGlass] = _glass;
+    _device?.prefs[prefCustoms] = [for (final custom in _customs) custom.toJson()];
+    _device?.savePrefs();
+    notifyListeners();
+  }
 
   static List<CustomThemePalette> _readCustoms(Object? stored) {
     final list = stored is String ? _tryJson(stored) : stored;

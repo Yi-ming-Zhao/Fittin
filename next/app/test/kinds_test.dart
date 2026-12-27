@@ -1,10 +1,12 @@
 // Every word the app shows exists in both languages, and every kind the core can send has
 // words of its own. The generated classes are not sealed, so a new kind from the core
 // would otherwise be shown with a general word without anyone noticing.
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/strings.dart';
+import 'package:fittin/app/version.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,6 +43,11 @@ void main() {
     }
     expect(kindText(Strings('en'), const MaxKindFiveRepMax()), '5-rep max');
     expect(kindText(Strings('zh'), const MaxKindFiveRepMax()), '五次最大重量');
+  });
+
+  test('the version the app shows is that of pubspec.yaml', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('version: $appVersion+'));
   });
 
   test('every reason for a backup has words', () {

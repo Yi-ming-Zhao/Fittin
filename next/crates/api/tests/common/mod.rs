@@ -53,7 +53,18 @@ pub fn lbs(value: f64) -> Weight {
 
 /// The settings as they are before the lifter changes more than the unit.
 pub fn settings(unit: WeightUnit) -> Settings {
-    Settings { unit, language: "en".into(), formula: Formula::Epley, display_name: None }
+    Settings {
+        unit,
+        language: "en".into(),
+        formula: Formula::Epley,
+        display_name: None,
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
+    }
 }
 
 /// A new core in memory, at the start of the clock.
@@ -261,7 +272,7 @@ pub fn plan_kg(value: f64) -> fittin_core::Weight {
 /// A slot of `exercise` on its lift, with sets in the text form and rules of its own.
 pub fn slot(exercise: &str, name: &str, lift: &str, sets: &str, rules: Vec<Rule>) -> Slot {
     Slot {
-        exercise: Exercise { id: exercise.into(), name: Text::plain(name) },
+        exercise: Exercise::named(exercise, name),
         lift: Some(lift.into()),
         track: None,
         sets: fittin_plan::program::sets::parse(sets).unwrap(),

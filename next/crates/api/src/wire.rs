@@ -6,8 +6,15 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod form;
+mod me;
+mod start;
+
+pub use form::*;
+pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+pub use start::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -37,10 +44,14 @@ pub enum Request {
     },
     /// Starts a run of a program and makes it the current one. The app makes the `id`, so
     /// asking twice starts one run. Answered with [`Response::Home`].
+    ///
+    /// `weights` are first working weights the lifter chose in place of those of the program
+    /// ([`Request::StartReview`]). A run that is going on ends here and can be resumed.
     StartRun {
         id: String,
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
     /// Ends the current run. Its workouts stay. Answered with [`Response::Home`].
     EndRun {
@@ -108,9 +119,16 @@ pub enum Request {
         wanted: Weight,
         pick: Pick,
     },
-    /// Exercises to add or to swap in, by a part of their name.
+    /// The exercises to choose from: those of the library, the lifter's own, and what the
+    /// lifter did under another name. `query`: words in any order, English or Chinese, that
+    /// are in the names or say what it is about ("chest", "哑铃"). First what is called so,
+    /// then what has the words in its name; of these, the ones done last come first, then
+    /// by name.
     Exercises {
-        search: String,
+        query: String,
+        equipment: Option<EquipmentKind>,
+        /// Trained first of all or also.
+        muscle: Option<Muscle>,
     },
     /// The backups on this device, newest first. A browser has none.
     Backups,
@@ -158,7 +176,280 @@ pub enum Request {
     StartPreview {
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
+    /// Everything about one exercise. Answered with [`Response::Exercise`].
+    Exercise {
+        id: String,
+    },
+    /// Saves an exercise of the lifter: a new one, or over the one with this id. To copy
+    /// an exercise, send its form under a new id. The app makes the id: `user-exercise:`
+    /// and something unique, as in 1.x. Saving one that was deleted brings it back.
+    /// Answered with [`Response::Exercise`], or with [`Response::ExerciseProblems`] and
+    /// nothing is saved.
+    SaveExercise {
+        id: String,
+        form: ExerciseForm,
+        /// The exercise it is a copy of. Only looked at when the exercise is new.
+        copied_from: Option<String>,
+    },
+    /// Deletes an exercise of the lifter. Workouts and programs that have it keep it and
+    /// its name. Answered with [`Response::Exercise`].
+    DeleteExercise {
+        id: String,
+    },
+    /// The exercises whose trends the first screen shows. Answered with
+    /// [`Response::Milestones`].
+    Milestones,
+    /// Chooses them, in this order. None: back to the lifts of the program, or the squat,
+    /// bench press and deadlift. Answered with [`Response::Milestones`].
+    SetMilestones {
+        exercises: Vec<String>,
+    },
+
+    // Step T2: programs the lifter owns.
+    /// The form to change a program with; without an `id` that of a new one. Answered with
+    /// [`Response::ProgramForm`].
+    ProgramForm {
+        id: Option<String>,
+    },
+    /// Every problem in a form, each at its place; none when it can be saved. Answered with
+    /// [`Response::ProgramProblems`].
+    CheckProgram {
+        form: ProgramForm,
+    },
+    /// Saves a form. The lifter's own program gets a new version in its place; runs keep
+    /// the version they started with. A built-in program, the program of the current run
+    /// and a new one are saved as a program of their own under `new_id`, and so is
+    /// everything with `as_copy`. The app makes `new_id`: `user-program:` and something
+    /// unique. Answered with [`Response::SavedProgram`]; or nothing is saved, with
+    /// [`Response::ProgramProblems`], or with [`Response::NewerProgram`] when the program
+    /// was saved elsewhere since the form was read.
+    SaveProgram {
+        form: ProgramForm,
+        new_id: String,
+        as_copy: bool,
+    },
+    /// Copies a program as it is. Answered with [`Response::SavedProgram`].
+    CopyProgram {
+        id: String,
+        new_id: String,
+    },
+    /// Changes only the name of one of the lifter's own programs, also while it is run.
+    /// Answered with [`Response::SavedProgram`].
+    RenameProgram {
+        id: String,
+        name: String,
+    },
+    /// Takes one of the lifter's own programs out of the list. Its runs and workouts stay.
+    /// Refused while it is the current program. Answered with [`Response::Programs`].
+    DeleteProgram {
+        id: String,
+    },
+    /// Groups of sets as text: `wu 1x5 50%, 1x1 @8, 4x3 -10%`. Answered with
+    /// [`Response::Text`].
+    SetsText {
+        groups: Vec<GroupForm>,
+    },
+    /// The groups in a text; an empty text has none. Answered with [`Response::Sets`] or
+    /// [`Response::TextProblem`].
+    ReadSets {
+        text: String,
+    },
+    /// A day as text, with an exercise and its sets on each line. Answered with
+    /// [`Response::Text`].
+    DayText {
+        day: DayForm,
+    },
+    /// The day with the exercises and sets of a text, in its order. A line with the name of
+    /// an exercise of the day changes its sets and leaves the rest of it as it is. Other
+    /// names must be in the library. Answered with [`Response::DayForm`] or
+    /// [`Response::TextProblem`].
+    ReadDay {
+        text: String,
+        day: DayForm,
+    },
+    /// A program as a code to share. Answered with [`Response::ProgramCode`], or with
+    /// [`Response::CodeProblem`] when it is too large.
+    ShareProgram {
+        id: String,
+    },
+    /// The same for a program that is being changed. Also answered with
+    /// [`Response::ProgramProblems`].
+    ShareForm {
+        form: ProgramForm,
+    },
+    /// The program in a code of 1.6 or 2.0. Nothing is saved. Answered with
+    /// [`Response::CodePreview`] or [`Response::CodeProblem`].
+    ReadCode {
+        code: String,
+    },
+    /// Saves the program in a code as one of the lifter's own. A code that names a built-in
+    /// program saves nothing and is answered with that program, not `copied`. Answered with
+    /// [`Response::SavedProgram`] or [`Response::CodeProblem`].
+    ImportCode {
+        code: String,
+        new_id: String,
+    },
+
+    // Steps T3 and T4: the run, and days given back.
+    /// Every track of a program with its first weight: what the program says or works out
+    /// from the maxes, `weights` where the lifter chose one, and otherwise a suggestion from
+    /// the lifter's own sets. Nothing is saved. Answered with [`Response::StartReview`].
+    StartReview {
+        program: String,
+        maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
+    },
+    /// The five-rep max that goes with a one-rep max, by the formula of the settings.
+    /// Answered with [`Response::Weight`].
+    FiveRepMax {
+        one_rep_max: Weight,
+    },
+    /// Goes on with a run that was stopped, where it was. A run that is going on ends.
+    /// Answered with [`Response::Home`].
+    ResumeRun {
+        run: String,
+    },
+    /// Leaves out a day of the current week: no workout, and no weight changes. The app
+    /// makes the `id`. Answered with [`Response::Home`].
+    SkipDay {
+        id: String,
+        day: u32,
+    },
+    /// Changes the working weight of a track of the current run. The app makes the `id`.
+    /// Answered with [`Response::Home`].
+    SetWorking {
+        id: String,
+        track: String,
+        weight: Weight,
+    },
+    /// Deletes a workout and gives its day back to the program. When later weeks were
+    /// trained already, the run stays where it is and the day waits in
+    /// [`RunView::released`]; otherwise it is open again in its week. The app makes the
+    /// `id`. Answered with [`Response::Workout`].
+    ReleaseWorkout {
+        workout: String,
+        id: String,
+    },
+    /// What that would change, without doing it. Answered with [`Response::Preview`].
+    PreviewRelease {
+        workout: String,
+    },
+    /// Starts a workout from a day in [`RunView::released`]. The app makes the `id`.
+    /// Answered with [`Response::Workout`].
+    StartReleased {
+        id: String,
+        at: DayPlace,
+    },
+    /// Leaves out a day in [`RunView::released`] for good. The app makes the `id`. Answered
+    /// with [`Response::Home`].
+    SkipReleased {
+        id: String,
+        at: DayPlace,
+    },
+
+    // Session, second round.
+    /// The rest the lifter always takes after a set of this exercise, from 1 to 3600
+    /// seconds: workouts started from now on have it in place of what the program says.
+    /// `None`: as the program says. A workout that is open changes with [`Change::Rest`].
+    /// Answered with [`Response::Settings`].
+    SetRest {
+        exercise: String,
+        seconds: Option<u32>,
+    },
+    /// The exercises to choose from before anything is searched, in groups. `instead_of`:
+    /// one of them takes the place of this exercise, so the ones like it come first and
+    /// it is not among them itself. Answered with [`Response::Choices`].
+    Choices {
+        instead_of: Option<String>,
+    },
+
+    // Me: settings, palettes, gyms, all data. The types are in `wire/me.rs`.
+    /// Answered with [`Response::Settings`].
+    SetLogging {
+        mode: LoggingMode,
+    },
+    /// What happens when a rest is over. Answered with [`Response::Settings`].
+    SetRestSignal {
+        sound: bool,
+        vibration: bool,
+    },
+    /// Chooses a palette of the app or of the lifter. Answered with [`Response::Settings`].
+    SetPalette {
+        id: String,
+    },
+    /// How much glass covers what is behind it, from 0.35 to 1. Answered with
+    /// [`Response::Settings`].
+    SetGlass {
+        opacity: f64,
+    },
+    /// Looks at a palette while it is edited. Answered with [`Response::PaletteChecks`].
+    CheckPalette {
+        palette: Palette,
+    },
+    /// Saves a palette over the one with the same id. Answered with
+    /// [`Response::Settings`], or with [`Response::PaletteChecks`] when a check does not
+    /// pass, and nothing is saved.
+    SavePalette {
+        palette: Palette,
+    },
+    /// When it was the chosen one, the app is back to its first palette. Answered with
+    /// [`Response::Settings`].
+    DeletePalette {
+        id: String,
+    },
+    /// The gyms of the lifter, the active one first. Never empty.
+    Gyms,
+    /// Saves a gym over the one with the same id. The app makes the id of a new one: `gym:`
+    /// and something unique. Answered with [`Response::Gyms`], or with
+    /// [`Response::GymProblems`] and nothing is saved.
+    SaveGym {
+        id: String,
+        form: GymForm,
+    },
+    /// Weights are rounded to what this gym has from now on, also those of the sets of an
+    /// open workout that are not done yet. Answered with [`Response::Gyms`].
+    UseGym {
+        id: String,
+    },
+    /// Workouts that were done there keep their weights. Answered with [`Response::Gyms`].
+    DeleteGym {
+        id: String,
+    },
+    /// What a gym makes of a weight, saved or not. Without `bar` on its main bar. Answered
+    /// with [`Response::GymSample`] or [`Response::GymProblems`].
+    GymSample {
+        form: GymForm,
+        bar: Option<String>,
+        wanted: Weight,
+        pick: Pick,
+    },
+    /// Answered with [`Response::Converted`].
+    Convert {
+        weight: Weight,
+        to: WeightUnit,
+    },
+    /// Answered with [`Response::ExerciseUse`].
+    ExerciseUse {
+        id: String,
+    },
+    /// How much data there is. Answered with [`Response::Data`].
+    Data,
+    /// What is in a backup, before it is put back. Answered with
+    /// [`Response::BackupContents`].
+    BackupContents {
+        name: String,
+    },
+    /// The lifter's data as a file. `offset_minutes` is as in [`Request::Months`]. Answered
+    /// with [`Response::Export`].
+    Export {
+        format: ExportFormat,
+        offset_minutes: i32,
+    },
+    /// Deletes everything the lifter ever entered, and every backup on this device. This
+    /// cannot be taken back. Answered with [`Response::Home`].
+    DeleteEverything,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -174,12 +465,50 @@ pub enum Response {
     Workout(WorkoutView),
     History(Vec<WorkoutCard>),
     Loaded(Loaded),
-    Exercises(Vec<ExerciseName>),
+    Exercises(Vec<ExerciseCard>),
     Backups(Vec<BackupCard>),
     Preview(Vec<Difference>),
     Program(ProgramView),
     Months(Vec<MonthView>),
     StartPreview(Vec<PlannedDay>),
+    Exercise(ExerciseView),
+    ExerciseProblems(Vec<ExerciseProblem>),
+    Milestones(Milestones),
+
+    // Step T2: programs the lifter owns.
+    ProgramForm(ProgramForm),
+    ProgramProblems(Vec<ProgramProblem>),
+    SavedProgram(SavedProgram),
+    /// Not saved: this newer version is there. Read the form again, or save as a copy.
+    NewerProgram {
+        version: u32,
+    },
+    Text(String),
+    Sets(Vec<GroupForm>),
+    TextProblem(TextProblem),
+    DayForm(DayForm),
+    ProgramCode(ProgramCode),
+    CodePreview(CodePreview),
+    CodeProblem(CodeProblem),
+
+    // Steps T3 and T4: the run, and days given back.
+    StartReview(Vec<FirstWeight>),
+    Weight(Weight),
+
+    // Session, second round.
+    /// In the order of [`ChoiceGroup`]; none of them is empty.
+    Choices(Vec<Choices>),
+
+    // Me: settings, palettes, gyms, all data.
+    PaletteChecks(Vec<PaletteCheck>),
+    Gyms(Vec<GymView>),
+    GymProblems(Vec<GymProblem>),
+    GymSample(GymSample),
+    Converted(Converted),
+    ExerciseUse(ExerciseUse),
+    Data(DataView),
+    BackupContents(BackupContents),
+    Export(ExportFile),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -204,6 +533,18 @@ pub struct Settings {
     pub formula: Formula,
     /// `None` until the lifter gives one.
     pub display_name: Option<String>,
+    /// `None` until the lifter chooses.
+    pub logging: Option<LoggingMode>,
+    /// A sound when a rest is over.
+    pub rest_sound: bool,
+    pub rest_vibration: bool,
+    /// The id of a palette of the app or of one of `palettes`. `None` until the lifter
+    /// chooses.
+    pub palette: Option<String>,
+    /// From 0.35 to 1. `None` until the lifter chooses.
+    pub glass: Option<f64>,
+    /// Those the lifter made, in that order.
+    pub palettes: Vec<Palette>,
 }
 
 /// The ways to estimate a one-rep max from a set to failure (`fittin_core::e1rm`).
@@ -272,9 +613,10 @@ pub struct Home {
     pub trends: Vec<LiftTrend>,
 }
 
-/// How the estimated one-rep max of a milestone lift goes. The milestone lifts are the
-/// main exercises of the current program's lifts with a max of their own; without such
-/// lifts, the squat, the bench press and the deadlift, as in 1.6.
+/// How the estimated one-rep max of a milestone lift goes. The milestone lifts are those
+/// the lifter chose ([`Request::SetMilestones`]). Without a choice they are the main
+/// exercises of the current program's lifts with a max of their own; without such lifts,
+/// the squat, the bench press and the deadlift, as in 1.6.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct LiftTrend {
     pub exercise: ExerciseName,
@@ -292,6 +634,7 @@ pub struct LiftTrend {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct RunView {
     pub id: String,
+    pub program_id: String,
     /// The name of the program.
     pub program: String,
     /// How often the whole program was done before. From 0, like `block` and `week`.
@@ -313,6 +656,9 @@ pub struct RunView {
     pub maxes: Vec<MaxView>,
     /// Questions about a max that wait for the lifter's answer.
     pub proposals: Vec<ProposalView>,
+    /// Days of earlier weeks that were given back and can be done again, the first one
+    /// given back first ([`Request::StartReleased`]).
+    pub released: Vec<ReleasedDay>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -349,6 +695,9 @@ pub struct MaxView {
     pub kind: MaxKind,
     /// `None` when it was never entered.
     pub max: Option<Weight>,
+    /// The program takes weights from it. The others only help to suggest a weight where the
+    /// lifter chooses it.
+    pub needed: bool,
 }
 
 /// "Raise the bench training max by 2.5 kg?"
@@ -396,6 +745,9 @@ pub struct ProgramView {
     /// The maxes it needs: its lifts with a max of their own. With the values of the
     /// current run when it is the program of that run.
     pub maxes: Vec<MaxView>,
+    /// The last run of the program, when it was stopped before its end
+    /// ([`Request::ResumeRun`]). `None` while the program is being run.
+    pub stopped: Option<StoppedRun>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -422,6 +774,11 @@ pub struct DayView {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct SlotView {
     pub exercise: ExerciseName,
+    /// What it is loaded with, for the drawing: as the program says, or else the library.
+    /// `None` when neither knows.
+    pub equipment: Option<EquipmentKind>,
+    /// Its weights are those in each hand.
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     pub rest_seconds: Option<u32>,
@@ -482,6 +839,10 @@ pub struct TrackView {
     /// The name of the first exercise that uses it.
     pub name: String,
     pub start: TrackStart,
+    /// Its working weight now and the id of the stage it is in, when the program is that of
+    /// the current run.
+    pub weight: Option<Weight>,
+    pub stage: Option<String>,
     /// At least one; a track without a ladder has one.
     pub stages: Vec<StageView>,
 }
@@ -575,7 +936,8 @@ pub enum Action {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Setup {
     pub program: ProgramCard,
-    /// The maxes to enter before the first workout.
+    /// The maxes to enter before the first workout. With those that the last run of this
+    /// program ended with, to start from.
     pub maxes: Vec<MaxView>,
 }
 
@@ -610,6 +972,9 @@ pub struct PlannedDay {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct PlannedSlot {
     pub exercise: ExerciseName,
+    /// As in [`SlotView`].
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     /// What the program says about it.
@@ -756,6 +1121,11 @@ pub struct WorkoutView {
     /// For a finished workout: what the program did with it.
     pub effects: Vec<Effect>,
     pub totals: Totals,
+    /// What the lifter never did before this workout; at most one of each kind for an
+    /// exercise. Empty until it is finished.
+    pub records: Vec<NewRecord>,
+    /// While the workout is open, a set is done and another is left to do.
+    pub rest: Option<RestView>,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do
@@ -787,6 +1157,9 @@ pub struct BestSet {
 pub struct EntryView {
     pub id: String,
     pub exercise: ExerciseName,
+    /// As in [`SlotView`], of the exercise that is done.
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
     /// What it is for in the program, as a short label: "T1", "Main".
     pub tier: Option<String>,
     /// It stands for an exercise of the program, so its sets move the program.
@@ -805,6 +1178,8 @@ pub struct EntryView {
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
     pub last_time_other_day: bool,
+    /// The lifter's own rest for this exercise ([`Request::SetRest`]), in seconds.
+    pub own_rest: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -835,6 +1210,9 @@ pub struct SetView {
     /// The sets after this one with the same plan that are not done: "also change the 3
     /// remaining sets like this one?".
     pub same_after: Vec<String>,
+    /// How much heavier the next weight the gym has is than the one that was done, or else
+    /// the one aimed at. `None` without a weight, and when nothing is heavier.
+    pub step: Option<Weight>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -988,6 +1366,45 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    // Session, second round.
+    /// How long the rest after a set of this exercise is meant to be in this workout, from
+    /// 1 to 3600 seconds. `None`: as long as it takes. See [`Request::SetRest`].
+    Rest {
+        entry: String,
+        seconds: Option<u32>,
+    },
+}
+
+/// Exercises to choose from ([`Request::Choices`]). Each is in one group only.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Choices {
+    pub group: ChoiceGroup,
+    pub exercises: Vec<ExerciseCard>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceGroup {
+    /// The same movement for the same muscles, then other movements that train the same
+    /// muscle first of all; at most 8, the ones the lifter knows first.
+    Similar,
+    /// Done lately: at most 8, the newest first.
+    Recent,
+    /// All the others, by name.
+    Others,
+}
+
+/// The rest since the set done last. The app counts it up until the next set is done.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RestView {
+    /// The set done last, and its exercise in the workout.
+    pub set: String,
+    pub entry: String,
+    /// When it was done.
+    pub since: f64,
+    /// How long the rest is meant to be, in seconds: after a warm-up 60 at most. `None`
+    /// when the exercise says nothing, and when the lifter goes straight on with the next
+    /// exercise of a superset.
+    pub planned: Option<u32>,
 }
 
 /// A workout in a list.
@@ -1001,6 +1418,8 @@ pub struct WorkoutCard {
     pub title: String,
     pub lines: Vec<CardLine>,
     pub totals: Totals,
+    /// As in [`WorkoutView`].
+    pub rest: Option<RestView>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1113,4 +1532,241 @@ pub fn decode<T: DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
     }
     // The same format as `bincode::serialize`, and it refuses bytes left over.
     bincode::options().with_fixint_encoding().deserialize(bytes).map_err(|error| error.to_string())
+}
+
+// ---- The exercise library ----
+
+/// What an exercise is loaded with.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EquipmentKind {
+    Barbell,
+    Dumbbell,
+    Kettlebell,
+    Cable,
+    Machine,
+    Bodyweight,
+    Band,
+    /// One thing or another, or something of its own: a sled.
+    Mixed,
+}
+
+/// An exercise in a list.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseCard {
+    pub id: String,
+    /// What it is called everywhere else: short enough for a phone.
+    pub name: String,
+    /// Its name in full. The same for the lifter's own exercises.
+    pub full_name: String,
+    /// `None` for an exercise that is only known from the lifter's workouts.
+    pub equipment: Option<EquipmentKind>,
+    pub per_hand: bool,
+    /// The muscles it trains first of all.
+    pub muscles: Vec<Muscle>,
+    pub measurement: Measurement,
+    /// Made by the lifter, so it can be changed and deleted.
+    pub own: bool,
+    /// When the lifter last did it.
+    pub last_at: Option<f64>,
+}
+
+/// An exercise with everything about it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseView {
+    pub card: ExerciseCard,
+    /// Its other names.
+    pub aliases: Vec<String>,
+    pub form: ExerciseForm,
+    pub copied_from: Option<ExerciseName>,
+    /// The lifter deleted it.
+    pub deleted: bool,
+}
+
+/// What the lifter fills in about an exercise.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ExerciseForm {
+    /// At least one of the names; the other may be empty.
+    pub name_en: String,
+    pub name_zh: String,
+    pub movement: Movement,
+    pub equipment: EquipmentKind,
+    pub load: LoadMeaning,
+    /// The smallest step its weight can change by, up to 25: that of a machine or a cable.
+    /// Bars and dumbbells go by what the gym has.
+    pub step: Weight,
+    /// Trained first of all; at least one.
+    pub primary: Vec<Muscle>,
+    /// Trained too.
+    pub secondary: Vec<Muscle>,
+    pub laterality: Laterality,
+    pub grip: Grip,
+    pub position: Position,
+    pub measurement: Measurement,
+    /// At most 6.
+    pub techniques: Vec<Technique>,
+    pub variation: Option<Variation>,
+    /// At most 20, of at most 32 characters.
+    pub tags: Vec<String>,
+}
+
+/// Why an exercise cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExerciseProblem {
+    NoName,
+    /// A name has more than 80 characters, or more than one line.
+    Name,
+    /// The step is not more than 0 and at most 25.
+    Step,
+    /// No muscle that is trained first of all.
+    NoMuscle,
+    /// A muscle is named twice.
+    MuscleTwice,
+    /// More than 6 techniques, or one twice.
+    Techniques,
+    /// More than 20 tags, or a tag of more than 32 characters.
+    Tags,
+}
+
+/// The exercises whose trends the first screen shows.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Milestones {
+    /// The lifter chose them. Otherwise they come from the program.
+    pub chosen: bool,
+    pub exercises: Vec<ExerciseCard>,
+}
+
+/// The pattern of a movement.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Movement {
+    Squat,
+    Hinge,
+    HorizontalPress,
+    VerticalPress,
+    HorizontalPull,
+    VerticalPull,
+    KneeDominant,
+    HipExtension,
+    ElbowFlexion,
+    ElbowExtension,
+    ShoulderAbduction,
+    ShoulderExternalRotation,
+    Locomotion,
+    Core,
+    KneeFlexion,
+    HipAbduction,
+    HipAdduction,
+    HipFlexion,
+    AnklePlantarFlexion,
+    AnkleDorsiflexion,
+    WristFlexion,
+    WristExtension,
+    ShoulderFlexion,
+    HorizontalAdduction,
+    ScapularElevation,
+    OlympicLift,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Muscle {
+    Chest,
+    AnteriorDeltoids,
+    LateralDeltoids,
+    RearDeltoids,
+    Triceps,
+    Biceps,
+    Forearms,
+    Lats,
+    UpperBack,
+    LowerBack,
+    Core,
+    Glutes,
+    Quadriceps,
+    Hamstrings,
+    Calves,
+    Adductors,
+    RotatorCuff,
+    HipFlexors,
+    TibialisAnterior,
+}
+
+/// What the number on a set of an exercise means.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoadMeaning {
+    /// All of the weight, with the bar.
+    TotalExternal,
+    /// The weight in one hand.
+    PerDumbbell,
+    CableStack,
+    MachineStack,
+    Bodyweight,
+    /// What is added to the lifter's own weight.
+    BodyweightPlusExternal,
+    BandResistance,
+}
+
+/// A special piece of equipment, next to its kind.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Variation {
+    TrapBar,
+    SmithMachine,
+    EzBar,
+    SafetyBar,
+    Landmine,
+    Rings,
+    Suspension,
+    MedicineBall,
+    Sled,
+    ResistanceBand,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Laterality {
+    Bilateral,
+    Unilateral,
+    Alternating,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grip {
+    Standard,
+    Pronated,
+    Supinated,
+    Neutral,
+    Mixed,
+    Hook,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Position {
+    Standing,
+    Seated,
+    Supine,
+    Prone,
+    Incline,
+    Decline,
+    Hanging,
+    Kneeling,
+}
+
+/// What is counted on an exercise.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Measurement {
+    Repetitions,
+    Duration,
+    Distance,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Technique {
+    Paused,
+    Tempo,
+    DropSet,
+    TwentyOne,
+    Assisted,
+    Explosive,
+    Isometric,
+    Partial,
+    Deficit,
+    Elevated,
+    ConstantTension,
 }

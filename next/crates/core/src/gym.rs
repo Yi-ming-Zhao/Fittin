@@ -37,6 +37,9 @@ pub enum Kind {
     Machine,
     Bodyweight,
     Band,
+    /// With one thing or another, or with something of its own: a curl with a bar or with
+    /// dumbbells, a sled.
+    Mixed,
 }
 
 /// One thing in the gym that makes weights.
@@ -180,6 +183,12 @@ impl Gym {
 
     pub fn name(&self) -> &str {
         &self.doc.name
+    }
+
+    /// The unit the lifter counts in here: that of the collars, which also a gym without a
+    /// bar has. A bar or a plate may be of the other one.
+    pub fn unit(&self) -> WeightUnit {
+        self.doc.collar_each.unit()
     }
 
     /// The item with this id, ready to round loads.

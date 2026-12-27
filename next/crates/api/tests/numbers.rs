@@ -322,7 +322,7 @@ fn the_best_set_is_the_first_with_the_highest_estimate_and_warm_ups_are_not_coun
         ],
     );
     let best = BestSet {
-        exercise: name("bench_press", "Bench"),
+        exercise: name("bench_press", "Bench Press"),
         done: did(Some(lbs(225.0)), 5, None),
         e1rm: lbs(262.5),
     };
@@ -486,7 +486,7 @@ fn a_milestone_lift_shows_its_best_estimate_of_30_days_and_the_change_from_the_3
     // In the order of the program's lifts: squat, bench, deadlift, overhead press.
     let expected = vec![
         trend("squat", "Squat", kg(122.5), Some(kg(5.833)), 3, ago(10.0)),
-        trend("bench_press", "Bench", kg(93.333), Some(kg(-23.334)), 1, ago(20.0)),
+        trend("bench_press", "Bench Press", kg(93.333), Some(kg(-23.334)), 1, ago(20.0)),
     ];
     assert_eq!(trends(&mut core), expected);
     // In pounds, from the exact masses.
@@ -502,7 +502,7 @@ fn a_milestone_lift_shows_its_best_estimate_of_30_days_and_the_change_from_the_3
         trends(&mut core),
         [
             trend("squat", "Squat", kg(122.5), Some(kg(5.833)), 2, ago(10.0)),
-            trend("bench_press", "Bench", kg(93.333), None, 1, ago(20.0)),
+            trend("bench_press", "Bench Press", kg(93.333), None, 1, ago(20.0)),
         ]
     );
     // A millisecond later the workout 20 days ago is one of the 30 days before.
@@ -558,12 +558,13 @@ fn the_milestone_lifts_are_the_main_exercises_of_the_program_or_else_the_big_thr
     // GZCLP's lifts start its tracks.
     start_run(&mut core, "r2", GZCLP, None);
     assert_eq!(followed(&mut core), ["squat", "bench_press", "deadlift", "overhead_press"]);
-    // TSA squats in competition style; its maxes of single exercises are not milestones.
+    // TSA calls the squat `competition_squat`; it is the same lift. Its maxes of single
+    // exercises are not milestones.
     start_run(&mut core, "r3", TSA, None);
-    assert_eq!(followed(&mut core), ["competition_squat", "bench_press", "deadlift"]);
-    // Jacked & Tan has no exercise on the deadlift's own max.
+    assert_eq!(followed(&mut core), ["squat", "bench_press", "deadlift"]);
+    // Jacked & Tan has no exercise on the deadlift's own max, and another id for the press.
     start_run(&mut core, "r4", JACKED, None);
-    assert_eq!(followed(&mut core), ["competition_squat", "bench_press", "standing_barbell_press"]);
+    assert_eq!(followed(&mut core), ["squat", "bench_press", "overhead_press"]);
 }
 
 #[test]

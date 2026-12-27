@@ -9,12 +9,13 @@ use std::cell::Cell;
 
 use fittin_core::Loads;
 use fittin_engine::run::next_day;
+use fittin_plan::program::Exercise;
 
 use crate::convert::{self, bad, core_ms};
 use crate::place::Place;
 use crate::wire::{
-    Change, DoneSet, EntryView, Failure, Home, LiftMax, Reps, Request, Response, Role, SetView,
-    Weight, WeightUnit, WorkoutView,
+    Change, DoneSet, EntryView, ExerciseName, Failure, Home, LiftMax, Reps, Request, Response,
+    Role, SetView, Weight, WeightUnit, WorkoutView,
 };
 use crate::{Core, numbers};
 
@@ -93,9 +94,9 @@ fn strength(exercise: &str) -> (f64, f64) {
 }
 
 /// The nearest weight there is for the exercise.
-fn loadable(exercise: &str, wanted: Weight) -> Option<Weight> {
-    let place = Place::standard(fittin_core::WeightUnit::Kg).ok()?;
-    let loaded = place.equipment_for(exercise)?.nearest(convert::mass(wanted).ok()?);
+fn loadable(place: &Place, exercise: &ExerciseName, wanted: Weight) -> Option<Weight> {
+    let exercise = Exercise::named(&exercise.id, &exercise.name);
+    let loaded = place.equipment_for(&exercise)?.nearest(convert::mass(wanted).ok()?);
     Some(convert::weight(loaded.weight()))
 }
 
@@ -103,6 +104,7 @@ fn loadable(exercise: &str, wanted: Weight) -> Option<Weight> {
 /// strength of that day allows after the `before` work sets of the exercise.
 fn lift(
     dice: &mut Dice,
+    place: &Place,
     entry: &EntryView,
     set: &SetView,
     day: i64,
@@ -113,7 +115,7 @@ fn lift(
     if set.role == Role::Warmup {
         let chosen = first * [0.6, 0.7, 0.85][warm_ups.min(2)];
         let chosen = Weight { value: chosen, unit: WeightUnit::Kg };
-        let weight = set.aim_weight.or_else(|| loadable(&entry.exercise.id, chosen));
+        let weight = set.aim_weight.or_else(|| loadable(place, &entry.exercise, chosen));
         return DoneSet { weight, reps: set.aim_reps.unwrap_or(5), rpe: None };
     }
     let weight = set.aim_weight.unwrap_or(Weight { value: first, unit: WeightUnit::Kg });
@@ -152,7 +154,12 @@ impl Core {
             max: Weight { value, unit: WeightUnit::Kg },
         };
         let maxes = MAXES.map(max).to_vec();
-        let run = Request::StartRun { id: "demo".into(), program: PROGRAM.into(), maxes };
+        let run = Request::StartRun {
+            id: "demo".into(),
+            program: PROGRAM.into(),
+            maxes,
+            weights: vec![],
+        };
         self.try_answer(run)?;
 
         for day in 0..DAYS {
@@ -194,7 +201,8 @@ impl Core {
                 return Ok(false);
             }
         }
-        Ok(self.store.active_run_id()?.is_none()
+        Ok(self.store.own_programs()?.is_empty()
+            && self.store.active_run_id()?.is_none()
             && self.store.open_workouts()?.is_empty()
             && self.store.finished_workouts()?.is_empty()
             && self.store.discarded_workouts()?.is_empty())
@@ -212,6 +220,7 @@ impl Core {
         only: Option<usize>,
     ) -> Result<(), Failure> {
         clock.at(start);
+        let gym = self.place()?;
         let running = self.current()?;
         let next = running.and_then(|run| next_day(&run.program, run.state())).map(|at| at.day);
         let view =
@@ -241,7 +250,7 @@ impl Core {
                 Change::SkipSet { set: set.id.clone(), skipped: true }
             } else {
                 let (work, warm) = (done_before(Role::Work) as u32, done_before(Role::Warmup));
-                let done = lift(dice, entry, set, day, work, warm);
+                let done = lift(dice, &gym, entry, set, day, work, warm);
                 Change::Record { set: set.id.clone(), done }
             };
             changes.push(change);
@@ -319,8 +328,7 @@ mod tests {
             let id = card.id.clone();
             let view = workout_in(core.answer(Request::Workout { id })).unwrap();
             // Every dumbbell that was lifted is one of the row.
-            let dumbbells =
-                ["incline_db_bench", "db_seated_press", "bicep_curls", "lateral_raises"];
+            let dumbbells = ["incline_db_bench", "db_seated_press", "lateral_raises"];
             for entry in view.entries.iter().filter(|e| dumbbells.contains(&e.exercise.id.as_str()))
             {
                 for done in entry.sets.iter().filter_map(|set| set.done?.weight) {
@@ -412,7 +420,7 @@ mod tests {
         );
         assert_eq!(
             months,
-            [(2026, 12, 10, 53343.0), (2026, 11, 15, 90866.5), (2026, 10, 8, 44878.0)]
+            [(2026, 12, 10, 53366.0), (2026, 11, 15, 90956.0), (2026, 10, 8, 44923.0)]
         );
     }
 
@@ -438,7 +446,12 @@ mod tests {
             id: "c".into(),
             changes: vec![change],
         };
-        let run = || Request::StartRun { id: "r".into(), program: PROGRAM.into(), maxes: vec![] };
+        let run = || Request::StartRun {
+            id: "r".into(),
+            program: PROGRAM.into(),
+            maxes: vec![],
+            weights: vec![],
+        };
         for steps in [
             vec![start(None)],
             vec![start(None), change(Change::Finish)],
