@@ -138,11 +138,18 @@ Found? neighbour(WorkoutView view, String setId, int by) {
   return all[to];
 }
 
-/// The program, or the lifter's past, expects a weight for this set.
+/// The program, or the lifter's past, expects a weight for this set. So does an exercise with
+/// equipment that is done in place of another: the weight of that one was not taken over.
 bool needsWeight(EntryView entry, SetView set) {
   final target = set.planned?.target;
   if (target is TargetLoad || target is TargetMissing) return true;
   if (set.aimWeight != null || set.done?.weight != null) return true;
+  final kind = entry.equipment;
+  final loaded = switch (kind) {
+    null || EquipmentKindBodyweight() || EquipmentKindBand() || EquipmentKindMixed() => false,
+    _ => true,
+  };
+  if (entry.swappedFrom != null && loaded) return true;
   return entry.lastTime.any((done) => done.weight != null);
 }
 
