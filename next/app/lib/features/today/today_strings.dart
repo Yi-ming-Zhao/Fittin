@@ -32,6 +32,10 @@ class TodayStrings {
   String more(int n) => _('+ $n more', '还有 $n 个动作');
   String sets(int n) => _('$n set${n == 1 ? '' : 's'}', '$n 组');
   String upTo(String sets) => _('up to $sets', '最多 $sets');
+
+  /// The button of the trophy: milestones that were not looked at.
+  String get newMilestones => _('New milestones', '新里程碑');
+
   String get start => _('Start workout', '开始训练');
   String get startAgain => _('Do it again', '再练一次');
   String get doneThisWeek => _('Done this week', '本周已完成');

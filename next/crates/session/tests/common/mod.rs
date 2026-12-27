@@ -9,7 +9,7 @@ use fittin_plan::program::{
     Track, Week, WeekKind, When,
 };
 use fittin_session::{
-    Aim, Change, Command, Entry, Record, Replay, Set, Source, Start, Why, Workout,
+    Aim, Change, Command, Entry, Observed, Record, Replay, Set, Source, Start, Why, Workout,
 };
 
 pub fn kg(value: f64) -> Weight {
@@ -118,9 +118,12 @@ pub fn set(id: &str, role: Role, plan: PlannedCopy, back_off: Option<Ratio>) -> 
         role,
         planned: Some(plan),
         back_off,
+        drops: Vec::new(),
         aim: Aim { weight: plan.weight, reps },
         done: None,
         done_at: None,
+        dropped: Vec::new(),
+        observed: Observed::default(),
         note: String::new(),
         skipped: false,
     }
@@ -169,6 +172,7 @@ pub fn three() -> Start {
         at: 1_000,
         source: Some(Source { run: "r".into(), day: day_at(0, 0, 0) }),
         gym: None,
+        title: String::new(),
         entries: vec![
             entry(
                 "e1",

@@ -295,14 +295,19 @@ fn a_workout_adds_up_its_work_sets_in_the_unit_of_the_settings() {
     let in_lbs = totals_of(&mut core, "w");
     assert_eq!((in_lbs.volume, in_lbs.best), (lbs(1777.311), done.totals.best));
 
-    // A start moved to the finish: no time at all; moved past it: no duration.
-    let finish = done.finished_at.unwrap();
-    assert_eq!(finish, started + HOUR);
-    send(&mut core, "w", "same", vec![Change::StartedAt { at: finish }]);
-    assert_eq!(totals_of(&mut core, "w").duration, Some(0.0));
-    send(&mut core, "w", "later", vec![Change::StartedAt { at: finish + 1.0 }]);
+    // Moved to another day it took as long as before.
+    assert_eq!(done.finished_at, Some(started + HOUR));
+    let moved = send(&mut core, "w", "moved", vec![Change::StartedAt { at: started - 2.0 * DAY }]);
+    assert_eq!(moved.finished_at, Some(started - 2.0 * DAY + HOUR));
+    assert_eq!(moved.totals.duration, Some(HOUR));
+    // While it is open its start alone moves: to the finish or past it nobody knows how long it took.
+    let open = |at| vec![Change::Reopen, Change::StartedAt { at }, Change::Finish];
+    let now = clock();
+    send(&mut core, "w", "same", open(now));
     assert_eq!(totals_of(&mut core, "w").duration, None);
-    send(&mut core, "w", "again", vec![Change::Reopen, Change::StartedAt { at: started }]);
+    send(&mut core, "w", "later", open(now + 1.0));
+    assert_eq!(totals_of(&mut core, "w").duration, None);
+    send(&mut core, "w", "again", vec![Change::Reopen]);
     assert_eq!(totals_of(&mut core, "w").duration, None);
 }
 
@@ -483,16 +488,17 @@ fn a_milestone_lift_shows_its_best_estimate_of_30_days_and_the_change_from_the_3
     send(&mut core, "away", "away", vec![Change::Discard]);
     free(&mut core, "open", &[one("squat", "Squat", 300.0, 1, None)]);
 
-    // In the order of the program's lifts: squat, bench, deadlift, overhead press.
+    // In the order of the program's lifts: squat, bench, deadlift, overhead press. The
+    // changes are of the numbers as they are shown: 122.5 less 116.5, and 93.5 less 116.5.
     let expected = vec![
-        trend("squat", "Squat", kg(122.5), Some(kg(5.833)), 3, ago(10.0)),
-        trend("bench_press", "Bench Press", kg(93.333), Some(kg(-23.334)), 1, ago(20.0)),
+        trend("squat", "Squat", kg(122.5), Some(kg(6.0)), 3, ago(10.0)),
+        trend("bench_press", "Bench Press", kg(93.333), Some(kg(-23.0)), 1, ago(20.0)),
     ];
     assert_eq!(trends(&mut core), expected);
-    // In pounds, from the exact masses.
+    // In pounds, from the exact masses: 270 less 257.
     core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
     let in_lbs = trends(&mut core);
-    assert_eq!((in_lbs[0].e1rm, in_lbs[0].change_30d), (lbs(270.066), Some(lbs(12.86))));
+    assert_eq!((in_lbs[0].e1rm, in_lbs[0].change_30d), (lbs(270.066), Some(lbs(13.0))));
     core.answer(Request::SetUnit { unit: WeightUnit::Kg });
 
     // Ten days on, the windows move: the squat 20 days ago is still recent, the one 50
@@ -501,7 +507,7 @@ fn a_milestone_lift_shows_its_best_estimate_of_30_days_and_the_change_from_the_3
     assert_eq!(
         trends(&mut core),
         [
-            trend("squat", "Squat", kg(122.5), Some(kg(5.833)), 2, ago(10.0)),
+            trend("squat", "Squat", kg(122.5), Some(kg(6.0)), 2, ago(10.0)),
             trend("bench_press", "Bench Press", kg(93.333), None, 1, ago(20.0)),
         ]
     );
@@ -509,7 +515,7 @@ fn a_milestone_lift_shows_its_best_estimate_of_30_days_and_the_change_from_the_3
     wait(1.0);
     assert_eq!(
         trends(&mut core),
-        [trend("squat", "Squat", kg(116.667), Some(kg(-5.833)), 1, ago(10.0))]
+        [trend("squat", "Squat", kg(116.667), Some(kg(-6.0)), 1, ago(10.0))]
     );
 }
 

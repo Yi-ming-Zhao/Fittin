@@ -1,6 +1,6 @@
 /// Every component in every state, in the chosen palette and language: for design review
 /// and screenshots. Reached with `?screen=gallery` on the web (one section with
-/// `&section=type|surfaces|actions|numbers|logging|equipment|overlays|states`) and from
+/// `&section=type|surfaces|actions|numbers|charts|logging|equipment|overlays|states`) and from
 /// Me in debug builds. Preview only: it needs no core.
 library;
 
@@ -73,6 +73,7 @@ const gallerySections = [
   'surfaces',
   'actions',
   'numbers',
+  'charts',
   'logging',
   'equipment',
   'overlays',
@@ -113,6 +114,7 @@ class GalleryScreen extends StatelessWidget {
             'surfaces' => _surfaces(context, g),
             'actions' => _actions(context, g),
             'numbers' => _numbers(context, g),
+            'charts' => _charts(context, g),
             'logging' => _logging(context, g),
             'equipment' => _equipment(context, g),
             'overlays' => _overlays(context, g),
@@ -729,6 +731,80 @@ class _RollingDemoState extends State<_RollingDemo> {
   );
 }
 
+// ---- Charts ----
+
+List<Widget> _charts(BuildContext context, _G g) {
+  final days = [
+    for (final day in const [1, 5, 9, 12, 19, 24, 30]) DateTime(2026, 11, day),
+  ];
+  const best = [150.0, 152.5, 151.0, 155.0, 154.0, 158.5, 160.0];
+  String date(DateTime day) => g('${day.day} Nov', '11月${day.day}日');
+  LineChart line(List<ChartLine> lines, {int points = 7}) => LineChart(
+    dates: days.sublist(7 - points),
+    lines: lines,
+    marks: points > 5 ? const {1, 3, 5} : const {},
+    unit: 'kg',
+    height: 180,
+    dateText: date,
+    semanticsLabel: g('A line of $points points', '$points 个点的折线'),
+    note: (i) => ChartNote(
+      value: '${best[7 - points + i]}',
+      unit: 'kg',
+      lines: [date(days[7 - points + i])],
+      others: [for (final line in lines.skip(1)) '${line.values[i]}'],
+    ),
+  );
+  return [
+    SectionLabel(g('Charts', '图表')),
+    _Sample('LineChart', FittinCard(child: line(const [ChartLine(values: best)])), top: 0),
+    _Sample(
+      'LineChart · three lines',
+      FittinCard(
+        child: line([
+          const ChartLine(values: best, label: '1RM'),
+          ChartLine(values: [for (final value in best) value - 12], label: '3RM'),
+          ChartLine(values: [for (final value in best) value - 22], label: '5RM'),
+        ]),
+      ),
+    ),
+    _Sample(
+      'LineChart · one point',
+      FittinCard(
+        child: line(const [
+          ChartLine(values: [160.0]),
+        ], points: 1),
+      ),
+    ),
+    _Sample(
+      'EmptyChart',
+      FittinCard(child: EmptyChart(height: 120, text: g('Nothing yet.', '还没有数据。'))),
+    ),
+    _Sample('Sparkline', const Sparkline(values: best)),
+    _Sample('BarChart', const FittinCard(child: _BarsDemo())),
+  ];
+}
+
+class _BarsDemo extends StatefulWidget {
+  const _BarsDemo();
+
+  @override
+  State<_BarsDemo> createState() => _BarsDemoState();
+}
+
+class _BarsDemoState extends State<_BarsDemo> {
+  int _chosen = 5;
+
+  @override
+  Widget build(BuildContext context) => BarChart(
+    chosen: _chosen,
+    onChosen: (week) => setState(() => _chosen = week),
+    bars: [
+      for (final (i, sets) in const [38.0, 41.0, 44.0, 0.0, 46.0, 31.0].indexed)
+        ChartBar(value: sets, label: 'W${i + 1}', semanticsLabel: 'W${i + 1}: ${sets.round()}'),
+    ],
+  );
+}
+
 // ---- Logging ----
 
 List<Widget> _logging(BuildContext context, _G g) {
@@ -763,10 +839,76 @@ List<Widget> _logging(BuildContext context, _G g) {
         ],
       ),
     ),
+    _Sample(
+      'StepPill · weight and reps, nothing lighter',
+      Row(
+        children: [
+          Expanded(
+            child: StepPill(
+              label: '± 2.5 kg',
+              onPlus: () {},
+              minusLabel: g('2.5 kg less', '减 2.5 kg'),
+              plusLabel: g('2.5 kg more', '加 2.5 kg'),
+            ),
+          ),
+          const SizedBox(width: Space.x2),
+          Expanded(
+            child: StepPill(
+              label: g('reps', '次'),
+              onMinus: () {},
+              onPlus: () {},
+              minusLabel: g('One rep fewer', '少一次'),
+              plusLabel: g('One rep more', '多一次'),
+            ),
+          ),
+        ],
+      ),
+    ),
     SectionLabel('RPE'),
-    _Sample('RpeChips · none', RpeChips(value: null, onChanged: (_) {}, onHelp: () {}), top: 0),
-    _Sample('RpeChips · 8 selected', RpeChips(value: 8, onChanged: (_) {}, onHelp: () {})),
-    _Sample('RpeChips · 9.5 selected · disabled', RpeChips(value: 9.5, onChanged: null)),
+    const _RulerDemo(),
+    _Sample('RpeRuler · below 6', RpeRuler(value: 4.5, onChanged: (_) {}, onMore: () {})),
+    const _Sample('RpeRuler · 9.5, disabled', RpeRuler(value: 9.5)),
+    SectionLabel(g('Dock', '底栏')),
+    _Sample(
+      'SessionDock · a set to log',
+      SessionDock(
+        label: g('Log set', '记录这组'),
+        icon: Icons.check_rounded,
+        onPressed: () {},
+        undoLabel: s.t('undo'),
+        onUndo: () {},
+        moreLabel: s.t('menu'),
+        onMore: () {},
+      ),
+      top: 0,
+    ),
+    _Sample(
+      'SessionDock · everything done, nothing to undo',
+      SessionDock(
+        label: g('Finish workout', '结束训练'),
+        icon: Icons.done_all_rounded,
+        onPressed: () {},
+        undoLabel: s.t('undo'),
+        moreLabel: s.t('menu'),
+        onMore: () {},
+      ),
+    ),
+    _Sample(
+      'ActionGrid · one tile with something in it, one that cannot be used',
+      ActionGrid(
+        tiles: [
+          ActionTile(icon: Icons.redo_rounded, label: g('Skip set', '跳过'), onTap: () {}),
+          ActionTile(icon: Icons.add_rounded, label: g('Add set', '加一组'), onTap: () {}),
+          ActionTile(
+            icon: Icons.sticky_note_2_outlined,
+            label: g('Note', '备注'),
+            active: true,
+            onTap: () {},
+          ),
+          ActionTile(icon: Icons.remove_done_rounded, label: g('Not done', '标为未做')),
+        ],
+      ),
+    ),
     SectionLabel(g('Set rail', '组进度')),
     _Sample(
       'SetRail · warm-up ×2, done, failed, skipped, current, upcoming ×2',
@@ -820,6 +962,24 @@ List<Widget> _logging(BuildContext context, _G g) {
       top: 0,
     ),
   ];
+}
+
+class _RulerDemo extends StatefulWidget {
+  const _RulerDemo();
+
+  @override
+  State<_RulerDemo> createState() => _RulerDemoState();
+}
+
+class _RulerDemoState extends State<_RulerDemo> {
+  double? _rpe = 8;
+
+  @override
+  Widget build(BuildContext context) => _Sample(
+    'RpeRuler · tap, drag, tap again to clear',
+    RpeRuler(value: _rpe, onChanged: (value) => setState(() => _rpe = value), onMore: () {}),
+    top: 0,
+  );
 }
 
 class _StepperDemo extends StatefulWidget {

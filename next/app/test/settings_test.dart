@@ -62,17 +62,19 @@ extension on Harness {
   Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
 }
 
-/// The core, as slow as a test wants.
-class _SlowChannel implements CoreChannel {
-  _SlowChannel(this.real, this.open);
+/// The core, as slow as a test wants, or refusing everything.
+class _BadChannel implements CoreChannel {
+  _BadChannel(this.real, {this.open});
 
   final CoreChannel real;
-  final Future<void> open;
+  final Future<void>? open;
+  bool failing = false;
 
   @override
   Future<Uint8List> send(Uint8List request) async {
     await open;
-    return real.send(request);
+    if (!failing) return real.send(request);
+    return const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize();
   }
 
   @override
@@ -89,7 +91,7 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final real = openCoreChannel(databasePath: '${folder.path}/fittin.db');
       final state = AppState(
-        core: Core(_SlowChannel(real, open.future)),
+        core: Core(_BadChannel(real, open: open.future)),
         device: TestDevice(),
         deviceLanguage: 'en',
       );
@@ -644,6 +646,30 @@ void main() {
       await app.tapKey('licence-Noto Sans SC');
       expect(find.textContaining('SIL OPEN FONT LICENSE'), findsWidgets, reason: screenText());
     });
+  });
+
+  testWidgets('a page that could not be read says so in its place, and can try again', (
+    tester,
+  ) async {
+    late final _BadChannel channel;
+    final app = await Harness.start(tester, wrap: (real) => channel = _BadChannel(real));
+    for (final (page, title) in [
+      ('me-gym', 'errGyms'),
+      ('me-milestones', 'errMilestones'),
+      ('me-backups', 'errBackups'),
+      ('me-data', 'errData'),
+    ]) {
+      await app.openTab('me');
+      await app.show(find.byKey(Key(page)));
+      channel.failing = true;
+      await app.tapKey(page);
+      await app.settle(frames: const Duration(milliseconds: 800));
+      expect(find.text(app.m(title)), findsOneWidget, reason: '$page: ${screenText()}');
+      channel.failing = false;
+      await app.tapText(app.t('retry'));
+      expect(find.text(app.m(title)), findsNothing, reason: page);
+      await app.back();
+    }
   });
 
   test('both languages have every string of Me and the finder', () {

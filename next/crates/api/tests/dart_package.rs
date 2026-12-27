@@ -26,8 +26,16 @@ mod agent;
 mod me;
 #[path = "dart_package/owned.rs"]
 mod owned;
+#[path = "dart_package/progress.rs"]
+mod progress;
+#[path = "dart_package/review.rs"]
+mod review;
 #[path = "dart_package/start.rs"]
 mod start;
+#[path = "dart_package/tables.rs"]
+mod tables;
+#[path = "dart_package/year.rs"]
+mod year;
 
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
@@ -45,6 +53,8 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Pick>().unwrap();
     tracer.trace_simple_type::<wire::Status>().unwrap();
     tracer.trace_simple_type::<wire::IgnoredWhy>().unwrap();
+    tracer.trace_simple_type::<wire::Outcome>().unwrap();
+    tracer.trace_simple_type::<wire::DropLoadForm>().unwrap();
     tracer.trace_simple_type::<wire::Effect>().unwrap();
     tracer.trace_simple_type::<wire::Change>().unwrap();
     tracer.trace_simple_type::<wire::BackupWhy>().unwrap();
@@ -66,8 +76,12 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Technique>().unwrap();
     owned::trace(&mut tracer);
     start::trace(&mut tracer);
+    tables::trace(&mut tracer);
+    year::trace(&mut tracer);
+    review::trace(&mut tracer);
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
+    progress::trace(&mut tracer);
     agent::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
@@ -212,9 +226,15 @@ fn every_change() -> Vec<wire::Change> {
         Change::SkipSet { set: "e1s3".into(), skipped: true },
         Change::Rest { entry: "e1".into(), seconds: Some(150) },
         Change::Rest { entry: "e2".into(), seconds: None },
+        Change::Role { set: "n2".into(), role: wire::Role::Warmup },
         Change::NoteWorkout { text: "knees ok".into() },
         Change::NoteEntry { entry: "e1".into(), text: String::new() },
         Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
+        Change::Drops { set: "e1s1".into(), done: vec![drop(Some(kg(75.0))), drop(None)] },
+        Change::Observe { set: "e1s1".into(), observed: observed(Some(wire::Outcome::Failed)) },
+        Change::Observe { set: "e1s1".into(), observed: observed(Some(wire::Outcome::Missed)) },
+        Change::Observe { set: "e1s1".into(), observed: observed(Some(wire::Outcome::Assisted)) },
+        Change::Observe { set: "e1s1".into(), observed: observed(None) },
         Change::StartedAt { at: 1_766_000_000_000.0 },
         Change::Finish,
         Change::Reopen,
@@ -222,6 +242,19 @@ fn every_change() -> Vec<wire::Change> {
         Change::Restore,
         Change::Undo { command: "c1".into() },
     ]
+}
+
+fn drop(weight: Option<Weight>) -> wire::DropSet {
+    wire::DropSet { weight, reps: 8 }
+}
+
+fn observed(outcome: Option<wire::Outcome>) -> wire::Observed {
+    wire::Observed {
+        left: outcome.map(|_| 2),
+        outcome,
+        standard_met: outcome.map(|_| false),
+        setup: if outcome.is_some() { "seat 4".into() } else { String::new() },
+    }
 }
 
 fn plates() -> wire::Plates {
@@ -359,8 +392,14 @@ fn rest_view() -> wire::RestView {
 /// A planned day with every kind of reps, target and explanation.
 fn planned_day() -> wire::PlannedDay {
     use wire::{Missing, Reps, Role, Target, Why};
-    let set =
-        |role, reps, rpe, target| wire::PlannedSet { role, reps, rpe, optional: false, target };
+    let set = |role, reps, rpe, target| wire::PlannedSet {
+        role,
+        reps,
+        rpe,
+        optional: false,
+        target,
+        drops: vec![drop(Some(kg(75.0)))],
+    };
     let load = |weight: f64, why, plates| {
         Target::Load(wire::Load { weight: kg(weight), exact: kg(weight - 0.4), why, plates })
     };
@@ -520,6 +559,8 @@ fn workout_view() -> wire::WorkoutView {
         AlreadyFinished,
         NothingLeft,
         AlreadyDone,
+        Planned,
+        NotDone,
     ];
     let ignored = why.into_iter().enumerate();
     let ignored = ignored.map(|(change, why)| wire::IgnoredChange { change: change as u32, why });
@@ -529,6 +570,7 @@ fn workout_view() -> wire::WorkoutView {
         rpe: None,
         optional: false,
         target: Target::Open,
+        drops: vec![],
     };
     let set = wire::SetView {
         id: "e1s1".into(),
@@ -540,6 +582,8 @@ fn workout_view() -> wire::WorkoutView {
         plates: Some(plates()),
         done: Some(wire::DoneSet { weight: Some(kg(102.5)), reps: 5, rpe: Some(9.0) }),
         done_at: Some(1_766_000_100_000.0),
+        drops: vec![drop(Some(kg(75.0)))],
+        observed: observed(Some(wire::Outcome::Partial)),
         skipped: false,
         e1rm: Some(kg(126.167)),
         note: "fast".into(),
@@ -556,6 +600,8 @@ fn workout_view() -> wire::WorkoutView {
         plates: None,
         done: None,
         done_at: None,
+        drops: vec![],
+        observed: observed(None),
         skipped: true,
         e1rm: None,
         note: String::new(),
@@ -622,6 +668,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         reps,
         rpe,
         load,
+        drops: vec![wire::DropForm { reps: 8, load: wire::DropLoadForm::Less { percent: 25.0 } }],
     };
     let groups = vec![
         group(Role::Warmup, 2, false, Reps::Fixed { reps: 5 }, None, PlanLoad::Open),
@@ -934,6 +981,10 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     };
     requests.extend(owned::requests());
     requests.extend(start::requests());
+    requests.extend(progress::requests());
+    requests.extend(tables::requests());
+    requests.extend(year::requests());
+    requests.extend(review::requests());
     requests.extend(agent::requests());
     let mut responses = vec![
         (
@@ -1082,7 +1133,11 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     ];
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
+    responses.extend(tables::responses(card(wire::Status::Finished, Some(1.0), None)));
+    responses.extend(year::responses());
+    responses.extend(review::responses());
     responses.extend(me::responses());
+    responses.extend(progress::responses());
     responses.extend(agent::responses());
     (requests, responses)
 }

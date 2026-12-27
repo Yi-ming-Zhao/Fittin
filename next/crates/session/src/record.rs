@@ -5,7 +5,7 @@ use fittin_engine::run::{DayRef, Performed};
 use fittin_plan::program::{Exercise, Role};
 use serde::{Deserialize, Serialize};
 
-use crate::workout::{Entry, Replay, Workout, replay};
+use crate::workout::{Dropped, Entry, Observed, Replay, Workout, replay};
 
 /// A workout as it is stored: its start and every command since.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +27,9 @@ pub struct Start {
     /// The gym it was started in, by its id. `None` before gyms were saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gym: Option<String>,
+    /// What a workout without a program is called; empty when it has no name.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub title: String,
     /// The exercises and sets as they were suggested.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entries: Vec<Entry>,
@@ -137,6 +140,14 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    /// A set the lifter added is a warm-up or a work set. One of the program keeps its role
+    /// ([`Why::Planned`]): the program counts on it.
+    ///
+    /// [`Why::Planned`]: crate::Why::Planned
+    Role {
+        set: String,
+        role: Role,
+    },
     /// How long the rest after a set of this exercise is meant to be, today. `None`: as
     /// long as it takes.
     Rest {
@@ -146,6 +157,17 @@ pub enum Change {
     Note {
         on: On,
         text: String,
+    },
+    /// What followed a set without a rest, in place of what was said before. Nothing takes
+    /// it away. Only a set that is done has something after it.
+    Drops {
+        set: String,
+        done: Vec<Dropped>,
+    },
+    /// What the lifter saw in a set, in place of what was said before.
+    Observe {
+        set: String,
+        observed: Observed,
     },
     /// Moves the start, for a workout that is entered later.
     StartedAt {

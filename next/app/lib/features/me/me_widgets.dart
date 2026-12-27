@@ -226,3 +226,16 @@ Future<(T?, Failure?)?> readFor<T>(AppState app, Future<T> Function() ask) =>
 /// Opens a page of the app over the shell.
 Future<T?> openPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => page));
+
+/// The label over a field.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.x1 + 2),
+    child: Text(text, style: context.type.label.copyWith(color: context.tokens.fgDim)),
+  );
+}

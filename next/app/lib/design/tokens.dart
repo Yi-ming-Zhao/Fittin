@@ -70,6 +70,8 @@ class FittinTheme {
     required this.dangerSubtle,
     required this.info,
     required this.infoSubtle,
+    required this.restWithin,
+    required this.restOver,
     required this.setCompleted,
     required this.setSkipped,
     required this.setCurrent,
@@ -151,6 +153,10 @@ class FittinTheme {
   final Color dangerSubtle;
   final Color info;
   final Color infoSubtle;
+
+  // The rest between sets: until the planned rest is over, and after it.
+  final Color restWithin;
+  final Color restOver;
 
   // Sets and gestures.
   final Color setCompleted;
@@ -283,6 +289,8 @@ class FittinTheme {
     'dangerSubtle': dangerSubtle,
     'info': info,
     'infoSubtle': infoSubtle,
+    'restWithin': restWithin,
+    'restOver': restOver,
     'setCompleted': setCompleted,
     'setSkipped': setSkipped,
     'setCurrent': setCurrent,

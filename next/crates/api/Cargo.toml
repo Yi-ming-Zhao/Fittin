@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+fittin-analytics.workspace = true
 fittin-agent.workspace = true
 fittin-core.workspace = true
 fittin-engine.workspace = true
@@ -16,6 +17,7 @@ fittin-look.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 fittin-store.workspace = true
+fittin-tables.workspace = true
 bincode.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -24,6 +26,10 @@ serde_json.workspace = true
 # `Request::Demo`: a made-up lifter for screenshots and previews. Off in the app; the
 # unit tests of this crate always have it.
 demo = []
+
+[[example]]
+name = "demo_db"
+required-features = ["demo"]
 
 [dev-dependencies]
 serde-generate = { version = "0.35", default-features = false, features = ["dart"] }

@@ -11,11 +11,12 @@ use fittin_session::{self as session, Command, On, Record, Start, Workout, from_
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
-    bad, core_day_place, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for,
-    reps, role, share, step_at, target, target_of_copy, weight,
+    bad, core_day_place, core_dropped, core_ms, core_observed, core_role, core_weight_or_none,
+    done, dropped, ms, observed, performed, plates_for, reps, role, share, step_at, target,
+    target_of_copy, weight,
 };
 use crate::exercises::chosen;
-use crate::home::{Running, day_of, proposal_view, waits};
+use crate::home::{Running, day_of, drop_sets, proposal_view, waits};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
@@ -49,6 +50,8 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
         session::Why::AlreadyFinished => IgnoredWhy::AlreadyFinished,
         session::Why::NothingLeft => IgnoredWhy::NothingLeft,
         session::Why::AlreadyDone => IgnoredWhy::AlreadyDone,
+        session::Why::Planned => IgnoredWhy::Planned,
+        session::Why::NotDone => IgnoredWhy::NotDone,
     }
 }
 
@@ -103,6 +106,14 @@ pub(crate) fn change(change: &Change, library: &Library) -> Result<session::Chan
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
         Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
+        Change::Role { set, role } => To::Role { set: set.clone(), role: core_role(*role) },
+        Change::Drops { set, done } => To::Drops {
+            set: set.clone(),
+            done: done.iter().map(core_dropped).collect::<Result<_, _>>()?,
+        },
+        Change::Observe { set, observed } => {
+            To::Observe { set: set.clone(), observed: core_observed(observed) }
+        }
         Change::Rest { entry, seconds } => {
             To::Rest { entry: entry.clone(), seconds: rest_seconds(*seconds)? }
         }
@@ -133,6 +144,11 @@ fn rest_view(workout: &Workout) -> Option<RestView> {
         since: ms(rest.since),
         planned: rest.planned,
     })
+}
+
+/// The weight of a set: as it was done, or as it is meant.
+fn weight_of(set: &session::Set) -> Option<Weight> {
+    set.done.map_or(set.aim.weight, |done| done.weight)
 }
 
 /// The sets a change is about, for finding the back-offs to move with them.
@@ -181,7 +197,7 @@ impl Core {
     pub(crate) fn start_workout(&mut self, id: &str, day: Option<u32>) -> Result<(), Failure> {
         let at = self.now_ms();
         let Some(day) = day else {
-            return self.start_from(id, |_| Ok(Start { at, source: None, ..Start::default() }));
+            return self.start_from(id, |_| Ok(Start { at, ..Start::default() }));
         };
         self.start_from(id, |core| {
             core.start_of_day(|running| Ok(DayRef { week: running.state().week, day }))
@@ -477,6 +493,7 @@ impl Core {
                         Some(target) => target.clone(),
                         None => target_of_copy(equipment, &planned),
                     },
+                    drops: drop_sets(weight_of(set), &set.drops, equipment),
                 }),
                 back_off: set.back_off.map(share),
                 aim_weight: set.aim.weight.map(weight),
@@ -484,6 +501,8 @@ impl Core {
                 plates: set.aim.weight.and_then(|aim| plates_for(equipment, aim)),
                 done: set.done.map(done),
                 done_at: set.done_at.map(ms),
+                drops: set.dropped.iter().map(dropped).collect(),
+                observed: observed(&set.observed),
                 skipped: set.skipped,
                 e1rm: set_e1rm(timed, set, shown.formula).map(weight),
                 note: set.note.clone(),
@@ -558,35 +577,9 @@ impl Core {
         id: &str,
         shown: &Shown,
     ) -> Result<Option<WorkoutCard>, Failure> {
-        let language = shown.language.as_str();
         let Some(workout) = self.store.workout_now(id)? else { return Ok(None) };
         let program = self.program_of(&workout)?;
-        let lines = workout.entries.iter().filter(|entry| !entry.skipped).map(|entry| {
-            let work = entry.sets.iter().filter(|set| set.role == PlanRole::Work);
-            let best = work
-                .clone()
-                .filter(|set| set.done.is_some())
-                .max_by_key(|set| set.done.map(|done| (done.weight.map(|w| w.mass()), done.reps)));
-            CardLine {
-                name: shown.title(&entry.exercise),
-                tier: entry.tier.clone(),
-                sets_done: work.clone().filter(|set| set.done.is_some()).count() as u32,
-                sets: work.count() as u32,
-                best: best.and_then(|set| set.done).map(done),
-                e1rm: best.and_then(|set| set_e1rm(timed(entry), set, shown.formula)).map(weight),
-            }
-        });
-        Ok(Some(WorkoutCard {
-            id: workout.id.clone(),
-            status: status(&workout),
-            started_at: ms(workout.started_at),
-            finished_at: workout.finished_at.map(ms),
-            discarded_at: workout.discarded_at.map(ms),
-            title: title(&workout, program.as_deref(), language),
-            lines: lines.collect(),
-            totals: totals(&workout, shown),
-            rest: rest_view(&workout),
-        }))
+        Ok(Some(card_of(&workout, program.as_deref(), shown)))
     }
 
     /// What a workout is called: the name of its day.
@@ -712,13 +705,42 @@ pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: 
     stage_of.map_or(stage, |stage| stage.title(language)).to_string()
 }
 
-fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
+pub(crate) fn card_of(workout: &Workout, program: Option<&Program>, shown: &Shown) -> WorkoutCard {
+    let lines = workout.entries.iter().filter(|entry| !entry.skipped).map(|entry| {
+        let work = entry.sets.iter().filter(|set| set.role == PlanRole::Work);
+        let best = work
+            .clone()
+            .filter(|set| set.done.is_some())
+            .max_by_key(|set| set.done.map(|done| (done.weight.map(|w| w.mass()), done.reps)));
+        CardLine {
+            name: shown.title(&entry.exercise),
+            tier: entry.tier.clone(),
+            sets_done: work.clone().filter(|set| set.done.is_some()).count() as u32,
+            sets: work.count() as u32,
+            best: best.and_then(|set| set.done).map(done),
+            e1rm: best.and_then(|set| set_e1rm(timed(entry), set, shown.formula)).map(weight),
+        }
+    });
+    WorkoutCard {
+        id: workout.id.clone(),
+        status: status(workout),
+        started_at: ms(workout.started_at),
+        finished_at: workout.finished_at.map(ms),
+        discarded_at: workout.discarded_at.map(ms),
+        title: title(workout, program, &shown.language),
+        lines: lines.collect(),
+        totals: totals(workout, shown),
+        rest: rest_view(workout),
+    }
+}
+
+pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
     let day = workout
         .source
         .as_ref()
         .zip(program)
         .and_then(|(source, program)| day_of(program, source.day));
-    day.map_or(String::new(), |day| day.name.in_language(language).to_string())
+    day.map_or_else(|| workout.title.clone(), |day| day.name.in_language(language).to_string())
 }
 
 /// The run as it was just before this workout: every event that stands before it. For a

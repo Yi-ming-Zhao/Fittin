@@ -48,7 +48,7 @@ Future<void> main() async {
         deviceLanguage: deviceLanguage(),
         forcedLanguage: preview.language,
         forcedPalette: preview.palette,
-        prepare: demo == null ? null : () => fillDemo(demo, core, device),
+        prepare: demo == null ? null : () => fillDemo(demo, core),
       ),
     ),
   );

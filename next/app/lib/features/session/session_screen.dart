@@ -1,7 +1,8 @@
 /// A workout being trained (DESIGN.md §4.3): the top bar, the exercise header with its
-/// rail, and the set card stack (or the classic list). Every tap that changes the workout
-/// is one command; the core answers with the whole workout, which is what is drawn. The
-/// card animates while the core answers, so nothing ever waits on screen.
+/// rail, the set card stack (or the classic list), and the dock with what to do now. Every
+/// tap that changes the workout is one command; the core answers with the whole workout,
+/// which is what is drawn. The card animates while the core answers, so nothing ever waits
+/// on screen.
 library;
 
 import 'dart:async';
@@ -17,10 +18,13 @@ import '../../design/design.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
+import '../me/converter_sheet.dart';
 import '../summary/summary_screen.dart';
 import 'card_stack.dart';
 import 'classic.dart';
 import 'exercise_header.dart';
+import 'exercise_picker.dart';
+import 'set_dock.dart';
 import 'session_sheets.dart';
 import 'top_bar.dart';
 import 'why_sheet.dart';
@@ -55,8 +59,11 @@ class SessionState extends State<SessionScreen> {
   /// RPE chosen for a set that is not done yet: it goes with the set when it is done.
   final rpe = <String, double?>{};
 
-  /// Weight or reps typed for a set that had none, kept until the set is logged.
-  final _typed = <String, ({Weight? weight, int? reps})>{};
+  /// The done set whose RPE was chosen last: it can be changed for the rest of the rest.
+  String? rated;
+
+  /// Reps typed for a set that had none, kept until the set is logged.
+  final _typed = <String, int>{};
 
   final stackKey = GlobalKey<SetCardStackState>();
 
@@ -77,6 +84,7 @@ class SessionState extends State<SessionScreen> {
       if (!mounted) return;
       app.device.keepAwake(true);
       app.toasts.atTop = true;
+      if (view case final view?) app.showRest(view.id, view.rest);
     });
   }
 
@@ -95,6 +103,7 @@ class SessionState extends State<SessionScreen> {
       view = loaded ?? view;
       failed = loaded == null && view == null;
     });
+    if (loaded != null) app.showRest(loaded.id, loaded.rest);
   }
 
   LogMode get mode => app.logsInList ? LogMode.classic : LogMode.card;
@@ -198,17 +207,20 @@ class SessionState extends State<SessionScreen> {
       () => app.core.command(workout: workout, id: id, changes: changes),
       retry: again(() => _queue = _queue.then((_) => _command(workout, id, changes))),
     );
-    if (next != null && mounted) setState(() => view = next);
+    if (next != null) {
+      if (mounted) setState(() => view = next);
+      app.showRest(next.id, next.rest);
+    }
     return next;
   }
 
   // ---- The weight and the reps ----
 
-  /// The weight the card shows for [set]: done, aimed, or typed before it was logged.
-  Weight? weightOf(SetView set) => shownWeight(set) ?? _typed[set.id]?.weight;
+  /// The weight the card shows for [set]: done or aimed.
+  Weight? weightOf(SetView set) => shownWeight(set);
 
-  /// The reps the card shows for [set].
-  int? repsOf(SetView set) => shownReps(set) ?? _typed[set.id]?.reps;
+  /// The reps the card shows for [set]: done, aimed, or typed before it is logged.
+  int? repsOf(SetView set) => shownReps(set) ?? _typed[set.id];
 
   Future<void> stepWeight(String setId, Pick pick) async {
     final next = await send((view) async {
@@ -238,12 +250,29 @@ class SessionState extends State<SessionScreen> {
     final found = view == null ? null : findSet(view, setId);
     if (found == null) return;
     final weight = await askWeight(found, message: null);
-    if (weight == null) return;
+    if (weight != null) await _setWeight(setId, weight);
+  }
+
+  Future<void> _setWeight(String setId, Weight weight) async {
     final next = await send((view) {
       final found = findSet(view, setId);
       return found == null ? null : _weightChanges(found.set, weight);
     });
     if (next != null) _afterAim(next, setId);
+  }
+
+  /// The weight of the current set in the other unit and on a bar of that unit, which the
+  /// set can take over: a program in kilograms in a gym with pounds.
+  Future<void> convert() async {
+    final now = current;
+    final open = now != null && now.set.done == null;
+    final barbell = open && equipmentOf(now.entry, now.set) == Equipment.barbell;
+    final weight = await showConverter(
+      context,
+      from: now == null ? null : weightOf(now.set),
+      forSet: barbell,
+    );
+    if (weight != null && now != null) await _setWeight(now.set.id, weight);
   }
 
   List<Change>? _weightChanges(SetView set, Weight typed) {
@@ -262,7 +291,7 @@ class SessionState extends State<SessionScreen> {
       ];
     }
     if (same(set.aimWeight)) return null;
-    return [ChangeAim(set: set.id, weight: weight, reps: set.aimReps ?? _typed[set.id]?.reps)];
+    return [ChangeAim(set: set.id, weight: weight, reps: set.aimReps ?? _typed[set.id])];
   }
 
   /// After the weight of a set changed: offer the same for the remaining sets like it.
@@ -339,7 +368,7 @@ class SessionState extends State<SessionScreen> {
       ];
     }
     if (set.aimReps == reps) return null;
-    return [ChangeAim(set: set.id, weight: set.aimWeight ?? _typed[set.id]?.weight, reps: reps)];
+    return [ChangeAim(set: set.id, weight: set.aimWeight, reps: reps)];
   }
 
   /// [value] null clears it.
@@ -355,6 +384,7 @@ class SessionState extends State<SessionScreen> {
       final found = findSet(view, setId);
       final done = found?.set.done;
       if (done == null || done.rpe == value) return null;
+      rated = setId;
       return [
         ChangeRecord(
           set: setId,
@@ -379,41 +409,48 @@ class SessionState extends State<SessionScreen> {
 
   // ---- Logging, skipping ----
 
-  /// Done can record [found] as it shows: no number it needs is missing.
-  bool readyToLog(Found found) {
-    final set = found.set;
-    if (set.done != null) return true;
-    if (weightOf(set) == null && needsWeight(found.entry, set)) return false;
-    return repsOf(set) != null;
+  /// [found] can be logged as it shows: no number it needs is missing.
+  bool readyToLog(Found found) =>
+      found.set.done != null || !missesWeight(found) && repsOf(found.set) != null;
+
+  bool missesWeight(Found found) =>
+      weightOf(found.set) == null && needsWeight(found.entry, found.set);
+
+  /// The current set is logged as it shows, or a number it misses is asked for. A set that
+  /// is done goes on to the next one.
+  void log() {
+    final now = current;
+    if (now == null) return;
+    final stack = stackKey.currentState;
+    if (mode == LogMode.card && stack != null) return stack.commit(SwipeDirection.up);
+    if (!readyToLog(now)) return unawaited(askThenLog(now));
+    HapticFeedback.lightImpact();
+    unawaited(logCurrent());
+  }
+
+  void skip() {
+    final stack = stackKey.currentState;
+    if (mode == LogMode.card && stack != null) return stack.commit(SwipeDirection.down);
+    HapticFeedback.selectionClick();
+    unawaited(skipSet());
   }
 
   bool _asking = false;
 
-  /// Done on a set that misses a number: asks for it (nothing is made up), then logs it
-  /// with the card flying up as usual.
+  /// For a set that misses a number; nothing is made up. A weight is chosen before the
+  /// set, so it is only filled in. The reps are known after it, so with them the set is
+  /// logged, the card flying up as usual.
   Future<void> askThenLog(Found found) async {
     if (_asking) return;
     _asking = true;
     try {
       app.device.unlockSound();
       final set = found.set;
-      var weight = weightOf(set);
-      if (weight == null && needsWeight(found.entry, set)) {
-        weight = await askWeight(found, message: app.s.t('needW'));
-        if (weight == null || !mounted) return;
-      }
-      var reps = repsOf(set);
-      if (reps == null) {
-        reps = await askReps(found, message: _repsMessage(set));
-        if (reps == null || !mounted) return;
-      }
-      setState(() => _typed[set.id] = (weight: weight, reps: reps));
-      final stack = stackKey.currentState;
-      if (stack != null && mode == LogMode.card) {
-        stack.commit(SwipeDirection.up);
-      } else {
-        await logCurrent();
-      }
+      if (missesWeight(found)) return await typeWeight(set.id);
+      final reps = await askReps(found, message: _repsMessage(set), log: true);
+      if (reps == null || !mounted) return;
+      setState(() => _typed[set.id] = reps);
+      log();
     } finally {
       _asking = false;
     }
@@ -428,8 +465,8 @@ class SessionState extends State<SessionScreen> {
     };
   }
 
-  /// Done: records the current set as it shows, goes on to the next one at once, and
-  /// starts the rest when the core has it. A set already done goes on to the next.
+  /// Records the current set as it shows and goes on to the next one at once; the rest
+  /// starts when the core has it. A set already done goes on to the next open one.
   Future<void> logCurrent() async {
     final now = current;
     final view = this.view;
@@ -437,8 +474,8 @@ class SessionState extends State<SessionScreen> {
     app.device.unlockSound();
     final following = nextAfter(view, now.entry.id, now.set.id);
     if (now.set.done != null) {
-      final after = neighbour(view, now.set.id, 1);
-      if (after != null) pick(after.set.id);
+      final to = following?.id ?? neighbour(view, now.set.id, 1)?.set.id;
+      if (to != null) pick(to);
       return;
     }
     final set = now.set;
@@ -470,12 +507,6 @@ class SessionState extends State<SessionScreen> {
         openEntry = after == null ? found.entry.id : findSet(next, after.id)?.entry.id;
       }
     });
-    final seconds = after == null ? 0 : restAfter(next, found.entry, found.set);
-    if (seconds > 0) {
-      app.startRest(next.id, seconds, set: set.id);
-    } else {
-      app.stopRest();
-    }
   }
 
   void _goTo(WorkoutView view, SetView? set, String fallbackEntry) {
@@ -495,8 +526,7 @@ class SessionState extends State<SessionScreen> {
     final following = nextAfter(view, now.entry.id, now.set.id);
     _goTo(view, following, now.entry.id);
     final next = await send((view) => [ChangeSkipSet(set: now.set.id, skipped: true)]);
-    if (next == null || !mounted) return;
-    rpe.remove(now.set.id);
+    if (next != null) rpe.remove(now.set.id);
   }
 
   /// A skipped set is open again.
@@ -504,6 +534,10 @@ class SessionState extends State<SessionScreen> {
     final next = await send((view) => [ChangeSkipSet(set: setId, skipped: false)]);
     if (next != null && mounted) pick(setId);
   }
+
+  /// A set the lifter added is a warm-up, or a work set after all.
+  Future<void> setRole(String setId, Role role) =>
+      send((view) => [ChangeRole(set: setId, role: role)]);
 
   // ---- Asking for numbers ----
 
@@ -541,7 +575,8 @@ class SessionState extends State<SessionScreen> {
     return Weight(value: result.value, unit: unit);
   }
 
-  Future<int?> askReps(Found found, {required String? message}) async {
+  /// With [log] the set is logged with them, and the button says so.
+  Future<int?> askReps(Found found, {required String? message, bool log = false}) async {
     final s = app.s;
     final set = found.set;
     final timed = isTimed(set);
@@ -560,6 +595,7 @@ class SessionState extends State<SessionScreen> {
       value: repsOf(set)?.toDouble(),
       unit: timed ? s.ss('secsUnit') : s.t('repsUnit'),
       quick: quick,
+      doneLabel: log ? s.ss('logSetShort') : null,
     );
     if (value == null || value < 0) return null;
     return value.round();
@@ -589,9 +625,39 @@ class SessionState extends State<SessionScreen> {
 
   // ---- The workout ----
 
+  /// How long the rest of an exercise is meant to be: in this workout, and with [always]
+  /// in every workout from now on.
+  Future<void> setRest(String entryId, {required int? seconds, required bool always}) async {
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    final own = always ? seconds : null;
+    if (own != entry.ownRest) {
+      final id = entry.exercise.id;
+      final saved = await app.attempt(
+        () => app.core.setRest(id, own),
+        retry: again(() => setRest(entryId, seconds: seconds, always: always)),
+      );
+      if (saved == null || !mounted) return;
+    }
+    if (seconds != entry.restSeconds) {
+      await send((view) => [ChangeRest(entry: entryId, seconds: seconds)]);
+    } else {
+      await _load();
+    }
+  }
+
+  /// [entryId] goes to the place [to] among the exercises, from 0.
+  Future<void> moveTo(String entryId, int to) async {
+    await send((view) {
+      final others = view.entries.where((entry) => entry.id != entryId).toList();
+      if (others.length == view.entries.length || view.entries[to].id == entryId) return null;
+      return [ChangeMove(entry: entryId, after: to == 0 ? null : others[to - 1].id)];
+    });
+  }
+
   Future<void> undo() async {
     final s = app.s;
-    final rest = app.rest;
     final before = view;
     final next = await send((view) {
       final undo = view.undo;
@@ -600,14 +666,6 @@ class SessionState extends State<SessionScreen> {
     if (next == null) {
       app.say(s.t('nothingToUndo'));
       return;
-    }
-    // A rest that a set started goes with the set.
-    final set = rest?.set;
-    if (rest != null &&
-        rest.workout == next.id &&
-        set != null &&
-        findSet(next, set)?.set.done == null) {
-      app.stopRest();
     }
     // A set that is open again (it was done or skipped) is where the lifter goes on.
     final undone = before?.entries.expand((entry) => entry.sets).where((set) => !isOpen(set)).where(
@@ -637,7 +695,6 @@ class SessionState extends State<SessionScreen> {
     final next = await send((view) => [const ChangeFinish()]);
     if (next == null || !mounted || next.status is! StatusFinished) return;
     _leaving = true;
-    app.stopRest();
     await Navigator.of(context)
         .pushReplacement(summaryRoute(context, SummaryScreen(workoutId: next.id, initial: next)));
   }
@@ -651,7 +708,6 @@ class SessionState extends State<SessionScreen> {
     final next = await send((view) => [const ChangeDiscard()]);
     if (next == null || !mounted) return;
     _leaving = true;
-    app.stopRest();
     final app_ = app;
     final command = next.undo;
     Navigator.of(context).pop();
@@ -774,7 +830,7 @@ class SessionState extends State<SessionScreen> {
       context,
       title: s.t('swapTitle', {'name': entry.exercise.name}),
       info: info,
-      leaveOut: entry.exercise.id,
+      insteadOf: entry.exercise.id,
     );
     if (exercise == null) return;
     final rest = newId();
@@ -814,19 +870,9 @@ class SessionState extends State<SessionScreen> {
   }
 
   Future<void> move(String entryId, int by) async {
-    await send((view) {
-      final entries = view.entries;
-      final at = entries.indexWhere((entry) => entry.id == entryId);
-      final to = at + by;
-      if (at < 0 || to < 0 || to >= entries.length) return null;
-      final String? after;
-      if (by < 0) {
-        after = to == 0 ? null : entries[to - 1].id;
-      } else {
-        after = entries[to].id;
-      }
-      return [ChangeMove(entry: entryId, after: after)];
-    });
+    final entries = view?.entries ?? const [];
+    final to = entries.indexWhere((entry) => entry.id == entryId) + by;
+    if (to >= 0 && to < entries.length) await moveTo(entryId, to);
   }
 
   Future<void> clearSet(String setId) async {
@@ -878,9 +924,13 @@ class SessionState extends State<SessionScreen> {
             child: mode == LogMode.classic && entry != null
                 ? ClassicList(state: this, view: view, entry: entry, current: now)
                 : Padding(
-                    padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x3),
+                    padding: EdgeInsets.fromLTRB(side, Space.x2, side, 0),
                     child: SetCardStack(key: stackKey, state: this, view: view, current: now),
                   ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, Space.x3, side, Space.x3),
+            child: SetDock(state: this, view: view, current: now),
           ),
         ],
       );

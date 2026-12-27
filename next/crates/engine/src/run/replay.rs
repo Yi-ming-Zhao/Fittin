@@ -121,7 +121,9 @@ impl Run<'_> {
         if sets.iter().all(|set| set.done.is_none()) {
             return;
         }
-        let lifted = sets.iter().filter_map(|set| set.done?.weight).max_by_key(|w| w.mass());
+        // A weight that did not go up once was not lifted.
+        let done = sets.iter().filter_map(|set| set.done).filter(|done| done.reps > 0);
+        let lifted = done.filter_map(|done| done.weight).max_by_key(|w| w.mass());
         let mut stage = None;
         if let Some(id) = session.track {
             let derived = working_weight(self.program, self.state, id);

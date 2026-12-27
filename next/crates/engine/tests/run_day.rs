@@ -10,8 +10,9 @@ use fittin_core::{Listed, Loads, OneRepMax, Rack, Ratio, TrainingMax, Weight, Wh
 use fittin_engine::run::{
     Change, Checkpoint, DayRef, Difference, Effect, Event, Gym, Max, Missing, NoRack, Performed,
     Place, PlannedCopy, PlannedSet, ProposalId, Replay, State, Target, TrackAt, apply, differences,
-    keep, max_of, next_day, next_weight, plan_day, replay, start, working_weight,
+    drop_weights, keep, max_of, next_day, next_weight, plan_day, replay, start, working_weight,
 };
+use fittin_plan::program::sets::parse;
 use fittin_plan::program::{
     AtEnd, Exercise, MaxChange, MaxKind, Program, Reps, Role, Start, Then, When,
 };
@@ -1064,4 +1065,21 @@ fn the_next_weight_of_a_track_is_that_of_the_next_day_that_uses_it() {
     let mut state = start(&program, &Checkpoint::default());
     state.done_days.insert(0);
     assert_eq!(next_weight(&program, &state, "t", &rack), Some(kg(100.0)));
+}
+
+#[test]
+fn a_drop_goes_by_the_weight_before_it_as_the_gym_can_make_it() {
+    let groups = parse("3x8 w > 8 -25% > 12 -25% > 15 21kg > 20 -50%").unwrap();
+    let drops = groups[0].drops.as_slice();
+    let kilos = |set: Option<f64>, equipment: Option<&dyn Loads>| -> Vec<Option<f64>> {
+        let weights = drop_weights(set.map(kg), drops, equipment);
+        weights.into_iter().map(|weight| weight.map(Weight::value)).collect()
+    };
+    let rack = Rack::standard_kg();
+    // 75, and 56.25 of that; 21 kg is the empty bar, and so is half of it.
+    let made = [Some(75.0), Some(57.5), Some(20.0), Some(20.0)];
+    assert_eq!(kilos(Some(100.0), Some(&rack)), made);
+    assert_eq!(kilos(Some(100.0), None), [Some(75.0), Some(56.25), Some(21.0), Some(10.5)]);
+    // Without a weight for the set, only what the program names itself.
+    assert_eq!(kilos(None, None), [None, None, Some(21.0), Some(10.5)]);
 }

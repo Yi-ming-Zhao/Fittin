@@ -8,8 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_engine::run::Performed;
 use fittin_plan::program::Role;
+use fittin_plan::program::sets::MAX_DROPS;
 use fittin_session::{
-    Change, Command, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, On, Record, Start, Why, Workout,
+    Change, Command, Dropped, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, MAX_SETUP, Observed, On,
+    Outcome, Record, Start, Why, Workout,
 };
 
 /// Small, fast and repeatable.
@@ -130,7 +132,7 @@ fn any_change(
     if workout.discarded_at.is_some() && random.one_in(3) {
         return Change::Restore;
     }
-    match random.below(46) {
+    match random.below(49) {
         0..=7 => {
             let done = Performed {
                 weight: some_weight(random),
@@ -198,6 +200,10 @@ fn any_change(
         }
         29 => Change::Skip { entry: entry_id(random, known), skipped: !random.one_in(3) },
         30 => Change::SkipSet { set: set_id(random, known), skipped: !random.one_in(3) },
+        31 if random.one_in(3) => {
+            let role = if random.one_in(2) { Role::Warmup } else { Role::Work };
+            Change::Role { set: set_id(random, known), role }
+        }
         31 if random.one_in(2) => Change::Rest {
             entry: entry_id(random, known),
             seconds: random.pick(&[None, Some(30), Some(180)]),
@@ -215,6 +221,24 @@ fn any_change(
         36 => Change::Reopen,
         37 => Change::Discard,
         38 | 39 => Change::Restore,
+        40 | 41 => {
+            let count = if random.one_in(12) { MAX_DROPS + 1 } else { random.below(4) as usize };
+            let dropped = |random: &mut Random| Dropped {
+                weight: some_weight(random),
+                reps: random.below(15) as u32,
+            };
+            let done = (0..count).map(|_| dropped(random)).collect();
+            Change::Drops { set: set_id(random, known), done }
+        }
+        42 => {
+            let observed = Observed {
+                left: some_reps(random),
+                outcome: random.pick(&[None, Some(Outcome::Missed), Some(Outcome::Assisted)]),
+                standard_met: random.pick(&[None, Some(true), Some(false)]),
+                setup: "x".repeat(random.pick(&[0, 8, MAX_SETUP, MAX_SETUP + 1])),
+            };
+            Change::Observe { set: set_id(random, known), observed }
+        }
         _ => {
             let command = match random.below(8) {
                 0 => own.to_string(),
@@ -267,7 +291,10 @@ fn kind(change: &Change) -> &'static str {
         Change::Skip { .. } => "skip",
         Change::SkipSet { .. } => "skip_set",
         Change::Rest { .. } => "rest",
+        Change::Role { .. } => "role",
         Change::Note { .. } => "note",
+        Change::Drops { .. } => "drops",
+        Change::Observe { .. } => "observe",
         Change::StartedAt { .. } => "started_at",
         Change::Finish => "finish",
         Change::Reopen => "reopen",
@@ -291,6 +318,10 @@ fn check_workout(workout: &Workout) {
             assert_eq!(set.done.is_some(), set.done_at.is_some(), "{}", set.id);
             // A set is done or skipped, never both.
             assert!(!(set.skipped && set.done.is_some()), "{}", set.id);
+            // Drops follow a set that is done.
+            assert!(set.dropped.is_empty() || set.done.is_some(), "{}", set.id);
+            assert!(set.dropped.len() <= MAX_DROPS);
+            assert!(set.observed.setup.chars().count() <= MAX_SETUP);
             assert!(set.note.chars().count() <= MAX_NOTE);
             // Only a planned set can be a back-off.
             if set.planned.is_none() {
@@ -491,6 +522,8 @@ fn any_commands_give_a_workout_that_keeps_every_promise() {
         "skip",
         "skip_set",
         "note",
+        "drops",
+        "observe",
         "started_at",
         "finish",
         "reopen",
@@ -513,6 +546,7 @@ fn any_commands_give_a_workout_that_keeps_every_promise() {
         Why::AlreadyFinished,
         Why::NothingLeft,
         Why::AlreadyDone,
+        Why::NotDone,
     ] {
         assert!(ignored(why) >= 10, "{why:?} {} times: {:?}", ignored(why), seen.ignored);
     }

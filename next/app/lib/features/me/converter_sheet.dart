@@ -12,16 +12,19 @@ import 'gym_drawing.dart';
 import 'me_strings.dart';
 
 /// [from]: the weight it opens with, or one that most lifters know.
-Future<void> showConverter(BuildContext context, {Weight? from}) => showFittinSheet<void>(
-  context,
-  title: context.appRead.s.ms('converter'),
-  builder: (_) => _Converter(from: from),
-);
+/// [forSet]: it is asked for a set, which can take what is on the bar; that is the answer.
+Future<Weight?> showConverter(BuildContext context, {Weight? from, bool forSet = false}) =>
+    showFittinSheet<Weight>(
+      context,
+      title: context.appRead.s.ms('converter'),
+      builder: (_) => _Converter(from: from, forSet: forSet),
+    );
 
 class _Converter extends StatefulWidget {
-  const _Converter({this.from});
+  const _Converter({this.from, required this.forSet});
 
   final Weight? from;
+  final bool forSet;
 
   @override
   State<_Converter> createState() => _ConverterState();
@@ -129,8 +132,10 @@ class _ConverterState extends State<_Converter> {
           const SizedBox(height: Space.x2),
           NumberKeys(
             onKey: _key,
-            action: s.t('close'),
-            onAction: () => Navigator.of(context).pop(),
+            action: s.ms(widget.forSet ? 'useForSet' : 'close'),
+            onAction: widget.forSet && found == null
+                ? null
+                : () => Navigator.of(context).pop(widget.forSet ? found?.loaded : null),
           ),
         ],
       ),
