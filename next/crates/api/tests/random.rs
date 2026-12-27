@@ -9,11 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Change, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
+    BarForm, Change, Date, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
     ExportFormat, Failure, Formula, Grip, GymForm, Laterality, LiftMax, LoadForm, LoadMeaning,
     LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart, Pick,
     PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm, Status, TrackWeight,
-    Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
+    VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -261,6 +261,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     }
     if random.one_in(10) {
         return of_me(random);
+    }
+    if random.one_in(12) {
+        return of_progress(random, world);
     }
     // Days given back are rare, so one that waits is often used.
     if !world.released.is_empty() && random.one_in(8) {
@@ -652,6 +655,34 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     Request::StartRun { id, program, maxes, weights: weights(random) }
 }
 
+fn of_progress(random: &mut Random, world: &World) -> Request {
+    let offset_minutes = random.pick(&[0, 540, -300, 540, i32::MIN]);
+    match random.below(9) {
+        0 => Request::Progress { offset_minutes },
+        1 => Request::ExerciseProgress { exercise: exercise(random).id, offset_minutes },
+        2 => Request::MilestoneFeed { offset_minutes },
+        3 => Request::MilestonesSeen { offset_minutes },
+        4 => Request::Volume {
+            by: random.pick(&[VolumeBy::Week, VolumeBy::PlanWeek]),
+            offset_minutes,
+        },
+        5 => Request::MuscleLoad { days: random.pick(&[0, 7, 28, u32::MAX]), offset_minutes },
+        6 => Request::WorkSets {
+            exercise: exercise(random).id,
+            workouts: vec![world.workout(random), "nope".into()],
+        },
+        7 => Request::TrainingDays { offset_minutes },
+        _ => {
+            let day = |month| Date { year: 2026, month, day: 1 };
+            Request::WorkoutsBetween {
+                first: day(1),
+                last: day(random.pick(&[1, 12, 13])),
+                offset_minutes,
+            }
+        }
+    }
+}
+
 fn name(request: &Request) -> &'static str {
     match request {
         Request::About => "About",
@@ -734,6 +765,15 @@ fn name(request: &Request) -> &'static str {
         Request::StartReleased { .. } => "StartReleased",
         Request::SkipReleased { .. } => "SkipReleased",
         Request::SetWarmUps { .. } => "SetWarmUps",
+        Request::Progress { .. } => "Progress",
+        Request::ExerciseProgress { .. } => "ExerciseProgress",
+        Request::MilestoneFeed { .. } => "MilestoneFeed",
+        Request::MilestonesSeen { .. } => "MilestonesSeen",
+        Request::Volume { .. } => "Volume",
+        Request::MuscleLoad { .. } => "MuscleLoad",
+        Request::WorkSets { .. } => "WorkSets",
+        Request::TrainingDays { .. } => "TrainingDays",
+        Request::WorkoutsBetween { .. } => "WorkoutsBetween",
     }
 }
 
@@ -776,6 +816,8 @@ fn ask(core: &mut Core, request: &Request) -> Response {
         }
         // A refusal may name the number it refuses.
         Response::Failed(Failure::BadRequest { .. }) => {}
+        // The letters of a code are any letters, also "NaN".
+        Response::ProgramCode(_) => {}
         _ => {
             let shown = format!("{response:?}");
             assert!(!shown.contains("NaN") && !shown.contains(": inf"), "{request:?}: {shown}");
@@ -912,7 +954,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 79, "{requests:?}");
+    assert_eq!(requests.len(), 88, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 23, "{changes:?}");
     for (name, (done, _)) in &changes {
