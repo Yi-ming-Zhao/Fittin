@@ -152,31 +152,33 @@ class _RecordScreenState extends State<RecordScreen> {
     final background = _background;
     return PageScaffold(
       layout: PageLayout.detail,
-      bottomBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (asks)
-            PrimaryButton(
-              key: const Key('use-location'),
-              label: settings
-                  ? w.openSettings
-                  : problem == null
-                  ? w.allow
-                  : w.tryAgain,
-              icon: Icons.near_me_rounded,
-              onPressed: () => settings ? location.openSettings() : _recorder.search(ask: true),
-            )
-          else
-            PrimaryButton(
-              key: const Key('record-start'),
-              label: w.startButton,
-              icon: Icons.play_arrow_rounded,
-              loading: _starting,
-              onPressed: ready && !_starting ? _start : null,
-            ),
-          TextAction(key: const Key('by-hand'), label: w.byHand, onPressed: _byHand),
-        ],
+      bottomBar: PageBottom(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (asks)
+              PrimaryButton(
+                key: const Key('use-location'),
+                label: settings
+                    ? w.openSettings
+                    : problem == null
+                    ? w.allow
+                    : w.tryAgain,
+                icon: Icons.near_me_rounded,
+                onPressed: () => settings ? location.openSettings() : _recorder.search(ask: true),
+              )
+            else
+              PrimaryButton(
+                key: const Key('record-start'),
+                label: w.startButton,
+                icon: Icons.play_arrow_rounded,
+                loading: _starting,
+                onPressed: ready && !_starting ? _start : null,
+              ),
+            TextAction(key: const Key('by-hand'), label: w.byHand, onPressed: _byHand),
+          ],
+        ),
       ),
       children: [
         ScreenHeader(eyebrow: w.cardio, title: activity.name, back: true),
@@ -247,17 +249,19 @@ class _RecordScreenState extends State<RecordScreen> {
       canPop: !_locked,
       child: PageScaffold(
         layout: PageLayout.detail,
-        bottomBar: _locked
-            ? _Unlock(label: w.unlock, onUnlocked: () => setState(() => _locked = false))
-            : _Dock(
-                paused: paused,
-                w: w,
-                onLap: _recorder.lap,
-                onPause: _recorder.pause,
-                onResume: _recorder.resume,
-                onFinish: _finish,
-                onLock: () => setState(() => _locked = true),
-              ),
+        bottomBar: PageBottom(
+          child: _locked
+              ? _Unlock(label: w.unlock, onUnlocked: () => setState(() => _locked = false))
+              : _Dock(
+                  paused: paused,
+                  w: w,
+                  onLap: _recorder.lap,
+                  onPause: _recorder.pause,
+                  onResume: _recorder.resume,
+                  onFinish: _finish,
+                  onLock: () => setState(() => _locked = true),
+                ),
+        ),
         children: [
           AbsorbPointer(
             absorbing: _locked,
