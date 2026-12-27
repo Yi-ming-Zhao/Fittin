@@ -1126,6 +1126,25 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     Request::StartRun { id: world.fresh("r"), program, maxes, weights: weights(random) }
 }
 
+/// One set of squats, and the end of the workout.
+fn squat_done() -> Vec<Change> {
+    let (entry, set) = ("squats".to_string(), "squats1".to_string());
+    let squat = ExerciseName { id: "squat".into(), name: "Squat".into() };
+    vec![
+        Change::AddEntry { entry: entry.clone(), after: None, exercise: squat },
+        Change::AddSet {
+            entry,
+            set: set.clone(),
+            after: None,
+            role: Role::Work,
+            weight: Some(kg(100.0)),
+            reps: Some(5),
+        },
+        Change::Record { set, done: DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None } },
+        Change::Finish,
+    ]
+}
+
 /// How every random run begins: a week and a day of GZCLP, then days of that week given
 /// back, one lifted again, one skipped and one left. Random requests hardly ever get there.
 fn days_given_back() -> Vec<Request> {
@@ -1139,11 +1158,9 @@ fn days_given_back() -> Vec<Request> {
     for (at, day) in [0, 1, 2, 3, 0].into_iter().enumerate() {
         let workout = format!("first{at}");
         requests.push(Request::StartWorkout { id: workout.clone(), day: Some(day) });
-        requests.push(Request::Command {
-            workout,
-            id: "done".into(),
-            changes: vec![Change::Finish],
-        });
+        // The last one is kept. It has a squat, so there is progress to ask for.
+        let changes = if at == 4 { squat_done() } else { vec![Change::Finish] };
+        requests.push(Request::Command { workout, id: "done".into(), changes });
     }
     for at in 0..3 {
         requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
@@ -1478,6 +1495,18 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
     requests.iter().map(|request| ask(core, request)).collect()
 }
 
+/// How many kinds of requests and of changes a random run sends.
+const REQUESTS: usize = 147;
+const CHANGES: usize = 25;
+
+/// Whether every request that this core can answer was answered, and every change was done.
+fn all_seen(requests: &Counts, changes: &Counts) -> bool {
+    requests.len() == REQUESTS
+        && changes.len() == CHANGES
+        && requests.iter().all(|(name, (answered, _))| *answered > 0 || NEVER.contains(name))
+        && changes.values().all(|(done, _)| *done > 0)
+}
+
 #[test]
 fn random_requests_never_break_the_core() {
     let mut core = core();
@@ -1490,7 +1519,12 @@ fn random_requests_never_break_the_core() {
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..1_600 {
+    // The steps are fixed, but which of them hit is luck, and it changes with every new kind
+    // of request. So the run goes on until everything has happened once.
+    for step in 0..3_200 {
+        if step >= 1_600 && finished.len() >= 20 && all_seen(&requests, &changes) {
+            break;
+        }
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
@@ -1632,9 +1666,9 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 146, "{requests:?}");
+    assert_eq!(requests.len(), REQUESTS, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 25, "{changes:?}");
+    assert_eq!(changes.len(), CHANGES, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

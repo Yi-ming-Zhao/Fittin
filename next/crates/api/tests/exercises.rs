@@ -481,6 +481,12 @@ fn the_lifter_chooses_the_milestone_lifts() {
     // A deleted exercise stays a milestone until the lifter takes it away.
     core.answer(Request::DeleteExercise { id: "user-exercise:1".into() });
     assert_eq!(milestones(&mut core).exercises[2].name, "Belt Squat");
+    // One that was never done goes with its deletion.
+    saved(&mut core, "user-exercise:2", form("Pit Squat"));
+    choose(&mut core, &["user-exercise:2", "squat"]);
+    assert_eq!(ids(&milestones(&mut core).exercises), ["user-exercise:2", "squat"]);
+    core.answer(Request::DeleteExercise { id: "user-exercise:2".into() });
+    assert_eq!(ids(&milestones(&mut core).exercises), ["squat"]);
     assert_eq!(choose(&mut core, &[]), Response::Milestones(milestones(&mut core)));
     assert!(!milestones(&mut core).chosen);
     assert_eq!(trends(&mut core), ["Squat"]);

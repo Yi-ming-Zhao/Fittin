@@ -534,7 +534,8 @@ void main() {
         await app.tap(find.byKey(const Key('record-finish')));
         await check(1);
         await app.tap(find.byKey(const Key('cardio-save')));
-        await check(1);
+        // The saved record has no button at its bottom.
+        await check();
       });
     }
   }
