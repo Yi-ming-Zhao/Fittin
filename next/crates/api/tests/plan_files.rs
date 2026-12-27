@@ -48,10 +48,10 @@ fn a_table_becomes_the_days_of_a_program() {
          Legs,Squat,3,5,100,180,8,,\n\
          Legs,Squat,1,5+,90,,,,slow\n\
          Push,Bench Press,3,8-12,,,,,\n\
-         Push,Sled push,1,1,40,60,,,\n\
-         Push,Sled push,1,1,40,90,,,\n",
+         Push,Zercher Hold,1,1,40,60,,,\n\
+         Push,Zercher Hold,1,1,40,90,,,\n",
     );
-    assert_eq!(plan.unknown, ["Sled push"]);
+    assert_eq!(plan.unknown, ["Zercher Hold"]);
     let names: Vec<_> = plan.days.iter().map(|day| day.name.text.as_str()).collect();
     assert_eq!(names, ["Legs", "Push"]);
 
@@ -75,7 +75,7 @@ fn a_table_becomes_the_days_of_a_program() {
         [(Role::Work, 3, Reps::Range { min: 8, max: 12 }, LoadForm::Open, None)]
     );
     let sleds: Vec<_> = push[1..].iter().map(|slot| (&*slot.exercise, slot.rest_seconds)).collect();
-    assert_eq!(sleds, [("custom:Sled push", Some(60)), ("custom:Sled push", Some(90))]);
+    assert_eq!(sleds, [("custom:Zercher Hold", Some(60)), ("custom:Zercher Hold", Some(90))]);
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn an_event_needs_a_day_that_is_there_and_a_date_of_the_calendar() {
     let date = Date { year: 2026, month: 2, day: 28 };
     let mut ask = |at, date| core.answer(Request::DayEvent { id: GZCLP.into(), at, date });
     let Response::Text(event) = ask(DayPlace { day: 1, ..FIRST }, date) else { panic!() };
-    assert_eq!(event.matches("\\n").count(), 2, "three exercises, each on a line: {event}");
+    assert_eq!(event.matches("\\n").count(), 3, "four exercises, each on a line: {event}");
     for at in [
         DayPlace { day: 9, ..FIRST },
         DayPlace { week: 99, ..FIRST },

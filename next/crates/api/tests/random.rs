@@ -919,11 +919,15 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
         },
         28 if random.one_in(2) => Request::ReadPlanTable { table: plan_table(random) },
         29 if random.one_in(2) => {
-            let place = |random: &mut Random| random.pick(&[0, 0, 1, 9]);
+            let place = |random: &mut Random| random.pick(&[0, 0, 0, 0, 1, 9]);
             let (block, week, day) = (place(random), place(random), place(random));
-            let date = Date { year: 2026, month: 2, day: random.pick(&[1, 28, 30]) };
+            let date = Date { year: 2026, month: 2, day: random.pick(&[1, 7, 28, 30]) };
             let at = DayPlace { round: 0, block, week, day };
-            Request::DayEvent { id: id(random), at, date }
+            Request::DayEvent {
+                id: if random.one_in(4) { id(random) } else { GZCLP.into() },
+                at,
+                date,
+            }
         }
         28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
         30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
@@ -1431,6 +1435,21 @@ fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Co
     request(random, world)
 }
 
+/// Whether something was to be saved and the answer only says what is wrong with it.
+fn not_saved(request: &Request, response: &Response) -> bool {
+    let problems = matches!(
+        response,
+        Response::ExerciseProblems(_)
+            | Response::ProgramProblems(_)
+            | Response::GymProblems(_)
+            | Response::MeasurementProblems(_)
+            | Response::CardioActivityProblems(_)
+            | Response::CardioProblems(_)
+            | Response::AgentSetupProblems(_)
+    );
+    problems && (name(request).starts_with("Save") || name(request).starts_with("Set"))
+}
+
 /// What a refused request must leave as it was.
 fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
     let mut requests = vec![
@@ -1538,6 +1557,8 @@ fn random_requests_never_break_the_core() {
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
+            // What was not saved is not there to be changed or deleted: it is tried again.
+            _ if not_saved(&request, &response) => count.1 += 1,
             _ => count.0 += 1,
         }
         if let (Some(before), Response::Failed(_)) = (before, &response) {
