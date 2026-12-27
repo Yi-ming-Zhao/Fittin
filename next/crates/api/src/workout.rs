@@ -49,6 +49,7 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
         session::Why::AlreadyFinished => IgnoredWhy::AlreadyFinished,
         session::Why::NothingLeft => IgnoredWhy::NothingLeft,
         session::Why::AlreadyDone => IgnoredWhy::AlreadyDone,
+        session::Why::Planned => IgnoredWhy::Planned,
     }
 }
 
@@ -103,6 +104,7 @@ fn change(change: &Change, library: &Library) -> Result<session::Change, Failure
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
         Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
+        Change::Role { set, role } => To::Role { set: set.clone(), role: core_role(*role) },
         Change::Rest { entry, seconds } => {
             To::Rest { entry: entry.clone(), seconds: rest_seconds(*seconds)? }
         }
@@ -712,7 +714,7 @@ pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: 
     stage_of.map_or(stage, |stage| stage.title(language)).to_string()
 }
 
-fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
+pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
     let day = workout
         .source
         .as_ref()

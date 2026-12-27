@@ -9,21 +9,29 @@ abstract class ProgramPart {
   static ProgramPart deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ProgramPartBlocks.load(deserializer);
-      case 1: return ProgramPartWeeks.load(deserializer);
-      case 2: return ProgramPartDays.load(deserializer);
-      case 3: return ProgramPartExercises.load(deserializer);
-      case 4: return ProgramPartGroups.load(deserializer);
-      case 5: return ProgramPartStages.load(deserializer);
-      case 6: return ProgramPartConditions.load(deserializer);
-      default: throw Exception('Unknown variant index for ProgramPart: ' + index.toString());
+      case 0:
+        return ProgramPartBlocks.load(deserializer);
+      case 1:
+        return ProgramPartWeeks.load(deserializer);
+      case 2:
+        return ProgramPartDays.load(deserializer);
+      case 3:
+        return ProgramPartExercises.load(deserializer);
+      case 4:
+        return ProgramPartGroups.load(deserializer);
+      case 5:
+        return ProgramPartStages.load(deserializer);
+      case 6:
+        return ProgramPartConditions.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for ProgramPart: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static ProgramPart bincodeDeserialize(Uint8List input) {
@@ -36,16 +44,13 @@ abstract class ProgramPart {
   }
 }
 
-
 @immutable
 class ProgramPartBlocks extends ProgramPart {
-  const ProgramPartBlocks(
-  ) : super();
+  const ProgramPartBlocks() : super();
 
   static ProgramPartBlocks load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartBlocks(
-    );
+    final instance = ProgramPartBlocks();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -73,7 +78,7 @@ class ProgramPartBlocks extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -83,13 +88,11 @@ class ProgramPartBlocks extends ProgramPart {
 
 @immutable
 class ProgramPartWeeks extends ProgramPart {
-  const ProgramPartWeeks(
-  ) : super();
+  const ProgramPartWeeks() : super();
 
   static ProgramPartWeeks load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartWeeks(
-    );
+    final instance = ProgramPartWeeks();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -117,7 +120,7 @@ class ProgramPartWeeks extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -127,13 +130,11 @@ class ProgramPartWeeks extends ProgramPart {
 
 @immutable
 class ProgramPartDays extends ProgramPart {
-  const ProgramPartDays(
-  ) : super();
+  const ProgramPartDays() : super();
 
   static ProgramPartDays load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartDays(
-    );
+    final instance = ProgramPartDays();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -161,7 +162,7 @@ class ProgramPartDays extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -171,13 +172,11 @@ class ProgramPartDays extends ProgramPart {
 
 @immutable
 class ProgramPartExercises extends ProgramPart {
-  const ProgramPartExercises(
-  ) : super();
+  const ProgramPartExercises() : super();
 
   static ProgramPartExercises load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartExercises(
-    );
+    final instance = ProgramPartExercises();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -205,7 +204,7 @@ class ProgramPartExercises extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -215,13 +214,11 @@ class ProgramPartExercises extends ProgramPart {
 
 @immutable
 class ProgramPartGroups extends ProgramPart {
-  const ProgramPartGroups(
-  ) : super();
+  const ProgramPartGroups() : super();
 
   static ProgramPartGroups load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartGroups(
-    );
+    final instance = ProgramPartGroups();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -249,7 +246,7 @@ class ProgramPartGroups extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -259,13 +256,11 @@ class ProgramPartGroups extends ProgramPart {
 
 @immutable
 class ProgramPartStages extends ProgramPart {
-  const ProgramPartStages(
-  ) : super();
+  const ProgramPartStages() : super();
 
   static ProgramPartStages load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartStages(
-    );
+    final instance = ProgramPartStages();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -293,7 +288,7 @@ class ProgramPartStages extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -303,13 +298,11 @@ class ProgramPartStages extends ProgramPart {
 
 @immutable
 class ProgramPartConditions extends ProgramPart {
-  const ProgramPartConditions(
-  ) : super();
+  const ProgramPartConditions() : super();
 
   static ProgramPartConditions load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramPartConditions(
-    );
+    final instance = ProgramPartConditions();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -337,7 +330,7 @@ class ProgramPartConditions extends ProgramPart {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

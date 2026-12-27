@@ -111,7 +111,9 @@ pub struct NewRecord {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum RecordKind {
-    /// The highest estimated one-rep max. An estimate, and to be called one.
+    /// The highest estimated one-rep max. An estimate, and to be called one. It is better by
+    /// at least half a kilogram than `before`, the last one that was so much better: less is
+    /// what every set differs by anyway.
     EstimatedMax { e1rm: Weight, before: Weight },
     /// The heaviest weight for as many reps as this set had, or more. For a single: the
     /// heaviest weight ever lifted. `before` is the heaviest until then.

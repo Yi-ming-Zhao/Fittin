@@ -1,29 +1,32 @@
 // ignore_for_file: type=lint, type=warning
 part of 'fittin_api.dart';
 
-abstract class TakeHow {
-  const TakeHow();
+abstract class VolumeBy {
+  const VolumeBy();
 
   void serialize(BinarySerializer serializer);
 
-  static TakeHow deserialize(BinaryDeserializer deserializer) {
+  static VolumeBy deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return TakeHowAdd.load(deserializer);
-      case 1: return TakeHowReplace.load(deserializer);
-      default: throw Exception('Unknown variant index for TakeHow: ' + index.toString());
+      case 0:
+        return VolumeByWeek.load(deserializer);
+      case 1:
+        return VolumeByPlanWeek.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for VolumeBy: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
-  static TakeHow bincodeDeserialize(Uint8List input) {
+  static VolumeBy bincodeDeserialize(Uint8List input) {
     final deserializer = BincodeDeserializer(input);
-    final value = TakeHow.deserialize(deserializer);
+    final value = VolumeBy.deserialize(deserializer);
     if (deserializer.offset < input.length) {
       throw Exception('Some input bytes were not read');
     }
@@ -31,16 +34,13 @@ abstract class TakeHow {
   }
 }
 
-
 @immutable
-class TakeHowAdd extends TakeHow {
-  const TakeHowAdd(
-  ) : super();
+class VolumeByWeek extends VolumeBy {
+  const VolumeByWeek() : super();
 
-  static TakeHowAdd load(BinaryDeserializer deserializer) {
+  static VolumeByWeek load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TakeHowAdd(
-    );
+    final instance = VolumeByWeek();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -56,7 +56,7 @@ class TakeHowAdd extends TakeHow {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TakeHowAdd;
+    return other is VolumeByWeek;
   }
 
   @override
@@ -68,23 +68,21 @@ class TakeHowAdd extends TakeHow {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
-    return fullString ?? 'TakeHowAdd';
+    return fullString ?? 'VolumeByWeek';
   }
 }
 
 @immutable
-class TakeHowReplace extends TakeHow {
-  const TakeHowReplace(
-  ) : super();
+class VolumeByPlanWeek extends VolumeBy {
+  const VolumeByPlanWeek() : super();
 
-  static TakeHowReplace load(BinaryDeserializer deserializer) {
+  static VolumeByPlanWeek load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TakeHowReplace(
-    );
+    final instance = VolumeByPlanWeek();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -100,7 +98,7 @@ class TakeHowReplace extends TakeHow {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TakeHowReplace;
+    return other is VolumeByPlanWeek;
   }
 
   @override
@@ -112,10 +110,10 @@ class TakeHowReplace extends TakeHow {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
-    return fullString ?? 'TakeHowReplace';
+    return fullString ?? 'VolumeByPlanWeek';
   }
 }

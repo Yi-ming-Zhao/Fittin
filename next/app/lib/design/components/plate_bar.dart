@@ -115,7 +115,7 @@ class _PlateBarState extends State<PlateBar> with SingleTickerProviderStateMixin
               child: AnimatedBuilder(
                 animation: _slide,
                 builder: (context, _) {
-                  final load = BarLoad(flat, before: _before, progress: _slide.value);
+                  final load = SleeveLoad(flat, before: _before, progress: _slide.value);
                   return CustomPaint(
                     size: Size.infinite,
                     painter: widget.compact
@@ -128,7 +128,6 @@ class _PlateBarState extends State<PlateBar> with SingleTickerProviderStateMixin
                             images: EquipmentImages.instance,
                             load: load,
                             floorShadow: t.shadowStrong,
-                            labelStyle: type.label.copyWith(fontWeight: FontWeight.w700),
                           ),
                   );
                 },

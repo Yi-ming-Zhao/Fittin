@@ -78,9 +78,9 @@ class GymForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -88,14 +88,14 @@ class GymForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GymForm
-      && name == other.name
-      && collarEach == other.collarEach
-      && listEquals(bars, other.bars)
-      && mainBar == other.mainBar
-      && listEquals(plates, other.plates)
-      && listEquals(dumbbells, other.dumbbells)
-      && listEquals(kettlebells, other.kettlebells);
+    return other is GymForm &&
+        name == other.name &&
+        collarEach == other.collarEach &&
+        listEquals(bars, other.bars) &&
+        mainBar == other.mainBar &&
+        listEquals(plates, other.plates) &&
+        listEquals(dumbbells, other.dumbbells) &&
+        listEquals(kettlebells, other.kettlebells);
   }
 
   @override
@@ -115,14 +115,14 @@ class GymForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'collarEach: $collarEach, '
-        'bars: $bars, '
-        'mainBar: $mainBar, '
-        'plates: $plates, '
-        'dumbbells: $dumbbells, '
-        'kettlebells: $kettlebells'
-        ')';
+          'name: $name, '
+          'collarEach: $collarEach, '
+          'bars: $bars, '
+          'mainBar: $mainBar, '
+          'plates: $plates, '
+          'dumbbells: $dumbbells, '
+          'kettlebells: $kettlebells'
+          ')';
       return true;
     }());
 

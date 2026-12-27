@@ -66,9 +66,9 @@ class ProgramView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class ProgramView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramView
-      && program == other.program
-      && listEquals(blocks, other.blocks)
-      && listEquals(tracks, other.tracks)
-      && listEquals(maxes, other.maxes)
-      && stopped == other.stopped;
+    return other is ProgramView &&
+        program == other.program &&
+        listEquals(blocks, other.blocks) &&
+        listEquals(tracks, other.tracks) &&
+        listEquals(maxes, other.maxes) &&
+        stopped == other.stopped;
   }
 
   @override
@@ -99,12 +99,12 @@ class ProgramView {
 
     assert(() {
       fullString = '$runtimeType('
-        'program: $program, '
-        'blocks: $blocks, '
-        'tracks: $tracks, '
-        'maxes: $maxes, '
-        'stopped: $stopped'
-        ')';
+          'program: $program, '
+          'blocks: $blocks, '
+          'tracks: $tracks, '
+          'maxes: $maxes, '
+          'stopped: $stopped'
+          ')';
       return true;
     }());
 

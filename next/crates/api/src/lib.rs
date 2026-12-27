@@ -22,9 +22,10 @@ mod numbers;
 mod place;
 mod program;
 mod programs;
-mod records;
+mod progress;
 mod start;
 mod taken;
+mod training;
 mod warm_ups;
 pub mod wire;
 mod workout;
@@ -41,6 +42,7 @@ pub use wire::{
 };
 
 use convert::{bad, core_weight, plates, weight};
+use numbers::offset_ms;
 use wire::Loaded;
 
 /// Milliseconds since 1970. Passed in because a browser has no system clock for Rust.
@@ -242,6 +244,36 @@ impl Core {
             Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
             Request::StartPreview { program, maxes, weights } => {
                 Response::StartPreview(self.start_preview(&program, &maxes, &weights)?)
+            }
+            Request::Progress { offset_minutes } => {
+                Response::Progress(self.progress(offset_ms(offset_minutes)?)?)
+            }
+            Request::ExerciseProgress { exercise, offset_minutes } => Response::ExerciseProgress(
+                self.exercise_progress(&exercise, offset_ms(offset_minutes)?)?,
+            ),
+            Request::MilestoneFeed { offset_minutes } => {
+                Response::MilestoneFeed(self.milestone_feed(offset_ms(offset_minutes)?)?)
+            }
+            Request::MilestonesSeen { offset_minutes } => {
+                let offset = offset_ms(offset_minutes)?;
+                self.milestones_seen()?;
+                Response::MilestoneFeed(self.milestone_feed(offset)?)
+            }
+            Request::Volume { by, offset_minutes } => {
+                Response::Volume(self.volume(by, offset_ms(offset_minutes)?)?)
+            }
+            Request::MuscleLoad { days, offset_minutes } => {
+                Response::MuscleLoad(self.muscle_load(days, offset_ms(offset_minutes)?)?)
+            }
+            Request::WorkSets { exercise, workouts } => {
+                Response::WorkSets(self.work_sets(&exercise, &workouts)?)
+            }
+            Request::TrainingDays { offset_minutes } => {
+                Response::TrainingDays(self.training_days(offset_minutes)?)
+            }
+            Request::WorkoutsBetween { first, last, offset_minutes } => {
+                let offset = offset_ms(offset_minutes)?;
+                Response::History(self.workouts_between(first, last, offset)?)
             }
             Request::Demo { now, offset_minutes } => {
                 Response::Home(self.demo(now, offset_minutes)?)

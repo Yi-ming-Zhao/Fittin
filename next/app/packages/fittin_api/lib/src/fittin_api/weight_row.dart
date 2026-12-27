@@ -54,9 +54,9 @@ class WeightRow {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,7 @@ class WeightRow {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WeightRow
-      && first == other.first
-      && last == other.last
-      && step == other.step;
+    return other is WeightRow && first == other.first && last == other.last && step == other.step;
   }
 
   @override
@@ -83,10 +80,10 @@ class WeightRow {
 
     assert(() {
       fullString = '$runtimeType('
-        'first: $first, '
-        'last: $last, '
-        'step: $step'
-        ')';
+          'first: $first, '
+          'last: $last, '
+          'step: $step'
+          ')';
       return true;
     }());
 

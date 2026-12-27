@@ -9,17 +9,21 @@ abstract class Laterality {
   static Laterality deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return LateralityBilateral.load(deserializer);
-      case 1: return LateralityUnilateral.load(deserializer);
-      case 2: return LateralityAlternating.load(deserializer);
-      default: throw Exception('Unknown variant index for Laterality: ' + index.toString());
+      case 0:
+        return LateralityBilateral.load(deserializer);
+      case 1:
+        return LateralityUnilateral.load(deserializer);
+      case 2:
+        return LateralityAlternating.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Laterality: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Laterality bincodeDeserialize(Uint8List input) {
@@ -32,16 +36,13 @@ abstract class Laterality {
   }
 }
 
-
 @immutable
 class LateralityBilateral extends Laterality {
-  const LateralityBilateral(
-  ) : super();
+  const LateralityBilateral() : super();
 
   static LateralityBilateral load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LateralityBilateral(
-    );
+    final instance = LateralityBilateral();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -69,7 +70,7 @@ class LateralityBilateral extends Laterality {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -79,13 +80,11 @@ class LateralityBilateral extends Laterality {
 
 @immutable
 class LateralityUnilateral extends Laterality {
-  const LateralityUnilateral(
-  ) : super();
+  const LateralityUnilateral() : super();
 
   static LateralityUnilateral load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LateralityUnilateral(
-    );
+    final instance = LateralityUnilateral();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -113,7 +112,7 @@ class LateralityUnilateral extends Laterality {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -123,13 +122,11 @@ class LateralityUnilateral extends Laterality {
 
 @immutable
 class LateralityAlternating extends Laterality {
-  const LateralityAlternating(
-  ) : super();
+  const LateralityAlternating() : super();
 
   static LateralityAlternating load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LateralityAlternating(
-    );
+    final instance = LateralityAlternating();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -157,7 +154,7 @@ class LateralityAlternating extends Laterality {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

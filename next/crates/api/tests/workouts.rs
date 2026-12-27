@@ -190,7 +190,7 @@ fn every_change_does_what_it_says() {
         .iter()
         .map(|count| (count.plate, count.count))
         .collect();
-    assert_eq!(per_side, [(kg(20.0), 1), (kg(15.0), 1)]);
+    assert_eq!(per_side, [(kg(25.0), 1), (kg(10.0), 1)]);
     // What a rack cannot make has no plates.
     let view =
         one(&mut core, Change::Aim { set: "e1s5".into(), weight: Some(kg(91.0)), reps: None });

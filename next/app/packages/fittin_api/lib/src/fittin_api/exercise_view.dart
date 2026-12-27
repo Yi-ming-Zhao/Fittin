@@ -72,9 +72,9 @@ class ExerciseView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class ExerciseView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseView
-      && card == other.card
-      && listEquals(aliases, other.aliases)
-      && form == other.form
-      && copiedFrom == other.copiedFrom
-      && deleted == other.deleted
-      && warmUps == other.warmUps;
+    return other is ExerciseView &&
+        card == other.card &&
+        listEquals(aliases, other.aliases) &&
+        form == other.form &&
+        copiedFrom == other.copiedFrom &&
+        deleted == other.deleted &&
+        warmUps == other.warmUps;
   }
 
   @override
@@ -107,13 +107,13 @@ class ExerciseView {
 
     assert(() {
       fullString = '$runtimeType('
-        'card: $card, '
-        'aliases: $aliases, '
-        'form: $form, '
-        'copiedFrom: $copiedFrom, '
-        'deleted: $deleted, '
-        'warmUps: $warmUps'
-        ')';
+          'card: $card, '
+          'aliases: $aliases, '
+          'form: $form, '
+          'copiedFrom: $copiedFrom, '
+          'deleted: $deleted, '
+          'warmUps: $warmUps'
+          ')';
       return true;
     }());
 

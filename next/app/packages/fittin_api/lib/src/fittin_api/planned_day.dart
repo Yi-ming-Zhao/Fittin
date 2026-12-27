@@ -66,9 +66,9 @@ class PlannedDay {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class PlannedDay {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlannedDay
-      && day == other.day
-      && name == other.name
-      && done == other.done
-      && minutes == other.minutes
-      && listEquals(slots, other.slots);
+    return other is PlannedDay &&
+        day == other.day &&
+        name == other.name &&
+        done == other.done &&
+        minutes == other.minutes &&
+        listEquals(slots, other.slots);
   }
 
   @override
@@ -99,12 +99,12 @@ class PlannedDay {
 
     assert(() {
       fullString = '$runtimeType('
-        'day: $day, '
-        'name: $name, '
-        'done: $done, '
-        'minutes: $minutes, '
-        'slots: $slots'
-        ')';
+          'day: $day, '
+          'name: $name, '
+          'done: $done, '
+          'minutes: $minutes, '
+          'slots: $slots'
+          ')';
       return true;
     }());
 

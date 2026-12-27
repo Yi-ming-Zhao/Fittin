@@ -48,9 +48,9 @@ class RuleForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class RuleForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RuleForm
-      && listEquals(when, other.when)
-      && listEquals(then, other.then);
+    return other is RuleForm && listEquals(when, other.when) && listEquals(then, other.then);
   }
 
   @override
@@ -75,9 +73,9 @@ class RuleForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'when: $when, '
-        'then: $then'
-        ')';
+          'when: $when, '
+          'then: $then'
+          ')';
       return true;
     }());
 

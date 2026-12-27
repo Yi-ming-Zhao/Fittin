@@ -139,6 +139,19 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Before a start** (`StartPreview { program, maxes }`): the days of the first week exactly as a run with these maxes would suggest them. Nothing is saved.
 - **Demo data** (`Demo { now, offset_minutes }`, cargo feature `demo`, off in every build of the app): fills an empty database with a made-up lifter nine weeks into GZCLP, for the design page and previews. Only what the lifter enters is made up; it goes through the ordinary requests with a pretended clock, so every number shown is the core's own. The dice are seeded. A build without the feature refuses the request, so the wire is the same for both.
 
+### Progress (P, 2026-12-27)
+
+`fittin-analytics` (no IO, no clock) does the counting over plain sessions; `fittin-api` (`progress.rs`, `training.rs`) reads the finished workouts, asks it, and names what the numbers come from. Every number on the wire has its sets or workouts beside it (`SetRef`, `workouts`), and `WorkSets { exercise, workouts }` answers the sets behind a sum.
+
+- **The estimate now** is the best of the last 30 days, compared with the best of the 30 days before. Without one in the last 30 days it is the best of the 30 days up to the last workout that has one, said so (`recent: false`) and without a change. A change is the difference of the two numbers as they are shown (0.5 kg or 1 lb), also in `LiftTrend`, so a screen always adds up.
+- **Estimated and lifted stay apart.** Lifted one-rep maxes are singles only. The total is squat, bench press and deadlift (else high-bar squat, sumo deadlift), and there is none when one is missing.
+- **Milestones** are kept for the milestone lifts. A new best estimate counts from 0.5 kg over the last one that counted; a weight record is a weight heavier than every earlier set with as many reps or more, at most the heaviest one per exercise and workout. The first workout with an exercise is where the lifter starts. The summary's `records` use the same function. They are not stored: they are found again from the workouts, so a corrected set corrects them. Only when the lifter last looked is stored (`milestones_seen`); before the first look, those of the last 14 days are new.
+- **Stuck** is an exercise with at least 4 workouts since its best estimate, over at least 21 days, none better by 0.5 kg. **Away** is one not done for 42 days (as in 1.6). Both carry their reason.
+- **Rep records** are the heaviest weight for exactly 1 to 10 reps. One is `covered` when as much was lifted for more reps.
+- **Volume** is weight × reps of the work sets; a hard set is one at RPE 6 or more, or without an RPE. Weeks go from Monday where the lifter is; weeks of the program have the workouts of that week however long it took. An exercise belongs to squat, bench or deadlift by its movement (squat, horizontal press, hinge).
+- **Muscles** get 1 for a hard set of an exercise that trains them first and ½ for one that trains them too, from the library; sets of an exercise without muscles are counted apart and said.
+- **A finished workout that is moved** (`StartedAt`) keeps its length: its finish moves with its start.
+
 ### Exercises (T1, 2026-12-25)
 
 - **The library** (`crates/library`, no IO) has the exercises of `assets/exercises/exercise_library.v1.json` (216, and 6 choices such as "Vertical Pull (Choose One)") and the lifter's own ones, which the store keeps in its table `exercises`. The file is checked by tests, not when the app starts.

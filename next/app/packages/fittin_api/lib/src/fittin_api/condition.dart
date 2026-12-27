@@ -9,22 +9,31 @@ abstract class Condition {
   static Condition deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ConditionAllSetsDone.load(deserializer);
-      case 1: return ConditionAnySetMissed.load(deserializer);
-      case 2: return ConditionTopOfRange.load(deserializer);
-      case 3: return ConditionLastSetReps.load(deserializer);
-      case 4: return ConditionRpeAtMost.load(deserializer);
-      case 5: return ConditionRpeAsPlanned.load(deserializer);
-      case 6: return ConditionTotalRepsDone.load(deserializer);
-      case 7: return ConditionAlways.load(deserializer);
-      default: throw Exception('Unknown variant index for Condition: ' + index.toString());
+      case 0:
+        return ConditionAllSetsDone.load(deserializer);
+      case 1:
+        return ConditionAnySetMissed.load(deserializer);
+      case 2:
+        return ConditionTopOfRange.load(deserializer);
+      case 3:
+        return ConditionLastSetReps.load(deserializer);
+      case 4:
+        return ConditionRpeAtMost.load(deserializer);
+      case 5:
+        return ConditionRpeAsPlanned.load(deserializer);
+      case 6:
+        return ConditionTotalRepsDone.load(deserializer);
+      case 7:
+        return ConditionAlways.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Condition: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Condition bincodeDeserialize(Uint8List input) {
@@ -37,16 +46,13 @@ abstract class Condition {
   }
 }
 
-
 @immutable
 class ConditionAllSetsDone extends Condition {
-  const ConditionAllSetsDone(
-  ) : super();
+  const ConditionAllSetsDone() : super();
 
   static ConditionAllSetsDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionAllSetsDone(
-    );
+    final instance = ConditionAllSetsDone();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -74,7 +80,7 @@ class ConditionAllSetsDone extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -84,13 +90,11 @@ class ConditionAllSetsDone extends Condition {
 
 @immutable
 class ConditionAnySetMissed extends Condition {
-  const ConditionAnySetMissed(
-  ) : super();
+  const ConditionAnySetMissed() : super();
 
   static ConditionAnySetMissed load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionAnySetMissed(
-    );
+    final instance = ConditionAnySetMissed();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -118,7 +122,7 @@ class ConditionAnySetMissed extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -128,13 +132,11 @@ class ConditionAnySetMissed extends Condition {
 
 @immutable
 class ConditionTopOfRange extends Condition {
-  const ConditionTopOfRange(
-  ) : super();
+  const ConditionTopOfRange() : super();
 
   static ConditionTopOfRange load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionTopOfRange(
-    );
+    final instance = ConditionTopOfRange();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -162,7 +164,7 @@ class ConditionTopOfRange extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -207,8 +209,7 @@ class ConditionLastSetReps extends Condition {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ConditionLastSetReps
-      && atLeast == other.atLeast;
+    return other is ConditionLastSetReps && atLeast == other.atLeast;
   }
 
   @override
@@ -220,8 +221,8 @@ class ConditionLastSetReps extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        'atLeast: $atLeast'
-        ')';
+          'atLeast: $atLeast'
+          ')';
       return true;
     }());
 
@@ -266,8 +267,7 @@ class ConditionRpeAtMost extends Condition {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ConditionRpeAtMost
-      && rpe == other.rpe;
+    return other is ConditionRpeAtMost && rpe == other.rpe;
   }
 
   @override
@@ -279,8 +279,8 @@ class ConditionRpeAtMost extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        'rpe: $rpe'
-        ')';
+          'rpe: $rpe'
+          ')';
       return true;
     }());
 
@@ -290,13 +290,11 @@ class ConditionRpeAtMost extends Condition {
 
 @immutable
 class ConditionRpeAsPlanned extends Condition {
-  const ConditionRpeAsPlanned(
-  ) : super();
+  const ConditionRpeAsPlanned() : super();
 
   static ConditionRpeAsPlanned load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionRpeAsPlanned(
-    );
+    final instance = ConditionRpeAsPlanned();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -324,7 +322,7 @@ class ConditionRpeAsPlanned extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -334,13 +332,11 @@ class ConditionRpeAsPlanned extends Condition {
 
 @immutable
 class ConditionTotalRepsDone extends Condition {
-  const ConditionTotalRepsDone(
-  ) : super();
+  const ConditionTotalRepsDone() : super();
 
   static ConditionTotalRepsDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionTotalRepsDone(
-    );
+    final instance = ConditionTotalRepsDone();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -368,7 +364,7 @@ class ConditionTotalRepsDone extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -378,13 +374,11 @@ class ConditionTotalRepsDone extends Condition {
 
 @immutable
 class ConditionAlways extends Condition {
-  const ConditionAlways(
-  ) : super();
+  const ConditionAlways() : super();
 
   static ConditionAlways load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ConditionAlways(
-    );
+    final instance = ConditionAlways();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -412,7 +406,7 @@ class ConditionAlways extends Condition {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

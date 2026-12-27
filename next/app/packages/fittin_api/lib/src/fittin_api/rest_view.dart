@@ -60,9 +60,9 @@ class RestView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class RestView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RestView
-      && set == other.set
-      && entry == other.entry
-      && since == other.since
-      && planned == other.planned;
+    return other is RestView &&
+        set == other.set &&
+        entry == other.entry &&
+        since == other.since &&
+        planned == other.planned;
   }
 
   @override
@@ -91,11 +91,11 @@ class RestView {
 
     assert(() {
       fullString = '$runtimeType('
-        'set: $set, '
-        'entry: $entry, '
-        'since: $since, '
-        'planned: $planned'
-        ')';
+          'set: $set, '
+          'entry: $entry, '
+          'since: $since, '
+          'planned: $planned'
+          ')';
       return true;
     }());
 

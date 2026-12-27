@@ -54,9 +54,9 @@ class TrackForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class TrackForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrackForm
-      && id == other.id
-      && start == other.start
-      && listEquals(stages, other.stages);
+    return other is TrackForm &&
+        id == other.id &&
+        start == other.start &&
+        listEquals(stages, other.stages);
   }
 
   @override
@@ -83,10 +83,10 @@ class TrackForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'start: $start, '
-        'stages: $stages'
-        ')';
+          'id: $id, '
+          'start: $start, '
+          'stages: $stages'
+          ')';
       return true;
     }());
 

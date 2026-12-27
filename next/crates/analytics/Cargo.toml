@@ -1,0 +1,15 @@
+[package]
+name = "fittin-analytics"
+description = "What the finished workouts say about the lifter: maxes, records, plateaus, volume and muscles. Pure functions, no IO."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fittin-core.workspace = true
+fittin-library.workspace = true
+
+[lints]
+workspace = true

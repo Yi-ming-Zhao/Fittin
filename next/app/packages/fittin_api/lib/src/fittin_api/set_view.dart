@@ -120,9 +120,9 @@ class SetView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -130,21 +130,21 @@ class SetView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SetView
-      && id == other.id
-      && role == other.role
-      && planned == other.planned
-      && backOff == other.backOff
-      && aimWeight == other.aimWeight
-      && aimReps == other.aimReps
-      && plates == other.plates
-      && done == other.done
-      && doneAt == other.doneAt
-      && skipped == other.skipped
-      && e1rm == other.e1rm
-      && note == other.note
-      && listEquals(sameAfter, other.sameAfter)
-      && step == other.step;
+    return other is SetView &&
+        id == other.id &&
+        role == other.role &&
+        planned == other.planned &&
+        backOff == other.backOff &&
+        aimWeight == other.aimWeight &&
+        aimReps == other.aimReps &&
+        plates == other.plates &&
+        done == other.done &&
+        doneAt == other.doneAt &&
+        skipped == other.skipped &&
+        e1rm == other.e1rm &&
+        note == other.note &&
+        listEquals(sameAfter, other.sameAfter) &&
+        step == other.step;
   }
 
   @override
@@ -171,21 +171,21 @@ class SetView {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'role: $role, '
-        'planned: $planned, '
-        'backOff: $backOff, '
-        'aimWeight: $aimWeight, '
-        'aimReps: $aimReps, '
-        'plates: $plates, '
-        'done: $done, '
-        'doneAt: $doneAt, '
-        'skipped: $skipped, '
-        'e1rm: $e1rm, '
-        'note: $note, '
-        'sameAfter: $sameAfter, '
-        'step: $step'
-        ')';
+          'id: $id, '
+          'role: $role, '
+          'planned: $planned, '
+          'backOff: $backOff, '
+          'aimWeight: $aimWeight, '
+          'aimReps: $aimReps, '
+          'plates: $plates, '
+          'done: $done, '
+          'doneAt: $doneAt, '
+          'skipped: $skipped, '
+          'e1rm: $e1rm, '
+          'note: $note, '
+          'sameAfter: $sameAfter, '
+          'step: $step'
+          ')';
       return true;
     }());
 

@@ -72,9 +72,9 @@ class CardLine {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class CardLine {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is CardLine
-      && name == other.name
-      && tier == other.tier
-      && setsDone == other.setsDone
-      && sets == other.sets
-      && best == other.best
-      && e1rm == other.e1rm;
+    return other is CardLine &&
+        name == other.name &&
+        tier == other.tier &&
+        setsDone == other.setsDone &&
+        sets == other.sets &&
+        best == other.best &&
+        e1rm == other.e1rm;
   }
 
   @override
@@ -107,13 +107,13 @@ class CardLine {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'tier: $tier, '
-        'setsDone: $setsDone, '
-        'sets: $sets, '
-        'best: $best, '
-        'e1rm: $e1rm'
-        ')';
+          'name: $name, '
+          'tier: $tier, '
+          'setsDone: $setsDone, '
+          'sets: $sets, '
+          'best: $best, '
+          'e1rm: $e1rm'
+          ')';
       return true;
     }());
 

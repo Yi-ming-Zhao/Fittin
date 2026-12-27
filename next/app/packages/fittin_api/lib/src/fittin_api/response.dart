@@ -9,59 +9,115 @@ abstract class Response {
   static Response deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ResponseAbout.load(deserializer);
-      case 1: return ResponseSettings.load(deserializer);
-      case 2: return ResponseBarLoad.load(deserializer);
-      case 3: return ResponseFailed.load(deserializer);
-      case 4: return ResponseHome.load(deserializer);
-      case 5: return ResponsePrograms.load(deserializer);
-      case 6: return ResponseSetup.load(deserializer);
-      case 7: return ResponseDay.load(deserializer);
-      case 8: return ResponseWorkout.load(deserializer);
-      case 9: return ResponseHistory.load(deserializer);
-      case 10: return ResponseLoaded.load(deserializer);
-      case 11: return ResponseExercises.load(deserializer);
-      case 12: return ResponseBackups.load(deserializer);
-      case 13: return ResponsePreview.load(deserializer);
-      case 14: return ResponseProgram.load(deserializer);
-      case 15: return ResponseMonths.load(deserializer);
-      case 16: return ResponseStartPreview.load(deserializer);
-      case 17: return ResponseExercise.load(deserializer);
-      case 18: return ResponseExerciseProblems.load(deserializer);
-      case 19: return ResponseMilestones.load(deserializer);
-      case 20: return ResponseProgramForm.load(deserializer);
-      case 21: return ResponseProgramProblems.load(deserializer);
-      case 22: return ResponseSavedProgram.load(deserializer);
-      case 23: return ResponseNewerProgram.load(deserializer);
-      case 24: return ResponseText.load(deserializer);
-      case 25: return ResponseSets.load(deserializer);
-      case 26: return ResponseTextProblem.load(deserializer);
-      case 27: return ResponseDayForm.load(deserializer);
-      case 28: return ResponseProgramCode.load(deserializer);
-      case 29: return ResponseCodePreview.load(deserializer);
-      case 30: return ResponseCodeProblem.load(deserializer);
-      case 31: return ResponseStartReview.load(deserializer);
-      case 32: return ResponseWeight.load(deserializer);
-      case 33: return ResponseChoices.load(deserializer);
-      case 34: return ResponsePaletteChecks.load(deserializer);
-      case 35: return ResponseGyms.load(deserializer);
-      case 36: return ResponseGymProblems.load(deserializer);
-      case 37: return ResponseGymSample.load(deserializer);
-      case 38: return ResponseConverted.load(deserializer);
-      case 39: return ResponseExerciseUse.load(deserializer);
-      case 40: return ResponseData.load(deserializer);
-      case 41: return ResponseBackupContents.load(deserializer);
-      case 42: return ResponseExport.load(deserializer);
-      case 43: return ResponseFileContents.load(deserializer);
-      case 44: return ResponseFileProblem.load(deserializer);
-      default: throw Exception('Unknown variant index for Response: ' + index.toString());
+      case 0:
+        return ResponseAbout.load(deserializer);
+      case 1:
+        return ResponseSettings.load(deserializer);
+      case 2:
+        return ResponseBarLoad.load(deserializer);
+      case 3:
+        return ResponseFailed.load(deserializer);
+      case 4:
+        return ResponseHome.load(deserializer);
+      case 5:
+        return ResponsePrograms.load(deserializer);
+      case 6:
+        return ResponseSetup.load(deserializer);
+      case 7:
+        return ResponseDay.load(deserializer);
+      case 8:
+        return ResponseWorkout.load(deserializer);
+      case 9:
+        return ResponseHistory.load(deserializer);
+      case 10:
+        return ResponseLoaded.load(deserializer);
+      case 11:
+        return ResponseExercises.load(deserializer);
+      case 12:
+        return ResponseBackups.load(deserializer);
+      case 13:
+        return ResponsePreview.load(deserializer);
+      case 14:
+        return ResponseProgram.load(deserializer);
+      case 15:
+        return ResponseMonths.load(deserializer);
+      case 16:
+        return ResponseStartPreview.load(deserializer);
+      case 17:
+        return ResponseExercise.load(deserializer);
+      case 18:
+        return ResponseExerciseProblems.load(deserializer);
+      case 19:
+        return ResponseMilestones.load(deserializer);
+      case 20:
+        return ResponseProgramForm.load(deserializer);
+      case 21:
+        return ResponseProgramProblems.load(deserializer);
+      case 22:
+        return ResponseSavedProgram.load(deserializer);
+      case 23:
+        return ResponseNewerProgram.load(deserializer);
+      case 24:
+        return ResponseText.load(deserializer);
+      case 25:
+        return ResponseSets.load(deserializer);
+      case 26:
+        return ResponseTextProblem.load(deserializer);
+      case 27:
+        return ResponseDayForm.load(deserializer);
+      case 28:
+        return ResponseProgramCode.load(deserializer);
+      case 29:
+        return ResponseCodePreview.load(deserializer);
+      case 30:
+        return ResponseCodeProblem.load(deserializer);
+      case 31:
+        return ResponseStartReview.load(deserializer);
+      case 32:
+        return ResponseWeight.load(deserializer);
+      case 33:
+        return ResponseChoices.load(deserializer);
+      case 34:
+        return ResponsePaletteChecks.load(deserializer);
+      case 35:
+        return ResponseGyms.load(deserializer);
+      case 36:
+        return ResponseGymProblems.load(deserializer);
+      case 37:
+        return ResponseGymSample.load(deserializer);
+      case 38:
+        return ResponseConverted.load(deserializer);
+      case 39:
+        return ResponseExerciseUse.load(deserializer);
+      case 40:
+        return ResponseData.load(deserializer);
+      case 41:
+        return ResponseBackupContents.load(deserializer);
+      case 42:
+        return ResponseExport.load(deserializer);
+      case 43:
+        return ResponseProgress.load(deserializer);
+      case 44:
+        return ResponseExerciseProgress.load(deserializer);
+      case 45:
+        return ResponseMilestoneFeed.load(deserializer);
+      case 46:
+        return ResponseVolume.load(deserializer);
+      case 47:
+        return ResponseMuscleLoad.load(deserializer);
+      case 48:
+        return ResponseWorkSets.load(deserializer);
+      case 49:
+        return ResponseTrainingDays.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Response bincodeDeserialize(Uint8List input) {
@@ -73,7 +129,6 @@ abstract class Response {
     return value;
   }
 }
-
 
 @immutable
 class ResponseAbout extends Response {
@@ -112,8 +167,7 @@ class ResponseAbout extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseAbout
-      && value == other.value;
+    return other is ResponseAbout && value == other.value;
   }
 
   @override
@@ -125,8 +179,8 @@ class ResponseAbout extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -171,8 +225,7 @@ class ResponseSettings extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseSettings
-      && value == other.value;
+    return other is ResponseSettings && value == other.value;
   }
 
   @override
@@ -184,8 +237,8 @@ class ResponseSettings extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -230,8 +283,7 @@ class ResponseBarLoad extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseBarLoad
-      && value == other.value;
+    return other is ResponseBarLoad && value == other.value;
   }
 
   @override
@@ -243,8 +295,8 @@ class ResponseBarLoad extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -289,8 +341,7 @@ class ResponseFailed extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseFailed
-      && value == other.value;
+    return other is ResponseFailed && value == other.value;
   }
 
   @override
@@ -302,8 +353,8 @@ class ResponseFailed extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -348,8 +399,7 @@ class ResponseHome extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseHome
-      && value == other.value;
+    return other is ResponseHome && value == other.value;
   }
 
   @override
@@ -361,8 +411,8 @@ class ResponseHome extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -407,8 +457,7 @@ class ResponsePrograms extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponsePrograms
-      && listEquals(value, other.value);
+    return other is ResponsePrograms && listEquals(value, other.value);
   }
 
   @override
@@ -420,8 +469,8 @@ class ResponsePrograms extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -466,8 +515,7 @@ class ResponseSetup extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseSetup
-      && value == other.value;
+    return other is ResponseSetup && value == other.value;
   }
 
   @override
@@ -479,8 +527,8 @@ class ResponseSetup extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -525,8 +573,7 @@ class ResponseDay extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseDay
-      && value == other.value;
+    return other is ResponseDay && value == other.value;
   }
 
   @override
@@ -538,8 +585,8 @@ class ResponseDay extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -584,8 +631,7 @@ class ResponseWorkout extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseWorkout
-      && value == other.value;
+    return other is ResponseWorkout && value == other.value;
   }
 
   @override
@@ -597,8 +643,8 @@ class ResponseWorkout extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -643,8 +689,7 @@ class ResponseHistory extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseHistory
-      && listEquals(value, other.value);
+    return other is ResponseHistory && listEquals(value, other.value);
   }
 
   @override
@@ -656,8 +701,8 @@ class ResponseHistory extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -702,8 +747,7 @@ class ResponseLoaded extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseLoaded
-      && value == other.value;
+    return other is ResponseLoaded && value == other.value;
   }
 
   @override
@@ -715,8 +759,8 @@ class ResponseLoaded extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -761,8 +805,7 @@ class ResponseExercises extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseExercises
-      && listEquals(value, other.value);
+    return other is ResponseExercises && listEquals(value, other.value);
   }
 
   @override
@@ -774,8 +817,8 @@ class ResponseExercises extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -820,8 +863,7 @@ class ResponseBackups extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseBackups
-      && listEquals(value, other.value);
+    return other is ResponseBackups && listEquals(value, other.value);
   }
 
   @override
@@ -833,8 +875,8 @@ class ResponseBackups extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -879,8 +921,7 @@ class ResponsePreview extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponsePreview
-      && listEquals(value, other.value);
+    return other is ResponsePreview && listEquals(value, other.value);
   }
 
   @override
@@ -892,8 +933,8 @@ class ResponsePreview extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -938,8 +979,7 @@ class ResponseProgram extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseProgram
-      && value == other.value;
+    return other is ResponseProgram && value == other.value;
   }
 
   @override
@@ -951,8 +991,8 @@ class ResponseProgram extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -997,8 +1037,7 @@ class ResponseMonths extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseMonths
-      && listEquals(value, other.value);
+    return other is ResponseMonths && listEquals(value, other.value);
   }
 
   @override
@@ -1010,8 +1049,8 @@ class ResponseMonths extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1056,8 +1095,7 @@ class ResponseStartPreview extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseStartPreview
-      && listEquals(value, other.value);
+    return other is ResponseStartPreview && listEquals(value, other.value);
   }
 
   @override
@@ -1069,8 +1107,8 @@ class ResponseStartPreview extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1115,8 +1153,7 @@ class ResponseExercise extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseExercise
-      && value == other.value;
+    return other is ResponseExercise && value == other.value;
   }
 
   @override
@@ -1128,8 +1165,8 @@ class ResponseExercise extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1174,8 +1211,7 @@ class ResponseExerciseProblems extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseExerciseProblems
-      && listEquals(value, other.value);
+    return other is ResponseExerciseProblems && listEquals(value, other.value);
   }
 
   @override
@@ -1187,8 +1223,8 @@ class ResponseExerciseProblems extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1233,8 +1269,7 @@ class ResponseMilestones extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseMilestones
-      && value == other.value;
+    return other is ResponseMilestones && value == other.value;
   }
 
   @override
@@ -1246,8 +1281,8 @@ class ResponseMilestones extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1292,8 +1327,7 @@ class ResponseProgramForm extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseProgramForm
-      && value == other.value;
+    return other is ResponseProgramForm && value == other.value;
   }
 
   @override
@@ -1305,8 +1339,8 @@ class ResponseProgramForm extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1351,8 +1385,7 @@ class ResponseProgramProblems extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseProgramProblems
-      && listEquals(value, other.value);
+    return other is ResponseProgramProblems && listEquals(value, other.value);
   }
 
   @override
@@ -1364,8 +1397,8 @@ class ResponseProgramProblems extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1410,8 +1443,7 @@ class ResponseSavedProgram extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseSavedProgram
-      && value == other.value;
+    return other is ResponseSavedProgram && value == other.value;
   }
 
   @override
@@ -1423,8 +1455,8 @@ class ResponseSavedProgram extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1469,8 +1501,7 @@ class ResponseNewerProgram extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseNewerProgram
-      && version == other.version;
+    return other is ResponseNewerProgram && version == other.version;
   }
 
   @override
@@ -1482,8 +1513,8 @@ class ResponseNewerProgram extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'version: $version'
-        ')';
+          'version: $version'
+          ')';
       return true;
     }());
 
@@ -1528,8 +1559,7 @@ class ResponseText extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseText
-      && value == other.value;
+    return other is ResponseText && value == other.value;
   }
 
   @override
@@ -1541,8 +1571,8 @@ class ResponseText extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1587,8 +1617,7 @@ class ResponseSets extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseSets
-      && listEquals(value, other.value);
+    return other is ResponseSets && listEquals(value, other.value);
   }
 
   @override
@@ -1600,8 +1629,8 @@ class ResponseSets extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1646,8 +1675,7 @@ class ResponseTextProblem extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseTextProblem
-      && value == other.value;
+    return other is ResponseTextProblem && value == other.value;
   }
 
   @override
@@ -1659,8 +1687,8 @@ class ResponseTextProblem extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1705,8 +1733,7 @@ class ResponseDayForm extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseDayForm
-      && value == other.value;
+    return other is ResponseDayForm && value == other.value;
   }
 
   @override
@@ -1718,8 +1745,8 @@ class ResponseDayForm extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1764,8 +1791,7 @@ class ResponseProgramCode extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseProgramCode
-      && value == other.value;
+    return other is ResponseProgramCode && value == other.value;
   }
 
   @override
@@ -1777,8 +1803,8 @@ class ResponseProgramCode extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1823,8 +1849,7 @@ class ResponseCodePreview extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseCodePreview
-      && value == other.value;
+    return other is ResponseCodePreview && value == other.value;
   }
 
   @override
@@ -1836,8 +1861,8 @@ class ResponseCodePreview extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1882,8 +1907,7 @@ class ResponseCodeProblem extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseCodeProblem
-      && value == other.value;
+    return other is ResponseCodeProblem && value == other.value;
   }
 
   @override
@@ -1895,8 +1919,8 @@ class ResponseCodeProblem extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -1941,8 +1965,7 @@ class ResponseStartReview extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseStartReview
-      && listEquals(value, other.value);
+    return other is ResponseStartReview && listEquals(value, other.value);
   }
 
   @override
@@ -1954,8 +1977,8 @@ class ResponseStartReview extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2000,8 +2023,7 @@ class ResponseWeight extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseWeight
-      && value == other.value;
+    return other is ResponseWeight && value == other.value;
   }
 
   @override
@@ -2013,8 +2035,8 @@ class ResponseWeight extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2059,8 +2081,7 @@ class ResponseChoices extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseChoices
-      && listEquals(value, other.value);
+    return other is ResponseChoices && listEquals(value, other.value);
   }
 
   @override
@@ -2072,8 +2093,8 @@ class ResponseChoices extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2118,8 +2139,7 @@ class ResponsePaletteChecks extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponsePaletteChecks
-      && listEquals(value, other.value);
+    return other is ResponsePaletteChecks && listEquals(value, other.value);
   }
 
   @override
@@ -2131,8 +2151,8 @@ class ResponsePaletteChecks extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2177,8 +2197,7 @@ class ResponseGyms extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseGyms
-      && listEquals(value, other.value);
+    return other is ResponseGyms && listEquals(value, other.value);
   }
 
   @override
@@ -2190,8 +2209,8 @@ class ResponseGyms extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2236,8 +2255,7 @@ class ResponseGymProblems extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseGymProblems
-      && listEquals(value, other.value);
+    return other is ResponseGymProblems && listEquals(value, other.value);
   }
 
   @override
@@ -2249,8 +2267,8 @@ class ResponseGymProblems extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2295,8 +2313,7 @@ class ResponseGymSample extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseGymSample
-      && value == other.value;
+    return other is ResponseGymSample && value == other.value;
   }
 
   @override
@@ -2308,8 +2325,8 @@ class ResponseGymSample extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2354,8 +2371,7 @@ class ResponseConverted extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseConverted
-      && value == other.value;
+    return other is ResponseConverted && value == other.value;
   }
 
   @override
@@ -2367,8 +2383,8 @@ class ResponseConverted extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2413,8 +2429,7 @@ class ResponseExerciseUse extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseExerciseUse
-      && value == other.value;
+    return other is ResponseExerciseUse && value == other.value;
   }
 
   @override
@@ -2426,8 +2441,8 @@ class ResponseExerciseUse extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2472,8 +2487,7 @@ class ResponseData extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseData
-      && value == other.value;
+    return other is ResponseData && value == other.value;
   }
 
   @override
@@ -2485,8 +2499,8 @@ class ResponseData extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2531,8 +2545,7 @@ class ResponseBackupContents extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseBackupContents
-      && value == other.value;
+    return other is ResponseBackupContents && value == other.value;
   }
 
   @override
@@ -2544,8 +2557,8 @@ class ResponseBackupContents extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2590,8 +2603,7 @@ class ResponseExport extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseExport
-      && value == other.value;
+    return other is ResponseExport && value == other.value;
   }
 
   @override
@@ -2603,8 +2615,8 @@ class ResponseExport extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -2613,26 +2625,26 @@ class ResponseExport extends Response {
 }
 
 @immutable
-class ResponseFileContents extends Response {
-  const ResponseFileContents({
+class ResponseProgress extends Response {
+  const ResponseProgress({
     required this.value,
   }) : super();
 
-  static ResponseFileContents load(BinaryDeserializer deserializer) {
+  static ResponseProgress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ResponseFileContents(
-      value: FileContents.deserialize(deserializer),
+    final instance = ResponseProgress(
+      value: Progress.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final FileContents value;
+  final Progress value;
 
-  ResponseFileContents copyWith({
-    FileContents? value,
+  ResponseProgress copyWith({
+    Progress? value,
   }) {
-    return ResponseFileContents(
+    return ResponseProgress(
       value: value ?? this.value,
     );
   }
@@ -2649,8 +2661,7 @@ class ResponseFileContents extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseFileContents
-      && value == other.value;
+    return other is ResponseProgress && value == other.value;
   }
 
   @override
@@ -2662,36 +2673,36 @@ class ResponseFileContents extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
-    return fullString ?? 'ResponseFileContents';
+    return fullString ?? 'ResponseProgress';
   }
 }
 
 @immutable
-class ResponseFileProblem extends Response {
-  const ResponseFileProblem({
+class ResponseExerciseProgress extends Response {
+  const ResponseExerciseProgress({
     required this.value,
   }) : super();
 
-  static ResponseFileProblem load(BinaryDeserializer deserializer) {
+  static ResponseExerciseProgress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ResponseFileProblem(
-      value: FileProblem.deserialize(deserializer),
+    final instance = ResponseExerciseProgress(
+      value: ExerciseProgress.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final FileProblem value;
+  final ExerciseProgress value;
 
-  ResponseFileProblem copyWith({
-    FileProblem? value,
+  ResponseExerciseProgress copyWith({
+    ExerciseProgress? value,
   }) {
-    return ResponseFileProblem(
+    return ResponseExerciseProgress(
       value: value ?? this.value,
     );
   }
@@ -2708,8 +2719,7 @@ class ResponseFileProblem extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseFileProblem
-      && value == other.value;
+    return other is ResponseExerciseProgress && value == other.value;
   }
 
   @override
@@ -2721,11 +2731,301 @@ class ResponseFileProblem extends Response {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
-    return fullString ?? 'ResponseFileProblem';
+    return fullString ?? 'ResponseExerciseProgress';
+  }
+}
+
+@immutable
+class ResponseMilestoneFeed extends Response {
+  const ResponseMilestoneFeed({
+    required this.value,
+  }) : super();
+
+  static ResponseMilestoneFeed load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseMilestoneFeed(
+      value: TraitHelpers.deserializeVectorMilestone(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<Milestone> value;
+
+  ResponseMilestoneFeed copyWith({
+    List<Milestone>? value,
+  }) {
+    return ResponseMilestoneFeed(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(45);
+    TraitHelpers.serializeVectorMilestone(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseMilestoneFeed && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'value: $value'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseMilestoneFeed';
+  }
+}
+
+@immutable
+class ResponseVolume extends Response {
+  const ResponseVolume({
+    required this.value,
+  }) : super();
+
+  static ResponseVolume load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseVolume(
+      value: TraitHelpers.deserializeVectorVolumeWeek(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<VolumeWeek> value;
+
+  ResponseVolume copyWith({
+    List<VolumeWeek>? value,
+  }) {
+    return ResponseVolume(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(46);
+    TraitHelpers.serializeVectorVolumeWeek(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseVolume && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'value: $value'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseVolume';
+  }
+}
+
+@immutable
+class ResponseMuscleLoad extends Response {
+  const ResponseMuscleLoad({
+    required this.value,
+  }) : super();
+
+  static ResponseMuscleLoad load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseMuscleLoad(
+      value: MuscleLoad.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final MuscleLoad value;
+
+  ResponseMuscleLoad copyWith({
+    MuscleLoad? value,
+  }) {
+    return ResponseMuscleLoad(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(47);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseMuscleLoad && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'value: $value'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseMuscleLoad';
+  }
+}
+
+@immutable
+class ResponseWorkSets extends Response {
+  const ResponseWorkSets({
+    required this.value,
+  }) : super();
+
+  static ResponseWorkSets load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseWorkSets(
+      value: TraitHelpers.deserializeVectorExerciseDay(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ExerciseDay> value;
+
+  ResponseWorkSets copyWith({
+    List<ExerciseDay>? value,
+  }) {
+    return ResponseWorkSets(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(48);
+    TraitHelpers.serializeVectorExerciseDay(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseWorkSets && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'value: $value'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseWorkSets';
+  }
+}
+
+@immutable
+class ResponseTrainingDays extends Response {
+  const ResponseTrainingDays({
+    required this.value,
+  }) : super();
+
+  static ResponseTrainingDays load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseTrainingDays(
+      value: TrainingDays.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final TrainingDays value;
+
+  ResponseTrainingDays copyWith({
+    TrainingDays? value,
+  }) {
+    return ResponseTrainingDays(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(49);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseTrainingDays && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'value: $value'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseTrainingDays';
   }
 }

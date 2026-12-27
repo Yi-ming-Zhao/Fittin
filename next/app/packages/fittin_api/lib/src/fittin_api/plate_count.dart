@@ -48,9 +48,9 @@ class PlateCount {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class PlateCount {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlateCount
-      && plate == other.plate
-      && count == other.count;
+    return other is PlateCount && plate == other.plate && count == other.count;
   }
 
   @override
@@ -75,9 +73,9 @@ class PlateCount {
 
     assert(() {
       fullString = '$runtimeType('
-        'plate: $plate, '
-        'count: $count'
-        ')';
+          'plate: $plate, '
+          'count: $count'
+          ')';
       return true;
     }());
 

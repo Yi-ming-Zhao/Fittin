@@ -3,6 +3,8 @@
 /// keeping the screen on.
 library;
 
+import 'dart:typed_data';
+
 import 'platform_native.dart' if (dart.library.js_interop) 'platform_web.dart' as impl;
 
 abstract interface class Device {
@@ -23,7 +25,7 @@ abstract interface class Device {
 
   /// Gives the lifter a file: a download in a browser, the share sheet on a phone (to save
   /// it, send it, put it in a cloud). False when it was put away.
-  Future<bool> shareFile(String name, String text, {required String type});
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type});
 
   /// The text of a file the lifter chooses. Null when none was chosen.
   Future<String?> pickTextFile();

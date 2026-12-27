@@ -9,20 +9,27 @@ abstract class Effect {
   static Effect deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return EffectWorking.load(deserializer);
-      case 1: return EffectStage.load(deserializer);
-      case 2: return EffectMax.load(deserializer);
-      case 3: return EffectAsked.load(deserializer);
-      case 4: return EffectWeekDone.load(deserializer);
-      case 5: return EffectProgramDone.load(deserializer);
-      default: throw Exception('Unknown variant index for Effect: ' + index.toString());
+      case 0:
+        return EffectWorking.load(deserializer);
+      case 1:
+        return EffectStage.load(deserializer);
+      case 2:
+        return EffectMax.load(deserializer);
+      case 3:
+        return EffectAsked.load(deserializer);
+      case 4:
+        return EffectWeekDone.load(deserializer);
+      case 5:
+        return EffectProgramDone.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Effect: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Effect bincodeDeserialize(Uint8List input) {
@@ -34,7 +41,6 @@ abstract class Effect {
     return value;
   }
 }
-
 
 @immutable
 class EffectWorking extends Effect {
@@ -85,10 +91,7 @@ class EffectWorking extends Effect {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EffectWorking
-      && name == other.name
-      && from == other.from
-      && to == other.to;
+    return other is EffectWorking && name == other.name && from == other.from && to == other.to;
   }
 
   @override
@@ -104,10 +107,10 @@ class EffectWorking extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'from: $from, '
-        'to: $to'
-        ')';
+          'name: $name, '
+          'from: $from, '
+          'to: $to'
+          ')';
       return true;
     }());
 
@@ -164,10 +167,7 @@ class EffectStage extends Effect {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EffectStage
-      && name == other.name
-      && from == other.from
-      && to == other.to;
+    return other is EffectStage && name == other.name && from == other.from && to == other.to;
   }
 
   @override
@@ -183,10 +183,10 @@ class EffectStage extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'from: $from, '
-        'to: $to'
-        ')';
+          'name: $name, '
+          'from: $from, '
+          'to: $to'
+          ')';
       return true;
     }());
 
@@ -249,11 +249,11 @@ class EffectMax extends Effect {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EffectMax
-      && name == other.name
-      && kind == other.kind
-      && from == other.from
-      && to == other.to;
+    return other is EffectMax &&
+        name == other.name &&
+        kind == other.kind &&
+        from == other.from &&
+        to == other.to;
   }
 
   @override
@@ -270,11 +270,11 @@ class EffectMax extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'kind: $kind, '
-        'from: $from, '
-        'to: $to'
-        ')';
+          'name: $name, '
+          'kind: $kind, '
+          'from: $from, '
+          'to: $to'
+          ')';
       return true;
     }());
 
@@ -319,8 +319,7 @@ class EffectAsked extends Effect {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EffectAsked
-      && value == other.value;
+    return other is EffectAsked && value == other.value;
   }
 
   @override
@@ -332,8 +331,8 @@ class EffectAsked extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 
@@ -343,13 +342,11 @@ class EffectAsked extends Effect {
 
 @immutable
 class EffectWeekDone extends Effect {
-  const EffectWeekDone(
-  ) : super();
+  const EffectWeekDone() : super();
 
   static EffectWeekDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EffectWeekDone(
-    );
+    final instance = EffectWeekDone();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -377,7 +374,7 @@ class EffectWeekDone extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -387,13 +384,11 @@ class EffectWeekDone extends Effect {
 
 @immutable
 class EffectProgramDone extends Effect {
-  const EffectProgramDone(
-  ) : super();
+  const EffectProgramDone() : super();
 
   static EffectProgramDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EffectProgramDone(
-    );
+    final instance = EffectProgramDone();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -421,7 +416,7 @@ class EffectProgramDone extends Effect {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

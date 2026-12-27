@@ -9,18 +9,23 @@ abstract class WeekKind {
   static WeekKind deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return WeekKindNormal.load(deserializer);
-      case 1: return WeekKindDeload.load(deserializer);
-      case 2: return WeekKindTaper.load(deserializer);
-      case 3: return WeekKindTest.load(deserializer);
-      default: throw Exception('Unknown variant index for WeekKind: ' + index.toString());
+      case 0:
+        return WeekKindNormal.load(deserializer);
+      case 1:
+        return WeekKindDeload.load(deserializer);
+      case 2:
+        return WeekKindTaper.load(deserializer);
+      case 3:
+        return WeekKindTest.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for WeekKind: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static WeekKind bincodeDeserialize(Uint8List input) {
@@ -33,16 +38,13 @@ abstract class WeekKind {
   }
 }
 
-
 @immutable
 class WeekKindNormal extends WeekKind {
-  const WeekKindNormal(
-  ) : super();
+  const WeekKindNormal() : super();
 
   static WeekKindNormal load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeekKindNormal(
-    );
+    final instance = WeekKindNormal();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +72,7 @@ class WeekKindNormal extends WeekKind {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -80,13 +82,11 @@ class WeekKindNormal extends WeekKind {
 
 @immutable
 class WeekKindDeload extends WeekKind {
-  const WeekKindDeload(
-  ) : super();
+  const WeekKindDeload() : super();
 
   static WeekKindDeload load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeekKindDeload(
-    );
+    final instance = WeekKindDeload();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -114,7 +114,7 @@ class WeekKindDeload extends WeekKind {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -124,13 +124,11 @@ class WeekKindDeload extends WeekKind {
 
 @immutable
 class WeekKindTaper extends WeekKind {
-  const WeekKindTaper(
-  ) : super();
+  const WeekKindTaper() : super();
 
   static WeekKindTaper load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeekKindTaper(
-    );
+    final instance = WeekKindTaper();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -158,7 +156,7 @@ class WeekKindTaper extends WeekKind {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -168,13 +166,11 @@ class WeekKindTaper extends WeekKind {
 
 @immutable
 class WeekKindTest extends WeekKind {
-  const WeekKindTest(
-  ) : super();
+  const WeekKindTest() : super();
 
   static WeekKindTest load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeekKindTest(
-    );
+    final instance = WeekKindTest();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -202,7 +198,7 @@ class WeekKindTest extends WeekKind {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

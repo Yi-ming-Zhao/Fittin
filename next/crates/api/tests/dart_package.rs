@@ -24,6 +24,8 @@ use serde_reflection::{
 mod me;
 #[path = "dart_package/owned.rs"]
 mod owned;
+#[path = "dart_package/progress.rs"]
+mod progress;
 #[path = "dart_package/start.rs"]
 mod start;
 
@@ -66,6 +68,7 @@ fn registry() -> Registry {
     start::trace(&mut tracer);
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
+    progress::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -209,6 +212,7 @@ fn every_change() -> Vec<wire::Change> {
         Change::SkipSet { set: "e1s3".into(), skipped: true },
         Change::Rest { entry: "e1".into(), seconds: Some(150) },
         Change::Rest { entry: "e2".into(), seconds: None },
+        Change::Role { set: "n2".into(), role: wire::Role::Warmup },
         Change::NoteWorkout { text: "knees ok".into() },
         Change::NoteEntry { entry: "e1".into(), text: String::new() },
         Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
@@ -517,6 +521,7 @@ fn workout_view() -> wire::WorkoutView {
         AlreadyFinished,
         NothingLeft,
         AlreadyDone,
+        Planned,
     ];
     let ignored = why.into_iter().enumerate();
     let ignored = ignored.map(|(change, why)| wire::IgnoredChange { change: change as u32, why });
@@ -931,6 +936,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     };
     requests.extend(owned::requests());
     requests.extend(start::requests());
+    requests.extend(progress::requests());
     let mut responses = vec![
         (
             "about",
@@ -1079,6 +1085,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
     responses.extend(me::responses());
+    responses.extend(progress::responses());
     (requests, responses)
 }
 

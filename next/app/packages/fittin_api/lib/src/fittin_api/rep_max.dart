@@ -2,55 +2,55 @@
 part of 'fittin_api.dart';
 
 @immutable
-class FileCount {
-  const FileCount({
-    required this.all,
-    required this.new,
+class RepMax {
+  const RepMax({
+    required this.reps,
+    required this.weight,
   });
 
-  static FileCount deserialize(BinaryDeserializer deserializer) {
+  static RepMax deserialize(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FileCount(
-      all: deserializer.deserializeUint32(),
-      new: deserializer.deserializeUint32(),
+    final instance = RepMax(
+      reps: deserializer.deserializeUint32(),
+      weight: Weight.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  static FileCount bincodeDeserialize(Uint8List input) {
+  static RepMax bincodeDeserialize(Uint8List input) {
     final deserializer = BincodeDeserializer(input);
-    final value = FileCount.deserialize(deserializer);
+    final value = RepMax.deserialize(deserializer);
     if (deserializer.offset < input.length) {
       throw Exception('Some input bytes were not read');
     }
     return value;
   }
 
-  final int all;
-  final int new;
+  final int reps;
+  final Weight weight;
 
-  FileCount copyWith({
-    int? all,
-    int? new,
+  RepMax copyWith({
+    int? reps,
+    Weight? weight,
   }) {
-    return FileCount(
-      all: all ?? this.all,
-      new: new ?? this.new,
+    return RepMax(
+      reps: reps ?? this.reps,
+      weight: weight ?? this.weight,
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeUint32(all);
-    serializer.serializeUint32(new);
+    serializer.serializeUint32(reps);
+    weight.serialize(serializer);
     serializer.decreaseContainerDepth();
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,15 +58,13 @@ class FileCount {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FileCount
-      && all == other.all
-      && new == other.new;
+    return other is RepMax && reps == other.reps && weight == other.weight;
   }
 
   @override
   int get hashCode => Object.hash(
-        all,
-        new,
+        reps,
+        weight,
       );
 
   @override
@@ -75,12 +73,12 @@ class FileCount {
 
     assert(() {
       fullString = '$runtimeType('
-        'all: $all, '
-        'new: $new'
-        ')';
+          'reps: $reps, '
+          'weight: $weight'
+          ')';
       return true;
     }());
 
-    return fullString ?? 'FileCount';
+    return fullString ?? 'RepMax';
   }
 }

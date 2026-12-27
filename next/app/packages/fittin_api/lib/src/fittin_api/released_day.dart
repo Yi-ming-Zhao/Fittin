@@ -48,9 +48,9 @@ class ReleasedDay {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class ReleasedDay {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ReleasedDay
-      && at == other.at
-      && card == other.card;
+    return other is ReleasedDay && at == other.at && card == other.card;
   }
 
   @override
@@ -75,9 +73,9 @@ class ReleasedDay {
 
     assert(() {
       fullString = '$runtimeType('
-        'at: $at, '
-        'card: $card'
-        ')';
+          'at: $at, '
+          'card: $card'
+          ')';
       return true;
     }());
 

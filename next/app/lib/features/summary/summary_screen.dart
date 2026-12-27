@@ -18,6 +18,8 @@ import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
 import 'correct_sheet.dart';
+import 'share_sheet.dart';
+import 'past_sheets.dart';
 import 'summary_strings.dart';
 
 /// [finished]: just now, after Finish. [record]: from the history.
@@ -107,30 +109,20 @@ class SummaryScreenState extends State<SummaryScreen> {
     if (opened != null) await _toSession(opened);
   }
 
-  Future<void> delete({String? id}) async {
+  Future<void> delete() async {
     final app = context.appRead;
-    final s = app.s;
-    if (id == null) {
-      final yes = await showFittinDialog<bool>(
-        context,
-        title: s.su('putAwayQ'),
-        body: s.su('putAwayBody'),
-        actions: [
-          DialogAction(s.t('cancel'), false),
-          DialogAction(s.su('putAwayYes'), true, destructive: true),
-        ],
-      );
-      if (yes != true || !mounted) return;
-    }
-    final made = id ?? newId();
-    final gone = await _command(
-      const ChangeDiscard(),
-      id: made,
-      again: again(() => delete(id: made)),
-    );
-    if (gone == null || !mounted) return;
+    if (!await showDeleteWorkout(context, view!) || !mounted) return;
     Navigator.of(context).pop();
-    app.say(s.su('deleted'));
+    app.say(app.s.su('deleted'));
+    unawaited(app.refreshHome());
+  }
+
+  Future<void> move() async {
+    final moved = await showWhen(context, view!);
+    if (moved == null || !mounted) return;
+    setState(() => view = moved);
+    final app = context.appRead;
+    app.say(app.s.su('whenMoved', {'day': dateText(app.s, moved.startedAt)}));
     unawaited(app.refreshHome());
   }
 
@@ -157,6 +149,7 @@ class SummaryScreenState extends State<SummaryScreen> {
           continueIt,
           sub: s.t('continueThisSub'),
         ),
+        menuLine(Icons.event_rounded, s.su('when'), move, sub: s.su('whenSub')),
         menuLine(
           Icons.delete_outline_rounded,
           s.su('putAway'),
@@ -228,6 +221,13 @@ class SummaryScreenState extends State<SummaryScreen> {
             if (duration != null) durationText(s, duration),
           ].join(' · '),
           trailing: [
+            if (finished && view.totals.setsDone > 0)
+              GlassIconButton(
+                key: const Key('share'),
+                icon: Icons.ios_share_rounded,
+                tooltip: s.su('share'),
+                onPressed: () => showShare(context, view),
+              ),
             if (!record)
               GlassIconButton(
                 icon: Icons.undo_rounded,
@@ -243,6 +243,10 @@ class SummaryScreenState extends State<SummaryScreen> {
           ],
         ),
         SummaryStats(view: view),
+        if (view.records.isNotEmpty) ...[
+          SectionLabel(s.su('records')),
+          RecordsCard(records: view.records),
+        ],
         ProgramOutcome(view: view, record: record),
         SectionLabel(s.su('exercises')),
         if (record && finished && view.entries.isNotEmpty)
@@ -255,6 +259,7 @@ class SummaryScreenState extends State<SummaryScreen> {
           _ExerciseTable(
             entry: entry,
             best: _bestOf(entry),
+            records: {for (final record in view.records) record.set},
             onSet: finished ? (set) => correct(entry, set) : null,
           ),
         ],
@@ -390,6 +395,77 @@ class SummaryStats extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// What the lifter never did before: the set, and what it is the best of.
+class RecordsCard extends StatelessWidget {
+  const RecordsCard({super.key, required this.records});
+
+  final List<NewRecord> records;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final t = context.tokens;
+    final type = context.type;
+    String what(NewRecord record) => switch (record.kind) {
+      RecordKindEstimatedMax(:final e1rm, :final before) => s.su('recordMax', {
+        'to': estimateText(e1rm),
+        'from': estimateText(before),
+      }),
+      RecordKindWeight(:final before) => s.su(record.done.reps == 1 ? 'recordOne' : 'recordReps', {
+        'reps': record.done.reps,
+        'from': weightText(before),
+      }),
+      _ => '',
+    };
+    return FittinCard(
+      key: const Key('records'),
+      padding: const EdgeInsets.symmetric(horizontal: Space.card, vertical: Space.x1),
+      child: Column(
+        children: [
+          for (final (i, record) in records.indexed) ...[
+            if (i > 0) Container(height: hairline(context), color: t.divider),
+            MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.x3),
+                child: Row(
+                  children: [
+                    Icon(Icons.emoji_events_outlined, size: 22, color: t.success),
+                    const SizedBox(width: Space.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            record.exercise.name,
+                            style: type.body.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            what(record),
+                            style: type.label.copyWith(
+                              color: t.fgDim,
+                              fontFeatures: type.numInline.fontFeatures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Space.x2),
+                    Text(
+                      shortDone(DoneSet(weight: record.done.weight, reps: record.done.reps)),
+                      style: type.numInline,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -557,10 +633,18 @@ class _OutcomeRow extends StatelessWidget {
 
 /// The sets of an exercise: # | weight × reps | RPE | e1RM.
 class _ExerciseTable extends StatelessWidget {
-  const _ExerciseTable({required this.entry, required this.best, required this.onSet});
+  const _ExerciseTable({
+    required this.entry,
+    required this.best,
+    required this.records,
+    required this.onSet,
+  });
 
   final EntryView entry;
   final String? best;
+
+  /// The sets that are a record of some kind.
+  final Set<String> records;
   final void Function(SetView set)? onSet;
 
   @override
@@ -611,6 +695,7 @@ class _ExerciseTable extends StatelessWidget {
                   ? s.ss('warmShort', {'i': placeOf(entry, set).$1})
                   : '${placeOf(entry, set).$1}',
               best: set.id == best,
+              record: records.contains(set.id),
               onTap: onSet == null ? null : () => onSet!(set),
             ),
         ],
@@ -649,6 +734,7 @@ class _SetLine extends StatelessWidget {
     required this.set,
     required this.label,
     required this.best,
+    required this.record,
     required this.onTap,
   });
 
@@ -656,6 +742,7 @@ class _SetLine extends StatelessWidget {
   final SetView set;
   final String label;
   final bool best;
+  final bool record;
   final VoidCallback? onTap;
 
   @override
@@ -715,7 +802,15 @@ class _SetLine extends StatelessWidget {
                             : num,
                       ),
                     ),
-                    if (best) ...[
+                    if (record) ...[
+                      const SizedBox(width: Space.x2),
+                      Icon(
+                        Icons.emoji_events_outlined,
+                        size: 16,
+                        color: t.success,
+                        semanticLabel: s.su('recordTag'),
+                      ),
+                    ] else if (best) ...[
                       const SizedBox(width: Space.x2),
                       Semantics(
                         label: s.su('bestSet'),

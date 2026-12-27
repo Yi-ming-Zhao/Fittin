@@ -48,9 +48,9 @@ class CodePreview {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class CodePreview {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is CodePreview
-      && program == other.program
-      && listEquals(notes, other.notes);
+    return other is CodePreview && program == other.program && listEquals(notes, other.notes);
   }
 
   @override
@@ -75,9 +73,9 @@ class CodePreview {
 
     assert(() {
       fullString = '$runtimeType('
-        'program: $program, '
-        'notes: $notes'
-        ')';
+          'program: $program, '
+          'notes: $notes'
+          ')';
       return true;
     }());
 

@@ -36,6 +36,19 @@ class EquipmentImages extends ChangeNotifier {
     return !name.startsWith(other) && name != 'blank_$other';
   }
 
+  static final List<String> dumbbells = List.unmodifiable([
+    for (var i = 0; i < EquipmentParts.bells.length; i++) 'bell_$i',
+  ]);
+
+  /// Reads everything in the background, a few at a time so that no frame is dropped: about
+  /// 600 kB of files, 23 MB in memory.
+  Future<void> warm() async {
+    final names = [...bar('kg'), ...dumbbells, ...bar('lb')];
+    for (var i = 0; i < names.length; i += 4) {
+      await load(names.skip(i).take(4));
+    }
+  }
+
   /// Reads the parts that are not here yet; listeners hear once, when all of them are.
   Future<void> load(Iterable<String> names) async {
     final missing = [
