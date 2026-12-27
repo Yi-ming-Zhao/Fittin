@@ -203,3 +203,16 @@ fn all_backups_can_be_deleted_and_other_files_stay() {
     assert_eq!(backups.list().unwrap(), []);
     assert_eq!(std::fs::read_dir(backups.dir()).unwrap().count(), 1);
 }
+
+#[test]
+fn a_store_is_empty_until_there_is_something_of_the_lifter() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.save_template(&builtin::all().unwrap()[0], true, 1).unwrap();
+    store.set_setting("unit", "lbs", 1).unwrap();
+    assert!(store.is_empty().unwrap());
+    store.save_template(&builtin::all().unwrap()[1], false, 1).unwrap();
+    assert!(!store.is_empty().unwrap());
+    let mut store = Store::open_in_memory().unwrap();
+    store.save_gym("gym:a", &gym("Garage"), 1).unwrap();
+    assert!(!store.is_empty().unwrap());
+}

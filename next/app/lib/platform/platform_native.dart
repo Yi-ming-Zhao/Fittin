@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'pick_file.dart';
 import 'platform.dart';
 
 Future<Device> openDevice(String? folder, {bool keep = true}) async {
@@ -65,6 +66,9 @@ class _NativeDevice implements Device {
       file.delete().ignore();
     }
   }
+
+  @override
+  Future<String?> pickTextFile() => pickText();
 
   @override
   Future<void> openUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);

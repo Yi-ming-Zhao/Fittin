@@ -17,7 +17,8 @@ abstract class TextFault {
       case 5: return TextFaultNotALoad.load(deserializer);
       case 6: return TextFaultNotAnRpe.load(deserializer);
       case 7: return TextFaultOneTooMany.load(deserializer);
-      case 8: return TextFaultGroup.load(deserializer);
+      case 8: return TextFaultNotADrop.load(deserializer);
+      case 9: return TextFaultGroup.load(deserializer);
       default: throw Exception('Unknown variant index for TextFault: ' + index.toString());
     }
   }
@@ -482,6 +483,65 @@ class TextFaultOneTooMany extends TextFault {
 }
 
 @immutable
+class TextFaultNotADrop extends TextFault {
+  const TextFaultNotADrop({
+    required this.word,
+  }) : super();
+
+  static TextFaultNotADrop load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = TextFaultNotADrop(
+      word: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String word;
+
+  TextFaultNotADrop copyWith({
+    String? word,
+  }) {
+    return TextFaultNotADrop(
+      word: word ?? this.word,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(8);
+    serializer.serializeString(word);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is TextFaultNotADrop
+      && word == other.word;
+  }
+
+  @override
+  int get hashCode => word.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'word: $word'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'TextFaultNotADrop';
+  }
+}
+
+@immutable
 class TextFaultGroup extends TextFault {
   const TextFaultGroup({
     required this.problem,
@@ -508,7 +568,7 @@ class TextFaultGroup extends TextFault {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(8);
+    serializer.serializeVariantIndex(9);
     problem.serialize(serializer);
     serializer.decreaseContainerDepth();
   }

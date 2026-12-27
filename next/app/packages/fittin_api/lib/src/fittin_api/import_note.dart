@@ -10,11 +10,10 @@ abstract class ImportNote {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
       case 0: return ImportNoteEmptyParts.load(deserializer);
-      case 1: return ImportNoteDropSetsLeftOut.load(deserializer);
-      case 2: return ImportNoteNumbersMoved.load(deserializer);
-      case 3: return ImportNoteCableStackInKilograms.load(deserializer);
-      case 4: return ImportNoteRulesLeftOut.load(deserializer);
-      case 5: return ImportNoteOwnMax.load(deserializer);
+      case 1: return ImportNoteNumbersMoved.load(deserializer);
+      case 2: return ImportNoteCableStackInKilograms.load(deserializer);
+      case 3: return ImportNoteRulesLeftOut.load(deserializer);
+      case 4: return ImportNoteOwnMax.load(deserializer);
       default: throw Exception('Unknown variant index for ImportNote: ' + index.toString());
     }
   }
@@ -81,50 +80,6 @@ class ImportNoteEmptyParts extends ImportNote {
 }
 
 @immutable
-class ImportNoteDropSetsLeftOut extends ImportNote {
-  const ImportNoteDropSetsLeftOut(
-  ) : super();
-
-  static ImportNoteDropSetsLeftOut load(BinaryDeserializer deserializer) {
-    deserializer.increaseContainerDepth();
-    final instance = ImportNoteDropSetsLeftOut(
-    );
-    deserializer.decreaseContainerDepth();
-    return instance;
-  }
-
-  void serialize(BinarySerializer serializer) {
-    serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(1);
-    serializer.decreaseContainerDepth();
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other.runtimeType != runtimeType) return false;
-
-    return other is ImportNoteDropSetsLeftOut;
-  }
-
-  @override
-  int get hashCode => runtimeType.hashCode;
-
-  @override
-  String toString() {
-    String? fullString;
-
-    assert(() {
-      fullString = '$runtimeType('
-        ')';
-      return true;
-    }());
-
-    return fullString ?? 'ImportNoteDropSetsLeftOut';
-  }
-}
-
-@immutable
 class ImportNoteNumbersMoved extends ImportNote {
   const ImportNoteNumbersMoved(
   ) : super();
@@ -139,7 +94,7 @@ class ImportNoteNumbersMoved extends ImportNote {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(2);
+    serializer.serializeVariantIndex(1);
     serializer.decreaseContainerDepth();
   }
 
@@ -183,7 +138,7 @@ class ImportNoteCableStackInKilograms extends ImportNote {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(3);
+    serializer.serializeVariantIndex(2);
     serializer.decreaseContainerDepth();
   }
 
@@ -227,7 +182,7 @@ class ImportNoteRulesLeftOut extends ImportNote {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(4);
+    serializer.serializeVariantIndex(3);
     serializer.decreaseContainerDepth();
   }
 
@@ -271,7 +226,7 @@ class ImportNoteOwnMax extends ImportNote {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(5);
+    serializer.serializeVariantIndex(4);
     serializer.decreaseContainerDepth();
   }
 
