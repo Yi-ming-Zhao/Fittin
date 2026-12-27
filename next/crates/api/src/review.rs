@@ -239,6 +239,7 @@ impl Core {
                 observed: observed(&set.observed),
                 note: set.note.clone(),
                 deviates,
+                timed: timed(entry),
             })
         });
         Ok(queued.collect())
@@ -317,6 +318,7 @@ impl<'a> Review<'a> {
             volume: total(set_volume(timed(entry), set), self.shown.unit),
             rated: is_rated(set, performed),
             hard: is_hard(set, performed),
+            timed: timed(entry),
         }
     }
 }

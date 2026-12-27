@@ -12,6 +12,7 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_details.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
@@ -50,6 +51,8 @@ class _CorrectSetState extends State<CorrectSet> {
   double? weight;
   int? reps;
   double? rpe;
+  late List<DropSet> drops = set.drops;
+  late Observed observed = set.observed;
   late WeightUnit unit;
 
   /// What the program would do differently; null until the core answered.
@@ -92,8 +95,12 @@ class _CorrectSetState extends State<CorrectSet> {
       reps: reps,
       rpe: rpe,
     );
-    if (logged != null && _same(logged, draft)) return null;
-    return [ChangeRecord(set: set.id, done: draft)];
+    final changes = [
+      if (logged == null || !_same(logged, draft)) ChangeRecord(set: set.id, done: draft),
+      if (!listEquals(drops, set.drops)) ChangeDrops(set: set.id, done: drops),
+      if (observed != set.observed) ChangeObserve(set: set.id, observed: observed),
+    ];
+    return changes.isEmpty ? null : changes;
   }
 
   static bool _same(DoneSet a, DoneSet b) {
@@ -180,6 +187,20 @@ class _CorrectSetState extends State<CorrectSet> {
 
   void _chooseRpe(double? value) {
     rpe = value;
+    _changed();
+  }
+
+  Future<void> _editDrops() async {
+    final next = await showDrops(context, line: _line, set: set, now: drops);
+    if (next == null || !mounted) return;
+    drops = next;
+    _changed();
+  }
+
+  Future<void> _editObserved() async {
+    final next = await showObserved(context, line: _line, now: observed);
+    if (next == null || !mounted) return;
+    observed = next;
     _changed();
   }
 
@@ -273,6 +294,15 @@ class _CorrectSetState extends State<CorrectSet> {
           ),
           const SizedBox(height: Space.x2),
           RpeRuler(value: rpe, onChanged: _chooseRpe, onMore: _pickRpe),
+          if (set.role is RoleWork) ...[
+            const SizedBox(height: Space.x4),
+            SetDetailRows(
+              drops: drops,
+              observed: observed,
+              onDrops: _editDrops,
+              onObserved: _editObserved,
+            ),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: TextAction(

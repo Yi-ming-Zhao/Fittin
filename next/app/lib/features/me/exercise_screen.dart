@@ -9,6 +9,7 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/exercise_words.dart';
+import '../../widgets/warm_up_switch.dart';
 import '../plans/plan_detail_screen.dart';
 import '../summary/summary_screen.dart';
 import 'exercise_editor_screen.dart';
@@ -144,6 +145,10 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         _Muscles(form: view.form),
         const SizedBox(height: Space.cardGap),
         _Facts(form: view.form),
+        if (view.warmUps != null) ...[
+          const SizedBox(height: Space.cardGap),
+          WarmUpSwitch(exercise: widget.id),
+        ],
         SectionLabel(
           s.t('lastTime'),
           trailing: use.workouts == 0 ? null : s.mn('timesDone', use.workouts),

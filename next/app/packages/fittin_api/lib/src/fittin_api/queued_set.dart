@@ -14,6 +14,7 @@ class QueuedSet {
     required this.observed,
     required this.note,
     required this.deviates,
+    required this.timed,
   });
 
   static QueuedSet deserialize(BinaryDeserializer deserializer) {
@@ -29,6 +30,7 @@ class QueuedSet {
       observed: Observed.deserialize(deserializer),
       note: deserializer.deserializeString(),
       deviates: deserializer.deserializeBool(),
+      timed: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -53,6 +55,7 @@ class QueuedSet {
   final Observed observed;
   final String note;
   final bool deviates;
+  final bool timed;
 
   QueuedSet copyWith({
     String? key,
@@ -65,6 +68,7 @@ class QueuedSet {
     Observed? observed,
     String? note,
     bool? deviates,
+    bool? timed,
   }) {
     return QueuedSet(
       key: key ?? this.key,
@@ -77,6 +81,7 @@ class QueuedSet {
       observed: observed ?? this.observed,
       note: note ?? this.note,
       deviates: deviates ?? this.deviates,
+      timed: timed ?? this.timed,
     );
   }
 
@@ -92,6 +97,7 @@ class QueuedSet {
     observed.serialize(serializer);
     serializer.serializeString(note);
     serializer.serializeBool(deviates);
+    serializer.serializeBool(timed);
     serializer.decreaseContainerDepth();
   }
 
@@ -116,7 +122,8 @@ class QueuedSet {
       && done == other.done
       && observed == other.observed
       && note == other.note
-      && deviates == other.deviates;
+      && deviates == other.deviates
+      && timed == other.timed;
   }
 
   @override
@@ -131,6 +138,7 @@ class QueuedSet {
         observed,
         note,
         deviates,
+        timed,
       );
 
   @override
@@ -148,7 +156,8 @@ class QueuedSet {
         'done: $done, '
         'observed: $observed, '
         'note: $note, '
-        'deviates: $deviates'
+        'deviates: $deviates, '
+        'timed: $timed'
         ')';
       return true;
     }());

@@ -77,6 +77,9 @@ class AgentStrings {
   String get lengthHere => _('The model stopped here: it may not write more.', '模型在此停止：已达到长度上限。');
   String get shortened =>
       _('This conversation is long. The model no longer sees all of it.', '对话较长，模型已看不到全部内容。');
+  String get openLink => _('Open this link?', '打开这个链接？');
+  String get openInBrowser => _('Open', '打开');
+  String get copyLink => _('Copy', '复制');
   String get linkCopied => _('Link copied', '链接已复制');
 
   /// What is going on, one line.

@@ -8,9 +8,11 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_details.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
+import '../../widgets/warm_up_switch.dart';
 import 'session_screen.dart';
 import 'session_sheets.dart';
 
@@ -53,6 +55,13 @@ class _SetSheet extends StatelessWidget {
     final done = set?.done != null;
     final skipped = set != null && isSkipped(set);
     final added = set != null && set.planned == null;
+    // The set the drops and the rest belong to: this one, or the one just done, as with the RPE.
+    final behind = done ? now : findSet(view, state.app.rest?.set);
+    final told = behind?.set.done != null && behind!.set.role is RoleWork ? behind : null;
+    final openWarmUps = [
+      for (final one in entry?.sets ?? const <SetView>[])
+        if (one.role is RoleWarmup && isOpen(one)) one.id,
+    ];
     ActionTile tile(
       String key,
       IconData icon,
@@ -157,6 +166,41 @@ class _SetSheet extends StatelessWidget {
               ),
             ],
           ),
+          if (told != null) ...[
+            SectionLabel(
+              done ? s.ss('menuSet') : s.ss('justDone', {'set': setLabel(s, told.entry, told.set)}),
+              top: Space.x5,
+            ),
+            SetDetailRows(
+              drops: told.set.drops,
+              observed: told.set.observed,
+              onDrops: () {
+                Navigator.of(sheet).pop();
+                state.drops(told.set.id);
+              },
+              onObserved: () {
+                Navigator.of(sheet).pop();
+                state.observe(told.set.id);
+              },
+            ),
+          ],
+          if (set != null && set.role is RoleWarmup) ...[
+            const SizedBox(height: Space.x4),
+            WarmUpSwitch(exercise: entry!.exercise.id),
+            if (openWarmUps.isNotEmpty) ...[
+              const SizedBox(height: Space.x2),
+              MenuLines(
+                sheet: sheet,
+                lines: [
+                  menuLine(
+                    Icons.redo_rounded,
+                    s.ss('warmUpsDrop'),
+                    () => state.removeSets(openWarmUps),
+                  ),
+                ],
+              ),
+            ],
+          ],
           SectionLabel(s.ss('menuWorkout'), top: Space.x5),
           MenuLines(
             sheet: sheet,

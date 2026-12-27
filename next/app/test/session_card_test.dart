@@ -3,9 +3,11 @@
 @TestOn('vm')
 library;
 
+import 'package:fittin/app/ids.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/me/me_strings.dart';
+import 'package:fittin/features/plans/editor/editor_api.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/widgets/set_words.dart';
 import 'package:fittin/features/session/session_screen.dart';
@@ -466,6 +468,170 @@ void main() {
     await app.more('skip');
     expect((await app.sets(workout))[2].skipped, isTrue);
   });
+
+  testWidgets('what followed a set without a rest: added, corrected, and taken away', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final id = (await app.toWork()).id;
+    Future<SetView> read() async => (await app.sets(workout)).firstWhere((set) => set.id == id);
+    await app.tap(find.byKey(const Key('dock-more')));
+    expect(find.byKey(const Key('set-drops')), findsNothing, reason: 'the set is not done');
+    await app.tap(find.byTooltip(app.t('close')).last);
+    await app.tap(find.byKey(const Key('done')));
+    // The next set is current; the sheet still offers it for the one just done.
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tap(find.byKey(const Key('set-drops')));
+    await app.tap(find.byKey(const Key('drop-add')));
+    await app.pad('60');
+    await app.pad('8');
+    await app.tap(find.byKey(const Key('drop-add')));
+    await app.pad('40');
+    await app.pad('12');
+    await app.tap(find.byKey(const Key('drop-reps-1')));
+    await app.pad('15');
+    await app.tap(find.byKey(const Key('drops-save')));
+    expect((await read()).drops, [
+      DropSet(weight: kg(60), reps: 8),
+      DropSet(weight: kg(40), reps: 15),
+    ]);
+    await app.tap(find.byKey(const Key('dock-more')));
+    expect(find.text('60 × 8 · 40 × 15'), findsOneWidget, reason: screenText());
+    await app.tap(find.byKey(const Key('set-drops')));
+    await app.tap(find.byKey(const Key('drop-remove-1')));
+    await app.tap(find.byKey(const Key('drop-remove-0')));
+    await app.tap(find.byKey(const Key('drops-save')));
+    expect((await read()).drops, isEmpty);
+  });
+
+  testWidgets('drops of the plan are taken with one tap', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = (await tester.runAsync(() async {
+      final core = app.core;
+      final form = await core.programForm(null);
+      final groups = (await core.readSets('2x6 60kg > 8 40kg')).value!;
+      const none = EditText(text: '', saved: {});
+      final slot = SlotForm(
+        exercise: 'squat',
+        name: none,
+        groups: groups,
+        note: none,
+        rules: const [],
+      );
+      final block = form.blocks.first, week = block.weeks.first, day = week.days.first;
+      final saved = await core.saveProgram(
+        form.copyWith(
+          name: const EditText(text: 'Drops', saved: {}),
+          blocks: [
+            block.copyWith(
+              weeks: [
+                week.copyWith(
+                  days: [
+                    day.copyWith(slots: [slot]),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        newId: newId(),
+      );
+      final program = (saved as ResponseSavedProgram).value.id;
+      await core.startRun(id: newId(), program: program, maxes: const []);
+      return core.startWorkout(id: newId(), day: 0);
+    }))!;
+    await tester.runAsync(app.state.refreshHome);
+    await app.settle();
+    await app.tap(find.byKey(const Key('continue-workout')));
+    final id = (await app.toWork()).id;
+    final planned = [DropSet(weight: kg(40), reps: 8)];
+    expect(app.session.current!.set.planned!.drops, planned);
+    expect(find.textContaining(app.state.s.ss('dropsThen', {'what': '40 × 8'})), findsOneWidget);
+    await app.tap(find.byKey(const Key('done')));
+    await app.tapText(app.state.s.ss('dropsAskDid'));
+    final set = (await app.sets(workout.id)).firstWhere((set) => set.id == id);
+    expect(set.drops, planned);
+  });
+
+  testWidgets('what the lifter saw in a set is kept, all of it, and can be taken back', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final id = (await app.toWork()).id;
+    Future<SetView> read() async => (await app.sets(workout)).firstWhere((set) => set.id == id);
+    await app.tap(find.byKey(const Key('done')));
+    expect((await read()).e1rm, isNotNull);
+    Future<void> open() async {
+      await app.tap(find.byKey(const Key('dock-more')));
+      await app.tap(find.byKey(const Key('set-saw')));
+    }
+
+    await open();
+    await app.tap(find.byKey(const Key('saw-missed')));
+    expect(find.text(app.state.s.ss('sawCountsMissed')), findsOneWidget);
+    await app.tap(find.byKey(const Key('saw-helped')));
+    expect(find.text(app.state.s.ss('sawNoMax')), findsOneWidget);
+    await app.tap(find.byKey(const Key('saw-not-met')));
+    await app.tap(find.byKey(const Key('saw-left-2')));
+    await tester.enterText(find.byKey(const Key('saw-setup')), 'Seat 4');
+    await app.tap(find.byKey(const Key('saw-save')));
+    expect(
+      (await read()).observed,
+      const Observed(left: 2, outcome: OutcomeAssisted(), standardMet: false, setup: 'Seat 4'),
+    );
+    expect((await read()).e1rm, isNull);
+    await open();
+    await app.tap(find.byKey(const Key('saw-helped')));
+    await app.tap(find.byKey(const Key('saw-not-met')));
+    await app.tap(find.byKey(const Key('saw-save')));
+    expect((await read()).observed, const Observed(left: 2, setup: 'Seat 4'));
+    expect((await read()).e1rm, isNotNull);
+  });
+
+  testWidgets('warm-ups the program does not have are switched off, or left out today', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final entry = app.session.view!.entries.first;
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tap(find.byKey(const Key('warm-ups')));
+    final view = await tester.runAsync(() => app.core.exercise(entry.exercise.id));
+    expect(view!.warmUps, isFalse);
+    await app.tapText(app.state.s.ss('warmUpsDrop'));
+    final now = (await tester.runAsync(() => app.core.workout(workout)))!.entries.first;
+    expect(now.sets.where((set) => set.role is RoleWarmup), isEmpty);
+    expect(now.sets.where((set) => set.role is RoleWork), isNotEmpty);
+  });
+
+  for (final language in ['en', 'zh']) {
+    testWidgets('the sheets of a done set fit at 320×640 with text at 1.3: $language', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = await Harness.start(tester, language: language, size: phones['320x640']!);
+      await app.openDay();
+      await app.toWork();
+      await app.tap(find.byKey(const Key('done')));
+      await app.tap(find.byKey(const Key('dock-more')));
+      await app.show(find.byKey(const Key('set-saw')));
+      expectTargets(tester, 'set sheet');
+      await app.tap(find.byKey(const Key('set-saw')));
+      await app.tap(find.byKey(const Key('saw-failed')));
+      expectTargets(tester, 'how it went');
+      await app.tap(find.byKey(const Key('saw-save')));
+      await app.tap(find.byKey(const Key('dock-more')));
+      await app.tap(find.byKey(const Key('set-drops')));
+      await app.tap(find.byKey(const Key('drop-add')));
+      await app.pad('102.5');
+      await app.pad('12');
+      expectTargets(tester, 'drops');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a set that could not be saved is said, and Try again saves it once', (tester) async {
     late FailingChannel failing;

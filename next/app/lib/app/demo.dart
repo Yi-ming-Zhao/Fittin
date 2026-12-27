@@ -37,6 +37,9 @@ class LoadingChannel implements CoreChannel {
     RequestMuscleLoad() ||
     RequestWorkSets() ||
     RequestTrainingDays() ||
+    RequestReviewPeriod() ||
+    RequestRelativeIntensity() ||
+    RequestReviewQueue() ||
     RequestWorkoutsBetween() ||
     RequestBody() ||
     RequestPhotos() ||
