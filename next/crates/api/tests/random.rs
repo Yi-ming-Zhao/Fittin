@@ -1515,12 +1515,6 @@ fn random_requests_never_break_the_core() {
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
         let response = ask(&mut core, &request);
-        if name(&request).contains("Record") {
-            println!(
-                "{request:?} => {}",
-                &format!("{response:?}").chars().take(150).collect::<String>()
-            );
-        }
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
