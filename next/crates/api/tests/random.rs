@@ -755,7 +755,7 @@ fn of_editor(random: &mut Random, world: &mut World) -> Request {
             let add = weight(random);
             let pattern = match random.below(7) {
                 0 => PatternForm::Choose,
-                1 => PatternForm::OfMax { raise: Some(add).filter(|_| random.one_in(2)) },
+                1 => PatternForm::OfMax { raise: random.one_in(2).then_some(add) },
                 2 => PatternForm::Stay,
                 3 => PatternForm::AddWeight {
                     add,
@@ -784,7 +784,7 @@ fn of_editor(random: &mut Random, world: &mut World) -> Request {
                     exercise: exercise(random),
                     sets: random.pick(&[3, 3, 5, 0, u32::MAX]),
                     reps: random.pick(&[12, 12, 30, 0]),
-                    weight: Some(weight(random)).filter(|_| random.one_in(2)),
+                    weight: random.one_in(2).then(|| weight(random)),
                 })
                 .collect();
             Request::StartFree { id: world.fresh("w"), exercises }

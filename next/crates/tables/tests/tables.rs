@@ -121,7 +121,7 @@ fn a_date_is_read_in_the_ways_people_and_spreadsheets_write_it() {
         ("2000-02-29", 11_016),
         ("2024-12-31", 20_088),
         ("1900-01-01", -25_567),
-        ("2200-12-31", 84_371),
+        ("2200-12-31", 84_370),
     ] {
         assert_eq!(read(text), Ok(day(expected)), "{text}");
     }

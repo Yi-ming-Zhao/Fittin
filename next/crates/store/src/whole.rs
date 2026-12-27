@@ -20,10 +20,11 @@ pub(crate) fn tables(conn: &Connection) -> Result<Vec<String>> {
     Ok(names.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Whether a table is about this device and its account, not about the lifter's training:
-/// such a table is in no file, and no file changes it.
+/// Whether a table is about this device, not about the lifter's training: its account, or
+/// the photos, whose pictures are files of the app and could not be in a file of text. Such a
+/// table is in no file, and no file changes it.
 pub(crate) fn of_this_device(table: &str) -> bool {
-    table.starts_with("sync_")
+    table.starts_with("sync_") || table == "photos"
 }
 
 /// Whether a table has what the lifter chose, by a name: `settings`, and what is like it.

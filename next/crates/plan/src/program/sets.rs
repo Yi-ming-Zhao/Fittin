@@ -302,8 +302,8 @@ pub fn parse(text: &str) -> Result<Vec<SetGroup>, TextError> {
 /// How many characters come before something in the text of its group.
 type At = usize;
 
-/// The words of a group in lower case, each with its place. "100 kg" and "85 %" are one
-/// word each.
+/// The words of a group in lower case, each with its place. "100 kg", "85 %" and "-10 %"
+/// are one word each.
 fn words(text: &str) -> Vec<(At, String)> {
     let mut words: Vec<(At, String)> = Vec::new();
     let mut inside = false;
@@ -328,13 +328,18 @@ fn words(text: &str) -> Vec<(At, String)> {
     for (at, word) in words {
         let word = word.to_lowercase().replace('×', "x");
         match joined.last_mut() {
-            Some((_, last)) if UNITS.contains(&word.as_str()) && decimal(last).is_some() => {
+            Some((_, last)) if UNITS.contains(&word.as_str()) && is_amount(last) => {
                 last.push_str(&word);
             }
             _ => joined.push((at, word)),
         }
     }
     joined
+}
+
+/// `85`, or `-10` for so much less.
+fn is_amount(word: &str) -> bool {
+    decimal(word.strip_prefix('-').unwrap_or(word)).is_some()
 }
 
 fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {

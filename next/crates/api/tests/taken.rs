@@ -6,13 +6,11 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BackupCard, BackupWhy, Change, ExerciseForm, ExportFormat, FileContents, FileCount,
-    FileProblem, GymForm, GymView, Home, Palette, PaletteColor, PalettePart, Request, Response,
-    TakeHow, WeightUnit,
+    BackupCard, BackupWhy, CardioForm, CardioMetric, Change, ExerciseForm, ExportFormat,
+    FileContents, FileCount, FileProblem, GymForm, GymView, Home, MeasurementForm, MetricValue,
+    Palette, PaletteColor, PalettePart, Request, Response, TakeHow, WeightUnit,
 };
 use serde_json::Value;
-
-const GZCLP: &str = "gzclp";
 
 fn file_of(core: &mut Core) -> String {
     match core.answer(Request::Export { format: ExportFormat::Json, offset_minutes: 0 }) {
@@ -108,6 +106,26 @@ fn filled() -> Core {
         Request::SaveExercise { id: "user-exercise:1".into(), form, copied_from: None },
         Request::SetRest { exercise: "squat".into(), seconds: Some(200) },
         Request::CopyProgram { id: GZCLP.into(), new_id: "user-program:1".into() },
+        Request::SaveMeasurement {
+            id: "m1".into(),
+            form: MeasurementForm {
+                at: clock(),
+                weight: Some(kg(82.5)),
+                body_fat: None,
+                waist: None,
+                note: String::new(),
+            },
+        },
+        Request::SaveCardioRecord {
+            id: "c1".into(),
+            form: CardioForm {
+                activity: "cardio:running".into(),
+                at: clock(),
+                metrics: vec![MetricValue { metric: CardioMetric::Duration, value: 1800.0 }],
+                elapsed: None,
+                note: "easy".into(),
+            },
+        },
     ];
     for request in requests {
         let answer = core.answer(request);
@@ -141,6 +159,9 @@ fn all_of(core: &mut Core) -> Vec<Response> {
         Request::Exercise { id: "user-exercise:1".into() },
         Request::Exercise { id: "squat".into() },
         Request::ExerciseUse { id: "squat".into() },
+        Request::Body { offset_minutes: 0, days: None },
+        Request::Cardio { offset_minutes: 0 },
+        Request::CardioRecord { id: "c1".into() },
     ];
     requests.extend((0..4).map(|day| Request::Day { day }));
     requests.extend(["w1", "w2", "w3", "w4"].map(|id| Request::Workout { id: id.into() }));
@@ -176,6 +197,8 @@ fn a_new_app_shows_the_same_as_the_old_one() {
         exercises: new_one(1),
         gyms: new_one(1),
         palettes: new_one(1),
+        measurements: new_one(1),
+        cardio: new_one(1),
         missing: 0,
         nothing_here: true,
     };
@@ -210,7 +233,7 @@ fn adding_keeps_what_is_here_and_counts_what_is_new() {
     let mut here = core();
     save_gym(&mut here, "gym:1", "My garage");
     save_gym(&mut here, "gym:2", "Iron House");
-    start_run(&mut here, "mine", "candito_linear", Some(100.0));
+    start_run(&mut here, "mine", JACKED, Some(100.0));
     let mine = train(&mut here, "w1", 0);
     train(&mut here, "w9", 1);
 
@@ -221,14 +244,14 @@ fn adding_keeps_what_is_here_and_counts_what_is_new() {
     assert_eq!((contents.missing, contents.nothing_here), (1, false));
 
     let before = home(&mut here);
+    let gyms_before = gyms(&mut here);
     let after = take(&mut here, &file, TakeHow::Add);
     assert_eq!(after.settings.unit, WeightUnit::Kg);
     assert_eq!(after.settings.palette, None);
     assert_eq!(after.settings.palettes, [palette()]);
     assert_eq!(after.run, before.run);
     assert_eq!(workout(&mut here, "w1"), mine);
-    let names: Vec<String> = gyms(&mut here).into_iter().map(|gym| gym.form.name).collect();
-    assert_eq!(names, ["My garage", "Iron House"]);
+    assert_eq!(gyms(&mut here), gyms_before);
     let ids: Vec<String> = history(&mut here, None, 100).into_iter().map(|card| card.id).collect();
     assert_eq!(ids.len(), 3, "{ids:?}");
     assert!(ids.contains(&"w2".to_string()));
@@ -262,7 +285,10 @@ fn what_was_here_is_a_backup_before_a_file_comes_in() {
     drop(core);
     let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
     assert_eq!(history(&mut core, None, 100).len(), 2);
-    core.answer(Request::RestoreBackup { name: cards[0].name.clone() });
+    // Two backups of the same moment and reason would have the same name.
+    wait(HOUR);
+    let restored = core.answer(Request::RestoreBackup { name: cards[0].name.clone() });
+    assert!(matches!(restored, Response::Home(_)), "{restored:?}");
     let ids: Vec<String> = history(&mut core, None, 100).into_iter().map(|card| card.id).collect();
     assert_eq!(ids, ["w9"]);
 }
