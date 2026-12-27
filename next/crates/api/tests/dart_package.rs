@@ -681,7 +681,7 @@ fn workout_view() -> wire::WorkoutView {
         totals: totals(true),
         records: start::records(),
         rest: Some(wire::RestView { planned: Some(180), ..rest_view() }),
-        program: Some(wire::ProgramVersion { name: "GZCLP".into(), version: 2 }),
+        program: Some(wire::WorkoutProgram { name: "GZCLP".into(), version: 2 }),
     }
 }
 

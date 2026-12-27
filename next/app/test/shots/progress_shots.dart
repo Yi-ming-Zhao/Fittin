@@ -48,6 +48,10 @@ void main() {
     await app.tapText(w.byPlan);
     await open(const Key('tonnage'));
     await s.picture('volume-plan', tall: 1100);
+    await app.tapText(w.cardio);
+    await s.picture('volume-cardio', tall: 1000);
+    await app.tapText(w.allKinds);
+    await s.picture('volume-all', tall: 1100);
     await back();
 
     await open(const Key('open-muscles'));

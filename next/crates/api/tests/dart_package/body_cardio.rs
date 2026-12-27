@@ -6,6 +6,7 @@ use serde_reflection::Tracer;
 /// Enums first: the tracer must see every variant before a type that contains them.
 pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<LengthUnit>().unwrap();
+    tracer.trace_simple_type::<ClipFound>().unwrap();
     tracer.trace_simple_type::<MeasurementProblem>().unwrap();
     tracer.trace_simple_type::<CardioIcon>().unwrap();
     tracer.trace_simple_type::<Tempo>().unwrap();
@@ -141,6 +142,29 @@ fn body_value(some: bool) -> BodyValue {
         days: 5,
         week_change: Some(-0.2),
         points: vec![BodyPoint { at: AT, value: 81.4, average: 81.6 }],
+    }
+}
+
+fn clip() -> SetClip {
+    SetClip {
+        id: "c1".into(),
+        workout: "w1".into(),
+        set: "e1s4".into(),
+        at: AT,
+        file: "c1.mp4".into(),
+        bytes: 4_210_000.0,
+        seconds: 21.5,
+        from: Some(2.0),
+        to: Some(17.25),
+        aspect: 0.5625,
+        notes: vec![ClipNote {
+            at: 3.034,
+            text: "Knees in".into(),
+            points: [(0.5, 0.75), (0.625, 0.5), (0.25, 0.5)]
+                .map(|(x, y)| ClipPoint { x, y })
+                .to_vec(),
+            angle: Some(56.0),
+        }],
     }
 }
 
@@ -326,6 +350,23 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ),
         ("clear-check-in", Request::ClearCheckIn { day: DAY, offset_minutes: 540 }),
         ("photos", Request::Photos),
+        ("set-clips", Request::SetClips { workout: "w1".into() }),
+        ("save-set-clip", Request::SaveSetClip { clip: clip() }),
+        ("delete-set-clip", Request::DeleteSetClip { id: "c1".into() }),
+        ("loose-clips", Request::LooseClips),
+        (
+            "clip-angle",
+            Request::ClipAngle { aspect: 0.5625, points: clip().notes.remove(0).points },
+        ),
+        ("clip-heads", Request::ClipHeads { id: None }),
+        (
+            "find-clips",
+            Request::FindClips {
+                heads: vec!["{}".into()],
+                into: Some(ClipPlace { workout: "w1".into(), set: "e1s4".into() }),
+                id: "c2".into(),
+            },
+        ),
         ("save-photo", Request::SavePhoto { photo: photo() }),
         ("delete-photo", Request::DeletePhoto { id: "p1".into() }),
         ("cardio", Request::Cardio { offset_minutes: 540 }),
@@ -339,6 +380,7 @@ pub fn requests() -> Vec<(&'static str, Request)> {
             Request::DeleteCardioActivity { id: "user-cardio:1".into(), deleted: false },
         ),
         ("cardio-records", Request::CardioRecords { before: Some(AT), limit: 30 }),
+        ("cardio-weeks", Request::CardioWeeks { offset_minutes: 540 }),
         ("cardio-record", Request::CardioRecord { id: id() }),
         ("save-cardio-record", Request::SaveCardioRecord { id: id(), form: form() }),
         ("delete-cardio-record", Request::DeleteCardioRecord { id: id(), deleted: true }),
@@ -467,6 +509,26 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             ]),
         ),
         ("photos", Response::Photos(vec![photo()])),
+        ("set-clips", Response::SetClips(vec![clip()])),
+        ("loose-clips", Response::LooseClips(vec!["c1.mp4".into()])),
+        ("clip-angle", Response::ClipAngle(Some(56.0))),
+        (
+            "clip-heads",
+            Response::ClipHeads(vec![ClipHead {
+                file: "c1.mp4".into(),
+                bytes: 4_210_000.0,
+                text: "{}".into(),
+            }]),
+        ),
+        (
+            "found-clips",
+            Response::FoundClips(vec![
+                FoundClip { found: ClipFound::Fresh, clip: Some(clip()) },
+                FoundClip { found: ClipFound::There, clip: None },
+                FoundClip { found: ClipFound::NoSet, clip: None },
+                FoundClip { found: ClipFound::Unreadable, clip: None },
+            ]),
+        ),
         (
             "cardio",
             Response::Cardio(CardioHub {
@@ -487,6 +549,16 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             ]),
         ),
         ("cardio-records", Response::CardioRecords(vec![card(3)])),
+        (
+            "cardio-weeks",
+            Response::CardioWeeks(vec![CardioWeekView {
+                first: Date { year: 2026, month: 12, day: 21 },
+                last: Date { year: 2026, month: 12, day: 27 },
+                current: true,
+                total: CardioWeek { activities: 1, seconds: 1665.0, km: Some(5.1) },
+                cards: vec![card(3)],
+            }]),
+        ),
         ("cardio-record", Response::CardioRecord(record())),
         (
             "cardio-problems",

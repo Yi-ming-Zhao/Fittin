@@ -9,6 +9,7 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'data_screen.dart';
+import '../../widgets/table_parts.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
 

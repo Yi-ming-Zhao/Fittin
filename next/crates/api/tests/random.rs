@@ -12,15 +12,15 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     AccountOwner, BarForm, BodyPart, CardioActivityForm, CardioForm, CardioIcon, CardioMetric,
-    Change, CheckInForm, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
-    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm,
-    HistoryTable, ImportColumn, ImportColumns, ImportField, Laterality, Length, LengthUnit,
-    LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, MeasurementForm, MetricValue,
-    Movement, Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart, PatternForm,
-    PhaseContent, PhotoCard, Pick, PlatePairs, Position, PrivateKind, ProgramForm, QueueFilter,
-    Reading, ReadingSource, RecordingEvent, Request, Response, ReviewedOnly, Role, StartForm,
-    Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit,
-    WorkoutView, YearChange, decode, encode,
+    Change, CheckInForm, ClipNote, ClipPlace, ClipPoint, Date, DateOrder, DayPlace, DoneSet,
+    DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName, ExportFormat, Failure, Formula,
+    FreeExercise, Grip, GymForm, HistoryTable, ImportColumn, ImportColumns, ImportField,
+    Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement,
+    MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome, Palette, PaletteColor,
+    PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs, Position, PrivateKind,
+    ProgramForm, QueueFilter, Reading, ReadingSource, RecordingEvent, Request, Response,
+    ReviewedOnly, Role, SetClip, StartForm, Status, StepBackForm, TableContent, TrackWeight,
+    VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -420,6 +420,66 @@ fn check_in(random: &mut Random) -> CheckInForm {
     }
 }
 
+fn corners(random: &mut Random) -> Vec<ClipPoint> {
+    let count = mostly(random, 3, &[0, 1, 2, 4]);
+    (0..count)
+        .map(|_| ClipPoint {
+            x: mostly(random, 0.25, &[0.5, 0.0, 2.0, f64::NAN]),
+            y: mostly(random, 0.5, &[0.75, 1.0, -0.1]),
+        })
+        .collect()
+}
+
+/// A request about the videos of sets.
+fn of_clips(random: &mut Random, world: &World) -> Request {
+    let workout = world.workout(random);
+    let id = mostly(random, "clip1", &["clip2", ""]).to_string();
+    match random.below(8) {
+        5 => Request::ClipAngle { aspect: 0.5625, points: corners(random) },
+        6 => Request::ClipHeads { id: mostly(random, None, &[Some(id)]) },
+        7 => {
+            let own = "{\"id\":\"clip2\",\"workout\":\"w1\",\"set\":\"e1s1\",\"at\":5,\"seconds\":9.5,\"aspect\":0.5,\"part\":null}";
+            let head = format!(
+                "{{\"mime\":\"video/mp4\",\"notes\":[\"5\\tup\"],\"marks\":[],\"bytes\":7,\"fittin\":{own}}}"
+            );
+            let into = ClipPlace { workout, set: "e1s1".into() };
+            Request::FindClips {
+                heads: vec![mostly(random, head, &[String::new(), "{}".into()])],
+                into: mostly(random, None, &[Some(into)]),
+                id,
+            }
+        }
+        0 => Request::SetClips { workout },
+        1 => Request::DeleteSetClip { id },
+        2 => Request::LooseClips,
+        _ => {
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            Request::SaveSetClip {
+                clip: SetClip {
+                    id,
+                    workout,
+                    set: sets
+                        .filter(|sets| !sets.is_empty())
+                        .map_or(String::new(), |sets| random.pick(&sets)),
+                    at: lately(random),
+                    file: mostly(random, "clip1.mp4", &["", "../clip.mp4", ".mp4"]).into(),
+                    bytes: mostly(random, 4e6, &[0.0, f64::NAN]),
+                    seconds: mostly(random, 21.5, &[0.0, f64::NAN, 1e9]),
+                    from: mostly(random, None, &[Some(1.0), Some(f64::NAN)]),
+                    to: mostly(random, None, &[Some(9.0), Some(0.5)]),
+                    aspect: mostly(random, 0.5625, &[0.0, f64::NAN]),
+                    notes: vec![ClipNote {
+                        at: mostly(random, 3.5, &[f64::NAN, -1.0]),
+                        text: mostly(random, "Knees in", &["", "\u{1f3cb}\t\n"]).into(),
+                        points: corners(random),
+                        angle: None,
+                    }],
+                },
+            }
+        }
+    }
+}
+
 /// A request of the pages "Body" and "Cardio".
 fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let offset_minutes = mostly(random, 0, &[540, -300, i32::MIN]);
@@ -429,7 +489,10 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let own = random.pick(&["user-cardio:1", "user-cardio:1", "cardio:running"]).to_string();
     let record = mostly(random, "r1", &["r2", "rec1", ""]).to_string();
     // Those of a file have a route.
-    let imported = world.imported.last().cloned().unwrap_or_default();
+    let imported = match &world.imported[..] {
+        [] => String::new(),
+        all => random.pick(all),
+    };
     let route = mostly(random, imported.clone(), &[recording.clone(), record.clone()]);
     let record = if random.one_in(4) { imported } else { record };
     let day = Date { year: mostly(random, 2020, &[2999, 0]), month: 1, day: random.pick(&[1, 2]) };
@@ -464,6 +527,7 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
             },
         },
         6 => Request::DeletePhoto { id: random.pick(&["p1", "p2"]).into() },
+        7 if random.one_in(2) => Request::CardioWeeks { offset_minutes },
         7 => Request::Cardio { offset_minutes },
         8 => Request::CardioActivities,
         9 => Request::SaveCardioActivity {
@@ -508,7 +572,8 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
         24 => Request::Route { id: route },
         25 => Request::RouteMap { id: route, zoom: random.pick(&[None, Some(3), Some(99)]) },
         26 => Request::ExportRoute { id: route },
-        27 => Request::DeleteRoute { id: route },
+        // Mostly one that has no route: the others are needed for a map and a file.
+        27 => Request::DeleteRoute { id: if random.one_in(6) { route } else { recording } },
         28 => Request::Routes,
         29..=31 => import_file(random),
         32 => Request::ImportColumns {
@@ -558,6 +623,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     }
     if random.one_in(7) {
         return of_body_and_cardio(random, world);
+    }
+    if random.one_in(40) {
+        return of_clips(random, world);
     }
     if random.one_in(40) {
         return of_the_account(random);
@@ -1337,6 +1405,7 @@ fn name(request: &Request) -> &'static str {
         Request::SavePhoto { .. } => "SavePhoto",
         Request::DeletePhoto { .. } => "DeletePhoto",
         Request::Cardio { .. } => "Cardio",
+        Request::CardioWeeks { .. } => "CardioWeeks",
         Request::CardioActivities => "CardioActivities",
         Request::SaveCardioActivity { .. } => "SaveCardioActivity",
         Request::DeleteCardioActivity { .. } => "DeleteCardioActivity",
@@ -1371,6 +1440,13 @@ fn name(request: &Request) -> &'static str {
         Request::PrivateEntry { .. } => "PrivateEntry",
         Request::SavePrivateEntry { .. } => "SavePrivateEntry",
         Request::ClearCheckIn { .. } => "ClearCheckIn",
+        Request::SetClips { .. } => "SetClips",
+        Request::SaveSetClip { .. } => "SaveSetClip",
+        Request::DeleteSetClip { .. } => "DeleteSetClip",
+        Request::LooseClips => "LooseClips",
+        Request::ClipAngle { .. } => "ClipAngle",
+        Request::ClipHeads { .. } => "ClipHeads",
+        Request::FindClips { .. } => "FindClips",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1551,6 +1627,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
         Request::Home,
         Request::Body { offset_minutes: 0, days: None },
         Request::Cardio { offset_minutes: 0 },
+        Request::CardioWeeks { offset_minutes: 0 },
         Request::Photos,
         Request::Routes,
         Request::CheckIn { day: Some(Date { year: 2020, month: 1, day: 1 }), offset_minutes: 0 },
@@ -1560,7 +1637,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 153;
+const REQUESTS: usize = 161;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.
@@ -1666,6 +1743,8 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveCheckIn { .. }
                 | Request::SavePrivateEntry { .. }
                 | Request::ClearCheckIn { .. }
+                | Request::SaveSetClip { .. }
+                | Request::DeleteSetClip { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -1710,6 +1789,12 @@ fn random_requests_never_break_the_core() {
                 world.released = run
                     .map(|run| run.released.iter().map(|day| day.at).collect())
                     .unwrap_or_default();
+            }
+            // It has no route any more.
+            Response::CardioRecord(_) => {
+                if let Request::DeleteRoute { id } = &request {
+                    world.imported.retain(|imported| imported != id);
+                }
             }
             Response::ProgramForm(form) => world.form = Some(form.clone()),
             Response::ProgramCode(code) => world.code = code.text.clone(),

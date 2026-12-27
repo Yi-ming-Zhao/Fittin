@@ -331,6 +331,13 @@ mod tests {
     }
 
     #[test]
+    fn a_speed_is_in_kilometres_an_hour_and_nothing_measured_is_nothing() {
+        let read = csv("Date,Sport,Duration,Speed,Ascent\n2026-09-04 07:30:00,ride,30:00,36,0\n");
+        let expected = [(Metric::Duration, 1800.0), (Metric::Speed, 10.0)];
+        assert_eq!(read.found[0].metrics, Metrics::from(expected));
+    }
+
+    #[test]
     fn columns_are_divided_by_what_the_headings_are_divided_by() {
         let read = csv("Date;Duration;Distance (m);Speed\n2026/09/04;25,5;5250;12,5\n");
         assert_eq!(read.found[0].at, 1_788_480_000_000);

@@ -251,6 +251,24 @@ class ProgressStrings {
 
   // ---- Volume ----
 
+  String get allKinds => _('All', '全部');
+  String get strengthKind => _('Strength', '力量');
+  String get cardio => _('Cardio', '有氧');
+  String get time => _('Time', '时间');
+  String get distance => _('Distance', '距离');
+  String get activities => _('Activities', '次数');
+  String activitiesOf(int n) => _('$n ${n == 1 ? 'activity' : 'activities'}', '$n 次');
+  String get earlierWeek => _('Earlier week', '上一周');
+  String get laterWeek => _('Later week', '下一周');
+  String get dayByDay => _('Day by day', '每天');
+  String get cardioEmptyTitle => _('No cardio yet', '还没有有氧记录');
+  String get cardioEmptyBody =>
+      _('Record or enter an activity on the Body page.', '在“身体”页记录或手动输入一次有氧。');
+  String get noCardioThisWeek => _('No cardio in this week.', '这一周没有有氧。');
+  String get bothEmptyBody => _(
+    'Finish a workout or an activity to see how much you do in a week.',
+    '完成一次训练或有氧后，就能看到每周的量。',
+  );
   String get byWeek => _('Weeks', '自然周');
   String get byPlan => _('Plan weeks', '计划周');
   String group(LiftGroup? group) => switch (group) {
@@ -350,12 +368,17 @@ class ProgressStrings {
   String get restWeek => _('No workout in this week.', '这一周没有训练。');
   String get shadeHelp =>
       _('The stronger the colour, the more tonnage that day.', '颜色越深，当天的总容量越大。');
+  String get markHelp => _('A dot in the corner is cardio.', '右上角的圆点表示有氧。');
   String get calendarEmptyTitle => _('No workouts yet', '还没有训练记录');
   String get calendarEmptyBody => _('The days you train are marked here.', '训练过的日子会标在这里。');
   String fromDay(String day) => _('from $day', '$day起');
   String trained(int days) => _('$days of 7', '7 天练 $days 天');
-  String dayLabel(String day, int workouts) =>
-      workouts == 0 ? day : '$day, ${this.workouts(workouts)}';
+  String dayLabel(String day, int workouts, int cardio) => [
+    day,
+    if (workouts > 0) this.workouts(workouts),
+    if (cardio > 0) cardioTimes(cardio),
+  ].join(', ');
+  String cardioTimes(int n) => _('$n × cardio', '$n 次有氧');
 
   // ---- All lifts ----
 

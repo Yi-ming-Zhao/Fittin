@@ -179,6 +179,7 @@ class DayRow extends StatelessWidget {
     required this.at,
     required this.title,
     this.titleWidget,
+    this.titleIcon,
     this.value,
     this.lines = const [],
     this.note,
@@ -193,6 +194,9 @@ class DayRow extends StatelessWidget {
 
   /// In place of the title's text: a number with its unit.
   final Widget? titleWidget;
+
+  /// Before the title, in the colour of cardio.
+  final IconData? titleIcon;
 
   /// Right of the title.
   final String? value;
@@ -244,6 +248,15 @@ class DayRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
+                  if (titleIcon != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Baseline(
+                        baseline: 15,
+                        baselineType: TextBaseline.alphabetic,
+                        child: Icon(titleIcon, size: 18, color: t.info),
+                      ),
+                    ),
                   Expanded(
                     child:
                         titleWidget ??

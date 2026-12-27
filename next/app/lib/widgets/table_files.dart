@@ -9,7 +9,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:xml/xml_events.dart';
 
-import '../../bridge/core.dart';
+import '../bridge/core.dart';
 
 /// Why a file is not read.
 enum TableFault { notATable, oldExcel, encoding, tooLarge, empty }

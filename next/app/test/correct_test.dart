@@ -6,7 +6,6 @@ library;
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/ids.dart';
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,17 +51,13 @@ void main() {
     final after = (await tester.runAsync(() => app.core.workout(finished.id)))!;
     final corrected = after.entries.expand((entry) => entry.sets).firstWhere((s) => s.id == set.id);
     expect(corrected.done!.reps, 1);
-    // The record says which plan it was, and what it asked for where the set went another way.
-    final program = after.program!;
-    expect(
-      find.text(app.state.s.su('fromPlan', {'program': program.name, 'version': 1})),
-      findsOneWidget,
-      reason: screenText(),
-    );
-    expect(otherPlanText(app.state.s, set), '', reason: 'done as planned at first');
-    await app.show(find.text(otherPlanText(app.state.s, corrected)));
-    expect(find.text(otherPlanText(app.state.s, corrected)), findsOneWidget);
     expect(corrected.done!.weight, set.done!.weight, reason: 'only the reps were changed');
+    // The record has what was asked next to what was done, and the plan as it was then.
+    expect(find.textContaining('Planned '), findsWidgets, reason: screenText());
+    final program = after.program!;
+    final version = find.textContaining('${program.name}, version 1');
+    await app.show(version);
+    expect(version, findsOneWidget, reason: screenText());
     expect(after.status, const StatusFinished(), reason: 'the workout is not opened again');
     final dayAfter = (await tester.runAsync(() => app.core.day(0)))!;
     expect(loads(dayAfter), loads(dayBefore!), reason: 'the program keeps its loads');

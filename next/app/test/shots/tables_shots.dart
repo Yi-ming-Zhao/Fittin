@@ -1,5 +1,5 @@
 import 'package:fittin/app/state.dart';
-import 'package:fittin/features/me/table_strings.dart';
+import 'package:fittin/widgets/table_words.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

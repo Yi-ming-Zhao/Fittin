@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/cardio_format.dart';
 import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
@@ -11,7 +12,6 @@ import '../../widgets/set_sheets.dart';
 import 'activity_editor_screen.dart';
 import 'cardio_api.dart';
 import 'cardio_editor_screen.dart';
-import 'cardio_format.dart';
 import 'cardio_strings.dart';
 
 class ActivitiesScreen extends StatefulWidget {

@@ -4,6 +4,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
+
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
@@ -110,7 +112,7 @@ void main() {
     tester,
   ) async {
     final app = await Harness.start(tester);
-    final workout = await app.openDay();
+    await app.openDay();
     final sets = await app.toWork();
     await app.key('done');
     expect((app.device.notice, app.device.restAsked), (null, 0));
@@ -138,10 +140,8 @@ void main() {
     // Another set, another rest; and nothing is left when the workout is put away.
     await app.key('done');
     expect(app.device.notice!.since, greaterThan(notice.since));
-    await tester.runAsync(
-      () => app.core.command(workout: workout, id: 'gone', changes: [const ChangeDiscard()]),
-    );
-    await app.key('done');
+    unawaited(app.session.send((_) => [const ChangeDiscard()]));
+    await app.settle();
     expect(app.device.notice, null);
   });
 
@@ -272,7 +272,7 @@ void main() {
     // An unknown weight is not bodyweight.
     expect(find.textContaining('BW'), findsNothing);
     expect(entry.sets.map((set) => set.aimWeight).nonNulls, isEmpty);
-    await app.key('done');
+    await app.key('enter-weight');
     // Asked for, not made up.
     expect(find.text(app.t('padWeight')), findsOneWidget);
     await app.pad('30');
@@ -345,7 +345,7 @@ void main() {
       );
       await tester.runAsync(() => app.core.startWorkout(id: 'again$i', day: 0));
       app.state.navigator.currentState!.popUntil((route) => route.isFirst);
-      await app.state.refreshHome();
+      unawaited(app.state.refreshHome());
       await app.settle();
       await app.key('continue-workout');
     }

@@ -238,7 +238,7 @@ class _Now extends StatelessWidget {
       builder: (context) {
         final now = app.nowMs();
         final phase = restPhase(rest, now);
-        final color = restColor(t, phase);
+        final color = restInk(t, rest, now);
         return Column(
           children: [
             BigNum(clock(rest.secondsAt(now)), size: NumSize.hero, color: color, roll: true),

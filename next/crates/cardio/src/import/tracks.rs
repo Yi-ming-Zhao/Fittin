@@ -179,8 +179,10 @@ fn over_laps(laps: &[Node<'_, '_>], metric: Metric, name: &str) -> Option<f64> {
         time += seconds;
         most = most.max(value);
     }
-    let average = (time > 0.0).then(|| sum / time);
-    if metric == Metric::MaxHeartRate { average.map(|_| most) } else { average }
+    if laps.is_empty() {
+        return None;
+    }
+    Some(if metric == Metric::MaxHeartRate { most } else { sum / time })
 }
 
 /// The points of a track in the order of their times. `None`: a point without a time, where the
@@ -326,6 +328,18 @@ SECOND<Track><Trackpoint><Time>2026-09-04T01:12:00Z</Time></Trackpoint></Track><
     }
 
     #[test]
+    fn who_stands_still_goes_no_distance_and_climbs_nothing() {
+        let read = gpx(r#"<gpx><trk><trkseg>
+<trkpt lat="30" lon="120"><ele>3</ele><time>2026-10-20T00:00:00Z</time><hr>90</hr></trkpt>
+<trkpt lat="30" lon="120"><ele>3</ele><time>2026-10-20T00:01:00Z</time><hr>110</hr></trkpt>
+</trkseg></trk></gpx>"#);
+        let expected =
+            [(Metric::Duration, 60.0), (Metric::HeartRate, 100.0), (Metric::MaxHeartRate, 110.0)];
+        assert_eq!(read.found[0].metrics, Metrics::from(expected));
+        assert_eq!(read.notes, [], "every point has a heart rate");
+    }
+
+    #[test]
     fn gaps_and_tracks_stay_apart() {
         let read = gpx(r#"<gpx><trk><trkseg>
 <trkpt lat="30" lon="120"><time>2026-10-20T00:00:00Z</time></trkpt>
@@ -423,6 +437,33 @@ SECOND<Track><Trackpoint><Time>2026-09-04T01:12:00Z</Time></Trackpoint></Track><
         assert_eq!(read.notes, [Note::SomeLaps(Metric::HeartRate)]);
         assert_eq!(read.found[0].metrics[&Metric::MaxHeartRate], 195.0);
         close(read.found[0].metrics[&Metric::Cadence], 80.0 * 60.0 / 660.0);
+    }
+
+    #[test]
+    fn what_only_the_points_or_nobody_measured_is_left_out() {
+        let average = "<AverageHeartRateBpm><Value>120</Value></AverageHeartRateBpm>";
+        let far = "<DistanceMeters>200</DistanceMeters>";
+        let text = LAPS
+            .replace("SECOND", "")
+            .replace(average, "")
+            .replace(far, "<DistanceMeters>0</DistanceMeters>");
+        let read = tcx(&text);
+        assert!(read.notes.contains(&Note::SomeLaps(Metric::HeartRate)));
+        assert_eq!(read.found[0].metrics.get(&Metric::HeartRate), None);
+        let laps = &read.found[0].route.laps;
+        assert_eq!(laps[..], [Lap { metres: 2000.0, ms: 600_000, automatic: false }]);
+        // A watch that counted no metres leaves them to the places.
+        let point = |second: u32, lon: &str| {
+            format!(
+                "<Trackpoint><Time>2026-09-04T02:00:{second}Z</Time><Position><LatitudeDegrees>0</LatitudeDegrees><LongitudeDegrees>{lon}</LongitudeDegrees></Position><DistanceMeters>0</DistanceMeters></Trackpoint>"
+            )
+        };
+        let read = tcx(&format!(
+            "<A><Activity><Lap><Track>{}{}</Track></Lap></Activity></A>",
+            point(10, "0"),
+            point(20, "0.001"),
+        ));
+        close(read.found[0].metrics[&Metric::Distance], 111.19);
     }
 
     #[test]

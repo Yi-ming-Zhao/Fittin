@@ -16,6 +16,7 @@ import '../../widgets/set_details.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
+import '../video/set_video_sheet.dart';
 
 /// Answers the corrected workout, or null when nothing was applied.
 Future<WorkoutView?> showCorrect(
@@ -301,6 +302,11 @@ class _CorrectSetState extends State<CorrectSet> {
               observed: observed,
               onDrops: _editDrops,
               onObserved: _editObserved,
+              more: SetVideoRow(
+                workout: widget.view.id,
+                set: set.id,
+                title: '${widget.entry.exercise.name} · ${setLabel(s, widget.entry, set)}',
+              ),
             ),
           ],
           Align(

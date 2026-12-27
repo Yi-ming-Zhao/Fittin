@@ -2,10 +2,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui';
 
+import 'package:fittin/platform/clips.dart';
 import 'package:fittin/platform/map_pictures.dart';
 import 'package:fittin/platform/phone.dart';
+import 'package:flutter/widgets.dart';
 
 /// A picture of one pixel.
 final onePixel = base64Decode(
@@ -133,15 +134,144 @@ class FakeMaps implements MapPictures {
   }
 }
 
+class FakeClips implements ClipFiles {
+  final files = <String, PickedClip>{};
+  PickedClip? next = const PickedClip(name: 'IMG_1.MOV', bytes: 4200000, path: '/tmp/1.mov');
+  bool denied = false;
+  final asked = <bool>[];
+  final given = <String>[];
+
+  @override
+  bool hasCamera = true;
+
+  @override
+  Future<PickedClip?> pick({required bool camera}) async {
+    asked.add(camera);
+    if (denied) throw PhotoDenied(camera: camera);
+    return next;
+  }
+
+  @override
+  Future<void> save(String file, PickedClip clip) async => files[file] = clip;
+  @override
+  Future<Uri?> find(String file) async => files.containsKey(file) ? Uri.file('/$file') : null;
+  @override
+  Future<void> delete(String file) async => files.remove(file);
+  @override
+  Future<void> deleteAll() async => files.clear();
+  @override
+  Future<void> give(String file, {required String name, required Rect origin}) async =>
+      given.add(name);
+  @override
+  Uri place(PickedClip clip) => Uri.file(clip.path);
+  @override
+  Future<void> drop(PickedClip clip) async => dropped.add(clip.path);
+
+  final dropped = <String>[];
+
+  /// The last file with videos that was given away, and the next one that is chosen.
+  Uint8List? pack;
+
+  @override
+  Future<ClipBytes?> read(String file) async => switch (files[file]) {
+    final clip? => ClipBytes(clip.bytes, (from, to) async* {
+      yield Uint8List(to - from);
+    }),
+    null => null,
+  };
+  @override
+  Future<void> saveBytes(String file, ClipBytes video) async {
+    final bytes = await video.all(0, video.length);
+    files[file] = PickedClip(name: file, bytes: bytes.length, path: '/$file');
+  }
+
+  @override
+  Future<ClipBytes?> pickPack() async => switch (pack) {
+    final pack? => ClipBytes(pack.length, (from, to) => Stream.value(pack.sublist(from, to))),
+    null => null,
+  };
+  @override
+  Future<void> givePack(
+    Stream<List<int>> bytes, {
+    required String name,
+    required Rect origin,
+  }) async {
+    given.add(name);
+    final all = BytesBuilder();
+    await bytes.forEach(all.add);
+    pack = all.takeBytes();
+  }
+}
+
+/// Plays nothing: a test moves it with [seek]. [picture]: what it shows.
+class FakePlayer extends ClipPlayer {
+  FakePlayer({this.broken = false, this.picture});
+
+  final bool broken;
+  final Widget Function()? picture;
+  double speed = 1;
+  bool closed = false, muted = false;
+
+  @override
+  Future<void> mute() async => muted = true;
+
+  @override
+  Duration length = Duration.zero, position = Duration.zero;
+  @override
+  bool playing = false;
+  @override
+  double get aspect => 9 / 16;
+
+  @override
+  Future<void> open(Uri uri) async {
+    if (broken) throw StateError('not a video');
+    length = const Duration(seconds: 21);
+  }
+
+  @override
+  Future<void> play() async => _now(() => playing = true);
+  @override
+  Future<void> pause() async => _now(() => playing = false);
+  @override
+  Future<void> seek(Duration to) async => _now(() => position = to);
+  @override
+  Future<void> setSpeed(double speed) async => this.speed = speed;
+
+  void _now(VoidCallback change) {
+    if (closed) return;
+    change();
+    notifyListeners();
+  }
+
+  @override
+  Widget view() => picture?.call() ?? const SizedBox.expand();
+
+  @override
+  void dispose() {
+    closed = true;
+    super.dispose();
+  }
+}
+
 class FakePhone extends Phone {
-  FakePhone()
+  FakePhone._(this._players)
     : super(
         photos: FakePhotos(),
         location: FakeLocation(),
         background: FakeBackground(),
         files: FakeFiles(),
         maps: FakeMaps(),
+        clips: FakeClips(),
+        newPlayer: _players.next,
       );
+
+  factory FakePhone() => FakePhone._(FakePlayers());
+
+  final FakePlayers _players;
+  FakePlayers get players => _players;
+
+  @override
+  FakeClips get clips => super.clips as FakeClips;
 
   @override
   FakePhotos get photos => super.photos as FakePhotos;
@@ -153,4 +283,16 @@ class FakePhone extends Phone {
   FakeFiles get files => super.files as FakeFiles;
   @override
   FakeMaps get maps => super.maps as FakeMaps;
+}
+
+/// The players that were opened, the last one last.
+class FakePlayers {
+  final all = <FakePlayer>[];
+  bool broken = false;
+  Widget Function()? picture;
+
+  FakePlayer next() {
+    all.add(FakePlayer(broken: broken, picture: picture));
+    return all.last;
+  }
 }

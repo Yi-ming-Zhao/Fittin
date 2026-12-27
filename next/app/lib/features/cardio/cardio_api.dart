@@ -31,10 +31,6 @@ extension CardioCore on Core {
   Future<void> deleteCardioActivity(String id, {bool deleted = true}) =>
       ask(RequestDeleteCardioActivity(id: id, deleted: deleted));
 
-  Future<List<CardioCard>> cardioRecords({double? before, int limit = 30}) async => (await ask(
-    RequestCardioRecords(before: before, limit: limit),
-  ) as ResponseCardioRecords).value;
-
   Future<CardioRecordView> cardioRecord(String id) async =>
       (await ask(RequestCardioRecord(id: id)) as ResponseCardioRecord).value;
 

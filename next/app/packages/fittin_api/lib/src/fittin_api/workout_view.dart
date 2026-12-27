@@ -38,7 +38,7 @@ class WorkoutView {
       totals: Totals.deserialize(deserializer),
       records: TraitHelpers.deserializeVectorNewRecord(deserializer),
       rest: TraitHelpers.deserializeOptionRestView(deserializer),
-      program: TraitHelpers.deserializeOptionProgramVersion(deserializer),
+      program: TraitHelpers.deserializeOptionWorkoutProgram(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -67,7 +67,7 @@ class WorkoutView {
   final Totals totals;
   final List<NewRecord> records;
   final RestView? rest;
-  final ProgramVersion? program;
+  final WorkoutProgram? program;
 
   WorkoutView copyWith({
     String? id,
@@ -84,7 +84,7 @@ class WorkoutView {
     Totals? totals,
     List<NewRecord>? records,
     RestView? Function()? rest,
-    ProgramVersion? Function()? program,
+    WorkoutProgram? Function()? program,
   }) {
     return WorkoutView(
       id: id ?? this.id,
@@ -121,7 +121,7 @@ class WorkoutView {
     totals.serialize(serializer);
     TraitHelpers.serializeVectorNewRecord(records, serializer);
     TraitHelpers.serializeOptionRestView(rest, serializer);
-    TraitHelpers.serializeOptionProgramVersion(program, serializer);
+    TraitHelpers.serializeOptionWorkoutProgram(program, serializer);
     serializer.decreaseContainerDepth();
   }
 

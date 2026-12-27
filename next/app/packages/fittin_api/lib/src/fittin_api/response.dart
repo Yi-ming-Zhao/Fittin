@@ -112,6 +112,12 @@ abstract class Response {
       case 100: return ResponseWeightCheck.load(deserializer);
       case 101: return ResponseCheckIn.load(deserializer);
       case 102: return ResponseCheckInProblems.load(deserializer);
+      case 103: return ResponseCardioWeeks.load(deserializer);
+      case 104: return ResponseSetClips.load(deserializer);
+      case 105: return ResponseLooseClips.load(deserializer);
+      case 106: return ResponseClipAngle.load(deserializer);
+      case 107: return ResponseClipHeads.load(deserializer);
+      case 108: return ResponseFoundClips.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -6207,5 +6213,359 @@ class ResponseCheckInProblems extends Response {
     }());
 
     return fullString ?? 'ResponseCheckInProblems';
+  }
+}
+
+@immutable
+class ResponseCardioWeeks extends Response {
+  const ResponseCardioWeeks({
+    required this.value,
+  }) : super();
+
+  static ResponseCardioWeeks load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCardioWeeks(
+      value: TraitHelpers.deserializeVectorCardioWeekView(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<CardioWeekView> value;
+
+  ResponseCardioWeeks copyWith({
+    List<CardioWeekView>? value,
+  }) {
+    return ResponseCardioWeeks(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(103);
+    TraitHelpers.serializeVectorCardioWeekView(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCardioWeeks
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCardioWeeks';
+  }
+}
+
+@immutable
+class ResponseSetClips extends Response {
+  const ResponseSetClips({
+    required this.value,
+  }) : super();
+
+  static ResponseSetClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseSetClips(
+      value: TraitHelpers.deserializeVectorSetClip(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<SetClip> value;
+
+  ResponseSetClips copyWith({
+    List<SetClip>? value,
+  }) {
+    return ResponseSetClips(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(104);
+    TraitHelpers.serializeVectorSetClip(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseSetClips
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseSetClips';
+  }
+}
+
+@immutable
+class ResponseLooseClips extends Response {
+  const ResponseLooseClips({
+    required this.value,
+  }) : super();
+
+  static ResponseLooseClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseLooseClips(
+      value: TraitHelpers.deserializeVectorStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<String> value;
+
+  ResponseLooseClips copyWith({
+    List<String>? value,
+  }) {
+    return ResponseLooseClips(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(105);
+    TraitHelpers.serializeVectorStr(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseLooseClips
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseLooseClips';
+  }
+}
+
+@immutable
+class ResponseClipAngle extends Response {
+  const ResponseClipAngle({
+    this.value,
+  }) : super();
+
+  static ResponseClipAngle load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseClipAngle(
+      value: TraitHelpers.deserializeOptionF64(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double? value;
+
+  ResponseClipAngle copyWith({
+    double? Function()? value,
+  }) {
+    return ResponseClipAngle(
+      value: value == null ? this.value : value(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(106);
+    TraitHelpers.serializeOptionF64(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseClipAngle
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseClipAngle';
+  }
+}
+
+@immutable
+class ResponseClipHeads extends Response {
+  const ResponseClipHeads({
+    required this.value,
+  }) : super();
+
+  static ResponseClipHeads load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseClipHeads(
+      value: TraitHelpers.deserializeVectorClipHead(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ClipHead> value;
+
+  ResponseClipHeads copyWith({
+    List<ClipHead>? value,
+  }) {
+    return ResponseClipHeads(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(107);
+    TraitHelpers.serializeVectorClipHead(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseClipHeads
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseClipHeads';
+  }
+}
+
+@immutable
+class ResponseFoundClips extends Response {
+  const ResponseFoundClips({
+    required this.value,
+  }) : super();
+
+  static ResponseFoundClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseFoundClips(
+      value: TraitHelpers.deserializeVectorFoundClip(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<FoundClip> value;
+
+  ResponseFoundClips copyWith({
+    List<FoundClip>? value,
+  }) {
+    return ResponseFoundClips(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(108);
+    TraitHelpers.serializeVectorFoundClip(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseFoundClips
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseFoundClips';
   }
 }

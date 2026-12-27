@@ -24,6 +24,7 @@ pub mod backup;
 pub mod body;
 pub mod cardio;
 pub mod check_ins;
+pub mod clips;
 mod documents;
 pub mod exercises;
 pub mod gyms;

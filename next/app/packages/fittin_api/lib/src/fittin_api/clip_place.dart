@@ -2,48 +2,48 @@
 part of 'fittin_api.dart';
 
 @immutable
-class ProgramVersion {
-  const ProgramVersion({
-    required this.name,
-    required this.version,
+class ClipPlace {
+  const ClipPlace({
+    required this.workout,
+    required this.set,
   });
 
-  static ProgramVersion deserialize(BinaryDeserializer deserializer) {
+  static ClipPlace deserialize(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramVersion(
-      name: deserializer.deserializeString(),
-      version: deserializer.deserializeUint32(),
+    final instance = ClipPlace(
+      workout: deserializer.deserializeString(),
+      set: deserializer.deserializeString(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  static ProgramVersion bincodeDeserialize(Uint8List input) {
+  static ClipPlace bincodeDeserialize(Uint8List input) {
     final deserializer = BincodeDeserializer(input);
-    final value = ProgramVersion.deserialize(deserializer);
+    final value = ClipPlace.deserialize(deserializer);
     if (deserializer.offset < input.length) {
       throw Exception('Some input bytes were not read');
     }
     return value;
   }
 
-  final String name;
-  final int version;
+  final String workout;
+  final String set;
 
-  ProgramVersion copyWith({
-    String? name,
-    int? version,
+  ClipPlace copyWith({
+    String? workout,
+    String? set,
   }) {
-    return ProgramVersion(
-      name: name ?? this.name,
-      version: version ?? this.version,
+    return ClipPlace(
+      workout: workout ?? this.workout,
+      set: set ?? this.set,
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeString(name);
-    serializer.serializeUint32(version);
+    serializer.serializeString(workout);
+    serializer.serializeString(set);
     serializer.decreaseContainerDepth();
   }
 
@@ -58,15 +58,15 @@ class ProgramVersion {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramVersion
-      && name == other.name
-      && version == other.version;
+    return other is ClipPlace
+      && workout == other.workout
+      && set == other.set;
   }
 
   @override
   int get hashCode => Object.hash(
-        name,
-        version,
+        workout,
+        set,
       );
 
   @override
@@ -75,12 +75,12 @@ class ProgramVersion {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'version: $version'
+        'workout: $workout, '
+        'set: $set'
         ')';
       return true;
     }());
 
-    return fullString ?? 'ProgramVersion';
+    return fullString ?? 'ClipPlace';
   }
 }

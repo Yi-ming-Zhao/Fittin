@@ -12,10 +12,11 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../cardio/routes_screen.dart';
+import '../video/video_sheet.dart';
 import 'import_sheet.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
-import 'table_strings.dart';
+import '../../widgets/table_words.dart';
 import 'tables_screen.dart';
 
 class DataScreen extends StatefulWidget {
@@ -209,6 +210,7 @@ class _DataScreenState extends State<DataScreen> {
               sub: s.ms('routesSub'),
               onTap: () => openPage<void>(context, const RoutesScreen()),
             ),
+            const VideosRow(),
           ],
         ),
         const SizedBox(height: Space.section),

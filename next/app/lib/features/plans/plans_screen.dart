@@ -14,6 +14,9 @@ import 'plan_detail_screen.dart';
 import 'plan_editor_screen.dart';
 import 'plan_import_screen.dart';
 import 'plan_scan_screen.dart';
+import 'editor/editor_frame.dart' show RowOf, showRows;
+import 'plan_table_screen.dart';
+import 'plan_table_strings.dart';
 import 'plan_words.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
@@ -81,6 +84,43 @@ class _PlansScreenState extends State<PlansScreen> {
 
   void _open(ProgramCard program) => _push(PlanDetailScreen(id: program.id));
 
+  /// The ways a plan comes in from outside.
+  Future<void> _import() {
+    final app = context.appRead;
+    final s = app.s;
+    return showRows(
+      context,
+      title: s.ps('getPlan'),
+      rows: [
+        if (canScan(app.device))
+          RowOf(
+            Icons.qr_code_scanner_rounded,
+            s.ps('scanPlan'),
+            () => _push(const PlanScanScreen()),
+            key: const Key('plan-scan'),
+            sub: s.ps('scanPlanSub'),
+            more: true,
+          ),
+        RowOf(
+          Icons.content_paste_rounded,
+          s.ps('pastePlan'),
+          () => _push(const PlanImportScreen()),
+          key: const Key('plan-paste'),
+          sub: s.ps('pastePlanSub'),
+          more: true,
+        ),
+        RowOf(
+          Icons.table_chart_outlined,
+          PlanTableWords(s).title,
+          () => _push(const PlanTableScreen()),
+          key: const Key('plan-table'),
+          sub: s.ps('tablePlanSub'),
+          more: true,
+        ),
+      ],
+    );
+  }
+
   Future<void> _new() async {
     await openPlanEditor(context);
     // It may have been left before it was saved.
@@ -127,18 +167,11 @@ class _PlansScreenState extends State<PlansScreen> {
               onPressed: _new,
             ),
             GlassIconButton(
-              key: const Key('plan-paste'),
-              icon: Icons.content_paste_rounded,
-              tooltip: s.ps('pastePlan'),
-              onPressed: () => _push(const PlanImportScreen()),
+              key: const Key('plan-import'),
+              icon: Icons.download_rounded,
+              tooltip: s.ps('getPlan'),
+              onPressed: _import,
             ),
-            if (canScan(app.device))
-              GlassIconButton(
-                key: const Key('plan-scan'),
-                icon: Icons.qr_code_scanner_rounded,
-                tooltip: s.ps('scanPlan'),
-                onPressed: () => _push(const PlanScanScreen()),
-              ),
           ],
         ),
         FittinSegmented<PlanFilter>(

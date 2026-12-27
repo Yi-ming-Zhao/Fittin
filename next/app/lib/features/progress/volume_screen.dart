@@ -1,6 +1,6 @@
-/// How much is done in a week: hard sets and tonnage, by the week of the calendar or of the
-/// program, for everything or for one kind of lift. The exercises of the chosen week stand
-/// below and open their sets.
+/// How much is done in a week. Strength: hard sets and tonnage, by the week of the calendar or
+/// of the program, for everything or for one kind of lift; the exercises of the chosen week
+/// stand below and open their sets. Cardio, and both together, are in volume_cardio.dart.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +11,7 @@ import '../../design/design.dart';
 import 'lift_screen.dart';
 import 'progress_widgets.dart';
 import 'reads.dart';
+import 'volume_cardio.dart';
 import 'work_sets_sheet.dart';
 
 const _groups = <LiftGroup?>[
@@ -29,6 +30,8 @@ Work _workOf(VolumeWeek week, LiftGroup? group) => switch (group) {
   _ => week.all,
 };
 
+enum _Kind { all, strength, cardio }
+
 class VolumeScreen extends StatefulWidget {
   const VolumeScreen({super.key});
 
@@ -36,62 +39,101 @@ class VolumeScreen extends StatefulWidget {
   State<VolumeScreen> createState() => _VolumeScreenState();
 }
 
-class _VolumeScreenState extends State<VolumeScreen> with Reads<List<VolumeWeek>, VolumeScreen> {
-  VolumeBy _by = const VolumeByWeek();
-  LiftGroup? _group;
-  bool _tonnage = false;
-
-  /// The chosen week; the current one until the lifter chooses.
-  int? _week;
-
-  @override
-  Future<List<VolumeWeek>> ask(Core core) => core.volume(_by);
-
-  Future<void> _count(VolumeBy by) async {
-    setState(() {
-      _by = by;
-      _week = null;
-      // The weeks of the other kind would stand under this choice until it is read.
-      answer = null;
-    });
-    await read();
-  }
+class _VolumeScreenState extends State<VolumeScreen> {
+  _Kind _kind = _Kind.strength;
 
   @override
   Widget build(BuildContext context) {
     final w = context.w;
-    final weeks = answer;
     return PageScaffold(
       key: const Key('volume-page'),
       layout: PageLayout.detail,
       children: [
         ScreenHeader(back: true, eyebrow: w.training, title: w.volume, bottom: Space.x4),
-        FittinSegmented<VolumeBy>(
-          value: _by,
-          options: [(const VolumeByWeek(), w.byWeek), (const VolumeByPlanWeek(), w.byPlan)],
-          onChanged: _count,
+        FittinSegmented<_Kind>(
+          value: _kind,
+          options: [
+            (_Kind.all, w.allKinds),
+            (_Kind.strength, w.strengthKind),
+            (_Kind.cardio, w.cardio),
+          ],
+          onChanged: (kind) => setState(() => _kind = kind),
         ),
-        const SizedBox(height: Space.x2),
+        const SizedBox(height: Space.x4),
+        switch (_kind) {
+          _Kind.all => const AllVolume(),
+          _Kind.strength => const _StrengthVolume(),
+          _Kind.cardio => const CardioVolume(),
+        },
+      ],
+    );
+  }
+}
+
+class _StrengthVolume extends StatefulWidget {
+  const _StrengthVolume();
+
+  @override
+  State<_StrengthVolume> createState() => _StrengthVolumeState();
+}
+
+class _StrengthVolumeState extends State<_StrengthVolume>
+    with Reads<List<VolumeWeek>, _StrengthVolume> {
+  VolumeBy _by = const VolumeByWeek();
+  LiftGroup? _group;
+  bool _tonnage = false;
+
+  /// The chosen week; the last one with a workout until the lifter chooses.
+  int? _week;
+
+  @override
+  Future<List<VolumeWeek>> ask(Core core) => core.volume(_by);
+
+  /// The weeks that are shown stay until those of the other kind are here.
+  Future<void> _count(VolumeBy by) async {
+    final (before, had) = (_by, answer);
+    setState(() {
+      _by = by;
+      _week = null;
+    });
+    await read();
+    if (mounted && identical(answer, had)) setState(() => _by = before);
+  }
+
+  /// What the weeks are: next to the bars, or under the words that there are none.
+  Widget _kinds() => FittinSegmented<VolumeBy>(
+    value: _by,
+    options: [
+      (const VolumeByWeek(), context.w.byWeek),
+      (const VolumeByPlanWeek(), context.w.byPlan),
+    ],
+    onChanged: _count,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final w = context.w;
+    final weeks = answer;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (weeks == null)
           PageState(
             failed: failed,
             onRetry: read,
             skeleton: const [
-              SizedBox(height: Space.x8),
               Skeleton(height: 300, radius: Radii.card),
               Skeleton(height: 260, radius: Radii.card),
             ],
           )
-        else if (weeks.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.x4),
-            child: EmptyState(
-              icon: Icons.bar_chart_rounded,
-              title: w.volumeEmptyTitle,
-              body: _by is VolumeByPlanWeek ? w.planEmpty : w.volumeEmptyBody,
-            ),
-          )
-        else
+        else if (weeks.isEmpty) ...[
+          EmptyState(
+            icon: Icons.bar_chart_rounded,
+            title: w.volumeEmptyTitle,
+            body: _by is VolumeByPlanWeek ? w.planEmpty : w.volumeEmptyBody,
+          ),
+          if (_by is VolumeByPlanWeek) ...[const SizedBox(height: Space.x4), _kinds()],
+        ] else
           ..._page(weeks),
       ],
     );
@@ -109,8 +151,8 @@ class _VolumeScreenState extends State<VolumeScreen> with Reads<List<VolumeWeek>
   List<Widget> _page(List<VolumeWeek> weeks) {
     final w = context.w;
     final t = context.tokens;
-    final current = weeks.indexWhere((week) => week.current);
-    final chosen = (_week ?? (current < 0 ? weeks.length - 1 : current)).clamp(0, weeks.length - 1);
+    final open = weekToOpen(weeks, (week) => week.workouts.isNotEmpty);
+    final chosen = (_week ?? open).clamp(0, weeks.length - 1);
     final week = weeks[chosen];
     final work = _workOf(week, _group);
     final exercises = [
@@ -211,6 +253,11 @@ class _VolumeScreenState extends State<VolumeScreen> with Reads<List<VolumeWeek>
                     ),
                 ],
               ),
+            ),
+            const SizedBox(height: Space.x2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.x2),
+              child: _kinds(),
             ),
           ],
         ),

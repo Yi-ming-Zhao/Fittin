@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/format.dart';
 import '../../app/ids.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/question_card.dart';
@@ -18,6 +19,7 @@ import '../../widgets/set_details.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
+import '../video/set_video_sheet.dart';
 import 'correct_sheet.dart';
 import 'share_sheet.dart';
 import 'past_sheets.dart';
@@ -220,6 +222,9 @@ class SummaryScreenState extends State<SummaryScreen> {
           subtitle: [
             if (record) timeText(view.startedAt) else day,
             if (duration != null) durationText(s, duration),
+            if (record)
+              if (view.program case WorkoutProgram(:final name, :final version))
+                s.su('planVersion', {'name': name, 'n': version}),
           ].join(' · '),
           trailing: [
             if (finished && view.totals.setsDone > 0)
@@ -249,15 +254,6 @@ class SummaryScreenState extends State<SummaryScreen> {
           RecordsCard(records: view.records),
         ],
         ProgramOutcome(view: view, record: record),
-        if (record && view.program != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.x3),
-            child: Text(
-              s.su('fromPlan', {'program': view.program!.name, 'version': view.program!.version}),
-              key: const Key('plan-version'),
-              style: context.type.label.copyWith(color: context.tokens.fgMuted),
-            ),
-          ),
         SectionLabel(s.su('exercises')),
         if (record && finished && view.entries.isNotEmpty)
           Padding(
@@ -267,6 +263,7 @@ class SummaryScreenState extends State<SummaryScreen> {
         for (final (i, entry) in view.entries.indexed) ...[
           if (i > 0) const SizedBox(height: Space.cardGap),
           _ExerciseTable(
+            workout: view.id,
             entry: entry,
             best: _bestOf(entry),
             records: {for (final record in view.records) record.set},
@@ -644,12 +641,14 @@ class _OutcomeRow extends StatelessWidget {
 /// The sets of an exercise: # | weight × reps | RPE | e1RM.
 class _ExerciseTable extends StatelessWidget {
   const _ExerciseTable({
+    required this.workout,
     required this.entry,
     required this.best,
     required this.records,
     required this.onSet,
   });
 
+  final String workout;
   final EntryView entry;
   final String? best;
 
@@ -699,6 +698,7 @@ class _ExerciseTable extends StatelessWidget {
             ),
           for (final set in entry.sets)
             _SetLine(
+              workout: workout,
               entry: entry,
               set: set,
               label: set.role is RoleWarmup
@@ -740,6 +740,7 @@ class _Cells extends StatelessWidget {
 
 class _SetLine extends StatelessWidget {
   const _SetLine({
+    required this.workout,
     required this.entry,
     required this.set,
     required this.label,
@@ -748,6 +749,7 @@ class _SetLine extends StatelessWidget {
     required this.onTap,
   });
 
+  final String workout;
   final EntryView entry;
   final SetView set;
   final String label;
@@ -851,7 +853,7 @@ class _SetLine extends StatelessWidget {
                       ),
               ),
               for (final more in [
-                if (otherPlanText(s, set) case final plan when plan.isNotEmpty) plan,
+                ?_target(s, set),
                 for (final drop in set.drops) '↳ ${dropText(drop)}',
                 if (observedText(s, set.observed) case final seen when seen.isNotEmpty) seen,
               ])
@@ -870,12 +872,44 @@ class _SetLine extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 34, bottom: 6),
                   child: Text(set.note, style: type.label.copyWith(color: t.fgMuted)),
                 ),
+              if (done != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 34),
+                  child: SetVideoLine(
+                    workout: workout,
+                    set: set.id,
+                    title: '${entry.exercise.name} · ${setLabel(s, entry, set)}',
+                  ),
+                ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// What the plan asked for, where another weight or other reps were done.
+String? _target(Strings s, SetView set) {
+  final planned = set.planned, done = set.done;
+  if (planned == null || done == null) return null;
+  final weight = switch (planned.target) {
+    TargetLoad(:final value) => value.weight,
+    _ => null,
+  };
+  final asked = minReps(planned.reps);
+  final same =
+      (weight == null || (done.weight != null && sameWeight(weight, done.weight!))) &&
+      (planned.reps is RepsFixed && asked == done.reps) &&
+      (planned.rpe == null || planned.rpe == done.rpe);
+  if (same) return null;
+  final reps = repsText(s, planned.reps);
+  return s.su('planned', {
+    'what': [
+      weight == null ? reps : '${number(weight.value)} × $reps',
+      if (planned.rpe != null) '@${number(planned.rpe!)}',
+    ].join(' '),
+  });
 }
 
 class _SummarySkeleton extends StatelessWidget {

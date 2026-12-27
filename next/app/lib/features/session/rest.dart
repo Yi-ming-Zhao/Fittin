@@ -31,6 +31,10 @@ Color restColor(FittinTheme t, RestPhase phase) => switch (phase) {
   RestPhase.over => t.restOver,
 };
 
+/// The colour of the time: while the rest stands still it is quiet.
+Color restInk(FittinTheme t, RestTimer rest, double now) =>
+    rest.paused ? t.fgMuted : restColor(t, restPhase(rest, now));
+
 /// "of 3:00" while it is planned, "+0:25" after that, "paused" while it stands still. Not
 /// only the colour says it.
 String? restNote(Strings s, RestTimer rest, double now) => rest.paused
@@ -175,7 +179,7 @@ class RestClock extends StatelessWidget {
       builder: (context) {
         final now = app.nowMs();
         final phase = restPhase(rest, now);
-        final color = restColor(t, phase);
+        final color = restInk(t, rest, now);
         final note = restNote(s, rest, now);
         final over = phase == RestPhase.over;
         return Row(

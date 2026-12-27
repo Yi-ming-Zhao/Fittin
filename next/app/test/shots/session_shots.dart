@@ -114,18 +114,6 @@ void main() {
         for (final set in entry.sets)
           if (set.planned?.reps is RepsAmrap) set.id,
     ];
-    final rated = [
-      for (final entry in app.session.view!.entries)
-        for (final set in entry.sets)
-          if (set.done == null && set.planned?.rpe != null) set.id,
-    ];
-    if (rated.isNotEmpty) {
-      app.session.pick(rated.first);
-      await app.settle();
-      await s.picture('rate-first');
-      await app.rate(8);
-      await s.picture('rate-first-rated');
-    }
     if (amrap.isNotEmpty) {
       app.session.pick(amrap.first);
       await app.settle();
@@ -152,7 +140,7 @@ void main() {
     await s.line(app.state.s.ss('convertLine'));
     await s.picture('convert');
     await s.close();
-    await s.add('dumbbell_row', 'dumbbell row', '22.5');
+    await s.add('one_arm_dumbbell_row', 'dumbbell row', '22.5');
     await s.picture('dumbbell');
     await s.add('leg_press', 'leg press', '120');
     await s.picture('machine');
@@ -164,5 +152,21 @@ void main() {
     await s.picture('summary', tall: 1700);
     await app.tap(find.byKey(const Key('share')));
     await s.picture('share');
+  });
+
+  // A plan with a target RPE, rated before it is seen.
+  shots('session', demo: Demo.empty, (s) async {
+    final app = s.app;
+    app.state.setRatesFirst(true);
+    await app.startProgram(id: 'tsa');
+    await app.tap(find.byKey(const Key('start-day')));
+    final set = app.session.view!.entries
+        .expand((entry) => entry.sets)
+        .firstWhere((set) => set.role is RoleWork && set.planned?.rpe != null);
+    app.session.pick(set.id);
+    await app.settle();
+    await s.picture('rate-first');
+    await app.rate(8);
+    await s.picture('rate-first-rated');
   });
 }
