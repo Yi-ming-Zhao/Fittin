@@ -408,3 +408,45 @@ fn a_server_behind_is_a_409() {
     let body = serde_json::to_vec(&Trouble { code: BEHIND.into() }).unwrap();
     assert!(answer(&mut a.store, 409, &body, 9).unwrap().more);
 }
+
+/// A workout keeps the gym it was started in and its exercises, also after the lifter deleted
+/// them, and a cardio record its activity. Nothing names a measurement.
+#[test]
+fn what_a_workout_names_comes_along_also_when_it_was_deleted_before_the_first_sync() {
+    let (mut server, mut a, mut b) = two();
+    a.store.save_gym("g", &gym("Garage"), 1).unwrap();
+    a.store.delete_gym("g", 2).unwrap();
+    let exercise = serde_json::from_value(serde_json::json!({
+        "id": "user-exercise:1", "names": { "en": "Belt Squat" }, "movement": "squat",
+        "equipment": "machine", "load": "totalExternal", "step": { "value": 2.5, "unit": "kg" },
+        "muscles": { "primary": ["quadriceps"] },
+    }));
+    a.store.save_exercise(&exercise.unwrap(), 1).unwrap();
+    a.store.delete_exercise("user-exercise:1", 2).unwrap();
+    let running = &fittin_cardio::built_in()[0];
+    let activity = fittin_cardio::Activity { id: "user-cardio:1".into(), ..running.clone() };
+    a.store.save_cardio_activity(&activity, 1).unwrap();
+    a.store.delete_cardio_activity("user-cardio:1", true, 2).unwrap();
+    let measurement = fittin_body::Measurement {
+        id: "m".into(),
+        at: 1,
+        weight: Some(kg(80.0)),
+        body_fat: None,
+        waist: None,
+        note: String::new(),
+    };
+    a.store.save_measurement(&measurement, 1).unwrap();
+    a.store.delete_measurement("m", true, 2).unwrap();
+
+    a.sync(&mut server);
+    b.sync(&mut server);
+    assert_eq!(names(&b), Vec::<String>::new());
+    let gyms = b.store.gyms().unwrap();
+    assert_eq!((gyms[0].gym.name(), gyms[0].deleted), ("Garage", true));
+    let library = b.store.library().unwrap();
+    let found = library.find("user-exercise:1", std::iter::empty()).unwrap();
+    assert_eq!(found.names().en, "Belt Squat");
+    let activities = b.store.cardio_activities().unwrap();
+    assert_eq!((activities[0].doc.id.as_str(), activities[0].deleted), ("user-cardio:1", true));
+    assert!(b.store.measurement("m").unwrap().is_none());
+}

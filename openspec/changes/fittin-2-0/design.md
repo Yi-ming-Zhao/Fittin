@@ -236,6 +236,7 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - The order comes from a per-user number given by the server. Clocks are only shown, never compared.
 - Each item in the upload queue succeeds, waits or asks on its own.
 - Workouts merge set by set. If both devices changed the same set, the lifter sees both.
+- A gym, an exercise or a cardio activity of the lifter goes to the account also when it was deleted before the first sync: workouts and records name it. Without its gym an open workout would show other loads on the new device.
 
 ## D7. Intended differences from 1.x
 
