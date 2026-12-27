@@ -4,7 +4,6 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -110,9 +109,7 @@ typedef _Placed = ({DrawnPlate plate, double at, double shown});
 ({List<_Placed> plates, double end}) _place(BarLoad load) {
   final before = load.before ?? load.plates;
   var kept = 0;
-  while (kept < before.length &&
-      kept < load.plates.length &&
-      before[kept] == load.plates[kept]) {
+  while (kept < before.length && kept < load.plates.length && before[kept] == load.plates[kept]) {
     kept++;
   }
   final p = load.progress;
@@ -121,7 +118,9 @@ typedef _Placed = ({DrawnPlate plate, double at, double shown});
   final off = p >= 1 ? 1.0 : Curves.easeInCubic.transform((p / (coming ? 0.45 : 1)).clamp(0, 1));
   final on = p >= 1
       ? 1.0
-      : Curves.easeOutCubic.transform(((p - (leaving ? 0.4 : 0)) / (leaving ? 0.6 : 1)).clamp(0, 1));
+      : Curves.easeOutCubic.transform(
+          ((p - (leaving ? 0.4 : 0)) / (leaving ? 0.6 : 1)).clamp(0, 1),
+        );
 
   final plates = <_Placed>[];
   double stack(List<DrawnPlate> all) => all.fold(0, (sum, plate) => sum + plate.thickness + 0.2);
@@ -384,7 +383,11 @@ class StagePainter extends _EquipmentPainter {
         ..shader = ui.Gradient.radial(
           Offset.zero,
           1,
-          [floorShadow, floorShadow.withValues(alpha: floorShadow.a * 0.38), floorShadow.withValues(alpha: 0)],
+          [
+            floorShadow,
+            floorShadow.withValues(alpha: floorShadow.a * 0.38),
+            floorShadow.withValues(alpha: 0),
+          ],
           [0, 0.45, 1],
         ),
     );

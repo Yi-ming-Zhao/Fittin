@@ -177,6 +177,13 @@ def _metal(name, colour, rough, spread=0.05, turned=0.0, pitch=0.0, cast=False):
     return n.mat
 
 
+def _satin(name, hexa, rough):
+    """Brushed aluminium with a light anodised skin: the end plates that carry the weight."""
+    mat = _metal(name, srgb(hexa)[:3], rough, 0.06, 0.4, 26.0)
+    mat.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.62
+    return mat
+
+
 def _knurled(name, colour, rough):
     mat = _metal(name, colour, rough, 0.10)
     n = mat.node_tree
@@ -224,12 +231,12 @@ def _build(name):
         "steel": lambda: _metal(name, (0.62, 0.62, 0.62), 0.26, 0.10, 0.4, 24.0),
         "steel_shaft": lambda: _metal(name, (0.56, 0.57, 0.58), 0.17, 0.10, 0.3, 30.0),
         "steel_knurl": lambda: _knurled(name, (0.40, 0.40, 0.405), 0.34),
-        "steel_plate": lambda: _metal(name, (0.72, 0.72, 0.73), 0.30, 0.08, 0.5, 26.0),
+        "steel_plate": lambda: _satin(name, "EDEFF0", 0.34),
         "brass": lambda: _metal(name, (0.80, 0.56, 0.22), 0.30, 0.08, 0.4, 30.0),
         "seal": lambda: _urethane(name, 0.42),
         "urethane": lambda: _urethane(name, 0.40),
         "urethane_letter": lambda: _urethane(name, 0.24),
-        "letter_white": lambda: _letter(name, "E9ECED"),
+        "letter_white": lambda: _letter(name, "F7F8F8"),
         "letter_black": lambda: _letter(name, "16171A"),
         "letter_dark": lambda: _letter(name, "1E2124", 0.35),
         "engraved": lambda: _letter(name, "1C1B1A", 0.6),

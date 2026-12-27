@@ -27,8 +27,6 @@ import shapes  # noqa: E402
 import studio  # noqa: E402
 
 LEVER = math.radians(75)
-# In the app the screw stands to the side, off the weights of the small plates.
-SCREW = math.radians(float(os.environ.get("SCREW", "60")))
 
 # Which plate stands for a colour where a chrome part mirrors its neighbour.
 MIRRORED = {"red": "kg25", "blue": "kg20", "yellow": "kg15", "green": "kg10", "white": "kg5",
@@ -140,7 +138,6 @@ def stage(out, names, spp):
             flags(wall, holdout=True)
             bar = shapes.bar_half(left=-40)
             clamp = shapes.collar(LEVER)
-            clamp.rotation_euler = (SCREW, 0, 0)
             flags(clamp if part == "sleeve" else bar, holdout=True)
             if part == "collar":
                 Sheet(out, "stage", *STAGE).shoot(f"collar_{paint}", [clamp])
@@ -204,9 +201,7 @@ def assemble(keys, detail=False):
         move(shapes.plate(m.PLATES[key]), x)
         x += m.PLATES[key].thickness + 0.15
     if keys:
-        clamp = shapes.collar(LEVER)
-        move(clamp, x)
-        clamp.rotation_euler = (0 if detail else SCREW, 0, 0)
+        move(shapes.collar(LEVER), x)
     return bar
 
 

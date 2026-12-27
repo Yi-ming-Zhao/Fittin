@@ -25,9 +25,8 @@ class PlateBar extends StatefulWidget {
     this.compact = false,
     this.stage = false,
     this.caption = true,
-    double? height,
-  }) : assert(!(compact && stage)),
-       _height = height;
+    this._height,
+  }) : assert(!(compact && stage));
 
   final Plates plates;
 

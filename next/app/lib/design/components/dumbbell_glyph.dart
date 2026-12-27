@@ -25,8 +25,8 @@ class DumbbellGlyph extends StatefulWidget {
     this.large = false,
     this.stage = false,
     this.caption = true,
-    double? height,
-  }) : _height = height;
+    this._height,
+  });
 
   /// Already formatted: "22.5".
   final String weight;
@@ -182,10 +182,22 @@ class DumbbellPainter extends CustomPainter {
     canvas.translate(under.dx, under.dy);
     canvas.transform(
       Matrix4(
-        _along.dx, _along.dy, 0, 0, //
-        _away.dx, _away.dy, 0, 0, //
-        0, 0, 1, 0, //
-        0, 0, 0, 1,
+        _along.dx,
+        _along.dy,
+        0,
+        0, //
+        _away.dx,
+        _away.dy,
+        0,
+        0, //
+        0,
+        0,
+        1,
+        0, //
+        0,
+        0,
+        0,
+        1,
       ).storage,
     );
     canvas.scale(bell.length * 0.56 * scale, bell.diameter * 0.5 * scale);

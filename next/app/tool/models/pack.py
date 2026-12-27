@@ -56,6 +56,12 @@ def number(v):
     return text if text not in ("", "-0") else "0"
 
 
+def real(v):
+    """A double for Dart."""
+    text = number(v)
+    return text if "." in text else text + ".0"
+
+
 def main():
     source = sys.argv[1]
     os.makedirs(ASSETS, exist_ok=True)
@@ -106,9 +112,9 @@ def dart(rows, bells):
         a = rows[view + "_axis"]
         az, el = rows[view + "_angles"]
         out += [
-            f"  static const {view}Px = {number(rows[view + '_px'])};",
+            f"  static const {view}Px = {real(rows[view + '_px'])};",
             f"  static const {view}Axis = Offset({number(a[0])}, {number(a[1])});",
-            f"  static const {view}Azimuth = {number(az)}, {view}Elevation = {number(el)};",
+            f"  static const {view}Azimuth = {real(az)}, {view}Elevation = {real(el)};",
             f"  static const {view} = <String, EquipmentPart>{{",
         ]
         for name, p in rows[view]:
@@ -123,7 +129,7 @@ def dart(rows, bells):
             f"    '{key}': (diameter: {number(p.diameter)}, thickness: {number(p.thickness)}),"
         )
     az, el = bells[0][4]["angles"]
-    out += ["  };", "", f"  static const bellAzimuth = {number(az)}, bellElevation = {number(el)};",
+    out += ["  };", "", f"  static const bellAzimuth = {real(az)}, bellElevation = {real(el)};",
             "  static const bells = <BellMeasure>["]
     for _, kg, diameter, length, sheet in bells:
         p = sheet["parts"]["bell"]

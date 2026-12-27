@@ -60,7 +60,7 @@ KG = [
     Plate("kg", 50, 450, 45.5, "green", "white", 74, 20),
     Plate("kg", 25, 450, 27, "red", "white", 74, 20),
     Plate("kg", 20, 450, 20, "blue", "white", 74, 20),
-    Plate("kg", 15, 400, 19, "yellow", "white", 65, 18),
+    Plate("kg", 15, 400, 19, "yellow", "black", 65, 18),
     Plate("kg", 10, 325, 19, "green", "white", 60, 15),
     Plate("kg", 5, 228, 20, "white", "black", 42, 12),
     Plate("kg", 2.5, 190, 15, "black", "white", 35, 9),

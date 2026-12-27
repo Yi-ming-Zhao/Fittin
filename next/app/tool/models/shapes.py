@@ -319,7 +319,7 @@ def plate(p, segments=None, label=None):
         size = room * (0.76 if p.diameter > 350 else 0.86)
         small = room * 0.23
     else:
-        size = room * (0.88 if len(label) < 4 else 0.76)
+        size = room * (0.88 if len(label) < 4 else 0.92)
         small = room * 0.36
     if label:
         num = letters(label, size, raised, mats, tracking=1.0)
