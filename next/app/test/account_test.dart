@@ -13,9 +13,7 @@ import 'package:fittin/app/demo_account.dart';
 import 'package:fittin/app/demo_server.dart';
 import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/preview.dart';
-import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/design/design.dart';
 import 'package:fittin/features/me/account_screen.dart';
 import 'package:fittin/features/me/cloud_routes_screen.dart';
 import 'package:fittin/features/me/conflicts_screen.dart';
@@ -114,41 +112,67 @@ class _App {
     await settle();
   }
 
-  /// Another device of the account, on its own core.
-  Future<_Other> other({String name = 'Tablet'}) => ask(() => _Other.start(server, mine, name));
+  /// Asked by the app itself, so that its timers go with the clock of the test.
+  Future<void> sync() async {
+    unawaited(account.sync());
+    await settle();
+  }
 
   /// Everything that runs on its own stops, so that no timer is left.
   void stop() => account.close();
 }
 
+/// Another device of the account. There is one core in a process, so this one only says what
+/// a core would have sent; two real cores meet in the tests of `fittin-sync`.
 class _Other {
-  _Other._(this.core, this.server, this.account);
-
-  final Core core;
-  final DemoServer server;
-  final DemoAccount account;
-
-  static Future<_Other> start(DemoServer server, DemoAccount account, String name) async {
-    final folder = Directory.systemTemp.createTempSync('fittin-other-');
-    final core = Core(openCoreChannel(databasePath: '${folder.path}/fittin.db'));
-    addTearDown(() async {
-      await core.close();
-      folder.deleteSync(recursive: true);
-    });
-    await core.openAccount(
-      AccountOwner(id: account.id, email: account.email),
-      device: newId(),
-      deviceName: name,
-    );
-    return _Other._(core, server, account);
+  _Other(this.account, this.name) {
+    account.devices[id] = {
+      'id': id,
+      'name': name,
+      'seen_at': DateTime.now().millisecondsSinceEpoch,
+    };
   }
 
-  Future<void> sync() async {
-    while (true) {
-      final call = await core.syncCall();
-      final answer = server.sync(account, jsonDecode(call.body) as Map<String, Object?>);
-      if (!(await core.syncAnswer(answer.status, answer.body)).more) return;
-    }
+  final DemoAccount account;
+  final String name;
+  final id = newId();
+
+  /// How far it had read when it wrote this. By default it knows everything.
+  void say(String kind, String key, Object body, {String? item, int? base}) => account.events.add({
+    'id': item == null ? '$id:${account.events.length}' : '$kind:$key:$item',
+    'kind': kind,
+    'key': key,
+    'item': ?item,
+    'base': base ?? account.events.length,
+    'device': id,
+    'at': DateTime.now().millisecondsSinceEpoch,
+    'format': 1,
+    'body': body,
+  });
+
+  /// The same set as in [event], with other [reps].
+  void record(Map<String, Object?> event, int reps) {
+    final command = event['body']! as Map<String, Object?>;
+    final change = (command['changes']! as List).single as Map<String, Object?>;
+    final record = change['record']! as Map<String, Object?>;
+    final done = record['done']! as Map<String, Object?>;
+    say(
+      'command',
+      event['key']! as String,
+      {
+        ...command,
+        'changes': [
+          {
+            'record': {
+              ...record,
+              'done': {...done, 'reps': reps},
+            },
+          },
+        ],
+      },
+      item: newId(),
+      base: (event['base']! as num).toInt(),
+    );
   }
 }
 
@@ -320,11 +344,10 @@ void main() {
     testWidgets('what the other device did shows without a tap', (tester) async {
       final t = await _App.start(tester);
       await t.signedIn();
-      final other = await t.other();
-      await t.ask(() async {
-        await other.core.setDisplayName('Alex');
-        await other.sync();
-      });
+      _Other(
+        t.mine,
+        'Tablet',
+      ).say('setting', 'display_name', {'value': 'Alex', 'updated_at_ms': 1});
       // The app comes to the front again.
       await tester.pump(const Duration(seconds: 5));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3100)));
@@ -341,7 +364,7 @@ void main() {
       await t.app.startProgram();
       t.server.offline = true;
       await t.app.finishDay();
-      await t.ask(t.account.sync);
+      await t.sync();
       await t.open();
       expect(find.text(t.ac('offlineTitle')), findsOneWidget, reason: screenText());
       expect(find.textContaining(t.acn('workouts', 1)), findsOneWidget, reason: screenText());
@@ -399,32 +422,28 @@ void main() {
 
   group('changed twice', () {
     /// Two devices that wrote something else for the same set, and for the note.
-    Future<(_App, _Other, String, String)> twice(
-      WidgetTester tester, {
-      String language = 'en',
-    }) async {
+    Future<(_App, String, String)> twice(WidgetTester tester, {String language = 'en'}) async {
       final t = await _App.start(tester, language: language);
       await t.signedIn();
       await t.app.startProgram();
-      final other = await t.other();
       late String workout, set;
       await t.ask(() async {
         final view = await t.app.core.startWorkout(id: newId(), day: 0);
         workout = view.id;
         set = view.entries.first.sets.firstWhere((set) => set.role is RoleWork).id;
         await t.account.sync();
-        await other.sync();
         await _record(t.app.core, workout, set, 5);
-        await _record(other.core, workout, set, 4);
-        await other.sync();
+        await t.account.sync();
+        final command = t.mine.events.lastWhere((event) => event['kind'] == 'command');
+        _Other(t.mine, 'Tablet').record(command, 4);
         await t.account.sync();
       });
       await t.settle();
-      return (t, other, workout, set);
+      return (t, workout, set);
     }
 
-    testWidgets('both are shown, and the choice counts on both devices', (tester) async {
-      final (t, other, workout, set) = await twice(tester);
+    testWidgets('both are shown, and the choice goes to the account', (tester) async {
+      final (t, workout, set) = await twice(tester);
       await t.app.openTab('me');
       await t.app.show(find.byKey(const Key('me-account')));
       expect(find.text(t.acn('rowLook', 1)), findsOneWidget, reason: screenText());
@@ -438,21 +457,17 @@ void main() {
       await t.tap(find.text('4 × 100 kg'));
       await t.tapKey('keep-this');
       expect(find.text(t.ac('twiceNone')), findsOneWidget, reason: screenText());
-      await t.ask(() async {
-        await t.account.sync();
-        await other.sync();
-      });
-      for (final core in [t.app.core, other.core]) {
-        final view = await t.ask(() => core.workout(workout));
-        final done = view.entries.first.sets.firstWhere((other) => other.id == set).done!;
-        expect(done.reps, 4);
-        expect(await t.ask(core.conflicts), isEmpty);
-      }
+      await t.sync();
+      final view = await t.ask(() => t.app.core.workout(workout));
+      final done = view.entries.first.sets.firstWhere((one) => one.id == set).done!;
+      expect(done.reps, 4);
+      expect(await t.ask(t.app.core.conflicts), isEmpty);
+      expect(t.mine.events.map((event) => event['kind']), contains('settled'));
       t.stop();
     });
 
     testWidgets('both can be kept', (tester) async {
-      final (t, _, workout, _) = await twice(tester, language: 'zh');
+      final (t, workout, _) = await twice(tester, language: 'zh');
       await t.open();
       await t.tapKey('conflicts');
       await t.app.settle(frames: const Duration(milliseconds: 800));
@@ -485,6 +500,8 @@ void main() {
     expect(find.text(t.ac('otherBody', {'email': _email})), findsOneWidget);
     expect((await t.ask(() => t.app.core.history())), isNotEmpty);
     await t.tapKey('switch-account');
+    // The app starts again with the training of the other one.
+    await t.open();
     expect(find.text(t.ac('okTitle')), findsOneWidget, reason: screenText());
     expect((await t.ask(() => t.app.core.history())), isEmpty);
     expect(t.server.accounts['partner@example.com']!.events, isEmpty);
@@ -538,11 +555,8 @@ void main() {
     testWidgets('another device can be signed out', (tester) async {
       final t = await _App.start(tester);
       await t.signedIn();
-      final other = await t.other(name: 'Old phone');
-      await t.ask(other.sync);
-      t.mine.sessions['refresh of the old phone'] =
-          t.mine.devices.values.firstWhere((device) => device['name'] == 'Old phone')['id']!
-              as String;
+      final other = _Other(t.mine, 'Old phone');
+      t.mine.sessions['refresh of the old phone'] = other.id;
       await t.ask(t.account.sync);
       await t.open();
       await t.tap(find.text('Old phone'));
@@ -568,7 +582,6 @@ void main() {
       expect(find.text(t.ac('pAccount')), findsOneWidget, reason: screenText());
       await t.tapKey('delete-all');
       await t.tapKey('delete-all-yes');
-      await t.tap(find.widgetWithText(DialogAction, 'Delete everything').hitTestable().last);
       expect(t.account.user, null);
       expect(t.mine.events, hasLength(sent));
       expect((await t.ask(() => t.app.core.history())), isEmpty);
@@ -641,9 +654,12 @@ void main() {
         tester,
         language: language,
         size: phones['320x640']!,
-        demo: Demo.next,
         link: link,
       );
+      await app.startProgram();
+      await app.finishDay();
+      final gym = (await tester.runAsync(app.core.gyms))!.first.form.copyWith(name: 'Garage');
+      await tester.runAsync(() => app.core.saveGym('gym:garage', gym));
       final account = app.state.account, server = link.server;
       await tester.runAsync(() => link.fill(app.core, app.device, language));
       await tester.runAsync(account.sync);
