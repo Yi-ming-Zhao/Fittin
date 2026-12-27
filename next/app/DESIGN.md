@@ -465,8 +465,9 @@ place: three things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
   label, 76 px): Skip set, Add set, Note, Not done / Remove set, Last time, Why this weight, Replace,
   Exercises. A tile that cannot be used is dimmed, not hidden, so that every tile keeps its place.
   A set the lifter added has no plan to explain: its sixth tile is "Make it a warm-up" / "Make it
-  a work set". Under the grid: Add exercise and Workout note, then Card or List, and apart from
-  them, last, Discard workout.
+  a work set". Under the grid: Add exercise, Workout note and
+  Kilograms and pounds (Me's converter, whose answer the set can take over), then Card or List, and
+  apart from them, last, Discard workout.
 - "Skip" is no button of its own any more: swipe down, or the first tile.
 
 **RPE** is one 56 px ruler (`RpeRuler`) instead of ten chips: ticks from 6 to 10 in halves, whole
@@ -504,8 +505,14 @@ its start with the set (`WorkoutView.rest`), so it is right after the app was cl
 **The stage** shows the bar as a loader sees it: one sleeve, close, from the front and a little from
 the side, rendered in Blender after the calibrated plates and the bar of IPF meets; the caption says
 "Per side 25 · 15 · 1.25". A change of weight slides plates on and off. Dumbbells are rendered the
-same way, two of them when the weight is per hand. In lists and on low cards the whole bar is drawn
-from the front, small.
+same way, two of them when the weight is per hand. Card and stage share the room: the drawing is as
+high as the card allows (102 to 190 px, a pair of dumbbells to 160). In lists and on cards with
+less room than that the whole bar is drawn from the front, small.
+
+**Choosing an exercise** is a page with the finder of the exercise library (`ExerciseFinder`): the
+search in both languages, equipment and muscle. Before a search, for a swap the exercises like the
+one replaced stand first ("Like this one"), then those done lately, then all by name. A name no
+exercise has can be added as the lifter's own.
 
 ### 4.4 Workout summary (after Finish, and from any history record)
 Detail screen on the canvas, entering with a gentle rise:
@@ -515,8 +522,9 @@ Detail screen on the canvas, entering with a gentle rise:
   side by side, and the best set named under them ("Best set · Squat 120 × 5 @8"). Three
   separate cards were too narrow for the numbers at 320 px. What was left out is one quiet
   line below.
-- **Highlights** (only when real): PRs from the core — gold-accented rows "New 5-rep best ·
-  Squat 120 × 5"; stage changes "Bench moves to 3 × 10".
+- **New records** (only when there are any): a card with a line for each, a cup in `success`, the
+  exercise, the set, and what it beats: "Highest e1RM: 118.5 kg, before 116 kg", "Most weight for 3
+  reps, before 100 kg". The set has the same cup in its table instead of the dot.
 - **What the program does with this** (2.0, the part the user likes): per lift a row
   "Squat — next time 105 kg (+2.5)" with an arrow glyph; questions about maxes as cards with
   Yes / Not now.
@@ -524,8 +532,14 @@ Detail screen on the canvas, entering with a gentle rise:
   RPE | e1RM; work sets are 1, 2 …, warm-ups W1, W2 …; warm-ups in `fgMuted`; skipped sets struck through `setSkipped`; the best set
   marked with a small accent dot.
 - Tapping a set corrects it in a sheet ("This would change" → Apply / Keep current loads).
-- Bottom: `PrimaryButton` "Done" (to Today), secondary "Share" (image, later). Undo in the
+- Bottom: `PrimaryButton` "Done" (to Today). Undo in the
   header takes the finish back. The record from History has ⋯ (continue, delete) instead.
+
+- **Share** (header, after Finish and from History): a sheet with the picture as it will be sent,
+  "Share the picture" ("Save the picture" on the web) and "Copy as text". The picture (`ShareCard`)
+  is 1080 × 1440 in the lifter's palette, always the same whatever phone it is made on: day and
+  length, volume, sets and top e1RM, and the best set of up to seven exercises, records with a
+  cup. Nothing about the lifter is on it.
 
 ### 4.5 History and record detail
 **History** (from Today "History ›" and the PR tab "Training log"): `ScreenHeader` eyebrow

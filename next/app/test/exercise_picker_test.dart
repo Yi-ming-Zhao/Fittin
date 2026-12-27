@@ -1,5 +1,6 @@
-// Choosing an exercise, on the real core: the groups before a search, the search, the
-// filters, and that nothing typed is lost while a list is still being read.
+// Choosing an exercise for the workout, on the real core: the groups before a search, a
+// name of one's own, and that nothing typed is lost while a list is still being read.
+// The finder itself is tested with the library, in settings_test.dart.
 @TestOn('vm')
 library;
 
@@ -7,8 +8,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/design/design.dart';
-import 'package:fittin/widgets/set_strings.dart';
+import 'package:fittin/widgets/exercise_finder.dart';
+import 'package:fittin/widgets/finder_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,9 +37,9 @@ class SlowChannel implements CoreChannel {
 extension on Harness {
   Finder get search => find.byKey(const Key('exercise-search'));
 
-  List<String> get names => [
-    for (final row in find.byWidgetPredicate((w) => '${w.key}'.startsWith("[<'pick-")).evaluate())
-      '${row.widget.key}'.replaceAll(RegExp(r"^\[<'pick-|'>\]$"), ''),
+  /// The rows that are built, from the top.
+  List<String> get rows => [
+    for (final row in find.byType(ExerciseRow).evaluate()) (row.widget as ExerciseRow).card.id,
   ];
 }
 
@@ -47,14 +48,15 @@ void main() {
     late SlowChannel slow;
     final app = await Harness.start(
       tester,
-      wrap: (real) => slow = SlowChannel(real, (request) => request is RequestChoices),
+      wrap: (real) =>
+          slow = SlowChannel(real, (request) => request is RequestExercises && request.query == ''),
     );
     await app.tap(find.byKey(const Key('free-training')));
     await tester.tap(find.byKey(const Key('add-exercise')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(Skeleton), findsWidgets, reason: 'the first list is not there yet');
+    expect(app.rows, isEmpty, reason: 'the first list is not there yet');
     await tester.enterText(app.search, 'Tyre flip on sand');
     // The search is answered, and only then the list that was asked for before it.
     for (var i = 0; i < 40; i++) {
@@ -65,8 +67,8 @@ void main() {
     slow.held = null;
     await app.settle();
     expect(tester.widget<TextField>(app.search).controller!.text, 'Tyre flip on sand');
-    expect(app.names, ['new'], reason: screenText());
-    await app.tap(find.byKey(const Key('pick-new')));
+    expect(app.rows, isEmpty, reason: screenText());
+    await app.tap(find.text(app.state.s.fs('addIt')));
     final id = (await tester.runAsync(app.core.home))!.open.single.id;
     final view = (await tester.runAsync(() => app.core.workout(id)))!;
     expect(view.entries.single.exercise.name, 'Tyre flip on sand');
@@ -77,52 +79,42 @@ void main() {
     await app.startProgram();
     await app.finishDay();
     await app.tap(find.byKey(const Key('start-day')));
-    final session = app.session;
-    final bench = session.view!.entries.first.exercise;
+    final instead = app.session.view!.entries.first.exercise;
     await app.more('replace');
-    final labels = ['pickSimilar', 'pickRecent', 'pickOthers'].map(app.state.s.ss).toList();
+    final s = app.state.s;
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(find.text(labels[0]), findsOneWidget, reason: screenText());
-    final first = app.names;
-    expect(first, isNot(contains(bench.id)));
-    await app.show(find.text(labels[1]));
-    expect(find.text(labels[1]), findsOneWidget);
-    if (find.text(labels[0]).evaluate().isNotEmpty) {
-      expect(top(labels[1]), greaterThan(top(labels[0])));
-    }
-    await app.tap(find.byTooltip(app.t('close')).last);
+    expect(find.text(s.fs('similar')), findsOneWidget, reason: screenText());
+    expect(top(s.fs('similar')), lessThan(tester.getTopLeft(find.byType(ExerciseRow).first).dy));
+    final like = (await tester.runAsync(() => app.core.choices(insteadOf: instead.id)))!.first;
+    expect(like.group, const ChoiceGroupSimilar());
+    expect(app.rows.take(3), like.exercises.take(3).map((card) => card.id));
+    // The one that is replaced is not offered, also when it is searched.
+    await app.searchExercise(instead.name);
+    expect(app.rows, isNot(contains(instead.id)));
+    expect(app.rows, isNotEmpty);
+    await app.tap(find.byTooltip(app.t('back')));
 
     // To add one, those done lately come first.
     await app.tap(find.byKey(const Key('dock-more')));
     await app.tapText(app.t('addExercise'));
-    expect(find.text(labels[0]), findsNothing);
-    expect(find.text(labels[1]), findsOneWidget, reason: screenText());
+    expect(find.text(s.fs('similar')), findsNothing);
+    expect(find.text(s.fs('lately')), findsOneWidget, reason: screenText());
   });
 
-  testWidgets('a search and the filters, one on top of the other', (tester) async {
+  testWidgets('a name that is known is found, one that is not can be added', (tester) async {
     final app = await Harness.start(tester, language: 'zh', size: phones['320x640']!);
     await app.tap(find.byKey(const Key('free-training')));
     await app.tap(find.byKey(const Key('add-exercise')));
     await app.searchExercise('深蹲');
-    expect(app.names, contains('squat'));
-    await app.tap(find.byKey(const Key('filter-equipment')));
-    await app.tapText('哑铃');
-    expect(app.names, isNot(contains('squat')));
-    expect(app.names.where((name) => name != 'new'), isNotEmpty);
-    // Taken off again by a tap on the chip.
-    await app.tap(find.byKey(const Key('filter-equipment')));
-    expect(app.names, contains('squat'));
-    await app.tap(find.byKey(const Key('filter-muscle')));
-    await app.tapText('胸');
-    expect(app.names, ['new'], reason: 'no squat is for the chest');
-    await app.searchExercise('');
-    expect(app.names, isNot(contains('new')));
-    expect(app.names, isNotEmpty);
-    // A name that is known is not offered as a new one.
-    await app.tap(find.byKey(const Key('filter-muscle')));
+    expect(app.rows, contains('squat'));
+    await app.show(find.byKey(const Key('add-own')));
+    expect(find.byKey(const Key('add-own')), findsNothing, reason: 'there is one called so');
+    await app.searchExercise('squa');
+    expect(app.rows, contains('squat'));
+    await app.show(find.byKey(const Key('add-own')));
+    expect(find.byKey(const Key('add-own')), findsOneWidget);
     await app.searchExercise('squat');
-    expect(app.names, isNot(contains('new')));
-    await app.tap(find.byKey(const Key('pick-squat')));
+    await app.tap(find.byKey(const Key('exercise-squat')));
     final entry = app.session.view!.entries.single;
     expect((entry.exercise.id, entry.sets.length), ('squat', 1));
   });

@@ -6,6 +6,7 @@ library;
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/session/card_stack.dart';
+import 'package:fittin/widgets/finder_strings.dart';
 import 'package:fittin/widgets/set_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,7 +93,7 @@ void main() {
     // Swap for an exercise typed by name: the open sets move to it, weights cleared.
     await app.choose(first, 'swapEx');
     await app.searchExercise('Tyre flip on sand');
-    await app.tapText(app.t('newExercise', {'name': 'Tyre flip on sand'}));
+    await app.tap(find.text(app.state.s.fs('addIt')));
     view = await app.read(workout);
     final swapped = view.entries.firstWhere((entry) => entry.swappedFrom != null);
     expect(swapped.exercise.name, 'Tyre flip on sand');
@@ -321,7 +322,7 @@ void main() {
     final workout = (await tester.runAsync(app.core.home))!.open.single.id;
     await app.tap(find.byKey(const Key('add-exercise')));
     await app.searchExercise('Rope climb in socks');
-    await app.tapText(app.t('newExercise', {'name': 'Rope climb in socks'}));
+    await app.tap(find.text(app.state.s.fs('addIt')));
     var view = await app.read(workout);
     expect(view.entries.single.exercise.name, 'Rope climb in socks');
     expect(view.entries.single.sets, hasLength(1));

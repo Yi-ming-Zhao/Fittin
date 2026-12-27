@@ -1,7 +1,8 @@
 /// A workout being trained (DESIGN.md §4.3): the top bar, the exercise header with its
-/// rail, the set card stack (or the classic list), and the dock with what to do now. Every tap that changes the workout
-/// is one command; the core answers with the whole workout, which is what is drawn. The
-/// card animates while the core answers, so nothing ever waits on screen.
+/// rail, the set card stack (or the classic list), and the dock with what to do now. Every
+/// tap that changes the workout is one command; the core answers with the whole workout,
+/// which is what is drawn. The card animates while the core answers, so nothing ever waits
+/// on screen.
 library;
 
 import 'dart:async';
@@ -17,6 +18,7 @@ import '../../design/design.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
+import '../me/converter_sheet.dart';
 import '../summary/summary_screen.dart';
 import 'card_stack.dart';
 import 'classic.dart';
@@ -248,12 +250,29 @@ class SessionState extends State<SessionScreen> {
     final found = view == null ? null : findSet(view, setId);
     if (found == null) return;
     final weight = await askWeight(found, message: null);
-    if (weight == null) return;
+    if (weight != null) await _setWeight(setId, weight);
+  }
+
+  Future<void> _setWeight(String setId, Weight weight) async {
     final next = await send((view) {
       final found = findSet(view, setId);
       return found == null ? null : _weightChanges(found.set, weight);
     });
     if (next != null) _afterAim(next, setId);
+  }
+
+  /// The weight of the current set in the other unit and on a bar of that unit, which the
+  /// set can take over: a program in kilograms in a gym with pounds.
+  Future<void> convert() async {
+    final now = current;
+    final open = now != null && now.set.done == null;
+    final barbell = open && equipmentOf(now.entry, now.set) == Equipment.barbell;
+    final weight = await showConverter(
+      context,
+      from: now == null ? null : weightOf(now.set),
+      forSet: barbell,
+    );
+    if (weight != null && now != null) await _setWeight(now.set.id, weight);
   }
 
   List<Change>? _weightChanges(SetView set, Weight typed) {

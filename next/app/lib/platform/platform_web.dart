@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
@@ -108,8 +109,8 @@ class _WebDevice implements Device {
   }
 
   @override
-  Future<bool> shareFile(String name, String text, {required String type}) async {
-    final blob = web.Blob([text.toJS].toJS, web.BlobPropertyBag(type: '$type;charset=utf-8'));
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
+    final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));
     final url = web.URL.createObjectURL(blob);
     final link = web.document.createElement('a') as web.HTMLAnchorElement
       ..href = url

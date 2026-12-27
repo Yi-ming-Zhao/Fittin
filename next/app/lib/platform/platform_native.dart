@@ -51,10 +51,10 @@ class _NativeDevice implements Device {
   void keepAwake(bool on) {}
 
   @override
-  Future<bool> shareFile(String name, String text, {required String type}) async {
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
     final folder = await getTemporaryDirectory();
     final file = File('${folder.path}/$name');
-    await file.writeAsString(text, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     try {
       final result = await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: type)]),

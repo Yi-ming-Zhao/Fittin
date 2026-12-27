@@ -186,6 +186,7 @@ const sessionZh = <String, String>{
   'rpeAsk': '有多吃力？',
   'rpeLater': '做完后评分',
   'stepOf': '± {step}',
+  'convertLine': 'Kilograms and pounds',
   'restLabel': '休息',
   'restOf': '/ {time}',
   'restOpen': '距上一组',

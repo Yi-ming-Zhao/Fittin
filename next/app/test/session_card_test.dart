@@ -5,6 +5,7 @@ library;
 
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/me/me_strings.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/widgets/set_words.dart';
 import 'package:fittin/features/session/session_screen.dart';
@@ -234,6 +235,21 @@ void main() {
     await app.tap(find.byKey(const Key('reps-row')));
     await app.pad('1');
     expect([await step(Icons.remove_rounded), await step(Icons.remove_rounded)], [0, 0]);
+  });
+
+  testWidgets('a weight in pounds from the converter goes to the set', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    final work = await app.toWork();
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tapText(app.state.s.ss('convertLine'));
+    // The weight of the set, on a bar of the other unit.
+    final found = (await tester.runAsync(
+      () => app.core.convert(work.aimWeight!, const WeightUnitLbs()),
+    ))!;
+    await app.tapText(app.state.s.ms('useForSet'));
+    expect(app.session.weightOf(app.session.current!.set), found.loaded);
+    expect(found.loaded.unit, const WeightUnitLbs());
   });
 
   testWidgets('RPE on the ruler: tapped, cleared by the same tap, dragged, and any value', (

@@ -197,11 +197,11 @@ fn any_change(
             Change::Superset { entries, label: label(random) }
         }
         29 => Change::Skip { entry: entry_id(random, known), skipped: !random.one_in(3) },
-        30 if random.one_in(2) => {
+        30 => Change::SkipSet { set: set_id(random, known), skipped: !random.one_in(3) },
+        31 if random.one_in(3) => {
             let role = if random.one_in(2) { Role::Warmup } else { Role::Work };
             Change::Role { set: set_id(random, known), role }
         }
-        30 => Change::SkipSet { set: set_id(random, known), skipped: !random.one_in(3) },
         31 if random.one_in(2) => Change::Rest {
             entry: entry_id(random, known),
             seconds: random.pick(&[None, Some(30), Some(180)]),

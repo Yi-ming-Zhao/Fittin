@@ -222,7 +222,16 @@ class SetCardBody extends StatelessWidget {
     switch (equipmentOf(found.entry, set)) {
       case Equipment.barbell || Equipment.plates:
         final plates = shownPlates(set);
-        return plates == null ? null : PlateBar(plates: plates, compact: room < 128);
+        // The caption is 26 px of it. The sleeve close up where there is room for it, else the
+        // whole bar from the front.
+        return plates == null
+            ? null
+            : PlateBar(
+                plates: plates,
+                compact: room < 128,
+                stage: room >= 128,
+                height: room >= 128 ? (room - 26).clamp(102, 190) : null,
+              );
       case Equipment.dumbbell:
         return weight == null
             ? null
@@ -230,7 +239,8 @@ class SetCardBody extends StatelessWidget {
                 weight: number(weight.value),
                 unit: unitText(weight.unit),
                 perHand: found.entry.perHand,
-                large: room >= 190,
+                stage: room >= 128,
+                height: room >= 128 ? (room - 26).clamp(102, 160) : null,
               );
       case Equipment.bodyweight:
         return BodyweightGlyph(

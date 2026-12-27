@@ -1,5 +1,6 @@
 // Runs the app in widget tests on the real Rust core (built by hook/build.dart for this
 // machine), with a database in a new folder for each test.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -64,14 +65,19 @@ class TestDevice implements Device {
 
   /// The files the app gave the lifter, and the pages it opened.
   final files = <String, String>{};
+  final pictures = <String, Uint8List>{};
   final opened = <Uri>[];
 
   /// What the internet answers; null when there is none.
   String? online;
 
   @override
-  Future<bool> shareFile(String name, String text, {required String type}) async {
-    files[name] = text;
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
+    if (type == 'image/png') {
+      pictures[name] = bytes;
+    } else {
+      files[name] = utf8.decode(bytes);
+    }
     return true;
   }
 

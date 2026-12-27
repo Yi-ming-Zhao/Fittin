@@ -26,7 +26,7 @@ TIMEOUT_MS = 60_000
 STATES = [
     "card", "pad", "swipe", "offer", "rest", "rated", "over", "sheet", "rest-sheet", "done",
     "classic", "amrap", "warmup", "exercises", "picker", "swap", "dumbbell", "bodyweight",
-    "machine", "finish", "summary", "summary-scrolled",
+    "machine", "convert", "finish", "summary", "summary-scrolled", "share",
 ]
 # The 1.6 screenshot each state is compared with.
 REFERENCE = {
@@ -46,7 +46,8 @@ TEXT = {
         "close": "Close", "weight": "Type the weight", "menu": "Menu", "classic": "Classic list",
         "card": "Cards", "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ",
         "add": "Add exercise", "rest": r"^Rest\s+\d", "enter": "Enter weight",
-        "more": "More reps", "set": "Set", "shorter": "15 seconds less", "replace": "Replace", "reps": "Enter reps",
+        "more": "More reps", "set": "Set", "shorter": "15 seconds less", "replace": "Replace",
+        "reps": "Enter reps", "leave": "Back", "share": "Share", "convert": "Kilograms and pounds",
     },
     "zh": {
         "start": "^开始", "only": "只改这组", "heavier": "加重量",
@@ -54,7 +55,7 @@ TEXT = {
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
         "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加动作",
         "rest": r"^休息\s+\d", "enter": "输入重量", "more": "加一次", "set": "确定", "shorter": "少 15 秒",
-        "replace": "替换", "reps": "输入次数",
+        "replace": "替换", "reps": "输入次数", "leave": "返回", "share": "分享", "convert": "公斤与磅换算",
     },
 }
 
@@ -222,7 +223,7 @@ class Run:
                 shoot("amrap")
         if not want(
             "exercises", "picker", "swap", "finish", "dumbbell", "bodyweight", "machine",
-            "summary", "summary-scrolled",
+            "summary", "summary-scrolled", "share", "convert",
         ):
             return
         self.open(palette, size, 1)
@@ -237,13 +238,19 @@ class Run:
             page.wait_for_timeout(400)
             shoot("finish")
             self.click(self.say("close"))
+        if want("convert"):
+            self.click(self.say("menu"))
+            self.click(self.say("convert"))
+            page.wait_for_timeout(600)
+            shoot("convert")
+            self.click(self.say("close"), last=True)
         for state, tile in (("swap", "replace"), ("picker", "add")):
             if want(state):
                 self.click(self.say("menu"))
                 self.click(self.say(tile))
                 page.wait_for_timeout(900)
                 shoot(state)
-                self.click(self.say("close"))
+                self.click(self.say("leave"))
         for state, name, weight in (
             ("dumbbell", "Dumbbell row", "22.5"),
             ("machine", "Leg press", "120"),
@@ -259,7 +266,7 @@ class Run:
                 page.mouse.move(2, 2)
                 page.wait_for_timeout(3500)  # the toast leaves
                 shoot(state)
-        if want("summary", "summary-scrolled"):
+        if want("summary", "summary-scrolled", "share"):
             self.click(self.say("finish"))
             self.click(self.say("yes"), last=True)
             page.wait_for_timeout(1300)
@@ -268,6 +275,12 @@ class Run:
             page.mouse.wheel(0, size[1] * 0.8)
             page.wait_for_timeout(900)
             shoot("summary-scrolled")
+            if want("share"):
+                page.mouse.wheel(0, -size[1] * 2)
+                page.wait_for_timeout(600)
+                self.click(self.say("share"))
+                page.wait_for_timeout(900)
+                shoot("share")
 
 
 def sheets(out, taken, reference, columns):

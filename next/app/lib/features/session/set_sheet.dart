@@ -168,6 +168,7 @@ class _SetSheet extends StatelessWidget {
                 state.note,
                 sub: view.note.isEmpty ? null : view.note,
               ),
+              menuLine(Icons.calculate_outlined, s.ss('convertLine'), state.convert),
             ],
           ),
           const SizedBox(height: Space.x4),

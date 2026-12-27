@@ -18,7 +18,9 @@ Future<ExerciseName?> pickExercise(
   String? info,
   String? insteadOf,
 }) => Navigator.of(context).push<ExerciseName>(
-  MaterialPageRoute(builder: (_) => _PickerPage(title: title, info: info, insteadOf: insteadOf)),
+  MaterialPageRoute(
+    builder: (_) => _PickerPage(title: title, info: info, insteadOf: insteadOf),
+  ),
 );
 
 class _PickerPage extends StatelessWidget {
