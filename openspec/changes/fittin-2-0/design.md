@@ -199,6 +199,13 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **A set of seconds** has the seconds as its plan, because only a plan says that a set counts time. The table this app exports can be read again.
 - **Difference from 1.7.1**: a workout from a table has no duration, because nobody knows it.
 
+### Plans from tables, and plans to print (1.7.1, 2026-12-27)
+
+- **A plan from a table** uses the same reader, columns and issues as old workouts. It becomes days of a form and is not saved: the lifter goes on with it in the editor. Rows of an exercise that follow each other are one slot, unless a rest or a note would be lost.
+- An empty weight means that the lifter chooses it. A table without a column for the weight is refused, because the column is more likely there under an unknown name.
+- **The page to print** loads nothing and runs nothing. A slot without sets of its own shows those of the first stage of its track.
+- **The calendar file** has one event for a whole day. The same day on the same date keeps its id, so a calendar does not hold it twice.
+
 ### The plan of the year (1.7.1, 2026-12-27)
 
 - **Dates and nothing else** (`fittin-engine::year`). Phases follow one another, each with the days of a program on dates or without sessions. It never says that something was trained and moves no weight, so it is stored as one setting and not as events.

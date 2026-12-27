@@ -36,7 +36,7 @@ pub(crate) use same_words;
 same_words! {
     plan::MaxKind => MaxKind { TrainingMax, OneRepMax, FiveRepMax }
     plan::WeekKind => WeekKind { Normal, Deload, Taper, Test }
-    fittin_tables::Field => TableField { Date, Time, Workout, WorkoutId, Exercise, ExerciseId, Weight, Unit, Reps, Seconds, Sets, Set, Rpe, Left, Note, Status, Role, Setup }
+    fittin_tables::Field => TableField { Date, Time, Workout, WorkoutId, Exercise, ExerciseId, Weight, Unit, Reps, Seconds, Sets, Set, Rpe, Left, Note, Status, Role, Setup, Rest }
     fittin_session::Outcome => Outcome { Missed, Failed, Assisted, Partial }
     fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }
     fittin_library::Movement => Movement { Squat, Hinge, HorizontalPress, VerticalPress, HorizontalPull, VerticalPull, KneeDominant, HipExtension, ElbowFlexion, ElbowExtension, ShoulderAbduction, ShoulderExternalRotation, Locomotion, Core, KneeFlexion, HipAbduction, HipAdduction, HipFlexion, AnklePlantarFlexion, AnkleDorsiflexion, WristFlexion, WristExtension, ShoulderFlexion, HorizontalAdduction, ScapularElevation, OlympicLift }

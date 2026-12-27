@@ -665,6 +665,7 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
                 None => Request::Programs,
             }
         }
+        12 if random.one_in(2) => Request::ProgramPage { id: id(random) },
         12 => Request::ShareProgram { id: id(random) },
         13 => Request::ShareForm { form: program_form(random, world) },
         14 => Request::ReadCode { code: random.pick(&codes) },
@@ -702,6 +703,14 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             tables: vec![table(random)],
             offset_minutes: random.pick(&[0, 540, i32::MAX]),
         },
+        28 if random.one_in(2) => Request::ReadPlanTable { table: plan_table(random) },
+        29 if random.one_in(2) => {
+            let place = |random: &mut Random| random.pick(&[0, 0, 1, 9]);
+            let (block, week, day) = (place(random), place(random), place(random));
+            let date = Date { year: 2026, month: 2, day: random.pick(&[1, 28, 30]) };
+            let at = DayPlace { round: 0, block, week, day };
+            Request::DayEvent { id: id(random), at, date }
+        }
         28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
         30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
         31 => Request::PreviewYear { change: year_change(random), offset_minutes: 0 },
@@ -731,6 +740,14 @@ fn table(random: &mut Random) -> HistoryTable {
         unit: random.pick(&[None, Some(WeightUnit::Kg)]),
         columns: vec![],
     }
+}
+
+/// A plan of one row, which cannot always be read.
+fn plan_table(random: &mut Random) -> HistoryTable {
+    let exercise = random.pick(&["Squat", "Sled push", ""]);
+    let reps = random.pick(&["5", "8-12", "5+", "many"]);
+    let text = format!("exercise,sets,reps,weight\n{exercise},3,{reps},100\n");
+    HistoryTable { content: TableContent::Text { text }, ..table(random) }
 }
 
 const FILTERS: [QueueFilter; 3] = [QueueFilter::All, QueueFilter::Deviations, QueueFilter::Notes];
@@ -1009,6 +1026,9 @@ fn name(request: &Request) -> &'static str {
         Request::TrainingDays { .. } => "TrainingDays",
         Request::WorkoutsBetween { .. } => "WorkoutsBetween",
         Request::PreviewHistory { .. } => "PreviewHistory",
+        Request::ReadPlanTable { .. } => "ReadPlanTable",
+        Request::ProgramPage { .. } => "ProgramPage",
+        Request::DayEvent { .. } => "DayEvent",
         Request::ImportHistory { .. } => "ImportHistory",
         Request::YearPlan { .. } => "YearPlan",
         Request::PreviewYear { .. } => "PreviewYear",
@@ -1333,7 +1353,7 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 115, "{requests:?}");
+    assert_eq!(requests.len(), 118, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

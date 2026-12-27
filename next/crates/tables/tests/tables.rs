@@ -2,8 +2,9 @@
 
 use fittin_core::{Rpe, Weight, WeightUnit};
 use fittin_tables::{
-    Amount, Columns, DateOrder, Field, Issue, LocalTime, NotADate, Options, Status, Table,
-    TableWorkout, Unclosed, Wrong, cells, header_unit, read, read_date, read_time,
+    Amount, Columns, DateOrder, Field, Issue, LocalTime, MAX_PLAN_ROWS, NotADate, Options,
+    PlanAmount, PlanDay, PlanRow, Status, Table, TableWorkout, Unclosed, Wrong, cells, header_unit,
+    read, read_date, read_plan, read_time,
 };
 
 fn table(text: &str) -> Table {
@@ -392,4 +393,81 @@ fn a_table_has_a_limit() {
         read(&table, &Options::default()),
         Err(vec![Issue { row: 1, wrong: Wrong::TooMany }])
     );
+}
+
+// ---- Plans ----
+
+fn plan(text: &str) -> Vec<PlanDay> {
+    read_plan(&table(text), &Options::default()).unwrap()
+}
+
+fn plan_issues(text: &str) -> Vec<(usize, Wrong)> {
+    let issues = read_plan(&table(text), &Options::default()).unwrap_err();
+    issues.into_iter().map(|issue| (issue.row, issue.wrong)).collect()
+}
+
+#[test]
+fn a_plan_has_a_day_for_each_name_and_a_row_for_equal_sets() {
+    let days = plan(
+        "workout,exercise,exercise_id,sets,reps,kg,rest,rpe,role,note\n\
+         Legs,Squat,sq,2,5,60,90,,warmup,\n\
+         Push,Bench Press,,3,8-12,,,,,slow\n\
+         Legs,Squat,,1,5+,\"142,5\",180,8.5,,\n",
+    );
+    let names: Vec<_> = days.iter().map(|day| (day.name.as_str(), day.rows.len())).collect();
+    assert_eq!(names, [("Legs", 2), ("Push", 1)]);
+    let warm_up = PlanRow {
+        exercise: "Squat".into(),
+        exercise_id: "sq".into(),
+        sets: 2,
+        amount: PlanAmount::Reps { min: 5, max: 5 },
+        weight: Weight::new(60.0, WeightUnit::Kg),
+        rpe: None,
+        warm_up: true,
+        rest_seconds: Some(90),
+        note: String::new(),
+    };
+    assert_eq!(days[0].rows[0], warm_up);
+    let top = &days[0].rows[1];
+    assert_eq!((top.amount, top.rpe), (PlanAmount::AtLeast(5), fittin_core::Rpe::new(8.5)));
+    assert_eq!(top.weight, Weight::new(142.5, WeightUnit::Kg));
+    let bench = &days[1].rows[0];
+    assert_eq!((bench.weight, bench.rest_seconds, bench.warm_up), (None, None, false));
+    assert_eq!((bench.amount, bench.note.as_str()), (PlanAmount::Reps { min: 8, max: 12 }, "slow"));
+}
+
+#[test]
+fn a_plan_can_hold_a_set_for_a_time() {
+    let days = plan("exercise,sets,seconds,kg\nPlank,3,60,\n");
+    assert_eq!((days[0].name.as_str(), days[0].rows[0].amount), ("", PlanAmount::Seconds(60)));
+}
+
+#[test]
+fn a_plan_with_a_value_that_cannot_be_read_gives_no_days() {
+    assert_eq!(
+        plan_issues("exercise,reps\nSquat,5\n"),
+        [(1, Wrong::Column(Field::Sets)), (1, Wrong::Column(Field::Weight))]
+    );
+    let row = |row: &str| plan_issues(&format!("exercise,sets,reps,weight,unit,rest,rpe\n{row}\n"));
+    let value = |field| [(2, Wrong::Value(field))];
+    assert_eq!(row(",3,5,100,kg,,"), value(Field::Exercise));
+    for sets in ["", "0", "100", "3.5"] {
+        assert_eq!(row(&format!("Squat,{sets},5,100,kg,,")), value(Field::Sets), "{sets}");
+    }
+    for reps in ["", "0", "1000", "12-8", "+", "5-", "45296"] {
+        assert_eq!(row(&format!("Squat,3,{reps},100,kg,,")), value(Field::Reps), "{reps}");
+    }
+    assert_eq!(row("Squat,3,5,heavy,kg,,"), value(Field::Weight));
+    assert_eq!(row("Squat,3,5,100,,,"), [(2, Wrong::Unit)]);
+    assert_eq!(row("Squat,3,5,100,kg,3601,"), value(Field::Rest));
+    assert_eq!(row("Squat,3,5,100,kg,,11"), value(Field::Rpe));
+    let most = "exercise,sets,reps,weight,unit,rest,rpe\nSquat,99,999,100,kg,3600,10\n";
+    assert_eq!(plan(most)[0].rows[0].sets, 99);
+}
+
+#[test]
+fn a_plan_has_at_most_500_rows() {
+    let rows = |count: usize| format!("exercise,sets,reps,kg\n{}", "Squat,1,5,100\n".repeat(count));
+    assert_eq!(plan(&rows(MAX_PLAN_ROWS))[0].rows.len(), 500);
+    assert_eq!(plan_issues(&rows(MAX_PLAN_ROWS + 1)), [(1, Wrong::TooMany)]);
 }
