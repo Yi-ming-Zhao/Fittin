@@ -27,6 +27,7 @@ mod last_time;
 mod me;
 mod numbers;
 mod place;
+mod plan_files;
 mod program;
 mod programs;
 mod progress;
@@ -440,6 +441,9 @@ impl Core {
             Request::MarkReviewed { keys, show } => {
                 Response::ReviewQueue(self.mark_reviewed(keys.as_deref(), show)?)
             }
+            Request::ReadPlanTable { table } => Response::PlanTable(self.read_plan_table(&table)?),
+            Request::ProgramPage { id } => Response::Text(self.program_page(&id)?),
+            Request::DayEvent { id, at, date } => Response::Text(self.day_event(&id, at, date)?),
             // Me: a file with everything, read back in.
             Request::FileContents { text } => self.file_contents(&text)?,
             Request::TakeFile { text, how } => self.take_file(&text, how)?,
@@ -571,6 +575,9 @@ impl Core {
             Request::Settle { conflict, keep, both, new_id } => {
                 self.settle(&conflict, &keep, both, &new_id)?;
                 Response::Conflicts(self.conflicts()?)
+            }
+            Request::CheckWeight { workout, set, typed } => {
+                Response::WeightCheck(self.check_weight(&workout, &set, typed)?)
             }
         })
     }

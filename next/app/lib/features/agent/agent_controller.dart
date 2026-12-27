@@ -82,6 +82,8 @@ class AgentController extends ChangeNotifier {
   /// Reads the connection, and at first the last conversation when it is from today.
   Future<void> load() async {
     final first = view == null;
+    // A page calls this while it is built, when nothing may ask to be built again.
+    await null;
     if (failure != null) _tell(() => failure = null);
     final loaded = await app.attempt(() async {
       try {

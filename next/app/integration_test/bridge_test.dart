@@ -57,12 +57,13 @@ void main() {
     await tapWhenThere(tester, find.byKey(const Key('start-day')));
     await waitFor(tester, find.byKey(const Key('set-panel')));
     // The first set asks for a weight: no max was entered, so none is made up.
-    await tapWhenThere(tester, find.byKey(const Key('done')));
-    await waitFor(tester, find.text('Enter the weight first.'));
-    for (final key in ['6', '0']) {
-      await tapWhenThere(tester, find.text(key));
+    await tapWhenThere(tester, find.byKey(const Key('enter-weight')));
+    Finder pad(String text) =>
+        find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+    for (final key in ['6', '0', 'Set']) {
+      await tapWhenThere(tester, pad(key));
     }
-    await tapWhenThere(tester, find.text('Set'));
+    await tapWhenThere(tester, find.byKey(const Key('done')));
     await waitFor(tester, find.byKey(const Key('rest')));
     state.close();
     await core.close();

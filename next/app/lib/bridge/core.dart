@@ -166,6 +166,15 @@ class Core {
       (await _expect<ResponseLoaded>(RequestLoad(exercise: exercise, wanted: wanted, pick: pick)))
           .value;
 
+  /// Whether the weight [typed] for [set] is probably a slip. Null: nothing to ask.
+  Future<UnusualWeight?> checkWeight({
+    required String workout,
+    required String set,
+    required Weight typed,
+  }) async => (await _expect<ResponseWeightCheck>(
+    RequestCheckWeight(workout: workout, set: set, typed: typed),
+  )).value;
+
   /// The exercises that fit [query] by name or alias, the ones used lately first.
   Future<List<ExerciseCard>> exercises(
     String query, {

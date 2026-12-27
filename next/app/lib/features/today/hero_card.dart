@@ -18,6 +18,9 @@ import 'today_strings.dart';
 /// Rows of the day's work shown before "+ 2 more".
 const heroRows = 5;
 
+/// On a short phone fewer, so that the button is still on the screen.
+int heroRowsOf(BuildContext context) => MediaQuery.sizeOf(context).height < 720 ? 3 : heroRows;
+
 /// The shared frame: a highlighted card with the accent glow, eyebrow and title.
 class _Hero extends StatelessWidget {
   const _Hero({
@@ -146,10 +149,11 @@ class SessionHero extends StatelessWidget {
     final number = w.day(card.day + 1);
     final own = card.name.isNotEmpty && card.name != number;
     final slots = day?.slots;
+    final rows = heroRowsOf(context);
     final shown = slots == null
         ? 0
-        : slots.length > heroRows + 1
-        ? heroRows
+        : slots.length > rows + 1
+        ? rows
         : slots.length;
     final count = slots?.length ?? card.exercises.length;
     final when = [
@@ -179,9 +183,7 @@ class SessionHero extends StatelessWidget {
         const SizedBox(height: Space.x3),
         if (slots == null)
           for (final (i, exercise)
-              in card.exercises
-                  .take(card.exercises.length > heroRows + 1 ? heroRows : heroRows + 1)
-                  .indexed)
+              in card.exercises.take(card.exercises.length > rows + 1 ? rows : rows + 1).indexed)
             _WaitingRow(first: i == 0, name: exercise, failed: onRetry != null)
         else ...[
           for (var i = 0; i < shown; i++)
@@ -511,7 +513,8 @@ class ResumeHero extends StatelessWidget {
     final type = context.type;
     final done = card.totals.setsDone, all = card.totals.setsPlanned;
     final long = DateTime.now().millisecondsSinceEpoch - card.startedAt > 12 * 3600e3;
-    final lines = card.lines.take(card.lines.length > heroRows + 1 ? heroRows : heroRows + 1);
+    final rows = heroRowsOf(context);
+    final lines = card.lines.take(card.lines.length > rows + 1 ? rows : rows + 1);
     return _Hero(
       live: true,
       eyebrow: [

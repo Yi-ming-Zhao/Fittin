@@ -29,10 +29,12 @@ pub enum Field {
     /// Warm-up or work.
     Role,
     Setup,
+    /// The seconds between the sets of a plan.
+    Rest,
 }
 
 impl Field {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Date,
         Self::Time,
         Self::Workout,
@@ -51,6 +53,7 @@ impl Field {
         Self::Status,
         Self::Role,
         Self::Setup,
+        Self::Rest,
     ];
 
     /// Without these a row says nothing.
@@ -77,6 +80,7 @@ impl Field {
             Self::Status => &["status", "状态"],
             Self::Role => &["role", "kind", "组型"],
             Self::Setup => &["equipment", "器械"],
+            Self::Rest => &["rest", "rest_seconds", "休息"],
         }
     }
 
@@ -147,16 +151,26 @@ impl Columns {
         self.0.iter().copied()
     }
 
+    /// What the row has in this column.
+    pub(crate) fn cell<'c>(&self, cells: &'c [String], field: Field) -> &'c str {
+        self.get(field).and_then(|at| cells.get(at)).map_or("", |cell| cell.trim())
+    }
+
+    /// What is missing that every row of old workouts needs.
+    pub fn missing(&self) -> Vec<Field> {
+        self.missing_of(&Field::REQUIRED)
+    }
+
     /// What is missing that every row needs, or is in the same column as something else that
     /// every row needs. Seconds can stand in place of reps.
-    pub fn missing(&self) -> Vec<Field> {
+    pub(crate) fn missing_of(&self, required: &[Field]) -> Vec<Field> {
         let at = |field: &Field| match field {
             Field::Reps => self.get(Field::Reps).or(self.get(Field::Seconds)),
             other => self.get(*other),
         };
-        let twice = |field: &Field| {
-            Field::REQUIRED.iter().any(|other| other != field && at(other) == at(field))
-        };
-        Field::REQUIRED.into_iter().filter(|field| at(field).is_none() || twice(field)).collect()
+        let twice =
+            |field: &Field| required.iter().any(|other| other != field && at(other) == at(field));
+        let missing = |field: &Field| at(field).is_none() || twice(field);
+        required.iter().copied().filter(missing).collect()
     }
 }

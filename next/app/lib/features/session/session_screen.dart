@@ -83,9 +83,9 @@ class SessionState extends State<SessionScreen> {
     if (view == null) _load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      app.device.keepAwake(true);
+      app.device.keepAwake(app.keepsAwake);
       app.toasts.atTop = true;
-      if (view case final view?) app.showRest(view.id, view.rest);
+      if (view case final view?) _showRest(view);
     });
   }
 
@@ -104,7 +104,33 @@ class SessionState extends State<SessionScreen> {
       view = loaded ?? view;
       failed = loaded == null && view == null;
     });
-    if (loaded != null) app.showRest(loaded.id, loaded.rest);
+    if (loaded != null) _showRest(loaded);
+  }
+
+  /// With the next set, for the lock screen: "Next: 100 kg × 5", with its exercise when it is
+  /// another one.
+  void _showRest(WorkoutView view) {
+    final rest = view.rest;
+    final set = firstOpenOf(view);
+    final next = set == null ? null : findSet(view, set.id);
+    String? text;
+    if (next != null) {
+      final weight = weightOf(next.set);
+      final reps =
+          shownReps(next.set)?.toString() ??
+          switch (next.set.planned?.reps) {
+            null => null,
+            final planned => repsText(app.s, planned),
+          };
+      final what = [if (weight != null) weightText(weight), ?reps].join(' × ');
+      text = app.s.ss('restNext', {
+        'what': [
+          if (next.entry.id != rest?.entry || what.isEmpty) next.entry.exercise.name,
+          if (what.isNotEmpty) what,
+        ].join(' · '),
+      });
+    }
+    app.showRest(view.id, rest, next: text);
   }
 
   LogMode get mode => app.logsInList ? LogMode.classic : LogMode.card;
@@ -210,7 +236,7 @@ class SessionState extends State<SessionScreen> {
     );
     if (next != null) {
       if (mounted) setState(() => view = next);
-      app.showRest(next.id, next.rest);
+      _showRest(next);
     }
     return next;
   }
@@ -252,6 +278,39 @@ class SessionState extends State<SessionScreen> {
     if (found == null) return;
     final weight = await askWeight(found, message: null);
     if (weight != null) await _setWeight(setId, weight);
+  }
+
+  /// The set done before this one in its exercise, when the card holds another weight and
+  /// repeating it in one tap helps: this set has no weight yet, or the lifter left the plan.
+  /// A program that goes up from set to set would offer it before every set.
+  DoneSet? repeatable(Found found) {
+    final set = found.set;
+    if (!isOpen(set) || set.role is RoleWarmup || isTimed(set)) return null;
+    final before = found.entry.sets
+        .takeWhile((other) => other.id != set.id)
+        .where((other) => other.done != null && other.role is RoleWork)
+        .lastOrNull;
+    final weight = before?.done?.weight;
+    if (weight == null) return null;
+    final now = weightOf(set);
+    if (now == null) return before!.done;
+    final planned = targetWeight(before!.planned?.target);
+    final leftPlan = planned != null && !sameWeight(planned, weight);
+    return leftPlan && !sameWeight(now, weight) ? before.done : null;
+  }
+
+  /// As many as possible is not a number to repeat.
+  bool repeatsReps(SetView set) => set.planned?.reps is! RepsAmrap;
+
+  Future<void> repeatLast(String setId) async {
+    final next = await send((view) {
+      final found = findSet(view, setId);
+      final last = found == null ? null : repeatable(found);
+      if (last == null) return null;
+      final reps = repeatsReps(found!.set) ? last.reps : found.set.aimReps;
+      return [ChangeAim(set: setId, weight: last.weight, reps: reps)];
+    });
+    if (next != null) _afterAim(next, setId);
   }
 
   Future<void> _setWeight(String setId, Weight weight) async {
@@ -397,6 +456,9 @@ class SessionState extends State<SessionScreen> {
 
   /// The RPE of [set] as it shows: what was done, or what was chosen for it.
   double? rpeOf(SetView set) => set.done != null ? set.done!.rpe : rpe[set.id];
+
+  /// The planned RPE of [set] waits until the lifter said how hard it was.
+  bool hidesTarget(SetView set) => app.ratesFirst && set.planned?.rpe != null && rpeOf(set) == null;
 
   /// The whole RPE scale, in a sheet.
   Future<void> pickRpe(String setId) async {
@@ -609,6 +671,9 @@ class SessionState extends State<SessionScreen> {
       value: shown?.value,
       unit: unitText(unit),
       quick: quick,
+      check: (typed) => app.attempt<UnusualWeight?>(
+        () => app.core.checkWeight(workout: widget.workoutId, set: set.id, typed: typed),
+      ),
     );
     if (result == null || result.value < 0) return null;
     unit = result.unit == 'lb' ? const WeightUnitLbs() : const WeightUnitKg();

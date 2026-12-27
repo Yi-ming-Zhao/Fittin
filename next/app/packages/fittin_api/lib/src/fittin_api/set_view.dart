@@ -20,6 +20,7 @@ class SetView {
     required this.note,
     required this.sameAfter,
     this.step,
+    this.plateChanges,
   });
 
   static SetView deserialize(BinaryDeserializer deserializer) {
@@ -41,6 +42,7 @@ class SetView {
       note: deserializer.deserializeString(),
       sameAfter: TraitHelpers.deserializeVectorStr(deserializer),
       step: TraitHelpers.deserializeOptionWeight(deserializer),
+      plateChanges: TraitHelpers.deserializeOptionVectorPlateChange(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -71,6 +73,7 @@ class SetView {
   final String note;
   final List<String> sameAfter;
   final Weight? step;
+  final List<PlateChange>? plateChanges;
 
   SetView copyWith({
     String? id,
@@ -89,6 +92,7 @@ class SetView {
     String? note,
     List<String>? sameAfter,
     Weight? Function()? step,
+    List<PlateChange>? Function()? plateChanges,
   }) {
     return SetView(
       id: id ?? this.id,
@@ -107,6 +111,7 @@ class SetView {
       note: note ?? this.note,
       sameAfter: sameAfter ?? this.sameAfter,
       step: step == null ? this.step : step(),
+      plateChanges: plateChanges == null ? this.plateChanges : plateChanges(),
     );
   }
 
@@ -128,6 +133,7 @@ class SetView {
     serializer.serializeString(note);
     TraitHelpers.serializeVectorStr(sameAfter, serializer);
     TraitHelpers.serializeOptionWeight(step, serializer);
+    TraitHelpers.serializeOptionVectorPlateChange(plateChanges, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -158,7 +164,8 @@ class SetView {
       && e1rm == other.e1rm
       && note == other.note
       && listEquals(sameAfter, other.sameAfter)
-      && step == other.step;
+      && step == other.step
+      && listEquals(plateChanges, other.plateChanges);
   }
 
   @override
@@ -179,6 +186,7 @@ class SetView {
         note,
         sameAfter,
         step,
+        plateChanges,
       );
 
   @override
@@ -202,7 +210,8 @@ class SetView {
         'e1rm: $e1rm, '
         'note: $note, '
         'sameAfter: $sameAfter, '
-        'step: $step'
+        'step: $step, '
+        'plateChanges: $plateChanges'
         ')';
       return true;
     }());
