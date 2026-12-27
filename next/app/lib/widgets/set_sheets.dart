@@ -2,10 +2,15 @@
 /// RPE scale.
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/format.dart';
 import '../app/state.dart';
+import '../app/strings.dart';
+import '../bridge/core.dart';
 import '../design/design.dart';
 import 'set_strings.dart';
 
@@ -65,6 +70,9 @@ class MenuLines extends StatelessWidget {
 
 typedef PadWeight = ({double value, String unit});
 
+/// Asks about a typed weight that is probably a slip. Null: it is fine.
+typedef WeightCheck = Future<UnusualWeight?> Function(Weight typed);
+
 /// The weight on big keys, in kg or lb. Null when closed.
 Future<PadWeight?> showWeightPad(
   BuildContext context, {
@@ -74,6 +82,7 @@ Future<PadWeight?> showWeightPad(
   double? value,
   required String unit,
   List<QuickValue> quick = const [],
+  WeightCheck? check,
 }) => showFittinSheet<PadWeight>(
   context,
   title: title,
@@ -84,6 +93,7 @@ Future<PadWeight?> showWeightPad(
       value: value,
       unit: unit,
       quick: quick,
+      check: check,
       onDone: (value, unit) => Navigator.of(sheet).pop((value: value, unit: unit)),
       onClose: () => Navigator.of(sheet).pop(),
     ),
@@ -96,6 +106,7 @@ class _WeightPad extends StatefulWidget {
     required this.value,
     required this.unit,
     required this.quick,
+    required this.check,
     required this.onDone,
     required this.onClose,
   });
@@ -104,6 +115,7 @@ class _WeightPad extends StatefulWidget {
   final double? value;
   final String unit;
   final List<QuickValue> quick;
+  final WeightCheck? check;
   final void Function(double value, String unit) onDone;
   final VoidCallback onClose;
 
@@ -113,6 +125,25 @@ class _WeightPad extends StatefulWidget {
 
 class _WeightPadState extends State<_WeightPad> {
   late String unit = widget.unit;
+
+  /// The typed weight that is asked about, and why.
+  ({Weight typed, UnusualWeight why})? _asked;
+
+  Future<void> _done(double value) async {
+    final typed = Weight(
+      value: value,
+      unit: unit == 'lb' ? const WeightUnitLbs() : const WeightUnitKg(),
+    );
+    final why = await widget.check?.call(typed);
+    if (!mounted) return;
+    if (why == null) return widget.onDone(value, unit);
+    HapticFeedback.heavyImpact();
+    setState(() => _asked = (typed: typed, why: why));
+  }
+
+  void _forget() {
+    if (_asked != null) setState(() => _asked = null);
+  }
 
   /// The weight the pad starts with, in [unit], to a tenth.
   double? get _value {
@@ -126,23 +157,61 @@ class _WeightPadState extends State<_WeightPad> {
   Widget build(BuildContext context) {
     final s = context.s;
     final value = _value;
+    final asked = _asked;
     return NumberPad(
       key: ValueKey(unit),
       initial: value == null ? null : number(value),
       unit: unit,
       units: const ['kg', 'lb'],
-      onUnit: (next) => setState(() => unit = next),
+      onUnit: (next) => setState(() {
+        unit = next;
+        _asked = null;
+      }),
+      onTyped: _forget,
       // "Last 100" is in the set's own unit.
       quick: unit == widget.unit ? widget.quick : const [],
-      message: widget.message,
+      message: asked == null
+          ? widget.message
+          : s.ss('padUnusual', {
+              'w': weightText(asked.typed),
+              'n': number(asked.why.times),
+              'last': weightText(asked.why.last),
+            }),
+      answers: asked == null ? null : _answers(s, asked.typed, asked.why.instead),
       doneLabel: s.t('set'),
       onDone: (text) {
         final typed = double.tryParse(text);
-        typed == null ? widget.onClose() : widget.onDone(typed, unit);
+        typed == null ? widget.onClose() : unawaited(_done(typed));
       },
       onQuick: (value) => widget.onDone(value, unit),
     );
   }
+
+  /// "Keep 1025 kg" and "Use 102.5 kg", or back to the keys when nothing better is known.
+  Widget _answers(Strings s, Weight typed, Weight? instead) => Row(
+    spacing: Space.x2,
+    children: [
+      Expanded(
+        child: SlotButton(
+          key: const Key('pad-keep'),
+          height: Targets.gym,
+          label: s.ss('padKeep', {'w': weightText(typed)}),
+          onPressed: () => widget.onDone(typed.value, unitText(typed.unit)),
+        ),
+      ),
+      Expanded(
+        child: SlotButton(
+          key: const Key('pad-instead'),
+          height: Targets.gym,
+          accent: true,
+          label: instead == null ? s.ss('padChange') : s.ss('padUse', {'w': weightText(instead)}),
+          onPressed: instead == null
+              ? _forget
+              : () => widget.onDone(instead.value, unitText(instead.unit)),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Reps, or seconds. Null when closed.

@@ -975,6 +975,13 @@ pub enum Request {
         at: DayPlace,
         date: Date,
     },
+    /// Whether a weight the lifter typed for a set is probably a slip. Never for the weight
+    /// the program wants, nor without earlier sets. Answered with [`Response::WeightCheck`].
+    CheckWeight {
+        workout: String,
+        set: String,
+        typed: Weight,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1114,6 +1121,20 @@ pub enum Response {
     Synced(Synced),
     Conflicts(Vec<Conflict>),
     PlanTable(PlanTable),
+
+    /// `None`: nothing to ask.
+    WeightCheck(Option<UnusualWeight>),
+}
+
+/// A typed weight that is far above the last sets.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct UnusualWeight {
+    /// The heaviest of the sets of last time and of today.
+    pub last: Weight,
+    /// How many times `last` it is, to one decimal place.
+    pub times: f64,
+    /// What was probably meant: with the decimal point at another place, or in the other unit.
+    pub instead: Option<Weight>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1729,6 +1750,13 @@ pub struct Plates {
     pub per_side: Vec<PlateCount>,
 }
 
+/// Plates to put on one side, or with a count below 0 to take off.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct PlateChange {
+    pub plate: Weight,
+    pub count: i32,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pick {
     Nearest,
@@ -1831,6 +1859,9 @@ pub struct EntryView {
     pub last_time_other_day: bool,
     /// The lifter's own rest for this exercise ([`Request::SetRest`]), in seconds.
     pub own_rest: Option<u32>,
+    /// The program goes on from this share of what is lifted here, and gives no weight for
+    /// today: a new five-rep max with 0.85, a new start with 1.
+    pub sets_next: Option<f64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1869,6 +1900,10 @@ pub struct SetView {
     /// How much heavier the next weight the gym has is than the one that was done, or else
     /// the one aimed at. `None` without a weight, and when nothing is heavier.
     pub step: Option<Weight>,
+    /// From what was on the bar in the set before to the weight of this one: first what
+    /// comes off, then what goes on, heaviest first. `None` for the first set, and when one
+    /// of the two weights is not made of plates.
+    pub plate_changes: Option<Vec<PlateChange>>,
 }
 
 /// What the lifter saw in a set, next to weight and reps. Everything can be left out.

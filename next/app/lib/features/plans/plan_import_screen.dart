@@ -163,6 +163,7 @@ class _PlanImportScreenState extends State<PlanImportScreen> {
                 ],
               ),
             ),
+          if (problem != null) const SizedBox(height: Space.x3),
           if (preview == null)
             Align(
               alignment: Alignment.centerLeft,

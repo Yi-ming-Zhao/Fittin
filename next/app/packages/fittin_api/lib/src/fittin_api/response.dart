@@ -109,6 +109,7 @@ abstract class Response {
       case 97: return ResponseSynced.load(deserializer);
       case 98: return ResponseConflicts.load(deserializer);
       case 99: return ResponsePlanTable.load(deserializer);
+      case 100: return ResponseWeightCheck.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -6027,5 +6028,64 @@ class ResponsePlanTable extends Response {
     }());
 
     return fullString ?? 'ResponsePlanTable';
+  }
+}
+
+@immutable
+class ResponseWeightCheck extends Response {
+  const ResponseWeightCheck({
+    this.value,
+  }) : super();
+
+  static ResponseWeightCheck load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseWeightCheck(
+      value: TraitHelpers.deserializeOptionUnusualWeight(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final UnusualWeight? value;
+
+  ResponseWeightCheck copyWith({
+    UnusualWeight? Function()? value,
+  }) {
+    return ResponseWeightCheck(
+      value: value == null ? this.value : value(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(100);
+    TraitHelpers.serializeOptionUnusualWeight(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseWeightCheck
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseWeightCheck';
   }
 }

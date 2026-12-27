@@ -128,6 +128,7 @@ class _DayPageState extends State<DayPage> {
     final minutes = day.minutes ?? _minutes(draft);
     final slots = day.slots;
     return EditorPage(
+      editor: _editor,
       crumbs: [
         Crumb(s.es('plan'), () => _up(context), icon: Icons.layers_outlined),
         Crumb(runText(s, draft, _at.run), () => _up(context)),
@@ -275,6 +276,56 @@ PlanDraft copyDay(PlanDraft draft, DayAt at) {
   }
   final copy = DayForm(name: typedText(''), minutes: day.minutes, slots: slots);
   return now.withDays(at.run, (days) => inserted(days, at.day + 1, [copy]));
+}
+
+/// The block at [at] once more after it. An exercise that is there in every week keeps one
+/// working weight in the copy, another one than in the first block.
+PlanDraft copyBlock(PlanDraft draft, int at) {
+  final block = draft.blocks[at];
+  final ids = <String, String>{};
+  void use(String? track) {
+    final own = draft.track(track);
+    if (own == null || ids.containsKey(own.id)) return;
+    ids[own.id] = 'track-${newId()}';
+    if (own.start case StartFormOfTrack(track: final other)) use(other);
+  }
+
+  for (final run in block.runs) {
+    for (final day in run.week.days) {
+      for (final slot in day.slots) {
+        use(slot.track);
+      }
+    }
+  }
+  SlotForm moved(SlotForm slot) =>
+      ids[slot.track] == null ? slot : slot.copyWith(track: () => ids[slot.track]);
+  final copy = block.copyWith(
+    runs: [
+      for (final run in block.runs)
+        run.withWeek(
+          run.week.copyWith(
+            days: [
+              for (final day in run.week.days) day.copyWith(slots: [...day.slots.map(moved)]),
+            ],
+          ),
+        ),
+    ],
+  );
+  final tracks = [
+    for (final MapEntry(:key, :value) in ids.entries)
+      if (draft.track(key) case final track?)
+        track.copyWith(
+          id: value,
+          start: switch (track.start) {
+            final StartFormOfTrack start => start.copyWith(track: ids[start.track]),
+            final start => start,
+          },
+        ),
+  ];
+  return PlanDraft(
+    draft.base.copyWith(tracks: [...draft.base.tracks, ...tracks]),
+    inserted(draft.blocks, at + 1, [copy]),
+  );
 }
 
 (PlanDraft, SlotForm) _ownTrack(PlanDraft draft, SlotForm slot) {

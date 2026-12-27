@@ -79,6 +79,20 @@ void main() {
     await s.picture('rest-over');
     await app.tap(find.byKey(const Key('rest')));
     await s.picture('rest-sheet-over');
+    await app.tap(find.byKey(const Key('rest-pause')));
+    await s.picture('rest-paused');
+    await app.tap(find.byKey(const Key('rest-pause')));
+    await s.close();
+    await app.tap(find.byKey(const Key('drawing')));
+    await s.picture('plates');
+    await s.close();
+    await app.tap(find.byKey(const Key('weight-row')));
+    await app.pad('1025');
+    await s.picture('pad-unusual');
+    await app.tap(find.byKey(const Key('pad-instead')));
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tap(find.byKey(const Key('rate-first')));
+    await s.picture('habits');
     await s.close();
     await app.tap(find.byKey(const Key('dock-more')));
     await s.picture('set-sheet', tall: 1200);
@@ -100,6 +114,18 @@ void main() {
         for (final set in entry.sets)
           if (set.planned?.reps is RepsAmrap) set.id,
     ];
+    final rated = [
+      for (final entry in app.session.view!.entries)
+        for (final set in entry.sets)
+          if (set.done == null && set.planned?.rpe != null) set.id,
+    ];
+    if (rated.isNotEmpty) {
+      app.session.pick(rated.first);
+      await app.settle();
+      await s.picture('rate-first');
+      await app.rate(8);
+      await s.picture('rate-first-rated');
+    }
     if (amrap.isNotEmpty) {
       app.session.pick(amrap.first);
       await app.settle();
