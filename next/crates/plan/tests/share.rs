@@ -1,6 +1,6 @@
 //! Plan codes: what 1.6 made can be read, and the limits are those of 1.6.
 
-use std::io::Write;
+use std::io::{Read, Write};
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE};
@@ -12,6 +12,7 @@ use fittin_plan::program::share::{
 use fittin_plan::program::{Program, Text, share};
 use fittin_plan::{builtin, encode};
 use flate2::Compression;
+use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 
 fn gzip(json: &str) -> Vec<u8> {
@@ -186,6 +187,25 @@ fn the_limits_are_those_of_1x() {
         code_of(&program)
     };
     assert_eq!(described("a".repeat(MAX_JSON)), Err(CodeProblem::TooLarge));
+    // The longest plan and the largest zip still go out, and come back.
+    let zipped = |code: &str| URL_SAFE.decode(&code[PREFIX.len()..]).unwrap();
+    let mut plain = Vec::new();
+    let one = zipped(&described("a".into()).unwrap());
+    GzDecoder::new(one.as_slice()).read_to_end(&mut plain).unwrap();
+    let longest = "a".repeat(MAX_JSON - plain.len() + 1);
+    let back = read(&described(longest.clone()).unwrap()).unwrap().program;
+    assert_eq!(back.description.text, longest);
+    assert_eq!(described(longest + "a"), Err(CodeProblem::TooLarge));
+
+    let dense = json(130_000, true);
+    let size = |length: usize| described(dense[..length].into()).map(|code| zipped(&code).len());
+    let (mut fits, mut too_long) = (90_000_usize, 130_000);
+    while too_long - fits > 1 {
+        let middle = fits.midpoint(too_long);
+        if size(middle).is_ok() { fits = middle } else { too_long = middle }
+    }
+    let largest = (fits - 6..fits + 6).filter_map(|length| size(length).ok()).max();
+    assert_eq!(largest, Some(MAX_ZIPPED));
     assert_eq!(described(json(130_000, true)), Err(CodeProblem::TooLarge));
     let program = read(&described(json(90_000, true)).unwrap()).unwrap().program;
     assert_eq!(program.description.text, json(90_000, true));
