@@ -77,6 +77,7 @@ class MonthGrid extends StatelessWidget {
                     if (sub != null)
                       Text(
                         sub!,
+                        textAlign: TextAlign.center,
                         style: type.label.copyWith(
                           color: t.fgMuted,
                           fontWeight: FontWeight.w400,
