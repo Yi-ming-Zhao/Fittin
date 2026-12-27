@@ -1045,6 +1045,8 @@ fn ask(core: &mut Core, request: &Request) -> Response {
         }
         // A refusal may name the number it refuses.
         Response::Failed(Failure::BadRequest { .. }) => {}
+        // The letters of a code are any letters, also "NaN".
+        Response::ProgramCode(_) => {}
         _ => {
             let shown = format!("{response:?}");
             assert!(!shown.contains("NaN") && !shown.contains(": inf"), "{request:?}: {shown}");
