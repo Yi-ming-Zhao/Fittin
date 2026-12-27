@@ -9,20 +9,27 @@ abstract class Action {
   static Action deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ActionAdd.load(deserializer);
-      case 1: return ActionSubtract.load(deserializer);
-      case 2: return ActionScale.load(deserializer);
-      case 3: return ActionTakeLifted.load(deserializer);
-      case 4: return ActionGoToStage.load(deserializer);
-      case 5: return ActionRaiseMax.load(deserializer);
-      default: throw Exception('Unknown variant index for Action: ' + index.toString());
+      case 0:
+        return ActionAdd.load(deserializer);
+      case 1:
+        return ActionSubtract.load(deserializer);
+      case 2:
+        return ActionScale.load(deserializer);
+      case 3:
+        return ActionTakeLifted.load(deserializer);
+      case 4:
+        return ActionGoToStage.load(deserializer);
+      case 5:
+        return ActionRaiseMax.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Action: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Action bincodeDeserialize(Uint8List input) {
@@ -34,7 +41,6 @@ abstract class Action {
     return value;
   }
 }
-
 
 @immutable
 class ActionAdd extends Action {
@@ -73,8 +79,7 @@ class ActionAdd extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionAdd
-      && weight == other.weight;
+    return other is ActionAdd && weight == other.weight;
   }
 
   @override
@@ -86,8 +91,8 @@ class ActionAdd extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight'
-        ')';
+          'weight: $weight'
+          ')';
       return true;
     }());
 
@@ -132,8 +137,7 @@ class ActionSubtract extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionSubtract
-      && weight == other.weight;
+    return other is ActionSubtract && weight == other.weight;
   }
 
   @override
@@ -145,8 +149,8 @@ class ActionSubtract extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight'
-        ')';
+          'weight: $weight'
+          ')';
       return true;
     }());
 
@@ -191,8 +195,7 @@ class ActionScale extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionScale
-      && share == other.share;
+    return other is ActionScale && share == other.share;
   }
 
   @override
@@ -204,8 +207,8 @@ class ActionScale extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'share: $share'
-        ')';
+          'share: $share'
+          ')';
       return true;
     }());
 
@@ -250,8 +253,7 @@ class ActionTakeLifted extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionTakeLifted
-      && share == other.share;
+    return other is ActionTakeLifted && share == other.share;
   }
 
   @override
@@ -263,8 +265,8 @@ class ActionTakeLifted extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'share: $share'
-        ')';
+          'share: $share'
+          ')';
       return true;
     }());
 
@@ -309,8 +311,7 @@ class ActionGoToStage extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionGoToStage
-      && stage == other.stage;
+    return other is ActionGoToStage && stage == other.stage;
   }
 
   @override
@@ -322,8 +323,8 @@ class ActionGoToStage extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'stage: $stage'
-        ')';
+          'stage: $stage'
+          ')';
       return true;
     }());
 
@@ -380,10 +381,7 @@ class ActionRaiseMax extends Action {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionRaiseMax
-      && lift == other.lift
-      && kind == other.kind
-      && by == other.by;
+    return other is ActionRaiseMax && lift == other.lift && kind == other.kind && by == other.by;
   }
 
   @override
@@ -399,10 +397,10 @@ class ActionRaiseMax extends Action {
 
     assert(() {
       fullString = '$runtimeType('
-        'lift: $lift, '
-        'kind: $kind, '
-        'by: $by'
-        ')';
+          'lift: $lift, '
+          'kind: $kind, '
+          'by: $by'
+          ')';
       return true;
     }());
 

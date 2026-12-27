@@ -66,9 +66,9 @@ class PlaceView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class PlaceView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlaceView
-      && round == other.round
-      && block == other.block
-      && week == other.week
-      && listEquals(doneDays, other.doneDays)
-      && finished == other.finished;
+    return other is PlaceView &&
+        round == other.round &&
+        block == other.block &&
+        week == other.week &&
+        listEquals(doneDays, other.doneDays) &&
+        finished == other.finished;
   }
 
   @override
@@ -99,12 +99,12 @@ class PlaceView {
 
     assert(() {
       fullString = '$runtimeType('
-        'round: $round, '
-        'block: $block, '
-        'week: $week, '
-        'doneDays: $doneDays, '
-        'finished: $finished'
-        ')';
+          'round: $round, '
+          'block: $block, '
+          'week: $week, '
+          'doneDays: $doneDays, '
+          'finished: $finished'
+          ')';
       return true;
     }());
 

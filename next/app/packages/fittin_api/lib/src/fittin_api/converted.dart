@@ -60,9 +60,9 @@ class Converted {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class Converted {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Converted
-      && weight == other.weight
-      && loaded == other.loaded
-      && plates == other.plates
-      && back == other.back;
+    return other is Converted &&
+        weight == other.weight &&
+        loaded == other.loaded &&
+        plates == other.plates &&
+        back == other.back;
   }
 
   @override
@@ -91,11 +91,11 @@ class Converted {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight, '
-        'loaded: $loaded, '
-        'plates: $plates, '
-        'back: $back'
-        ')';
+          'weight: $weight, '
+          'loaded: $loaded, '
+          'plates: $plates, '
+          'back: $back'
+          ')';
       return true;
     }());
 

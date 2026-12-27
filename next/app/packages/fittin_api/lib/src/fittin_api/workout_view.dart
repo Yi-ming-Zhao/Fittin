@@ -120,9 +120,9 @@ class WorkoutView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -130,21 +130,21 @@ class WorkoutView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WorkoutView
-      && id == other.id
-      && status == other.status
-      && startedAt == other.startedAt
-      && finishedAt == other.finishedAt
-      && discardedAt == other.discardedAt
-      && title == other.title
-      && listEquals(entries, other.entries)
-      && note == other.note
-      && undo == other.undo
-      && listEquals(ignored, other.ignored)
-      && listEquals(effects, other.effects)
-      && totals == other.totals
-      && listEquals(records, other.records)
-      && rest == other.rest;
+    return other is WorkoutView &&
+        id == other.id &&
+        status == other.status &&
+        startedAt == other.startedAt &&
+        finishedAt == other.finishedAt &&
+        discardedAt == other.discardedAt &&
+        title == other.title &&
+        listEquals(entries, other.entries) &&
+        note == other.note &&
+        undo == other.undo &&
+        listEquals(ignored, other.ignored) &&
+        listEquals(effects, other.effects) &&
+        totals == other.totals &&
+        listEquals(records, other.records) &&
+        rest == other.rest;
   }
 
   @override
@@ -171,21 +171,21 @@ class WorkoutView {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'status: $status, '
-        'startedAt: $startedAt, '
-        'finishedAt: $finishedAt, '
-        'discardedAt: $discardedAt, '
-        'title: $title, '
-        'entries: $entries, '
-        'note: $note, '
-        'undo: $undo, '
-        'ignored: $ignored, '
-        'effects: $effects, '
-        'totals: $totals, '
-        'records: $records, '
-        'rest: $rest'
-        ')';
+          'id: $id, '
+          'status: $status, '
+          'startedAt: $startedAt, '
+          'finishedAt: $finishedAt, '
+          'discardedAt: $discardedAt, '
+          'title: $title, '
+          'entries: $entries, '
+          'note: $note, '
+          'undo: $undo, '
+          'ignored: $ignored, '
+          'effects: $effects, '
+          'totals: $totals, '
+          'records: $records, '
+          'rest: $rest'
+          ')';
       return true;
     }());
 

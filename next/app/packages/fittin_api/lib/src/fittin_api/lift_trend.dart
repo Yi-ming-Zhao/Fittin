@@ -66,9 +66,9 @@ class LiftTrend {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class LiftTrend {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftTrend
-      && exercise == other.exercise
-      && e1rm == other.e1rm
-      && change30d == other.change30d
-      && sessions == other.sessions
-      && lastAt == other.lastAt;
+    return other is LiftTrend &&
+        exercise == other.exercise &&
+        e1rm == other.e1rm &&
+        change30d == other.change30d &&
+        sessions == other.sessions &&
+        lastAt == other.lastAt;
   }
 
   @override
@@ -99,12 +99,12 @@ class LiftTrend {
 
     assert(() {
       fullString = '$runtimeType('
-        'exercise: $exercise, '
-        'e1rm: $e1rm, '
-        'change30d: $change30d, '
-        'sessions: $sessions, '
-        'lastAt: $lastAt'
-        ')';
+          'exercise: $exercise, '
+          'e1rm: $e1rm, '
+          'change30d: $change30d, '
+          'sessions: $sessions, '
+          'lastAt: $lastAt'
+          ')';
       return true;
     }());
 

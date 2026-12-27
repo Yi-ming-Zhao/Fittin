@@ -9,20 +9,27 @@ abstract class Grip {
   static Grip deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return GripStandard.load(deserializer);
-      case 1: return GripPronated.load(deserializer);
-      case 2: return GripSupinated.load(deserializer);
-      case 3: return GripNeutral.load(deserializer);
-      case 4: return GripMixed.load(deserializer);
-      case 5: return GripHook.load(deserializer);
-      default: throw Exception('Unknown variant index for Grip: ' + index.toString());
+      case 0:
+        return GripStandard.load(deserializer);
+      case 1:
+        return GripPronated.load(deserializer);
+      case 2:
+        return GripSupinated.load(deserializer);
+      case 3:
+        return GripNeutral.load(deserializer);
+      case 4:
+        return GripMixed.load(deserializer);
+      case 5:
+        return GripHook.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Grip: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Grip bincodeDeserialize(Uint8List input) {
@@ -35,16 +42,13 @@ abstract class Grip {
   }
 }
 
-
 @immutable
 class GripStandard extends Grip {
-  const GripStandard(
-  ) : super();
+  const GripStandard() : super();
 
   static GripStandard load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripStandard(
-    );
+    final instance = GripStandard();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +76,7 @@ class GripStandard extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -82,13 +86,11 @@ class GripStandard extends Grip {
 
 @immutable
 class GripPronated extends Grip {
-  const GripPronated(
-  ) : super();
+  const GripPronated() : super();
 
   static GripPronated load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripPronated(
-    );
+    final instance = GripPronated();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -116,7 +118,7 @@ class GripPronated extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -126,13 +128,11 @@ class GripPronated extends Grip {
 
 @immutable
 class GripSupinated extends Grip {
-  const GripSupinated(
-  ) : super();
+  const GripSupinated() : super();
 
   static GripSupinated load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripSupinated(
-    );
+    final instance = GripSupinated();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -160,7 +160,7 @@ class GripSupinated extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -170,13 +170,11 @@ class GripSupinated extends Grip {
 
 @immutable
 class GripNeutral extends Grip {
-  const GripNeutral(
-  ) : super();
+  const GripNeutral() : super();
 
   static GripNeutral load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripNeutral(
-    );
+    final instance = GripNeutral();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -204,7 +202,7 @@ class GripNeutral extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -214,13 +212,11 @@ class GripNeutral extends Grip {
 
 @immutable
 class GripMixed extends Grip {
-  const GripMixed(
-  ) : super();
+  const GripMixed() : super();
 
   static GripMixed load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripMixed(
-    );
+    final instance = GripMixed();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -248,7 +244,7 @@ class GripMixed extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -258,13 +254,11 @@ class GripMixed extends Grip {
 
 @immutable
 class GripHook extends Grip {
-  const GripHook(
-  ) : super();
+  const GripHook() : super();
 
   static GripHook load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = GripHook(
-    );
+    final instance = GripHook();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -292,7 +286,7 @@ class GripHook extends Grip {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

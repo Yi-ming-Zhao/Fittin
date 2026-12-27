@@ -9,17 +9,21 @@ abstract class Failure {
   static Failure deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return FailureBadRequest.load(deserializer);
-      case 1: return FailureStorage.load(deserializer);
-      case 2: return FailureBug.load(deserializer);
-      default: throw Exception('Unknown variant index for Failure: ' + index.toString());
+      case 0:
+        return FailureBadRequest.load(deserializer);
+      case 1:
+        return FailureStorage.load(deserializer);
+      case 2:
+        return FailureBug.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Failure: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Failure bincodeDeserialize(Uint8List input) {
@@ -31,7 +35,6 @@ abstract class Failure {
     return value;
   }
 }
-
 
 @immutable
 class FailureBadRequest extends Failure {
@@ -70,8 +73,7 @@ class FailureBadRequest extends Failure {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FailureBadRequest
-      && detail == other.detail;
+    return other is FailureBadRequest && detail == other.detail;
   }
 
   @override
@@ -83,8 +85,8 @@ class FailureBadRequest extends Failure {
 
     assert(() {
       fullString = '$runtimeType('
-        'detail: $detail'
-        ')';
+          'detail: $detail'
+          ')';
       return true;
     }());
 
@@ -129,8 +131,7 @@ class FailureStorage extends Failure {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FailureStorage
-      && detail == other.detail;
+    return other is FailureStorage && detail == other.detail;
   }
 
   @override
@@ -142,8 +143,8 @@ class FailureStorage extends Failure {
 
     assert(() {
       fullString = '$runtimeType('
-        'detail: $detail'
-        ')';
+          'detail: $detail'
+          ')';
       return true;
     }());
 
@@ -188,8 +189,7 @@ class FailureBug extends Failure {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FailureBug
-      && detail == other.detail;
+    return other is FailureBug && detail == other.detail;
   }
 
   @override
@@ -201,8 +201,8 @@ class FailureBug extends Failure {
 
     assert(() {
       fullString = '$runtimeType('
-        'detail: $detail'
-        ')';
+          'detail: $detail'
+          ')';
       return true;
     }());
 

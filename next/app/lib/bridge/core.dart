@@ -158,6 +158,11 @@ class Core {
     RequestExercises(query: query, equipment: equipment, muscle: muscle),
   )).value;
 
+  /// The exercises to choose from before anything is searched. For a swap of the exercise
+  /// [insteadOf] the ones like it come first.
+  Future<List<Choices>> choices({String? insteadOf}) async =>
+      (await _expect<ResponseChoices>(RequestChoices(insteadOf: insteadOf))).value;
+
   /// What these changes to a finished workout would change in the program, making none.
   Future<List<Difference>> preview({
     required String workout,

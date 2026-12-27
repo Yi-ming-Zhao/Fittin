@@ -9,18 +9,23 @@ abstract class PaletteRule {
   static PaletteRule deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return PaletteRuleName.load(deserializer);
-      case 1: return PaletteRuleReadable.load(deserializer);
-      case 2: return PaletteRuleApart.load(deserializer);
-      case 3: return PaletteRuleHue.load(deserializer);
-      default: throw Exception('Unknown variant index for PaletteRule: ' + index.toString());
+      case 0:
+        return PaletteRuleName.load(deserializer);
+      case 1:
+        return PaletteRuleReadable.load(deserializer);
+      case 2:
+        return PaletteRuleApart.load(deserializer);
+      case 3:
+        return PaletteRuleHue.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for PaletteRule: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static PaletteRule bincodeDeserialize(Uint8List input) {
@@ -33,16 +38,13 @@ abstract class PaletteRule {
   }
 }
 
-
 @immutable
 class PaletteRuleName extends PaletteRule {
-  const PaletteRuleName(
-  ) : super();
+  const PaletteRuleName() : super();
 
   static PaletteRuleName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PaletteRuleName(
-    );
+    final instance = PaletteRuleName();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +72,7 @@ class PaletteRuleName extends PaletteRule {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -121,9 +123,7 @@ class PaletteRuleReadable extends PaletteRule {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PaletteRuleReadable
-      && text == other.text
-      && on == other.on;
+    return other is PaletteRuleReadable && text == other.text && on == other.on;
   }
 
   @override
@@ -138,9 +138,9 @@ class PaletteRuleReadable extends PaletteRule {
 
     assert(() {
       fullString = '$runtimeType('
-        'text: $text, '
-        'on: $on'
-        ')';
+          'text: $text, '
+          'on: $on'
+          ')';
       return true;
     }());
 
@@ -150,13 +150,11 @@ class PaletteRuleReadable extends PaletteRule {
 
 @immutable
 class PaletteRuleApart extends PaletteRule {
-  const PaletteRuleApart(
-  ) : super();
+  const PaletteRuleApart() : super();
 
   static PaletteRuleApart load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PaletteRuleApart(
-    );
+    final instance = PaletteRuleApart();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -184,7 +182,7 @@ class PaletteRuleApart extends PaletteRule {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -229,8 +227,7 @@ class PaletteRuleHue extends PaletteRule {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PaletteRuleHue
-      && part == other.part;
+    return other is PaletteRuleHue && part == other.part;
   }
 
   @override
@@ -242,8 +239,8 @@ class PaletteRuleHue extends PaletteRule {
 
     assert(() {
       fullString = '$runtimeType('
-        'part: $part'
-        ')';
+          'part: $part'
+          ')';
       return true;
     }());
 

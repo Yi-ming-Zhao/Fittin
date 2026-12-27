@@ -9,17 +9,21 @@ abstract class Status {
   static Status deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return StatusOpen.load(deserializer);
-      case 1: return StatusFinished.load(deserializer);
-      case 2: return StatusDiscarded.load(deserializer);
-      default: throw Exception('Unknown variant index for Status: ' + index.toString());
+      case 0:
+        return StatusOpen.load(deserializer);
+      case 1:
+        return StatusFinished.load(deserializer);
+      case 2:
+        return StatusDiscarded.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Status: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Status bincodeDeserialize(Uint8List input) {
@@ -32,16 +36,13 @@ abstract class Status {
   }
 }
 
-
 @immutable
 class StatusOpen extends Status {
-  const StatusOpen(
-  ) : super();
+  const StatusOpen() : super();
 
   static StatusOpen load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = StatusOpen(
-    );
+    final instance = StatusOpen();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -69,7 +70,7 @@ class StatusOpen extends Status {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -79,13 +80,11 @@ class StatusOpen extends Status {
 
 @immutable
 class StatusFinished extends Status {
-  const StatusFinished(
-  ) : super();
+  const StatusFinished() : super();
 
   static StatusFinished load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = StatusFinished(
-    );
+    final instance = StatusFinished();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -113,7 +112,7 @@ class StatusFinished extends Status {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -123,13 +122,11 @@ class StatusFinished extends Status {
 
 @immutable
 class StatusDiscarded extends Status {
-  const StatusDiscarded(
-  ) : super();
+  const StatusDiscarded() : super();
 
   static StatusDiscarded load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = StatusDiscarded(
-    );
+    final instance = StatusDiscarded();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -157,7 +154,7 @@ class StatusDiscarded extends Status {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

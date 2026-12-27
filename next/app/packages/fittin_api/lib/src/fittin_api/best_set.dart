@@ -54,9 +54,9 @@ class BestSet {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class BestSet {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BestSet
-      && exercise == other.exercise
-      && done == other.done
-      && e1rm == other.e1rm;
+    return other is BestSet &&
+        exercise == other.exercise &&
+        done == other.done &&
+        e1rm == other.e1rm;
   }
 
   @override
@@ -83,10 +83,10 @@ class BestSet {
 
     assert(() {
       fullString = '$runtimeType('
-        'exercise: $exercise, '
-        'done: $done, '
-        'e1rm: $e1rm'
-        ')';
+          'exercise: $exercise, '
+          'done: $done, '
+          'e1rm: $e1rm'
+          ')';
       return true;
     }());
 

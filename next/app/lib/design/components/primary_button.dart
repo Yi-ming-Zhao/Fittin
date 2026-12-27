@@ -18,6 +18,7 @@ class PrimaryButton extends StatelessWidget {
     this.height = Targets.gym,
     this.expand = true,
     this.haptic = Haptic.light,
+    this.shrink = false,
   });
 
   final String label;
@@ -27,6 +28,10 @@ class PrimaryButton extends StatelessWidget {
   final double height;
   final bool expand;
   final Haptic haptic;
+
+  /// Between other buttons: closer padding, and a label too long for its room gets smaller
+  /// instead of being cut off.
+  final bool shrink;
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +47,8 @@ class PrimaryButton extends StatelessWidget {
       height: 1.2,
       letterSpacing: type.zh ? 0 : 0.1,
     );
-    final content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+    Widget content = Row(
+      mainAxisSize: expand && !shrink ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (loading)
@@ -59,6 +64,7 @@ class PrimaryButton extends StatelessWidget {
         ),
       ],
     );
+    if (shrink) content = FittedBox(fit: BoxFit.scaleDown, child: content);
     return Pressable(
       onTap: enabled ? onPressed : null,
       haptic: haptic,
@@ -70,7 +76,7 @@ class PrimaryButton extends StatelessWidget {
         duration: Motion.of(context, Motion.small),
         curve: Motion.enter,
         constraints: BoxConstraints(minHeight: height, minWidth: height),
-        padding: const EdgeInsets.symmetric(horizontal: Space.x6),
+        padding: EdgeInsets.symmetric(horizontal: shrink ? Space.x4 : Space.x6),
         decoration: BoxDecoration(
           color: !(enabled || loading)
               ? t.inkFill

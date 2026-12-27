@@ -60,9 +60,9 @@ class GymView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class GymView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GymView
-      && id == other.id
-      && active == other.active
-      && saved == other.saved
-      && form == other.form;
+    return other is GymView &&
+        id == other.id &&
+        active == other.active &&
+        saved == other.saved &&
+        form == other.form;
   }
 
   @override
@@ -91,11 +91,11 @@ class GymView {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'active: $active, '
-        'saved: $saved, '
-        'form: $form'
-        ')';
+          'id: $id, '
+          'active: $active, '
+          'saved: $saved, '
+          'form: $form'
+          ')';
       return true;
     }());
 

@@ -60,9 +60,9 @@ class NewRecord {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class NewRecord {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is NewRecord
-      && exercise == other.exercise
-      && set == other.set
-      && done == other.done
-      && kind == other.kind;
+    return other is NewRecord &&
+        exercise == other.exercise &&
+        set == other.set &&
+        done == other.done &&
+        kind == other.kind;
   }
 
   @override
@@ -91,11 +91,11 @@ class NewRecord {
 
     assert(() {
       fullString = '$runtimeType('
-        'exercise: $exercise, '
-        'set: $set, '
-        'done: $done, '
-        'kind: $kind'
-        ')';
+          'exercise: $exercise, '
+          'set: $set, '
+          'done: $done, '
+          'kind: $kind'
+          ')';
       return true;
     }());
 

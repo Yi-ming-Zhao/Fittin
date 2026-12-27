@@ -60,9 +60,9 @@ class ProgramUse {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class ProgramUse {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramUse
-      && id == other.id
-      && name == other.name
-      && active == other.active
-      && listEquals(days, other.days);
+    return other is ProgramUse &&
+        id == other.id &&
+        name == other.name &&
+        active == other.active &&
+        listEquals(days, other.days);
   }
 
   @override
@@ -91,11 +91,11 @@ class ProgramUse {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'name: $name, '
-        'active: $active, '
-        'days: $days'
-        ')';
+          'id: $id, '
+          'name: $name, '
+          'active: $active, '
+          'days: $days'
+          ')';
       return true;
     }());
 

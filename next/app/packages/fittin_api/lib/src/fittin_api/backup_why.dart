@@ -9,18 +9,23 @@ abstract class BackupWhy {
   static BackupWhy deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return BackupWhyDaily.load(deserializer);
-      case 1: return BackupWhyAsked.load(deserializer);
-      case 2: return BackupWhyBeforeUpdate.load(deserializer);
-      case 3: return BackupWhyBeforeRestore.load(deserializer);
-      default: throw Exception('Unknown variant index for BackupWhy: ' + index.toString());
+      case 0:
+        return BackupWhyDaily.load(deserializer);
+      case 1:
+        return BackupWhyAsked.load(deserializer);
+      case 2:
+        return BackupWhyBeforeUpdate.load(deserializer);
+      case 3:
+        return BackupWhyBeforeRestore.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for BackupWhy: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static BackupWhy bincodeDeserialize(Uint8List input) {
@@ -33,16 +38,13 @@ abstract class BackupWhy {
   }
 }
 
-
 @immutable
 class BackupWhyDaily extends BackupWhy {
-  const BackupWhyDaily(
-  ) : super();
+  const BackupWhyDaily() : super();
 
   static BackupWhyDaily load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = BackupWhyDaily(
-    );
+    final instance = BackupWhyDaily();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +72,7 @@ class BackupWhyDaily extends BackupWhy {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -80,13 +82,11 @@ class BackupWhyDaily extends BackupWhy {
 
 @immutable
 class BackupWhyAsked extends BackupWhy {
-  const BackupWhyAsked(
-  ) : super();
+  const BackupWhyAsked() : super();
 
   static BackupWhyAsked load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = BackupWhyAsked(
-    );
+    final instance = BackupWhyAsked();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -114,7 +114,7 @@ class BackupWhyAsked extends BackupWhy {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -124,13 +124,11 @@ class BackupWhyAsked extends BackupWhy {
 
 @immutable
 class BackupWhyBeforeUpdate extends BackupWhy {
-  const BackupWhyBeforeUpdate(
-  ) : super();
+  const BackupWhyBeforeUpdate() : super();
 
   static BackupWhyBeforeUpdate load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = BackupWhyBeforeUpdate(
-    );
+    final instance = BackupWhyBeforeUpdate();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -158,7 +156,7 @@ class BackupWhyBeforeUpdate extends BackupWhy {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -168,13 +166,11 @@ class BackupWhyBeforeUpdate extends BackupWhy {
 
 @immutable
 class BackupWhyBeforeRestore extends BackupWhy {
-  const BackupWhyBeforeRestore(
-  ) : super();
+  const BackupWhyBeforeRestore() : super();
 
   static BackupWhyBeforeRestore load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = BackupWhyBeforeRestore(
-    );
+    final instance = BackupWhyBeforeRestore();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -202,7 +198,7 @@ class BackupWhyBeforeRestore extends BackupWhy {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

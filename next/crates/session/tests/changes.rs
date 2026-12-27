@@ -580,6 +580,24 @@ fn a_set_is_skipped_until_it_is_done_or_the_skip_is_taken_back() {
 }
 
 #[test]
+fn a_set_the_lifter_added_can_be_a_warm_up_and_one_of_the_program_keeps_its_role() {
+    let start = three();
+    let role = |set: &str, role: Role| Change::Role { set: set.into(), role };
+    let added = add_set("e3", "a", Some("e3s2"));
+    let replay = each(&start, vec![added.clone(), role("a", Role::Warmup)]);
+    assert_eq!(replay.ignored, vec![]);
+    let roles = |workout: &Workout| -> Vec<Role> {
+        workout.entry("e3").unwrap().sets.iter().map(|set| set.role).collect()
+    };
+    assert_eq!(roles(&replay.workout), [Role::Work, Role::Work, Role::Warmup]);
+    let replay = each(&start, vec![added, role("a", Role::Warmup), role("a", Role::Work)]);
+    assert_eq!(roles(&replay.workout), [Role::Work; 3]);
+    let replay = each(&start, vec![role("e3s1", Role::Warmup), role("nope", Role::Work)]);
+    assert_eq!(whys(&replay), [Why::Planned, Why::NoSuchSet]);
+    assert_eq!(replay.workout.entries, untouched(&start).entries);
+}
+
+#[test]
 fn a_skipped_set_is_not_one_of_the_remaining_ones_and_is_missed_like_an_open_one() {
     let start = three();
     let skip = |set: &str| Change::SkipSet { set: set.into(), skipped: true };

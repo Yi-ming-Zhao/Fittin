@@ -9,41 +9,69 @@ abstract class ProgramFault {
   static ProgramFault deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ProgramFaultNoName.load(deserializer);
-      case 1: return ProgramFaultSameId.load(deserializer);
-      case 2: return ProgramFaultCount.load(deserializer);
-      case 3: return ProgramFaultNoSuchLift.load(deserializer);
-      case 4: return ProgramFaultNoSuchTrack.load(deserializer);
-      case 5: return ProgramFaultNoSuchStage.load(deserializer);
-      case 6: return ProgramFaultCircle.load(deserializer);
-      case 7: return ProgramFaultNotAnOwnMax.load(deserializer);
-      case 8: return ProgramFaultPercentNeedsLift.load(deserializer);
-      case 9: return ProgramFaultWorkingWeightNeedsTrack.load(deserializer);
-      case 10: return ProgramFaultRuleNeedsTrack.load(deserializer);
-      case 11: return ProgramFaultBackOffNeedsTopSet.load(deserializer);
-      case 12: return ProgramFaultNoSets.load(deserializer);
-      case 13: return ProgramFaultRest.load(deserializer);
-      case 14: return ProgramFaultMinutes.load(deserializer);
-      case 15: return ProgramFaultLongTier.load(deserializer);
-      case 16: return ProgramFaultTooManySets.load(deserializer);
-      case 17: return ProgramFaultLonelySuperset.load(deserializer);
-      case 18: return ProgramFaultSets.load(deserializer);
-      case 19: return ProgramFaultReps.load(deserializer);
-      case 20: return ProgramFaultSeconds.load(deserializer);
-      case 21: return ProgramFaultRepRange.load(deserializer);
-      case 22: return ProgramFaultBackOffNotLighter.load(deserializer);
-      case 23: return ProgramFaultUntilNeedsRpe.load(deserializer);
-      case 24: return ProgramFaultPercent.load(deserializer);
-      case 25: return ProgramFaultWeight.load(deserializer);
-      case 26: return ProgramFaultRpe.load(deserializer);
-      default: throw Exception('Unknown variant index for ProgramFault: ' + index.toString());
+      case 0:
+        return ProgramFaultNoName.load(deserializer);
+      case 1:
+        return ProgramFaultSameId.load(deserializer);
+      case 2:
+        return ProgramFaultCount.load(deserializer);
+      case 3:
+        return ProgramFaultNoSuchLift.load(deserializer);
+      case 4:
+        return ProgramFaultNoSuchTrack.load(deserializer);
+      case 5:
+        return ProgramFaultNoSuchStage.load(deserializer);
+      case 6:
+        return ProgramFaultCircle.load(deserializer);
+      case 7:
+        return ProgramFaultNotAnOwnMax.load(deserializer);
+      case 8:
+        return ProgramFaultPercentNeedsLift.load(deserializer);
+      case 9:
+        return ProgramFaultWorkingWeightNeedsTrack.load(deserializer);
+      case 10:
+        return ProgramFaultRuleNeedsTrack.load(deserializer);
+      case 11:
+        return ProgramFaultBackOffNeedsTopSet.load(deserializer);
+      case 12:
+        return ProgramFaultNoSets.load(deserializer);
+      case 13:
+        return ProgramFaultRest.load(deserializer);
+      case 14:
+        return ProgramFaultMinutes.load(deserializer);
+      case 15:
+        return ProgramFaultLongTier.load(deserializer);
+      case 16:
+        return ProgramFaultTooManySets.load(deserializer);
+      case 17:
+        return ProgramFaultLonelySuperset.load(deserializer);
+      case 18:
+        return ProgramFaultSets.load(deserializer);
+      case 19:
+        return ProgramFaultReps.load(deserializer);
+      case 20:
+        return ProgramFaultSeconds.load(deserializer);
+      case 21:
+        return ProgramFaultRepRange.load(deserializer);
+      case 22:
+        return ProgramFaultBackOffNotLighter.load(deserializer);
+      case 23:
+        return ProgramFaultUntilNeedsRpe.load(deserializer);
+      case 24:
+        return ProgramFaultPercent.load(deserializer);
+      case 25:
+        return ProgramFaultWeight.load(deserializer);
+      case 26:
+        return ProgramFaultRpe.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for ProgramFault: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static ProgramFault bincodeDeserialize(Uint8List input) {
@@ -56,16 +84,13 @@ abstract class ProgramFault {
   }
 }
 
-
 @immutable
 class ProgramFaultNoName extends ProgramFault {
-  const ProgramFaultNoName(
-  ) : super();
+  const ProgramFaultNoName() : super();
 
   static ProgramFaultNoName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultNoName(
-    );
+    final instance = ProgramFaultNoName();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -93,7 +118,7 @@ class ProgramFaultNoName extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -138,8 +163,7 @@ class ProgramFaultSameId extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultSameId
-      && id == other.id;
+    return other is ProgramFaultSameId && id == other.id;
   }
 
   @override
@@ -151,8 +175,8 @@ class ProgramFaultSameId extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id'
-        ')';
+          'id: $id'
+          ')';
       return true;
     }());
 
@@ -203,9 +227,7 @@ class ProgramFaultCount extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultCount
-      && part == other.part
-      && most == other.most;
+    return other is ProgramFaultCount && part == other.part && most == other.most;
   }
 
   @override
@@ -220,9 +242,9 @@ class ProgramFaultCount extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'part: $part, '
-        'most: $most'
-        ')';
+          'part: $part, '
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -267,8 +289,7 @@ class ProgramFaultNoSuchLift extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultNoSuchLift
-      && lift == other.lift;
+    return other is ProgramFaultNoSuchLift && lift == other.lift;
   }
 
   @override
@@ -280,8 +301,8 @@ class ProgramFaultNoSuchLift extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'lift: $lift'
-        ')';
+          'lift: $lift'
+          ')';
       return true;
     }());
 
@@ -326,8 +347,7 @@ class ProgramFaultNoSuchTrack extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultNoSuchTrack
-      && track == other.track;
+    return other is ProgramFaultNoSuchTrack && track == other.track;
   }
 
   @override
@@ -339,8 +359,8 @@ class ProgramFaultNoSuchTrack extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'track: $track'
-        ')';
+          'track: $track'
+          ')';
       return true;
     }());
 
@@ -385,8 +405,7 @@ class ProgramFaultNoSuchStage extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultNoSuchStage
-      && stage == other.stage;
+    return other is ProgramFaultNoSuchStage && stage == other.stage;
   }
 
   @override
@@ -398,8 +417,8 @@ class ProgramFaultNoSuchStage extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'stage: $stage'
-        ')';
+          'stage: $stage'
+          ')';
       return true;
     }());
 
@@ -409,13 +428,11 @@ class ProgramFaultNoSuchStage extends ProgramFault {
 
 @immutable
 class ProgramFaultCircle extends ProgramFault {
-  const ProgramFaultCircle(
-  ) : super();
+  const ProgramFaultCircle() : super();
 
   static ProgramFaultCircle load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultCircle(
-    );
+    final instance = ProgramFaultCircle();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -443,7 +460,7 @@ class ProgramFaultCircle extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -488,8 +505,7 @@ class ProgramFaultNotAnOwnMax extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultNotAnOwnMax
-      && lift == other.lift;
+    return other is ProgramFaultNotAnOwnMax && lift == other.lift;
   }
 
   @override
@@ -501,8 +517,8 @@ class ProgramFaultNotAnOwnMax extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'lift: $lift'
-        ')';
+          'lift: $lift'
+          ')';
       return true;
     }());
 
@@ -512,13 +528,11 @@ class ProgramFaultNotAnOwnMax extends ProgramFault {
 
 @immutable
 class ProgramFaultPercentNeedsLift extends ProgramFault {
-  const ProgramFaultPercentNeedsLift(
-  ) : super();
+  const ProgramFaultPercentNeedsLift() : super();
 
   static ProgramFaultPercentNeedsLift load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultPercentNeedsLift(
-    );
+    final instance = ProgramFaultPercentNeedsLift();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -546,7 +560,7 @@ class ProgramFaultPercentNeedsLift extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -556,13 +570,11 @@ class ProgramFaultPercentNeedsLift extends ProgramFault {
 
 @immutable
 class ProgramFaultWorkingWeightNeedsTrack extends ProgramFault {
-  const ProgramFaultWorkingWeightNeedsTrack(
-  ) : super();
+  const ProgramFaultWorkingWeightNeedsTrack() : super();
 
   static ProgramFaultWorkingWeightNeedsTrack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultWorkingWeightNeedsTrack(
-    );
+    final instance = ProgramFaultWorkingWeightNeedsTrack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -590,7 +602,7 @@ class ProgramFaultWorkingWeightNeedsTrack extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -600,13 +612,11 @@ class ProgramFaultWorkingWeightNeedsTrack extends ProgramFault {
 
 @immutable
 class ProgramFaultRuleNeedsTrack extends ProgramFault {
-  const ProgramFaultRuleNeedsTrack(
-  ) : super();
+  const ProgramFaultRuleNeedsTrack() : super();
 
   static ProgramFaultRuleNeedsTrack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultRuleNeedsTrack(
-    );
+    final instance = ProgramFaultRuleNeedsTrack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -634,7 +644,7 @@ class ProgramFaultRuleNeedsTrack extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -644,13 +654,11 @@ class ProgramFaultRuleNeedsTrack extends ProgramFault {
 
 @immutable
 class ProgramFaultBackOffNeedsTopSet extends ProgramFault {
-  const ProgramFaultBackOffNeedsTopSet(
-  ) : super();
+  const ProgramFaultBackOffNeedsTopSet() : super();
 
   static ProgramFaultBackOffNeedsTopSet load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultBackOffNeedsTopSet(
-    );
+    final instance = ProgramFaultBackOffNeedsTopSet();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -678,7 +686,7 @@ class ProgramFaultBackOffNeedsTopSet extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -688,13 +696,11 @@ class ProgramFaultBackOffNeedsTopSet extends ProgramFault {
 
 @immutable
 class ProgramFaultNoSets extends ProgramFault {
-  const ProgramFaultNoSets(
-  ) : super();
+  const ProgramFaultNoSets() : super();
 
   static ProgramFaultNoSets load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultNoSets(
-    );
+    final instance = ProgramFaultNoSets();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -722,7 +728,7 @@ class ProgramFaultNoSets extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -767,8 +773,7 @@ class ProgramFaultRest extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultRest
-      && most == other.most;
+    return other is ProgramFaultRest && most == other.most;
   }
 
   @override
@@ -780,8 +785,8 @@ class ProgramFaultRest extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -826,8 +831,7 @@ class ProgramFaultMinutes extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultMinutes
-      && most == other.most;
+    return other is ProgramFaultMinutes && most == other.most;
   }
 
   @override
@@ -839,8 +843,8 @@ class ProgramFaultMinutes extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -885,8 +889,7 @@ class ProgramFaultLongTier extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultLongTier
-      && most == other.most;
+    return other is ProgramFaultLongTier && most == other.most;
   }
 
   @override
@@ -898,8 +901,8 @@ class ProgramFaultLongTier extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -944,8 +947,7 @@ class ProgramFaultTooManySets extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultTooManySets
-      && most == other.most;
+    return other is ProgramFaultTooManySets && most == other.most;
   }
 
   @override
@@ -957,8 +959,8 @@ class ProgramFaultTooManySets extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -1003,8 +1005,7 @@ class ProgramFaultLonelySuperset extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultLonelySuperset
-      && label == other.label;
+    return other is ProgramFaultLonelySuperset && label == other.label;
   }
 
   @override
@@ -1016,8 +1017,8 @@ class ProgramFaultLonelySuperset extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'label: $label'
-        ')';
+          'label: $label'
+          ')';
       return true;
     }());
 
@@ -1062,8 +1063,7 @@ class ProgramFaultSets extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultSets
-      && most == other.most;
+    return other is ProgramFaultSets && most == other.most;
   }
 
   @override
@@ -1075,8 +1075,8 @@ class ProgramFaultSets extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -1121,8 +1121,7 @@ class ProgramFaultReps extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultReps
-      && most == other.most;
+    return other is ProgramFaultReps && most == other.most;
   }
 
   @override
@@ -1134,8 +1133,8 @@ class ProgramFaultReps extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -1180,8 +1179,7 @@ class ProgramFaultSeconds extends ProgramFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramFaultSeconds
-      && most == other.most;
+    return other is ProgramFaultSeconds && most == other.most;
   }
 
   @override
@@ -1193,8 +1191,8 @@ class ProgramFaultSeconds extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        'most: $most'
-        ')';
+          'most: $most'
+          ')';
       return true;
     }());
 
@@ -1204,13 +1202,11 @@ class ProgramFaultSeconds extends ProgramFault {
 
 @immutable
 class ProgramFaultRepRange extends ProgramFault {
-  const ProgramFaultRepRange(
-  ) : super();
+  const ProgramFaultRepRange() : super();
 
   static ProgramFaultRepRange load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultRepRange(
-    );
+    final instance = ProgramFaultRepRange();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1238,7 +1234,7 @@ class ProgramFaultRepRange extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -1248,13 +1244,11 @@ class ProgramFaultRepRange extends ProgramFault {
 
 @immutable
 class ProgramFaultBackOffNotLighter extends ProgramFault {
-  const ProgramFaultBackOffNotLighter(
-  ) : super();
+  const ProgramFaultBackOffNotLighter() : super();
 
   static ProgramFaultBackOffNotLighter load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultBackOffNotLighter(
-    );
+    final instance = ProgramFaultBackOffNotLighter();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1282,7 +1276,7 @@ class ProgramFaultBackOffNotLighter extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -1292,13 +1286,11 @@ class ProgramFaultBackOffNotLighter extends ProgramFault {
 
 @immutable
 class ProgramFaultUntilNeedsRpe extends ProgramFault {
-  const ProgramFaultUntilNeedsRpe(
-  ) : super();
+  const ProgramFaultUntilNeedsRpe() : super();
 
   static ProgramFaultUntilNeedsRpe load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultUntilNeedsRpe(
-    );
+    final instance = ProgramFaultUntilNeedsRpe();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1326,7 +1318,7 @@ class ProgramFaultUntilNeedsRpe extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -1336,13 +1328,11 @@ class ProgramFaultUntilNeedsRpe extends ProgramFault {
 
 @immutable
 class ProgramFaultPercent extends ProgramFault {
-  const ProgramFaultPercent(
-  ) : super();
+  const ProgramFaultPercent() : super();
 
   static ProgramFaultPercent load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultPercent(
-    );
+    final instance = ProgramFaultPercent();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1370,7 +1360,7 @@ class ProgramFaultPercent extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -1380,13 +1370,11 @@ class ProgramFaultPercent extends ProgramFault {
 
 @immutable
 class ProgramFaultWeight extends ProgramFault {
-  const ProgramFaultWeight(
-  ) : super();
+  const ProgramFaultWeight() : super();
 
   static ProgramFaultWeight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultWeight(
-    );
+    final instance = ProgramFaultWeight();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1414,7 +1402,7 @@ class ProgramFaultWeight extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -1424,13 +1412,11 @@ class ProgramFaultWeight extends ProgramFault {
 
 @immutable
 class ProgramFaultRpe extends ProgramFault {
-  const ProgramFaultRpe(
-  ) : super();
+  const ProgramFaultRpe() : super();
 
   static ProgramFaultRpe load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ProgramFaultRpe(
-    );
+    final instance = ProgramFaultRpe();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1458,7 +1444,7 @@ class ProgramFaultRpe extends ProgramFault {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

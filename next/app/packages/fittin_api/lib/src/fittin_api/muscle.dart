@@ -9,33 +9,53 @@ abstract class Muscle {
   static Muscle deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return MuscleChest.load(deserializer);
-      case 1: return MuscleAnteriorDeltoids.load(deserializer);
-      case 2: return MuscleLateralDeltoids.load(deserializer);
-      case 3: return MuscleRearDeltoids.load(deserializer);
-      case 4: return MuscleTriceps.load(deserializer);
-      case 5: return MuscleBiceps.load(deserializer);
-      case 6: return MuscleForearms.load(deserializer);
-      case 7: return MuscleLats.load(deserializer);
-      case 8: return MuscleUpperBack.load(deserializer);
-      case 9: return MuscleLowerBack.load(deserializer);
-      case 10: return MuscleCore.load(deserializer);
-      case 11: return MuscleGlutes.load(deserializer);
-      case 12: return MuscleQuadriceps.load(deserializer);
-      case 13: return MuscleHamstrings.load(deserializer);
-      case 14: return MuscleCalves.load(deserializer);
-      case 15: return MuscleAdductors.load(deserializer);
-      case 16: return MuscleRotatorCuff.load(deserializer);
-      case 17: return MuscleHipFlexors.load(deserializer);
-      case 18: return MuscleTibialisAnterior.load(deserializer);
-      default: throw Exception('Unknown variant index for Muscle: ' + index.toString());
+      case 0:
+        return MuscleChest.load(deserializer);
+      case 1:
+        return MuscleAnteriorDeltoids.load(deserializer);
+      case 2:
+        return MuscleLateralDeltoids.load(deserializer);
+      case 3:
+        return MuscleRearDeltoids.load(deserializer);
+      case 4:
+        return MuscleTriceps.load(deserializer);
+      case 5:
+        return MuscleBiceps.load(deserializer);
+      case 6:
+        return MuscleForearms.load(deserializer);
+      case 7:
+        return MuscleLats.load(deserializer);
+      case 8:
+        return MuscleUpperBack.load(deserializer);
+      case 9:
+        return MuscleLowerBack.load(deserializer);
+      case 10:
+        return MuscleCore.load(deserializer);
+      case 11:
+        return MuscleGlutes.load(deserializer);
+      case 12:
+        return MuscleQuadriceps.load(deserializer);
+      case 13:
+        return MuscleHamstrings.load(deserializer);
+      case 14:
+        return MuscleCalves.load(deserializer);
+      case 15:
+        return MuscleAdductors.load(deserializer);
+      case 16:
+        return MuscleRotatorCuff.load(deserializer);
+      case 17:
+        return MuscleHipFlexors.load(deserializer);
+      case 18:
+        return MuscleTibialisAnterior.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Muscle: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Muscle bincodeDeserialize(Uint8List input) {
@@ -48,16 +68,13 @@ abstract class Muscle {
   }
 }
 
-
 @immutable
 class MuscleChest extends Muscle {
-  const MuscleChest(
-  ) : super();
+  const MuscleChest() : super();
 
   static MuscleChest load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleChest(
-    );
+    final instance = MuscleChest();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -85,7 +102,7 @@ class MuscleChest extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -95,13 +112,11 @@ class MuscleChest extends Muscle {
 
 @immutable
 class MuscleAnteriorDeltoids extends Muscle {
-  const MuscleAnteriorDeltoids(
-  ) : super();
+  const MuscleAnteriorDeltoids() : super();
 
   static MuscleAnteriorDeltoids load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleAnteriorDeltoids(
-    );
+    final instance = MuscleAnteriorDeltoids();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -129,7 +144,7 @@ class MuscleAnteriorDeltoids extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -139,13 +154,11 @@ class MuscleAnteriorDeltoids extends Muscle {
 
 @immutable
 class MuscleLateralDeltoids extends Muscle {
-  const MuscleLateralDeltoids(
-  ) : super();
+  const MuscleLateralDeltoids() : super();
 
   static MuscleLateralDeltoids load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleLateralDeltoids(
-    );
+    final instance = MuscleLateralDeltoids();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -173,7 +186,7 @@ class MuscleLateralDeltoids extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -183,13 +196,11 @@ class MuscleLateralDeltoids extends Muscle {
 
 @immutable
 class MuscleRearDeltoids extends Muscle {
-  const MuscleRearDeltoids(
-  ) : super();
+  const MuscleRearDeltoids() : super();
 
   static MuscleRearDeltoids load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleRearDeltoids(
-    );
+    final instance = MuscleRearDeltoids();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -217,7 +228,7 @@ class MuscleRearDeltoids extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -227,13 +238,11 @@ class MuscleRearDeltoids extends Muscle {
 
 @immutable
 class MuscleTriceps extends Muscle {
-  const MuscleTriceps(
-  ) : super();
+  const MuscleTriceps() : super();
 
   static MuscleTriceps load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleTriceps(
-    );
+    final instance = MuscleTriceps();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -261,7 +270,7 @@ class MuscleTriceps extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -271,13 +280,11 @@ class MuscleTriceps extends Muscle {
 
 @immutable
 class MuscleBiceps extends Muscle {
-  const MuscleBiceps(
-  ) : super();
+  const MuscleBiceps() : super();
 
   static MuscleBiceps load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleBiceps(
-    );
+    final instance = MuscleBiceps();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -305,7 +312,7 @@ class MuscleBiceps extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -315,13 +322,11 @@ class MuscleBiceps extends Muscle {
 
 @immutable
 class MuscleForearms extends Muscle {
-  const MuscleForearms(
-  ) : super();
+  const MuscleForearms() : super();
 
   static MuscleForearms load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleForearms(
-    );
+    final instance = MuscleForearms();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -349,7 +354,7 @@ class MuscleForearms extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -359,13 +364,11 @@ class MuscleForearms extends Muscle {
 
 @immutable
 class MuscleLats extends Muscle {
-  const MuscleLats(
-  ) : super();
+  const MuscleLats() : super();
 
   static MuscleLats load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleLats(
-    );
+    final instance = MuscleLats();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -393,7 +396,7 @@ class MuscleLats extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -403,13 +406,11 @@ class MuscleLats extends Muscle {
 
 @immutable
 class MuscleUpperBack extends Muscle {
-  const MuscleUpperBack(
-  ) : super();
+  const MuscleUpperBack() : super();
 
   static MuscleUpperBack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleUpperBack(
-    );
+    final instance = MuscleUpperBack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -437,7 +438,7 @@ class MuscleUpperBack extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -447,13 +448,11 @@ class MuscleUpperBack extends Muscle {
 
 @immutable
 class MuscleLowerBack extends Muscle {
-  const MuscleLowerBack(
-  ) : super();
+  const MuscleLowerBack() : super();
 
   static MuscleLowerBack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleLowerBack(
-    );
+    final instance = MuscleLowerBack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -481,7 +480,7 @@ class MuscleLowerBack extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -491,13 +490,11 @@ class MuscleLowerBack extends Muscle {
 
 @immutable
 class MuscleCore extends Muscle {
-  const MuscleCore(
-  ) : super();
+  const MuscleCore() : super();
 
   static MuscleCore load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleCore(
-    );
+    final instance = MuscleCore();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -525,7 +522,7 @@ class MuscleCore extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -535,13 +532,11 @@ class MuscleCore extends Muscle {
 
 @immutable
 class MuscleGlutes extends Muscle {
-  const MuscleGlutes(
-  ) : super();
+  const MuscleGlutes() : super();
 
   static MuscleGlutes load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleGlutes(
-    );
+    final instance = MuscleGlutes();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -569,7 +564,7 @@ class MuscleGlutes extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -579,13 +574,11 @@ class MuscleGlutes extends Muscle {
 
 @immutable
 class MuscleQuadriceps extends Muscle {
-  const MuscleQuadriceps(
-  ) : super();
+  const MuscleQuadriceps() : super();
 
   static MuscleQuadriceps load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleQuadriceps(
-    );
+    final instance = MuscleQuadriceps();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -613,7 +606,7 @@ class MuscleQuadriceps extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -623,13 +616,11 @@ class MuscleQuadriceps extends Muscle {
 
 @immutable
 class MuscleHamstrings extends Muscle {
-  const MuscleHamstrings(
-  ) : super();
+  const MuscleHamstrings() : super();
 
   static MuscleHamstrings load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleHamstrings(
-    );
+    final instance = MuscleHamstrings();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -657,7 +648,7 @@ class MuscleHamstrings extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -667,13 +658,11 @@ class MuscleHamstrings extends Muscle {
 
 @immutable
 class MuscleCalves extends Muscle {
-  const MuscleCalves(
-  ) : super();
+  const MuscleCalves() : super();
 
   static MuscleCalves load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleCalves(
-    );
+    final instance = MuscleCalves();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -701,7 +690,7 @@ class MuscleCalves extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -711,13 +700,11 @@ class MuscleCalves extends Muscle {
 
 @immutable
 class MuscleAdductors extends Muscle {
-  const MuscleAdductors(
-  ) : super();
+  const MuscleAdductors() : super();
 
   static MuscleAdductors load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleAdductors(
-    );
+    final instance = MuscleAdductors();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -745,7 +732,7 @@ class MuscleAdductors extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -755,13 +742,11 @@ class MuscleAdductors extends Muscle {
 
 @immutable
 class MuscleRotatorCuff extends Muscle {
-  const MuscleRotatorCuff(
-  ) : super();
+  const MuscleRotatorCuff() : super();
 
   static MuscleRotatorCuff load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleRotatorCuff(
-    );
+    final instance = MuscleRotatorCuff();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -789,7 +774,7 @@ class MuscleRotatorCuff extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -799,13 +784,11 @@ class MuscleRotatorCuff extends Muscle {
 
 @immutable
 class MuscleHipFlexors extends Muscle {
-  const MuscleHipFlexors(
-  ) : super();
+  const MuscleHipFlexors() : super();
 
   static MuscleHipFlexors load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleHipFlexors(
-    );
+    final instance = MuscleHipFlexors();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -833,7 +816,7 @@ class MuscleHipFlexors extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -843,13 +826,11 @@ class MuscleHipFlexors extends Muscle {
 
 @immutable
 class MuscleTibialisAnterior extends Muscle {
-  const MuscleTibialisAnterior(
-  ) : super();
+  const MuscleTibialisAnterior() : super();
 
   static MuscleTibialisAnterior load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MuscleTibialisAnterior(
-    );
+    final instance = MuscleTibialisAnterior();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -877,7 +858,7 @@ class MuscleTibialisAnterior extends Muscle {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

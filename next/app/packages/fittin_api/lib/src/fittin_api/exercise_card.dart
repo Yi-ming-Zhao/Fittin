@@ -90,9 +90,9 @@ class ExerciseCard {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class ExerciseCard {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseCard
-      && id == other.id
-      && name == other.name
-      && fullName == other.fullName
-      && equipment == other.equipment
-      && perHand == other.perHand
-      && listEquals(muscles, other.muscles)
-      && measurement == other.measurement
-      && own == other.own
-      && lastAt == other.lastAt;
+    return other is ExerciseCard &&
+        id == other.id &&
+        name == other.name &&
+        fullName == other.fullName &&
+        equipment == other.equipment &&
+        perHand == other.perHand &&
+        listEquals(muscles, other.muscles) &&
+        measurement == other.measurement &&
+        own == other.own &&
+        lastAt == other.lastAt;
   }
 
   @override
@@ -131,16 +131,16 @@ class ExerciseCard {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'name: $name, '
-        'fullName: $fullName, '
-        'equipment: $equipment, '
-        'perHand: $perHand, '
-        'muscles: $muscles, '
-        'measurement: $measurement, '
-        'own: $own, '
-        'lastAt: $lastAt'
-        ')';
+          'id: $id, '
+          'name: $name, '
+          'fullName: $fullName, '
+          'equipment: $equipment, '
+          'perHand: $perHand, '
+          'muscles: $muscles, '
+          'measurement: $measurement, '
+          'own: $own, '
+          'lastAt: $lastAt'
+          ')';
       return true;
     }());
 
