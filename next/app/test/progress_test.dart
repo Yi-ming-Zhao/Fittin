@@ -11,11 +11,13 @@ import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/progress/body_shapes.dart';
+import 'package:fittin/features/progress/calendar_screen.dart';
 import 'package:fittin/features/progress/lift_screen.dart';
 import 'package:fittin/features/progress/milestones_screen.dart';
 import 'package:fittin/features/progress/progress_screen.dart';
 import 'package:fittin/features/progress/progress_strings.dart';
 import 'package:fittin/features/progress/progress_widgets.dart';
+import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/summary/summary_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -300,6 +302,59 @@ void main() {
     expect(find.byType(ProgressScreen).hitTestable(), findsOneWidget);
     await app.openTab('today');
     expect(find.byKey(const Key('new-milestones')), findsNothing);
+  });
+
+  testWidgets('the cards of Today open the weeks of the program and the page of the lift', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.lifter();
+    await app.startFromPlans('gzclp-4day-12week', max: '100');
+    await app.open(const Key('stat-cycle'));
+    expect(find.byType(CalendarScreen), findsOneWidget);
+    final view = tester.widget(find.byWidgetPredicate((widget) => widget is FittinSegmented));
+    expect((view as FittinSegmented).value.toString(), endsWith('plan'));
+    await app.back();
+    // A swipe shows the next lift, a tap opens the page of the one that is shown.
+    final trends = app.state.home!.trends;
+    expect(trends.length, greaterThan(1));
+    await tester.fling(find.byKey(const Key('stat-trend')), const Offset(-120, 0), 800);
+    await app.settle();
+    await app.open(const Key('stat-trend'));
+    expect(tester.widget<LiftScreen>(find.byType(LiftScreen)).exercise, trends[1].exercise);
+  });
+
+  testWidgets('a record has its day, its sets with RPE and e1RM, its marks, and goes on', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    Did pullUp(int reps) => ('pull_up', 'Pull-up', [(0, reps, null)]);
+    await app.did(9, [
+      sq([(100, 5, 8)]),
+      pullUp(8),
+    ]);
+    final id = await app.did(2, [
+      sq([(105, 5, 8)]),
+      pullUp(9),
+    ]);
+    await tester.runAsync(app.state.refreshHome);
+    await app.settle();
+    await app.open(Key('recent-$id'));
+    final view = (await tester.runAsync(() => app.core.workout(id)))!;
+    expect(text(dateText(app.state.s, view.startedAt)), findsWidgets, reason: screenText());
+    await app.show(find.byKey(const Key('set-x0s0')));
+    final set = view.entries.first.sets.single;
+    for (final part in ['105 × 5', '8', estimateNumber(set.e1rm!)]) {
+      expect(inKey('set-x0s0', find.text(part)), findsOneWidget, reason: screenText());
+    }
+    expect(inKey('set-x0s0', find.byIcon(Icons.emoji_events_outlined)), findsOneWidget);
+    // A set without a weight is no 0 kg.
+    await app.show(find.byKey(const Key('set-x1s0')));
+    expect(inKey('set-x1s0', find.text('BW × 9')), findsOneWidget);
+
+    await app.tap(find.byTooltip(app.t('menu')));
+    await app.tapText(app.t('continueThis'));
+    expect(find.byType(SessionScreen), findsOneWidget);
   });
 
   testWidgets('the volume of a week is made of exercises, and those of sets', (tester) async {

@@ -29,6 +29,7 @@ PlannedSet _set(Reps reps, {double? weight, double? rpe}) => PlannedSet(
       : TargetLoad(
           value: Load(weight: kg(weight), exact: kg(weight), why: const WhyFixed()),
         ),
+  drops: const [],
 );
 
 String _scheme(List<PlannedSet> sets) => Prescription.of(
