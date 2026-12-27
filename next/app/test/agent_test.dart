@@ -193,7 +193,8 @@ void main() {
   });
 
   testWidgets('a question is answered from the log, with a chart the app draws', (tester) async {
-    final (app, w) = await connected(tester, days: 3);
+    // The first day comes twice: a line needs two estimates.
+    final (app, w) = await connected(tester, days: 5);
     model
       ..calls([
         ('get_progress', {'exercise': 'squat'}),
@@ -232,18 +233,20 @@ void main() {
   testWidgets('a body weight is written down when it is confirmed', (tester) async {
     final (app, w) = await connected(tester);
     model.calls([
-      (
-        'propose_measurement',
-        {'date': '2025-01-02', 'time': '07:30', 'weight': 92.4, 'why': 'You told me.'},
-      ),
+      ('propose_measurement', {'date': '2025-01-02', 'weight': 92.4, 'why': 'You told me.'}),
     ]);
     await ask(app, 'I weighed 92.4');
     expect(find.text('Body weight'), findsOneWidget);
-    expect(find.text('92.4 kg', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Thu, 2 Jan 2025', findRichText: true),
+      findsOneWidget,
+      reason: 'no time was said',
+    );
+    expect(find.text('92.4\u00a0kg', findRichText: true), findsOneWidget);
     model.says('It is written down.');
     await app.tap(find.byKey(const Key('proposal-yes')));
     expect(find.text(w.kind(const AgentChangeNewMeasurement())), findsOneWidget);
-    expect(find.textContaining('92.4 kg'), findsOneWidget);
+    expect(find.textContaining('92.4\u00a0kg'), findsOneWidget);
   });
 
   testWidgets('a proposal changes nothing until it is confirmed, and can be undone', (
@@ -281,7 +284,7 @@ void main() {
     model.says('Done, your next bench is lighter.');
     await app.tap(find.byKey(const Key('proposal-yes')));
     expect(find.byKey(const Key('proposal-yes')), findsNothing);
-    expect(find.textContaining('→ 50 kg'), findsOneWidget);
+    expect(find.textContaining('→ 50\u00a0kg'), findsOneWidget);
     expect(find.text('Done, your next bench is lighter.', findRichText: true), findsOneWidget);
     expect(model.results.last['status'], 'confirmed');
     expect(await week(), isNot(before));
@@ -483,7 +486,7 @@ void main() {
 
       final app = await Harness.start(tester, language: language, size: phones['320x640']!);
       await app.startProgram();
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 5; i++) {
         await app.finishDay();
       }
       await app.openTab('ai');
@@ -493,6 +496,7 @@ void main() {
       await check();
       await app.show(find.byKey(const Key('agent-report')));
       await check();
+      await app.show(find.byKey(const Key('header-back')));
       await tester.tap(find.byKey(const Key('header-back')).hitTestable().first);
       await app.settle();
 

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_strings.dart';
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
@@ -200,7 +201,14 @@ class _ImportSheetState extends State<ImportSheet> {
       Text(s.ms('replaceQ'), style: type.heading),
       const SizedBox(height: Space.x2),
       Text(s.ms('replaceNote'), style: type.body),
-      if (missing > 0) ...[const SizedBox(height: Space.x4), WarningBox(s.mn('goes', missing))],
+      // What the account has is read again after this.
+      if (context.app.account.user != null) ...[
+        const SizedBox(height: Space.x2),
+        Text(s.ac('replacedToo'), style: type.body),
+      ] else if (missing > 0) ...[
+        const SizedBox(height: Space.x4),
+        WarningBox(s.mn('goes', missing)),
+      ],
       const SizedBox(height: Space.x4),
       _Note(s.ms(web ? 'webNoWayBack' : 'restoreSafe'), centered: false),
       const SizedBox(height: Space.x5),

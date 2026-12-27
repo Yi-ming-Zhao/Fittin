@@ -102,21 +102,19 @@ void main() {
     await s.app.tap(find.byKey(Key('plan-${jacked.id}')));
     await s.app.tapKey('plan-start');
     await s.picture('08-maxes');
-    for (var i = 0; i < 12 && find.byKey(const Key('review-start')).evaluate().isEmpty; i++) {
+    for (final max in ['180', '120', '210', '75']) {
+      if (find.byKey(const Key('max-next')).evaluate().isEmpty) break;
+      for (final digit in max.split('')) {
+        await s.tester.tap(find.text(digit).last);
+        await s.tester.pump();
+      }
       await s.app.tapKey('max-next');
     }
-    await s.picture('09-review');
-    await s.tester.drag(find.byType(Scrollable).last, const Offset(0, -520));
-    await s.picture('10-review-more');
-    final row = find.byKey(const Key('review-1-3'));
-    if (row.evaluate().isNotEmpty) {
-      await s.app.tap(row);
-      await s.picture('11-weight');
-      await s.app.closeSheet();
-    }
-    await s.app.tapKey('header-back');
-    await s.app.closeSheet();
-    await s.app.tapKey('header-back');
+    await s.picture('09-review', tall: 1500);
+    await s.app.tap(find.byKey(const Key('review-1-2')));
+    await s.picture('11-weight');
+    s.app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await s.app.settle();
     final home = s.app.state.home!.run!;
     s.app.state.showHome((await s.tester.runAsync(() => s.app.core.endRun(home.id)))!);
     await s.app.settle();

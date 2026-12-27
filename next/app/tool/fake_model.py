@@ -84,6 +84,7 @@ def trend(zh, had, name):
         return "", [("show_chart", {"exercise": name, "weeks": 9})]
     progress = had["get_progress"]
     weeks = progress["by_week"]
+    span = progress["weeks_asked_for"]
     first, last = weeks[0]["best_estimated_1rm"], weeks[-1]["best_estimated_1rm"]
     bests = progress["heaviest_ever_for_reps"]
     best = max(bests, key=lambda one: (one["reps"] >= 3, float(one["weight"].split()[0])))
@@ -91,13 +92,13 @@ def trend(zh, had, name):
     exercise = progress["exercise"]
     if zh:
         return (
-            f"还在进步。{exercise}的估算 1RM 在 {len(weeks)} 周里从 {first} 到了 **{last}**。\n\n"
+            f"还在进步。{exercise}的估算 1RM 在 {span} 周里从 {first} 到了 **{last}**。\n\n"
             f"- 你最好的一组是 **{best['weight']} × {best['reps']}**，{best['on']} 完成。\n"
-            f"- 这段时间你练了 **{workouts} 次**，很规律。\n\n"
+            f"- 这段时间你练了 **{workouts} 次**，没有中断。\n\n"
             "下次按计划加重就好，不需要改动。"
         ), []
     return (
-        f"Yes. Your estimated 1RM went from {first} to **{last}** in {len(weeks)} weeks.\n\n"
+        f"Yes. Your estimated 1RM went from {first} to **{last}** in {span} weeks.\n\n"
         f"- Your best set was **{best['weight']} × {best['reps']}** on {best['on']}.\n"
         f"- You trained it **{workouts} times** in that time.\n\n"
         "Go on with the plan as it is. I would not change anything here."
@@ -140,11 +141,12 @@ def weigh_in(zh, had, question, body):
         return decided(zh, had["propose_measurement"], "记好了。" if zh else "It is written down.")
     if "get_body" not in had:
         return "", [("get_body", {"days": 30})]
-    # The day is in what the app told the model.
-    date = re.search(r"Now: (\d{4}-\d\d-\d\d)", body["messages"][0]["content"])[1]
+    # The day is in what the app told the model. Without a time it is noon, which must be over.
+    now = re.search(r"Now: (\S+) \S+ (\d\d:\d\d)", body["messages"][0]["content"])
+    when = {"date": now[1]} | ({"time": now[2]} if now[2] < "12:01" else {})
     weight = float(re.search(r"\d+(\.\d+)?", question)[0])
     why = "你刚告诉我的数值。" if zh else "The number you just told me."
-    return "", [("propose_measurement", {"date": date, "time": "00:30", "weight": weight, "why": why})]
+    return "", [("propose_measurement", when | {"weight": weight, "why": why})]
 
 
 def decided(zh, result, done):
@@ -233,7 +235,7 @@ def deload(zh, had):
     edit |= {"name": "减量周" if zh else "Deload", "load_percent": 85, "most_sets": 2}
     if zh:
         text = f"可以。我在第 {week} 周之后加一周：动作不变，重量减到 85%，每个动作最多两组。"
-        why = "每个周期结束后轻松一周，再开始下一轮时更有力气。"
+        why = "每个周期结束后减量一周，再开始下一轮时更有力气。"
         name = f"{now['program']} · 含减量周"
     else:
         text = (
@@ -256,8 +258,8 @@ def palette(zh, had):
         "warning": "#E3B04B", "danger": "#F07A6A",
     }
     args = {
-        "name": "赤焰" if zh else "Red Clay", "dark": True, "colors": colors,
-        "why": "深色背景配暖红色，在昏暗的力量房也看得清。" if zh
+        "name": "深红" if zh else "Red Clay", "dark": True, "colors": colors,
+        "why": "深色背景配暖红色，在暗处也看得清。" if zh
         else "Dark ground with a warm red, easy to read in a dim gym.",
     }
     return "", [("propose_palette", args)]

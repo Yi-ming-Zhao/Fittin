@@ -235,7 +235,7 @@ class AgentStrings {
     PalettePartForeground() => _('Text', '文字'),
     PalettePartMutedForeground() => _('Quiet text', '次要文字'),
     PalettePartAccent() => _('Accent', '强调色'),
-    PalettePartAccentInk() => _('Text on accent', '强调色上的文字'),
+    PalettePartAccentInk() => _('On accent', '强调文字'),
     PalettePartStrength() => _('Strength', '力量'),
     PalettePartCardio() => _('Cardio', '有氧'),
     PalettePartSuccess() => _('Good', '良好'),
@@ -262,17 +262,24 @@ class AgentStrings {
     ChangeValueSets(:final done) => lastTimeText(s, done),
     ChangeValueNotDone() => _('not done', '未完成'),
     ChangeValueLeftOut() => _('left out', '跳过'),
-    ChangeValueTime(:final at) => '${dateText(s, at)}, ${timeText(at)}',
+    ChangeValueTime(:final at) => _time(at),
     ChangeValueText(:final value) => value.isEmpty ? _('sets of its progression', '按进阶规则') : value,
     ChangeValueEquipment(:final value) => s.equipment(value),
     ChangeValueMuscles(:final value) => s.musclesOf(value),
-    ChangeValueDark(:final value) => value ? _('dark', '深色') : _('light', '浅色'),
+    ChangeValueDark(:final value) => value ? _('Dark', '深色') : _('Light', '浅色'),
     ChangeValueColor(:final value) => value,
     ChangeValuePercent(:final value) => '${number(value)}%',
     ChangeValueLength(:final value) =>
       '${number(value.value)} ${value.unit is LengthUnitCm ? 'cm' : 'in'}',
     _ => '',
   };
+
+  /// Noon is what the core takes when nobody said a time, so it is left out.
+  String _time(double ms) {
+    final day = at(ms);
+    final date = dateText(s, ms);
+    return day.hour == 12 && day.minute == 0 ? date : '$date, ${timeText(ms)}';
+  }
 
   /// "120 kg × 5 @8".
   String set(DoneSet done) {

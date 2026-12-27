@@ -268,7 +268,9 @@ class _ChooseSheetState extends State<_ChooseSheet> {
     final name = version.thisDevice
         ? s.ac('thisDevice')
         : version.device ?? s.ac(at == null ? 'inWorkout' : 'otherDevice');
-    final from = at == null ? name : s.ac('onDevice', {'name': name, 'time': recentText(s, at)});
+    final from = at == null
+        ? name
+        : s.ac('onDevice', {'name': name, 'time': recentText(s, at, inside: true)});
     return more == null ? from : '$more\n$from';
   }
 }

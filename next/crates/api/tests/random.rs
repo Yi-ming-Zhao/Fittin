@@ -1055,8 +1055,34 @@ fn program_form(random: &mut Random, world: &World) -> ProgramForm {
     form
 }
 
+/// An exercise that can be saved.
+fn good_form() -> ExerciseForm {
+    ExerciseForm {
+        name_en: "Pit Squat".into(),
+        name_zh: String::new(),
+        movement: Movement::Squat,
+        equipment: EquipmentKind::Machine,
+        load: LoadMeaning::TotalExternal,
+        step: kg(2.5),
+        primary: vec![Muscle::Quadriceps],
+        secondary: vec![Muscle::Glutes],
+        laterality: Laterality::Bilateral,
+        grip: Grip::Standard,
+        position: Position::Standing,
+        measurement: Measurement::Repetitions,
+        techniques: vec![],
+        variation: None,
+        tags: vec![],
+    }
+}
+
 fn form(random: &mut Random) -> ExerciseForm {
     let any = weight(random);
+    let good = good_form();
+    // Without one that can be saved there is never one to delete.
+    if random.one_in(2) {
+        return good;
+    }
     ExerciseForm {
         name_en: random.pick(&["Pit Squat", "Hip Pit Squat", ""]).into(),
         name_zh: random.pick(&["", "腰带深蹲"]).into(),
@@ -1066,13 +1092,7 @@ fn form(random: &mut Random) -> ExerciseForm {
         step: random.pick(&[Weight { value: 2.5, unit: WeightUnit::Kg }, any]),
         primary: if random.one_in(5) { vec![] } else { vec![Muscle::Quadriceps] },
         secondary: random.pick(&[vec![Muscle::Glutes], vec![], vec![Muscle::Quadriceps]]),
-        laterality: Laterality::Bilateral,
-        grip: Grip::Standard,
-        position: Position::Standing,
-        measurement: Measurement::Repetitions,
-        techniques: vec![],
-        variation: None,
-        tags: vec![],
+        ..good
     }
 }
 
@@ -1110,6 +1130,10 @@ fn days_given_back() -> Vec<Request> {
     let place = |day| DayPlace { round: 0, block: 0, week: 0, day };
     requests.push(Request::StartReleased { id: "again".into(), at: place(0) });
     requests.push(Request::SkipReleased { id: "never".into(), at: place(1) });
+    // An own exercise there is for sure, and it goes away again.
+    let own = "user-exercise:1".to_string();
+    requests.push(Request::SaveExercise { id: own.clone(), form: good_form(), copied_from: None });
+    requests.push(Request::DeleteExercise { id: own });
     requests.push(Request::Home);
     requests
 }
@@ -1315,6 +1339,12 @@ fn a_new_device_has_everything(core: &mut Core) {
     let mut new = Core::in_memory(clock).unwrap();
     open(&mut new, "new");
     server.sync(&mut new);
+    // How a device logs, signals and looks is its own; the rest is the same.
+    for device in [&mut *core, &mut new] {
+        ask(device, &Request::SetLogging { mode: LoggingMode::Cards });
+        ask(device, &Request::SetRestSignal { sound: true, vibration: true });
+        ask(device, &Request::SetGlass { opacity: 0.5 });
+    }
     for (here, there) in whole(core).into_iter().zip(whole(&mut new)) {
         assert_eq!(here, there);
     }
@@ -1421,7 +1451,7 @@ fn random_requests_never_break_the_core() {
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..1_200 {
+    for step in 0..1_600 {
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
@@ -1500,12 +1530,6 @@ fn random_requests_never_break_the_core() {
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
         let response = ask(&mut core, &request);
-        if name(&request).contains("Record") {
-            println!(
-                "{request:?} => {}",
-                &format!("{response:?}").chars().take(150).collect::<String>()
-            );
-        }
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
