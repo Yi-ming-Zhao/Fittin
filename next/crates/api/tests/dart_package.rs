@@ -20,6 +20,8 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/agent.rs"]
+mod agent;
 #[path = "dart_package/body_cardio.rs"]
 mod body_cardio;
 #[path = "dart_package/editor.rs"]
@@ -86,6 +88,7 @@ fn registry() -> Registry {
     progress::trace(&mut tracer);
     body_cardio::trace(&mut tracer);
     editor::trace(&mut tracer);
+    agent::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -1002,6 +1005,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     requests.extend(year::requests());
     requests.extend(review::requests());
     requests.extend(editor::requests());
+    requests.extend(agent::requests());
     let mut responses = vec![
         (
             "about",
@@ -1157,6 +1161,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     requests.extend(body_cardio::requests());
     responses.extend(body_cardio::responses());
     responses.extend(editor::responses(program_view(program_card)));
+    responses.extend(agent::responses());
     (requests, responses)
 }
 

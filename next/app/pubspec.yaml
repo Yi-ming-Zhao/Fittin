@@ -16,6 +16,7 @@ dependencies:
   flutter:
     sdk: flutter
   geolocator: ^14.2.0
+  flutter_secure_storage: ^11.2.0
   hooks: ^2.2.0
   http: ^1.6.0
   image_picker: ^1.2.4

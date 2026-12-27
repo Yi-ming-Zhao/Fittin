@@ -95,8 +95,13 @@ fn everything_has_every_table_and_documents_as_they_are() {
     let store = full(Store::open_in_memory().unwrap());
     let all = store.everything().unwrap();
     let tables: Vec<&str> = all.keys().map(String::as_str).collect();
-    // Without the photos: their pictures are files of the app.
+    // Without the photos, whose pictures are files of the app, and what the assistant has for
+    // this device.
     let known = [
+        "agent_conversations",
+        "agent_messages",
+        "agent_preferences",
+        "agent_proposals",
         "cardio_activities",
         "cardio_recording_parts",
         "cardio_recordings",

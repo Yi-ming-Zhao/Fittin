@@ -11,6 +11,7 @@ publish.workspace = true
 fittin-core.workspace = true
 fittin-body.workspace = true
 fittin-cardio.workspace = true
+fittin-agent.workspace = true
 fittin-engine.workspace = true
 fittin-library.workspace = true
 fittin-look.workspace = true

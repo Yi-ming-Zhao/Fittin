@@ -14,7 +14,8 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. `version` must equal the position + 1.
+/// All migrations, in order. A number may be missing while branches are being merged: 6 is the
+/// one with body and cardio.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
@@ -22,9 +23,10 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 4, name: "exercises of the lifter", apply: v4 },
     Migration { version: 5, name: "gyms and palettes", apply: v5 },
     Migration { version: 6, name: "body and cardio", apply: v6 },
+    Migration { version: 7, name: "the assistant", apply: v7 },
 ];
 
-pub const LATEST: i64 = MIGRATIONS.len() as i64;
+pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     migrate_to(conn, LATEST)
@@ -278,6 +280,58 @@ fn v6(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             position     INTEGER NOT NULL,
             events       TEXT NOT NULL,             -- [fittin_cardio::Event]
             PRIMARY KEY (recording_id, position)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v7(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- The assistant. All of it stays on this device: no `rev`, and nothing that syncs
+        -- looks here. The key of the service is not in the database at all.
+        CREATE TABLE agent_settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE agent_conversations (
+            id            TEXT PRIMARY KEY,
+            title         TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            updated_at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- Rows are only added.
+        CREATE TABLE agent_messages (
+            conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
+            position        INTEGER NOT NULL,       -- its place in the conversation, from 0
+            doc             TEXT NOT NULL,          -- fittin_agent::Message
+            PRIMARY KEY (conversation_id, position)
+        ) STRICT;
+
+        -- What the assistant proposed and what became of it. No foreign key: a change can
+        -- be undone after its conversation was deleted.
+        CREATE TABLE agent_proposals (
+            id              TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            at_ms           INTEGER NOT NULL,
+            state           TEXT NOT NULL,          -- fittin_agent::proposal::State
+            decided_at_ms   INTEGER,
+            doc             TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE agent_preferences (
+            id    TEXT PRIMARY KEY,
+            text  TEXT NOT NULL,
+            at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- For finding faults: what happened and how long it took, never what was said.
+        CREATE TABLE agent_events (
+            id    INTEGER PRIMARY KEY,
+            at_ms INTEGER NOT NULL,
+            doc   TEXT NOT NULL
         ) STRICT;
         ",
     )

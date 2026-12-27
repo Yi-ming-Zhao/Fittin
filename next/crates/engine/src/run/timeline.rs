@@ -37,12 +37,22 @@ pub struct Timeline {
 
 impl Timeline {
     /// A workout is in a run once, and so is a change: of two with the same id, the one
-    /// that stands first is kept.
+    /// that stands first is kept. A change that was taken back is left out.
     pub fn new(mut events: Vec<Timed>) -> Self {
         events.sort_by(|a, b| a.order().cmp(&b.order()));
         let mut known = BTreeSet::new();
         events.retain(|timed| {
             known.insert((matches!(timed.event, Event::Change(_)), timed.id.clone()))
+        });
+        // What was taken back is gone, wherever it stands: the clocks of two devices differ.
+        let taken = |timed: &Timed| match &timed.event {
+            Event::Change(Change::TakeBack { change }) => Some(change.clone()),
+            _ => None,
+        };
+        let taken: BTreeSet<String> = events.iter().filter_map(taken).collect();
+        events.retain(|timed| match &timed.event {
+            Event::Change(Change::TakeBack { .. }) | Event::Workout(_) => true,
+            Event::Change(_) => !taken.contains(&timed.id),
         });
         Self { events }
     }
@@ -66,8 +76,8 @@ impl Timeline {
         Self::new(events)
     }
 
-    /// With one more change. A change is never taken back or altered, so one whose id is
-    /// there already is left as it is.
+    /// With one more change. A change is never altered, so one whose id is there already is
+    /// left as it is; [`Change::TakeBack`] takes it back.
     #[must_use]
     pub fn with_change(&self, id: &str, at: i64, change: Change) -> Self {
         let is_it = |timed: &Timed| matches!(timed.event, Event::Change(_)) && timed.id == id;

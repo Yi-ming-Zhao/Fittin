@@ -1004,6 +1004,7 @@ fn name(request: &Request) -> &'static str {
         Request::ImportFile { .. } => "ImportFile",
         Request::ImportColumns { .. } => "ImportColumns",
         Request::ImportRecords { .. } => "ImportRecords",
+        other => unreachable!("this test does not send {other:?}"),
     }
 }
 
