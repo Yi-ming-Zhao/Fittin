@@ -289,6 +289,13 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
         Inspection {
             schema: LATEST,
             rows: counts(&[
+                ("sync_aside", 0),
+                ("sync_beside", 0),
+                ("sync_devices", 0),
+                ("sync_docs", 0),
+                ("sync_out", 0),
+                ("sync_state", 0),
+                ("sync_unread", 0),
                 ("cardio_activities", 0),
                 ("cardio_recording_parts", 0),
                 ("cardio_recordings", 0),
