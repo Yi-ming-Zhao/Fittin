@@ -55,6 +55,8 @@ class _ProgressScreenState extends State<ProgressScreen> with Reads<Progress, Pr
     final w = context.w;
     final page = answer;
     return PageScaffold(
+      // Without a workout there is one card, and one column.
+      wide: page == null || page.overview.workouts > 0,
       children: [
         ScreenHeader(
           eyebrow: w.eyebrow,
@@ -70,7 +72,9 @@ class _ProgressScreenState extends State<ProgressScreen> with Reads<Progress, Pr
           ],
         ),
         if (page == null)
-          PageState(failed: failed, onRetry: read, skeleton: const [_Loading()])
+          OneColumn(
+            child: PageState(failed: failed, onRetry: read, skeleton: const [_Loading()]),
+          )
         else if (page.overview.workouts == 0)
           FittinCard(
             child: EmptyState(
@@ -82,12 +86,12 @@ class _ProgressScreenState extends State<ProgressScreen> with Reads<Progress, Pr
             ),
           )
         else
-          ..._page(page),
+          _page(page),
       ],
     );
   }
 
-  List<Widget> _page(Progress page) {
+  Widget _page(Progress page) {
     final w = context.w;
     final main = page.lifts.take(3).toList();
     final others = [...page.lifts.skip(3), ...page.others];
@@ -97,84 +101,89 @@ class _ProgressScreenState extends State<ProgressScreen> with Reads<Progress, Pr
       for (final lift in page.lifts)
         if (lift.stall != null) lift,
     ];
-    return [
-      FittinSegmented<bool>(
-        value: _lifted,
-        options: [(false, w.estimated), (true, w.lifted)],
-        onChanged: (lifted) => setState(() => _lifted = lifted),
-      ),
-      if (total != null) _TotalLine(total: total, lifted: _lifted),
-      const SizedBox(height: Space.x4),
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, lift) in main.indexed) ...[
-              if (i > 0) const SizedBox(width: Space.x2),
-              Expanded(
-                child: _LiftCard(
-                  key: Key('lift-${lift.exercise.id}'),
-                  lift: lift,
-                  lifted: _lifted,
-                  selected: i == chosen,
-                  onTap: () => setState(() => _chosen = i),
+    return TwoColumns(
+      left: [
+        FittinSegmented<bool>(
+          value: _lifted,
+          options: [(false, w.estimated), (true, w.lifted)],
+          onChanged: (lifted) => setState(() => _lifted = lifted),
+        ),
+        if (total != null) _TotalLine(total: total, lifted: _lifted),
+        const SizedBox(height: Space.x4),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, lift) in main.indexed) ...[
+                if (i > 0) const SizedBox(width: Space.x2),
+                Expanded(
+                  child: _LiftCard(
+                    key: Key('lift-${lift.exercise.id}'),
+                    lift: lift,
+                    lifted: _lifted,
+                    selected: i == chosen,
+                    onTap: () => setState(() => _chosen = i),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
-        ),
-      ),
-      const SizedBox(height: Space.cardGap),
-      _ChartCard(
-        lift: main[chosen],
-        lifted: _lifted,
-        page: chosen,
-        pages: main.length,
-        onPage: (page) => setState(() => _chosen = page),
-        onDetails: () => _lift(main[chosen].exercise),
-      ),
-      for (final lift in stalled) ...[
-        const SizedBox(height: Space.cardGap),
-        StallNote(lift: lift, onTap: lift.sessions == 0 ? null : () => _lift(lift.exercise)),
-      ],
-      SectionLabel(
-        page.unread == 0 ? w.milestones : '${w.milestones} · ${w.unread(page.unread)}',
-        link: page.milestones.isEmpty ? null : w.viewAll,
-        onLink: () => _go(const MilestonesScreen()),
-      ),
-      if (page.milestones.isEmpty)
-        Text(w.noMilestones, style: context.type.label.copyWith(color: context.tokens.fgMuted))
-      else
-        RowsCard(
-          inset: Space.x4 + DayBlock.widthOf(context) + Space.x3,
-          children: [
-            for (final milestone in page.milestones)
-              MilestoneRow(milestone: milestone, onTap: () => _lift(milestone.exercise)),
-          ],
-        ),
-      if (others.isNotEmpty) ...[
-        SectionLabel(
-          w.otherLifts,
-          link: w.allLifts(
-            page.lifts.where((lift) => lift.sessions > 0).length + page.others.length,
           ),
-          onLink: () => _go(const LiftsScreen()),
         ),
-        RowsCard(
-          inset: Space.x4,
-          children: [
-            for (final lift in others.take(_others))
-              LiftRow(
-                key: Key('other-${lift.exercise.id}'),
-                lift: lift,
-                onTap: () => _lift(lift.exercise),
-              ),
-          ],
+        const SizedBox(height: Space.cardGap),
+        _ChartCard(
+          lift: main[chosen],
+          lifted: _lifted,
+          page: chosen,
+          pages: main.length,
+          onPage: (page) => setState(() => _chosen = page),
+          onDetails: () => _lift(main[chosen].exercise),
         ),
+        for (final lift in stalled) ...[
+          const SizedBox(height: Space.cardGap),
+          StallNote(lift: lift, onTap: lift.sessions == 0 ? null : () => _lift(lift.exercise)),
+        ],
       ],
-      SectionLabel(w.training),
-      _TrainingLinks(overview: page.overview, onOpen: _go),
-    ];
+      right: [
+        SectionLabel(
+          top: TwoColumns.above(context, Space.section),
+          page.unread == 0 ? w.milestones : '${w.milestones} · ${w.unread(page.unread)}',
+          link: page.milestones.isEmpty ? null : w.viewAll,
+          onLink: () => _go(const MilestonesScreen()),
+        ),
+        if (page.milestones.isEmpty)
+          Text(w.noMilestones, style: context.type.label.copyWith(color: context.tokens.fgMuted))
+        else
+          RowsCard(
+            inset: Space.x4 + DayBlock.widthOf(context) + Space.x3,
+            children: [
+              for (final milestone in page.milestones)
+                MilestoneRow(milestone: milestone, onTap: () => _lift(milestone.exercise)),
+            ],
+          ),
+        if (others.isNotEmpty) ...[
+          SectionLabel(
+            w.otherLifts,
+            link: w.allLifts(
+              page.lifts.where((lift) => lift.sessions > 0).length + page.others.length,
+            ),
+            onLink: () => _go(const LiftsScreen()),
+          ),
+          RowsCard(
+            inset: Space.x4,
+            children: [
+              for (final lift in others.take(_others))
+                LiftRow(
+                  key: Key('other-${lift.exercise.id}'),
+                  lift: lift,
+                  onTap: () => _lift(lift.exercise),
+                ),
+            ],
+          ),
+        ],
+        SectionLabel(w.training),
+        _TrainingLinks(overview: page.overview, onOpen: _go),
+      ],
+    );
   }
 }
 

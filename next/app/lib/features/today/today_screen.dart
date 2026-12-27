@@ -280,7 +280,16 @@ class _TodayScreenState extends State<TodayScreen> {
     final missing = run?.maxes.where((max) => max.max == null).length ?? 0;
     // The hero offers these two itself while there is no plan.
     final quick = open.isNotEmpty || hero is SessionHero;
+    // On a wide screen the first of them stands at the top of its own column.
+    var top = TwoColumns.of(context);
+    double above(double space) {
+      final first = top;
+      top = false;
+      return first ? 0 : space;
+    }
+
     return PageScaffold(
+      wide: true,
       children: [
         ScreenHeader(
           key: const Key('today'),
@@ -304,92 +313,102 @@ class _TodayScreenState extends State<TodayScreen> {
               ),
           ],
         ),
-        hero,
-        for (final other in open.skip(1))
-          Padding(
-            padding: const EdgeInsets.only(top: Space.cardGap),
-            child: OpenWorkoutBanner(card: other),
-          ),
-        for (final proposal in run?.proposals ?? const <ProposalView>[])
-          Padding(
-            key: ValueKey(proposal.key),
-            padding: const EdgeInsets.only(top: Space.cardGap),
-            child: QuestionCard(proposal: proposal),
-          ),
-        if (hasStats) ...[
-          const SizedBox(height: Space.cardGap),
-          TodayStats(run: run, cycle: cycle, placing: placing, trends: home.trends),
-        ],
-        if (home.recent.isNotEmpty)
-          SectionLabel(w.recent, link: w.history, onLink: () => _go(const HistoryScreen()))
-        else if (_onlyPutAway)
-          SectionLabel(
-            w.recent,
-            link: WorkoutStrings(s).putAway,
-            onLink: () => _go(const PutAwayScreen()),
-          )
-        else
-          SectionLabel(w.recent),
-        if (home.recent.isEmpty)
-          FittinCard(
-            child: Text(
-              w.noRecent,
-              style: context.type.body.copyWith(color: context.tokens.fgMuted),
-            ),
-          )
-        else
-          WorkoutGroup(
-            children: [
-              for (final card in home.recent)
-                WorkoutRow(
-                  key: Key('recent-${card.id}'),
-                  card: card,
-                  withMonth: true,
-                  onTap: () => _go(SummaryScreen(workoutId: card.id, mode: SummaryMode.record)),
-                ),
+        TwoColumns(
+          left: [hero],
+          right: [
+            for (final other in open.skip(1))
+              Padding(
+                padding: EdgeInsets.only(top: above(Space.cardGap)),
+                child: OpenWorkoutBanner(card: other),
+              ),
+            for (final proposal in run?.proposals ?? const <ProposalView>[])
+              Padding(
+                key: ValueKey(proposal.key),
+                padding: EdgeInsets.only(top: above(Space.cardGap)),
+                child: QuestionCard(proposal: proposal),
+              ),
+            if (hasStats) ...[
+              SizedBox(height: above(Space.cardGap)),
+              TodayStats(run: run, cycle: cycle, placing: placing, trends: home.trends),
             ],
-          ),
-        if (quick) ...[
-          const SizedBox(height: Space.section),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _QuickTile(
-                    key: const Key('free-training'),
-                    icon: Icons.fitness_center_rounded,
-                    label: w.freeTraining,
-                    onTap: () => openFreeTraining(context),
-                  ),
+            if (home.recent.isNotEmpty)
+              SectionLabel(
+                w.recent,
+                top: above(Space.section),
+                link: w.history,
+                onLink: () => _go(const HistoryScreen()),
+              )
+            else if (_onlyPutAway)
+              SectionLabel(
+                w.recent,
+                top: above(Space.section),
+                link: WorkoutStrings(s).putAway,
+                onLink: () => _go(const PutAwayScreen()),
+              )
+            else
+              SectionLabel(w.recent, top: above(Space.section)),
+            if (home.recent.isEmpty)
+              FittinCard(
+                child: Text(
+                  w.noRecent,
+                  style: context.type.body.copyWith(color: context.tokens.fgMuted),
                 ),
-                const SizedBox(width: Space.cardGap),
-                Expanded(
-                  child: _QuickTile(
-                    key: const Key('record-cardio'),
-                    icon: Icons.directions_run_rounded,
-                    label: w.cardio,
-                    onTap: _cardio,
-                  ),
+              )
+            else
+              WorkoutGroup(
+                children: [
+                  for (final card in home.recent)
+                    WorkoutRow(
+                      key: Key('recent-${card.id}'),
+                      card: card,
+                      withMonth: true,
+                      onTap: () => _go(SummaryScreen(workoutId: card.id, mode: SummaryMode.record)),
+                    ),
+                ],
+              ),
+            if (quick) ...[
+              const SizedBox(height: Space.section),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _QuickTile(
+                        key: const Key('free-training'),
+                        icon: Icons.fitness_center_rounded,
+                        label: w.freeTraining,
+                        onTap: () => openFreeTraining(context),
+                      ),
+                    ),
+                    const SizedBox(width: Space.cardGap),
+                    Expanded(
+                      child: _QuickTile(
+                        key: const Key('record-cardio'),
+                        icon: Icons.directions_run_rounded,
+                        label: w.cardio,
+                        onTap: _cardio,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
-        if (run != null && run.maxes.isNotEmpty) ...[
-          const SizedBox(height: Space.cardGap),
-          RowGroup(
-            children: [
-              SettingsRow(
-                key: const Key('maxes'),
-                icon: Icons.straighten_rounded,
-                label: w.maxes,
-                value: missing == 0 ? null : w.maxesMissing(missing),
-                onTap: () => showMaxes(context),
               ),
             ],
-          ),
-        ],
+            if (run != null && run.maxes.isNotEmpty) ...[
+              const SizedBox(height: Space.cardGap),
+              RowGroup(
+                children: [
+                  SettingsRow(
+                    key: const Key('maxes'),
+                    icon: Icons.straighten_rounded,
+                    label: w.maxes,
+                    value: missing == 0 ? null : w.maxesMissing(missing),
+                    onTap: () => showMaxes(context),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

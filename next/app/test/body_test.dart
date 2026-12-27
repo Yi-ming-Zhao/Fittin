@@ -230,8 +230,9 @@ void main() {
     app.state.bodyChanged();
     await app.settle();
     final card = tester.getRect(find.byKey(const Key('weight-card')));
-    expect(card.width, lessThanOrEqualTo(Space.column + 40));
-    expect(card.center.dx, 512);
+    // In the left one of two columns, which are in the middle together.
+    expect(card.width, Space.column);
+    expect(card.left, (1024 - TwoColumns.widest) / 2);
   });
 
   for (final language in ['en', 'zh']) {

@@ -27,6 +27,7 @@ import 'exercise_header.dart';
 import 'exercise_picker.dart';
 import 'set_dock.dart';
 import 'session_sheets.dart';
+import 'side.dart';
 import 'top_bar.dart';
 import 'why_sheet.dart';
 
@@ -1040,17 +1041,39 @@ class SessionState extends State<SessionScreen> {
         ],
       );
     }
+    final wide = TwoColumns.of(context) && view != null;
+    final column = TwoColumns.column(context);
     return Material(
       type: MaterialType.transparency,
       child: FittinCanvas(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Space.column + 40),
+              constraints: BoxConstraints(
+                maxWidth: (wide ? TwoColumns.widest : Space.column) + 2 * side,
+              ),
               child: Column(
                 children: [
                   SessionTopBar(state: this, view: view),
-                  Expanded(child: body),
+                  Expanded(
+                    // The set keeps its margins on both sides; they are part of the gap.
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (wide)
+                          SizedBox(width: column + 2 * side, child: body)
+                        else
+                          Expanded(child: body),
+                        if (wide) ...[
+                          const SizedBox(width: TwoColumns.gap - Space.x5),
+                          SizedBox(
+                            width: column,
+                            child: SessionSide(state: this, view: view, entry: shownEntry),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),

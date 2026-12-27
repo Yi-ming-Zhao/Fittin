@@ -82,8 +82,12 @@ smooth.
 - Spacing scale (4-pt): 4, 8, 12, 16, 20, 24, 32, 40, 56. Page side padding 20 (16 below
   360 px wide). Card padding 18. Gap between cards 12; between sections 32.
 - Content width at most 430 on every screen. From 840 px wide, root screens become two
-  columns of at most 430 each (e.g. Today: hero left, cards right); detail screens stay one
-  centred column.
+  columns of at most 430 each with 24 between them (`PageScaffold(wide: true)` with
+  `TwoColumns`): the cards keep the width of a phone, and the left column is read before the
+  right one. Today: hero left, the rest right. Progress: the lifts left; milestones, other
+  lifts and links right. Body: numbers left; photos and log right. Me: you and training
+  left; look and data right. Session: the set left, all exercises and the notes right.
+  Lists, editors and sheets stay one centred column.
 
 ### Type
 Families come from the palette (1.6): display, number and UI fonts, with Noto Sans SC as
