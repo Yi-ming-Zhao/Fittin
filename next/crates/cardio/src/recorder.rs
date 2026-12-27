@@ -234,7 +234,7 @@ impl Recorder {
         }
         let metres = anchor.metres_to(&point);
         let still = self.elapsed - *self.still_since.get_or_insert(self.elapsed);
-        if metres < STEP {
+        if (0.0..STEP).contains(&metres) {
             if self.auto_pause && still >= STILL_MS {
                 self.phase = Phase::AutoPaused;
             }
@@ -333,7 +333,7 @@ impl Recorder {
         let recent = self.elapsed - self.moved_at? <= SPEED_MS;
         let ms: i64 = self.speed.iter().map(|stretch| stretch.ms).sum();
         let metres: f64 = self.speed.iter().map(|stretch| stretch.metres).sum();
-        (recent && ms > 0).then(|| metres * 1000.0 / ms as f64)
+        recent.then(|| metres * 1000.0 / ms as f64)
     }
 
     /// The average of the moving time in metres per second.
@@ -427,6 +427,29 @@ mod tests {
         run.at(9000, What::Tick).at(9000, What::Resume).at(9000, What::Lap).fix(9001, 1110.0);
         assert_eq!((run.0.elapsed(), run.0.phase()), (550_000, Phase::Finished));
         assert_eq!(run.0.route().laps.len(), 2);
+    }
+
+    #[test]
+    fn every_kilometre_is_a_lap() {
+        let mut run = Run::new();
+        for step in 0..=310 {
+            run.fix(step * 5, step as f64 * 10.0);
+        }
+        let laps: Vec<f64> = run.0.route().laps.iter().map(|lap| lap.metres).collect();
+        assert_eq!(laps.len(), 3);
+        laps.iter().for_each(|metres| close(*metres, 1000.0));
+    }
+
+    #[test]
+    fn without_any_time_there_is_no_speed() {
+        let mut run = Run::new();
+        for (at, metres) in [(START, 0.0), (START + 1000, 4.0)] {
+            let Point { lat, lon, altitude, .. } = east(metres, at);
+            run.at(0, What::Fix(Fix { lat, lon, at, accuracy: 5.0, altitude }));
+        }
+        close(run.0.metres(), 4.0);
+        assert_eq!((run.0.moving(), run.0.speed()), (0, None));
+        close(run.0.speed_now().unwrap(), 4.0);
     }
 
     #[test]

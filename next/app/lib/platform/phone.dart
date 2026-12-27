@@ -1,4 +1,4 @@
-/// What body and cardio need from the device besides the core: photos, positions, files to
+/// What body, cardio and the videos of sets need from the device besides the core: photos, positions, files to
 /// read and to give away. Each behind an interface, so that tests bring their own and a
 /// browser can say what it cannot do.
 library;
@@ -6,6 +6,7 @@ library;
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'clips.dart';
 import 'map_pictures.dart';
 import 'phone_native.dart' if (dart.library.js_interop) 'phone_web.dart' as impl;
 
@@ -16,6 +17,8 @@ class Phone {
     required this.location,
     required this.background,
     required this.files,
+    required this.clips,
+    required this.newPlayer,
     this.maps = const NoMapPictures(),
   });
 
@@ -23,6 +26,10 @@ class Phone {
   final LocationSource location;
   final BackgroundSupport background;
   final SharedFiles files;
+
+  /// The videos of sets, and what plays one.
+  final ClipFiles clips;
+  final ClipPlayer Function() newPlayer;
 
   /// None until there is an account (the sync step brings it).
   final MapPictures maps;
