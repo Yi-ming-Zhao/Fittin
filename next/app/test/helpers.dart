@@ -19,6 +19,7 @@ import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/today/today_strings.dart';
 import 'package:fittin/platform/platform.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
@@ -436,6 +437,26 @@ void expectTargets(WidgetTester tester, String where) {
       isTrue,
       reason: '$where: ${pressable.semanticLabel} is $size',
     );
+  }
+}
+
+/// Every label on screen is whole and nothing is under 11 px. Names in the way back may be
+/// cut, and so may what a card says in two or more lines of what is behind it.
+void expectWhole(WidgetTester tester, String where, {Finder? except}) {
+  final cut = {...?except?.evaluate().map((element) => element.renderObject)};
+  for (final element in find.byType(RichText).hitTestable().evaluate()) {
+    final text = element.renderObject! as RenderParagraph;
+    if (cut.contains(text)) continue;
+    final words = text.text.toPlainText();
+    expect(
+      text.didExceedMaxLines && text.maxLines == 1,
+      isFalse,
+      reason: '$where: "$words" is cut',
+    );
+    final size = text.text.style?.fontSize;
+    if (size == null || words.trim().isEmpty) continue;
+    final shown = text.textScaler.scale(size) * text.getTransformTo(null).getMaxScaleOnAxis();
+    expect(shown, greaterThanOrEqualTo(10.9), reason: '$where: "$words" has $shown px');
   }
 }
 

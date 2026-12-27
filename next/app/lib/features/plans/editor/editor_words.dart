@@ -72,18 +72,42 @@ String repsForm(Strings s, Reps reps) => switch (reps) {
   _ => planReps(s, reps, afterFixed: true),
 };
 
-/// The weight of a group in two parts: the number, and what it is of.
-({String value, String? of}) loadParts(
+/// The weight of a group in two parts: the number, and what it is of, also in a word that
+/// fits a narrow column.
+({String value, String? of, String? short}) loadParts(
   Strings s,
   PlanDraft draft,
   SlotForm slot,
   GroupForm group,
 ) => switch (group.load) {
-  LoadFormFixed(:final weight) => (value: number(weight.value), of: unitText(weight.unit)),
-  LoadFormOfMax(:final percent) => (value: '${number1(percent)}%', of: maxOf(s, draft, slot)),
-  LoadFormBackOff(:final percent) => (value: '−${number1(percent)}%', of: s.es('ofTop')),
-  LoadFormOfWorking(:final percent) => (value: '${number1(percent)}%', of: s.es('ofWorking')),
-  _ => (value: '—', of: s.es(group.rpe == null ? 'yourChoice' : 'byRpe')),
+  LoadFormFixed(:final weight) => (
+    value: number(weight.value),
+    of: unitText(weight.unit),
+    short: null,
+  ),
+  LoadFormOfMax(:final percent) => (
+    value: '${number1(percent)}%',
+    of: maxOf(s, draft, slot),
+    short: switch (draft.lift(slot.lift)) {
+      final lift? => maxWord(s, maxKind(draft, lift)),
+      null => null,
+    },
+  ),
+  LoadFormBackOff(:final percent) => (
+    value: '−${number1(percent)}%',
+    of: s.es('ofTop'),
+    short: s.es('ofTopShort'),
+  ),
+  LoadFormOfWorking(:final percent) => (
+    value: '${number1(percent)}%',
+    of: s.es('ofWorking'),
+    short: s.es('ofWorkingShort'),
+  ),
+  _ => (
+    value: '—',
+    of: s.es(group.rpe == null ? 'yourChoice' : 'byRpe'),
+    short: group.rpe == null ? s.es('choiceShort') : null,
+  ),
 };
 
 /// The same in one line: "85% of 5RM", "102.5 kg", "back-off −10%".

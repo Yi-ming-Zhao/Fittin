@@ -317,15 +317,27 @@ void main() {
     expect(find.byKey(const Key('problem-line')), findsOneWidget, reason: screenText());
   });
 
-  for (final language in ['en', 'zh']) {
-    testWidgets('fits 320 × 640 at text scale 1.3: $language', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+  for (final (language, scale) in [('en', 1.0), ('en', 1.3), ('zh', 1.0), ('zh', 1.3)]) {
+    testWidgets('fits 320 × 640 at text scale $scale: $language', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final app = await Harness.start(tester, language: language, size: const Size(320, 640));
+      void expectFits(String where) {
+        expectTargets(tester, where);
+        expectWhole(
+          tester,
+          where,
+          except: find.descendant(
+            of: find.byWidgetPredicate((one) => '${one.runtimeType}' == '_Path'),
+            matching: find.byType(RichText),
+          ),
+        );
+      }
+
       Future<void> through(String where) async {
         final page = find.byKey(const Key('editor-page')).last;
         for (var i = 0; i < 12; i++) {
-          expectTargets(tester, where);
+          expectFits(where);
           await tester.drag(page, const Offset(0, -260));
           await tester.pump(const Duration(milliseconds: 50));
         }
@@ -341,15 +353,15 @@ void main() {
       await app.openEditor(gzclp);
       await through('plan');
       await app.tapKey('week-options');
-      expectTargets(tester, 'week');
+      expectFits('week');
       await back();
       await app.tapKey('editor-menu');
-      expectTargets(tester, 'menu');
+      expectFits('menu');
       await back();
       await app.tapKey('day-card-1');
       await through('day');
       await app.tapKey('slot-grip-1');
-      expectTargets(tester, 'options of an exercise');
+      expectFits('options of an exercise');
       await back();
       await app.tapText(app.e('asText'));
       await through('day as text');
@@ -358,12 +370,12 @@ void main() {
       await through('exercise');
       for (final field in ['reps', 'weight']) {
         await app.tapKey('cell-0-$field');
-        expectTargets(tester, 'keys for $field');
+        expectFits('keys for $field');
         await app.tapKey('keys-hide');
       }
       for (final row in ['slot-rest', 'slot-start', 'slot-labels', 'pattern-card']) {
         await app.tapKey(row);
-        expectTargets(tester, row);
+        expectFits(row);
         await back();
       }
       expect(find.byType(Toast), findsNothing, reason: 'nothing went wrong on the way');

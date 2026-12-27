@@ -368,7 +368,7 @@ class _ExercisePageState extends State<ExercisePage> {
         if (!_text) ...[
           inPage(
             SectionLabel(
-              s.ps('progression'),
+              s.es('moves'),
               link: s.es('change'),
               onLink: _changePattern,
               top: Space.x6,
