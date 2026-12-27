@@ -7,8 +7,8 @@ use fittin_plan::program as plan;
 use crate::wire::{
     DayPlace, DoneSet, DropSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load,
     LoadMeaning, MaxKind, Measurement, Missing, Movement, Muscle, Observed, Outcome, PalettePart,
-    Pick, PlateCount, Plates, Position, Reps, Role, TableField, Target, Technique, Variation,
-    WeekKind, Weight, WeightUnit, Why,
+    Pick, PlateChange, PlateCount, Plates, Position, Reps, Role, TableField, Target, Technique,
+    Variation, WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -36,7 +36,7 @@ pub(crate) use same_words;
 same_words! {
     plan::MaxKind => MaxKind { TrainingMax, OneRepMax, FiveRepMax }
     plan::WeekKind => WeekKind { Normal, Deload, Taper, Test }
-    fittin_tables::Field => TableField { Date, Time, Workout, WorkoutId, Exercise, ExerciseId, Weight, Unit, Reps, Seconds, Sets, Set, Rpe, Left, Note, Status, Role, Setup }
+    fittin_tables::Field => TableField { Date, Time, Workout, WorkoutId, Exercise, ExerciseId, Weight, Unit, Reps, Seconds, Sets, Set, Rpe, Left, Note, Status, Role, Setup, Rest }
     fittin_session::Outcome => Outcome { Missed, Failed, Assisted, Partial }
     fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }
     fittin_library::Movement => Movement { Squat, Hinge, HorizontalPress, VerticalPress, HorizontalPull, VerticalPull, KneeDominant, HipExtension, ElbowFlexion, ElbowExtension, ShoulderAbduction, ShoulderExternalRotation, Locomotion, Core, KneeFlexion, HipAbduction, HipAdduction, HipFlexion, AnklePlantarFlexion, AnkleDorsiflexion, WristFlexion, WristExtension, ShoulderFlexion, HorizontalAdduction, ScapularElevation, OlympicLift }
@@ -266,6 +266,23 @@ pub(crate) fn plates_for(
 ) -> Option<Plates> {
     let loaded = equipment?.nearest(wanted.mass());
     (loaded.total == wanted.mass()).then(|| plates(equipment, &loaded)).flatten()
+}
+
+/// What changes on the bar from one weight to the next. Nothing when the equipment cannot
+/// make one of them, or not with plates.
+pub(crate) fn plate_changes(
+    equipment: Option<&Equipment>,
+    before: fittin_core::Weight,
+    after: fittin_core::Weight,
+) -> Option<Vec<PlateChange>> {
+    let Some(Equipment::Plates(rack)) = equipment else { return None };
+    let made = |wanted: fittin_core::Weight| {
+        let loaded = rack.nearest(wanted.mass());
+        (loaded.total == wanted.mass()).then_some(loaded)
+    };
+    let changes = made(after)?.plate_changes(&made(before)?);
+    let change = |(plate, count)| PlateChange { plate: weight(plate), count: count as i32 };
+    Some(changes.into_iter().map(change).collect())
 }
 
 /// How far it is from the weight of the equipment nearest to `shown` to the next heavier

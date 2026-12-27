@@ -322,7 +322,7 @@ final _porcelainInk = FittinTheme(
   info: const Color(0xFF294873),
   infoSubtle: const Color(0xFFD8E0EC),
   restWithin: const Color(0xFF376B37),
-  restOver: const Color(0xFF8A5B00),
+  restOver: const Color(0xFFBF400C),
   setCompleted: const Color(0xFF376B37),
   setSkipped: const Color(0xFFA33335),
   setCurrent: const Color(0xFF9E3A32),
@@ -554,7 +554,12 @@ final _oliveManuscript = _darkPalette(
 const _greens = [Color(0xFF6CC265), Color(0xFFA5C77C), Color(0xFF66C7CF)];
 const _darkGreens = [Color(0xFF376B37), Color(0xFF4F6A1E), Color(0xFF006C7A)];
 const _ambers = [Color(0xFFF08B4C), Color(0xFFF0CC60)];
-const _darkAmbers = [Color(0xFF8A5B00), Color(0xFF9C4A12)];
+const _orange = Color(0xFFBF400C);
+const _darkAmbers = [Color(0xFF9C4A12), Color(0xFF8A5B00)];
+
+/// How far "over" is from the accent on a light ground at least. There an orange that can be
+/// read is always near a red accent; the closed ring and "+0:26" say it too.
+const double overFromAccent = 0.07;
 
 double _contrast(Color first, Color second) {
   final a = first.computeLuminance(), b = second.computeLuminance();
@@ -563,9 +568,15 @@ double _contrast(Color first, Color second) {
 
 /// [wanted], or the first of [others] when it looks like one of [near]: the two colours of
 /// the rest have to differ from each other and from the accent also in a lifter's palette.
-Color _apart(Color wanted, List<Color> near, Color surface, List<Color> others) {
+Color _apart(
+  Color wanted,
+  List<Color> near,
+  Color surface,
+  List<Color> others, {
+  double least = 0.095,
+}) {
   bool good(Color color) =>
-      _contrast(color, surface) >= 3 && near.every((one) => looksApart(color, one));
+      _contrast(color, surface) >= 3 && near.every((one) => looksApart(color, one, least: least));
   return [wanted, ...others].firstWhere(good, orElse: () => wanted);
 }
 
@@ -625,7 +636,10 @@ FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
     info: cardio,
     infoSubtle: mix(surface, cardio, dark ? 0.18 : 0.10),
     restWithin: restWithin,
-    restOver: _apart(warning, [accent, restWithin], surface, dark ? _ambers : _darkAmbers),
+    // On a light ground most warnings are a brown that nobody notices.
+    restOver: dark
+        ? _apart(warning, [accent, restWithin], surface, _ambers)
+        : _apart(_orange, [accent, restWithin], surface, _darkAmbers, least: overFromAccent),
     setCompleted: success,
     setSkipped: danger,
     setCurrent: accent,
@@ -745,10 +759,10 @@ String colorToHex(Color color) =>
 
 /// Whether an eye tells two colours apart at a glance, as lines and numbers on the same
 /// ground: at least 0.095 apart in OKLab.
-bool looksApart(Color first, Color second) {
+bool looksApart(Color first, Color second, {double least = 0.095}) {
   final a = _okLab(first), b = _okLab(second);
   final dl = a.$1 - b.$1, da = a.$2 - b.$2, db = a.$3 - b.$3;
-  return math.sqrt(dl * dl + da * da + db * db) >= 0.095;
+  return math.sqrt(dl * dl + da * da + db * db) >= least;
 }
 
 (double, double, double) _okLab(Color color) {

@@ -101,6 +101,23 @@ impl Loaded {
     pub fn plates_per_side(&self) -> u32 {
         self.per_side.iter().map(|(_, count)| count).sum()
     }
+
+    /// What changes on one side when this load follows `before` on the same rack: first the
+    /// plates that come off, as less than 0, then those that go on; each heaviest first.
+    pub fn plate_changes(&self, before: &Self) -> Vec<(Weight, i64)> {
+        let on = self.per_side.iter().map(|&(plate, count)| (plate, i64::from(count)));
+        let off = before.per_side.iter().map(|&(plate, count)| (plate, -i64::from(count)));
+        let mut changes: Vec<(Weight, i64)> = Vec::new();
+        for (plate, count) in off.chain(on) {
+            match changes.iter_mut().find(|(known, _)| *known == plate) {
+                Some((_, sum)) => *sum += count,
+                None => changes.push((plate, count)),
+            }
+        }
+        changes.retain(|&(_, count)| count != 0);
+        changes.sort_by_key(|&(plate, count)| (count > 0, std::cmp::Reverse(plate.mass())));
+        changes
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

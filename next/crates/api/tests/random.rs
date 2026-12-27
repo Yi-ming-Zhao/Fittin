@@ -11,16 +11,16 @@ use base64::engine::general_purpose::STANDARD;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AccountOwner, BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change,
-    ClipNote, ClipPlace, ClipPoint, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText,
-    EquipmentKind, ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip,
-    GymForm, HistoryTable, ImportColumn, ImportColumns, ImportField, Laterality, Length,
-    LengthUnit, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, MeasurementForm,
-    MetricValue, Movement, Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart,
-    PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs, Position, ProgramForm, QueueFilter,
-    RecordingEvent, Request, Response, ReviewedOnly, Role, SetClip, StartForm, Status,
-    StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView,
-    YearChange, decode, encode,
+    AccountOwner, BarForm, BodyPart, CardioActivityForm, CardioForm, CardioIcon, CardioMetric,
+    Change, CheckInForm, ClipNote, ClipPlace, ClipPoint, Date, DateOrder, DayPlace, DoneSet,
+    DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName, ExportFormat, Failure, Formula,
+    FreeExercise, Grip, GymForm, HistoryTable, ImportColumn, ImportColumns, ImportField,
+    Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement,
+    MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome, Palette, PaletteColor,
+    PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs, Position, PrivateKind,
+    ProgramForm, QueueFilter, Reading, ReadingSource, RecordingEvent, Request, Response,
+    ReviewedOnly, Role, SetClip, StartForm, Status, StepBackForm, TableContent, TrackWeight,
+    VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -404,7 +404,22 @@ fn import_file(random: &mut Random) -> Request {
     }
 }
 
-/// A request about the videos of sets.
+fn check_in(random: &mut Random) -> CheckInForm {
+    let hours = mostly(random, 7.5, &[0.0, 25.0, f64::NAN]);
+    let hours = Reading { value: hours, source: ReadingSource::Own };
+    CheckInForm {
+        sleep_quality: random.pick(&[None, Some(1), Some(5)]),
+        energy: mostly(random, Some(3), &[None, Some(u32::MAX)]),
+        recovery: None,
+        discomfort: random.pick(&[None, Some(0), Some(10)]),
+        part: random.pick(&[None, Some(BodyPart::Knee)]),
+        trigger: text(random),
+        sleep_hours: random.one_in(2).then_some(hours),
+        resting_heart_rate: None,
+        hrv: None,
+    }
+}
+
 fn corners(random: &mut Random) -> Vec<ClipPoint> {
     let count = mostly(random, 3, &[0, 1, 2, 4]);
     (0..count)
@@ -415,6 +430,7 @@ fn corners(random: &mut Random) -> Vec<ClipPoint> {
         .collect()
 }
 
+/// A request about the videos of sets.
 fn of_clips(random: &mut Random, world: &World) -> Request {
     let workout = world.workout(random);
     let id = mostly(random, "clip1", &["clip2", ""]).to_string();
@@ -479,7 +495,9 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     };
     let route = mostly(random, imported.clone(), &[recording.clone(), record.clone()]);
     let record = if random.one_in(4) { imported } else { record };
-    match random.below(35) {
+    let day = Date { year: mostly(random, 2020, &[2999, 0]), month: 1, day: random.pick(&[1, 2]) };
+    let kind = random.pick(&[PrivateKind::Medication, PrivateKind::Cycle]);
+    match random.below(40) {
         0 => Request::Body { offset_minutes, days: random.pick(&[None, Some(0), Some(30)]) },
         1 => Request::SetBodyUnit { unit: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]) },
         2 => Request::SaveMeasurement {
@@ -553,7 +571,8 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
         24 => Request::Route { id: route },
         25 => Request::RouteMap { id: route, zoom: random.pick(&[None, Some(3), Some(99)]) },
         26 => Request::ExportRoute { id: route },
-        27 => Request::DeleteRoute { id: route },
+        // Mostly one that has no route: the others are needed for a map and a file.
+        27 => Request::DeleteRoute { id: if random.one_in(6) { route } else { recording } },
         28 => Request::Routes,
         29..=31 => import_file(random),
         32 => Request::ImportColumns {
@@ -567,6 +586,17 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
                 seconds: random.one_in(2),
             },
         },
+        33 => Request::CheckIn { day: random.pick(&[None, Some(day)]), offset_minutes },
+        34 | 35 => Request::SaveCheckIn { day, form: check_in(random), offset_minutes },
+        36 => Request::PrivateEntry { day, kind },
+        37 => Request::SavePrivateEntry {
+            day,
+            kind,
+            text: mostly(random, "5 mg".to_string(), &[String::new(), "x".repeat(241)]),
+            adult: !random.one_in(3),
+            offset_minutes,
+        },
+        38 => Request::ClearCheckIn { day, offset_minutes },
         _ => Request::ImportRecords {
             file: mostly(random, "file", &["nope"]).into(),
             records: if random.one_in(6) { vec!["nope".into()] } else { world.found.clone() },
@@ -946,6 +976,7 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
                 None => Request::Programs,
             }
         }
+        12 if random.one_in(2) => Request::ProgramPage { id: id(random) },
         12 => Request::ShareProgram { id: id(random) },
         13 => Request::ShareForm { form: program_form(random, world) },
         14 => Request::ReadCode { code: random.pick(&codes) },
@@ -972,6 +1003,12 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             let id = command_id(random, world, &workout);
             Request::ReleaseWorkout { workout, id }
         }
+        23 if random.one_in(2) => {
+            let workout = world.workout(random);
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            let set = one_of(random, &sets.unwrap_or_default());
+            Request::CheckWeight { workout, set, typed: weight(random) }
+        }
         23 => Request::PreviewRelease { workout: world.workout(random) },
         25 => Request::SetWarmUps {
             exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
@@ -983,6 +1020,18 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             tables: vec![table(random)],
             offset_minutes: random.pick(&[0, 540, i32::MAX]),
         },
+        28 if random.one_in(2) => Request::ReadPlanTable { table: plan_table(random) },
+        29 if random.one_in(2) => {
+            let place = |random: &mut Random| random.pick(&[0, 0, 0, 0, 1, 9]);
+            let (block, week, day) = (place(random), place(random), place(random));
+            let date = Date { year: 2026, month: 2, day: random.pick(&[1, 7, 28, 30]) };
+            let at = DayPlace { round: 0, block, week, day };
+            Request::DayEvent {
+                id: if random.one_in(4) { id(random) } else { GZCLP.into() },
+                at,
+                date,
+            }
+        }
         28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
         30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
         31 => Request::PreviewYear { change: year_change(random), offset_minutes: 0 },
@@ -1012,6 +1061,14 @@ fn table(random: &mut Random) -> HistoryTable {
         unit: random.pick(&[None, Some(WeightUnit::Kg)]),
         columns: vec![],
     }
+}
+
+/// A plan of one row, which cannot always be read.
+fn plan_table(random: &mut Random) -> HistoryTable {
+    let exercise = random.pick(&["Squat", "Sled push", ""]);
+    let reps = random.pick(&["5", "8-12", "5+", "many"]);
+    let text = format!("exercise,sets,reps,weight\n{exercise},3,{reps},100\n");
+    HistoryTable { content: TableContent::Text { text }, ..table(random) }
 }
 
 const FILTERS: [QueueFilter; 3] = [QueueFilter::All, QueueFilter::Deviations, QueueFilter::Notes];
@@ -1172,6 +1229,25 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     Request::StartRun { id: world.fresh("r"), program, maxes, weights: weights(random) }
 }
 
+/// One set of squats, and the end of the workout.
+fn squat_done() -> Vec<Change> {
+    let (entry, set) = ("squats".to_string(), "squats1".to_string());
+    let squat = ExerciseName { id: "squat".into(), name: "Squat".into() };
+    vec![
+        Change::AddEntry { entry: entry.clone(), after: None, exercise: squat },
+        Change::AddSet {
+            entry,
+            set: set.clone(),
+            after: None,
+            role: Role::Work,
+            weight: Some(kg(100.0)),
+            reps: Some(5),
+        },
+        Change::Record { set, done: DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None } },
+        Change::Finish,
+    ]
+}
+
 /// How every random run begins: a week and a day of GZCLP, then days of that week given
 /// back, one lifted again, one skipped and one left. Random requests hardly ever get there.
 fn days_given_back() -> Vec<Request> {
@@ -1185,11 +1261,9 @@ fn days_given_back() -> Vec<Request> {
     for (at, day) in [0, 1, 2, 3, 0].into_iter().enumerate() {
         let workout = format!("first{at}");
         requests.push(Request::StartWorkout { id: workout.clone(), day: Some(day) });
-        requests.push(Request::Command {
-            workout,
-            id: "done".into(),
-            changes: vec![Change::Finish],
-        });
+        // The last one is kept. It has a squat, so there is progress to ask for.
+        let changes = if at == 4 { squat_done() } else { vec![Change::Finish] };
+        requests.push(Request::Command { workout, id: "done".into(), changes });
     }
     for at in 0..3 {
         requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
@@ -1299,6 +1373,9 @@ fn name(request: &Request) -> &'static str {
         Request::TrainingDays { .. } => "TrainingDays",
         Request::WorkoutsBetween { .. } => "WorkoutsBetween",
         Request::PreviewHistory { .. } => "PreviewHistory",
+        Request::ReadPlanTable { .. } => "ReadPlanTable",
+        Request::ProgramPage { .. } => "ProgramPage",
+        Request::DayEvent { .. } => "DayEvent",
         Request::ImportHistory { .. } => "ImportHistory",
         Request::YearPlan { .. } => "YearPlan",
         Request::PreviewYear { .. } => "PreviewYear",
@@ -1353,6 +1430,12 @@ fn name(request: &Request) -> &'static str {
         Request::SyncAnswer { .. } => "SyncAnswer",
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
+        Request::CheckWeight { .. } => "CheckWeight",
+        Request::CheckIn { .. } => "CheckIn",
+        Request::SaveCheckIn { .. } => "SaveCheckIn",
+        Request::PrivateEntry { .. } => "PrivateEntry",
+        Request::SavePrivateEntry { .. } => "SavePrivateEntry",
+        Request::ClearCheckIn { .. } => "ClearCheckIn",
         Request::SetClips { .. } => "SetClips",
         Request::SaveSetClip { .. } => "SaveSetClip",
         Request::DeleteSetClip { .. } => "DeleteSetClip",
@@ -1481,6 +1564,18 @@ const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo
 
 type Counts = BTreeMap<&'static str, (u32, u32)>;
 
+/// Nothing can be deleted before it was saved: one is asked for as long as the other was not
+/// answered.
+const NEEDED: [(&str, &str); 7] = [
+    ("SaveMeasurement", "DeleteMeasurement"),
+    ("SavePhoto", "DeletePhoto"),
+    ("SaveCardioActivity", "DeleteCardioActivity"),
+    ("SaveCardioRecord", "DeleteCardioRecord"),
+    ("SavePalette", "DeletePalette"),
+    ("SaveGym", "DeleteGym"),
+    ("SaveExercise", "DeleteExercise"),
+];
+
 /// A random request, of a kind that was not answered yet or with a change that was not
 /// done yet when one of 100 is. So every kind gets its turn, and the test can be short.
 fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Counts) -> Request {
@@ -1491,13 +1586,33 @@ fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Co
             Request::Command { changes, .. } => {
                 changes.iter().any(|change| never(done, change_name(change)))
             }
-            other => !NEVER.contains(&name(other)) && never(requests, name(other)),
+            other => {
+                let name = name(other);
+                let needed =
+                    NEEDED.iter().any(|(save, delete)| *save == name && never(requests, delete));
+                !NEVER.contains(&name) && (never(requests, name) || needed)
+            }
         };
         if is_new {
             return request;
         }
     }
     request(random, world)
+}
+
+/// Whether something was to be saved and the answer only says what is wrong with it.
+fn not_saved(request: &Request, response: &Response) -> bool {
+    let problems = matches!(
+        response,
+        Response::ExerciseProblems(_)
+            | Response::ProgramProblems(_)
+            | Response::GymProblems(_)
+            | Response::MeasurementProblems(_)
+            | Response::CardioActivityProblems(_)
+            | Response::CardioProblems(_)
+            | Response::AgentSetupProblems(_)
+    );
+    problems && (name(request).starts_with("Save") || name(request).starts_with("Set"))
 }
 
 /// What a refused request must leave as it was.
@@ -1508,9 +1623,22 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
         Request::Cardio { offset_minutes: 0 },
         Request::Photos,
         Request::Routes,
+        Request::CheckIn { day: Some(Date { year: 2020, month: 1, day: 1 }), offset_minutes: 0 },
     ];
     requests.extend(workout.map(|id| Request::Workout { id: id.into() }));
     requests.iter().map(|request| ask(core, request)).collect()
+}
+
+/// How many kinds of requests and of changes a random run sends.
+const REQUESTS: usize = 160;
+const CHANGES: usize = 25;
+
+/// Whether every request that this core can answer was answered, and every change was done.
+fn all_seen(requests: &Counts, changes: &Counts) -> bool {
+    requests.len() == REQUESTS
+        && changes.len() == CHANGES
+        && requests.iter().all(|(name, (answered, _))| *answered > 0 || NEVER.contains(name))
+        && changes.values().all(|(done, _)| *done > 0)
 }
 
 #[test]
@@ -1525,7 +1653,12 @@ fn random_requests_never_break_the_core() {
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..1_600 {
+    // The steps are fixed, but which of them hit is luck, and it changes with every new kind
+    // of request. So the run goes on until everything has happened once.
+    for step in 0..3_200 {
+        if step >= 1_600 && finished.len() >= 20 && all_seen(&requests, &changes) {
+            break;
+        }
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
@@ -1600,6 +1733,9 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveRecording { .. }
                 | Request::DeleteRoute { .. }
                 | Request::ImportRecords { .. }
+                | Request::SaveCheckIn { .. }
+                | Request::SavePrivateEntry { .. }
+                | Request::ClearCheckIn { .. }
                 | Request::SaveSetClip { .. }
                 | Request::DeleteSetClip { .. }
         );
@@ -1608,11 +1744,9 @@ fn random_requests_never_break_the_core() {
         let response = ask(&mut core, &request);
         let count = requests.entry(name(&request)).or_default();
         match &response {
-            // Nothing was saved, and what needs it would never be answered.
-            Response::Failed(_)
-            | Response::MeasurementProblems(_)
-            | Response::CardioActivityProblems(_)
-            | Response::CardioProblems(_) => count.1 += 1,
+            Response::Failed(_) => count.1 += 1,
+            // What was not saved is not there to be changed or deleted: it is tried again.
+            _ if not_saved(&request, &response) => count.1 += 1,
             _ => count.0 += 1,
         }
         if let (Some(before), Response::Failed(_)) = (before, &response) {
@@ -1677,9 +1811,9 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 150, "{requests:?}");
+    assert_eq!(requests.len(), REQUESTS, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 25, "{changes:?}");
+    assert_eq!(changes.len(), CHANGES, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

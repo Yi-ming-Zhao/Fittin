@@ -31,6 +31,7 @@ class RestTimer {
     required this.set,
     required this.since,
     this.planned,
+    this.pausedAt,
   });
 
   final String workout;
@@ -45,13 +46,27 @@ class RestTimer {
   /// Seconds it is meant to last; null when nothing is planned.
   final int? planned;
 
-  /// When the planned rest is over.
-  double? get end => planned == null ? null : since + planned! * 1000;
+  /// It stands still since then.
+  final double? pausedAt;
+
+  bool get paused => pausedAt != null;
+
+  /// When the planned rest is over; nobody knows while it stands still.
+  double? get end => planned == null || paused ? null : since + planned! * 1000;
 
   /// Whole seconds from its start to [now].
-  int secondsAt(double now) => math.max(0, (now - since) ~/ 1000);
+  int secondsAt(double now) => math.max(0, ((pausedAt ?? now) - since) ~/ 1000);
 
-  bool overAt(double now) => end != null && now >= end!;
+  bool overAt(double now) => planned != null && (pausedAt ?? now) >= since + planned! * 1000;
+
+  RestTimer _with({required double since, double? pausedAt}) => RestTimer(
+    workout: workout,
+    entry: entry,
+    set: set,
+    since: since,
+    planned: planned,
+    pausedAt: pausedAt,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -59,10 +74,11 @@ class RestTimer {
       other.workout == workout &&
       other.set == set &&
       other.since == since &&
-      other.planned == planned;
+      other.planned == planned &&
+      other.pausedAt == pausedAt;
 
   @override
-  int get hashCode => Object.hash(workout, set, since, planned);
+  int get hashCode => Object.hash(workout, set, since, planned, pausedAt);
 }
 
 class AppState extends ChangeNotifier implements LookStore {
@@ -136,8 +152,16 @@ class AppState extends ChangeNotifier implements LookStore {
 
   RestTimer? _rest;
 
+  /// [_rest] is not counted: the lifter ended it, or rests start by hand.
+  bool _restHeld = false;
+
   /// The rest that is counted now, on every screen.
-  RestTimer? get rest {
+  RestTimer? get rest => _restHeld ? null : _restNow;
+
+  /// The rest that a tap would start, after the set done last.
+  RestTimer? get heldRest => _restHeld ? _restNow : null;
+
+  RestTimer? get _restNow {
     final rest = _rest;
     return rest == null || rest.secondsAt(nowMs()) > _restForgotten ? null : rest;
   }
@@ -153,61 +177,165 @@ class AppState extends ChangeNotifier implements LookStore {
   }
 
   /// The rest of [workout] as the core just told it; none when it has none.
-  void showRest(String workout, RestView? view) {
+  void showRest(String workout, RestView? view, {String? next}) {
+    _restNext = next;
     if (view != null) {
-      _setRest(_timerOf(workout, view));
+      final (:rest, :held) = _kept(workout, view);
+      _setRest(rest, held: held);
     } else if (_rest?.workout == workout) {
       _setRest(null);
     }
+    _tellLockScreen();
   }
 
-  /// The rest starts again now, for a set that was logged late.
+  /// The set that comes after the rest, as the lock screen says it.
+  String? _restNext;
+
+  /// The rest starts now: again, for a set that was logged late, or by hand.
   void restartRest() {
-    final rest = _rest;
-    if (rest == null) return;
-    final from = nowMs();
-    device.prefs[_restFrom] = {'set': rest.set, 'from': from};
-    device.savePrefs();
-    _setRest(
-      RestTimer(
-        workout: rest.workout,
-        entry: rest.entry,
-        set: rest.set,
-        since: from,
-        planned: rest.planned,
-      ),
+    if (_rest case final rest?) _keepRest(rest._with(since: nowMs()));
+  }
+
+  /// The rest stands still, or goes on from where it stood.
+  void pauseRest(bool pause) {
+    final rest = this.rest;
+    if (rest == null || rest.paused == pause) return;
+    final now = nowMs();
+    _keepRest(
+      pause
+          ? rest._with(since: rest.since, pausedAt: now)
+          : rest._with(since: rest.since + (now - rest.pausedAt!)),
     );
   }
 
+  void endRest() {
+    if (_rest case final rest?) _keepRest(rest, held: true);
+  }
+
+  /// What the lifter did to the rest after a set, on this device: the core only knows when
+  /// the set was done.
   static const _restFrom = 'restFrom';
 
-  RestTimer _timerOf(String workout, RestView view) {
-    var since = view.since;
-    // Started again by hand after this very set.
-    if (device.prefs[_restFrom] case {'set': final set, 'from': final num from}
-        when set == view.set && from > since) {
-      since = from.toDouble();
-    }
-    return RestTimer(
+  void _keepRest(RestTimer rest, {bool held = false}) {
+    device.prefs[_restFrom] = {
+      'set': rest.set,
+      'from': rest.since,
+      if (rest.pausedAt != null) 'paused': rest.pausedAt,
+      if (held) 'ended': true,
+    };
+    device.savePrefs();
+    _setRest(rest, held: held);
+  }
+
+  /// The rest as the core tells it, with what the lifter did to it here. [held] when it is
+  /// not counted.
+  ({RestTimer rest, bool held}) _kept(String workout, RestView view) {
+    final rest = RestTimer(
       workout: workout,
       entry: view.entry,
       set: view.set,
-      since: since,
+      since: view.since,
       planned: view.planned,
     );
+    final Map<Object?, Object?> kept = switch (device.prefs[_restFrom]) {
+      final Map<Object?, Object?> map when map['set'] == view.set => map,
+      _ => const {},
+    };
+    if (kept['from'] case final num from when from >= view.since) {
+      final paused = kept['paused'];
+      return (
+        rest: rest._with(
+          since: from.toDouble(),
+          pausedAt: paused is num ? paused.toDouble() : null,
+        ),
+        held: kept['ended'] == true,
+      );
+    }
+    return (rest: rest, held: !autoRest);
   }
 
-  void _setRest(RestTimer? rest, {bool tell = true}) {
-    if (rest == _rest) return;
+  // ---- How this phone behaves while training ----
+
+  /// A rest starts by itself when a set is logged.
+  bool get autoRest => device.prefs['autoRest'] != false;
+
+  void setAutoRest(bool on) {
+    // The rest that runs goes on; the change is about the next one.
+    if (!on && rest != null) _keepRest(rest!);
+    _setPref('autoRest', on);
+  }
+
+  bool get keepsAwake => device.prefs['keepAwake'] != false;
+
+  void setKeepsAwake(bool on) {
+    device.keepAwake(on);
+    _setPref('keepAwake', on);
+  }
+
+  /// The rest stands on the lock screen. Off until the lifter wants it: only then the
+  /// system asks whether it may.
+  bool get restOnLockScreen => device.canShowRest && device.prefs['restOutside'] == true;
+
+  Future<void> setRestOnLockScreen(bool on) async {
+    if (on && !await device.allowRest()) {
+      say(s.t('restOutsideNo'));
+      return;
+    }
+    _setPref('restOutside', on);
+    if (on) return _tellLockScreen();
+    _notice = null;
+    device.showRest(null);
+  }
+
+  RestNotice? _notice;
+
+  void _tellLockScreen() {
+    if (!restOnLockScreen) return;
+    final rest = this.rest;
+    final planned = rest?.planned;
+    final notice = rest == null || rest.paused
+        ? null
+        : (
+            title: s.t('restOutsideTitle'),
+            overTitle: planned == null
+                ? s.t('restOutsideTitle')
+                : s.t('restOutsideOver', {'time': clock(planned)}),
+            text: _restNext ?? '',
+            channel: s.t('restOutsideChannel'),
+            since: rest.since.round(),
+            end: rest.end?.round(),
+            color: design.theme.restWithin.toARGB32(),
+            overColor: design.theme.restOver.toARGB32(),
+          );
+    if (notice == _notice) return;
+    _notice = notice;
+    device.showRest(notice);
+  }
+
+  /// The planned RPE stays hidden until the set is rated.
+  bool get ratesFirst => device.prefs['rateFirst'] == true;
+
+  void setRatesFirst(bool on) => _setPref('rateFirst', on);
+
+  void _setPref(String key, Object value) {
+    device.prefs[key] = value;
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  void _setRest(RestTimer? rest, {bool held = false, bool tell = true}) {
+    if (rest == _rest && held == _restHeld) return;
     _rest = rest;
+    _restHeld = held;
     _setAlarm();
+    _tellLockScreen();
     if (tell) notifyListeners();
   }
 
   void _setAlarm() {
     _restAlarm?.cancel();
     _restAlarm = null;
-    final end = _rest?.end;
+    final end = rest?.end;
     if (end == null) return;
     final left = end - nowMs();
     // A rest that was over while the app was closed says nothing now.
@@ -225,6 +353,8 @@ class AppState extends ChangeNotifier implements LookStore {
   Future<void> start() async {
     try {
       await prepare?.call();
+      // What a closed app left there.
+      if (restOnLockScreen) device.showRest(null);
       var settings = await core.settings();
       final chosen = forcedLanguage ?? device.prefs['language'];
       final wanted = chosen is String && (chosen == 'en' || chosen == 'zh')
@@ -275,13 +405,14 @@ class AppState extends ChangeNotifier implements LookStore {
     homeVersion++;
     // The open workout in which a set was done last.
     RestTimer? rest;
+    var held = false;
     for (final card in home.open) {
       final view = card.rest;
       if (view == null) continue;
-      final timer = _timerOf(card.id, view);
-      if (rest == null || timer.since > rest.since) rest = timer;
+      final found = _kept(card.id, view);
+      if (rest == null || found.rest.since > rest.since) (:rest, :held) = found;
     }
-    _setRest(rest, tell: false);
+    _setRest(rest, held: held, tell: false);
   }
 
   /// Shows a new Home from an answer of the core.

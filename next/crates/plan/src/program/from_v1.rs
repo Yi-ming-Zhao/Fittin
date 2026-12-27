@@ -236,7 +236,8 @@ impl Convert<'_> {
     /// the first of them was the slot 1.x looked up.
     fn lift(&mut self, mut lift: Lift) -> String {
         let wanted = lift.id.clone();
-        for number in 2.. {
+        // One of so many ids is free.
+        for number in 2..=self.lifts.len() + 2 {
             match self.lifts.iter().position(|other| other.id == lift.id) {
                 None => {
                     self.lifts.push(lift.clone());

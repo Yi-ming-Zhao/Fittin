@@ -7,6 +7,8 @@
 //!   one before every schema update ([`Store::open_keeping_a_copy`]) and one before every
 //!   restore, so a restore can itself be taken back. [`expired`] thins them out with time.
 //!
+//! The private check-ins ([`check_ins`]) are in no copy, and a restore leaves them as they are.
+//!
 //! A copy is first written under another name, checked, and only then given its name, so a
 //! file with the name of a backup is always a whole one.
 
@@ -17,7 +19,7 @@ use rusqlite::backup::StepResult;
 use rusqlite::{Connection, OpenFlags};
 
 use crate::migrations::LATEST;
-use crate::{Result, Store, StoreError};
+use crate::{Result, Store, StoreError, check_ins};
 
 /// What a database file holds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -97,7 +99,7 @@ pub fn contents(path: impl AsRef<Path>) -> Result<Contents> {
 pub(crate) fn snapshot(conn: &Connection, to: &Path) -> Result<()> {
     let to = to.to_str().ok_or(StoreError::Path)?;
     conn.execute("VACUUM INTO ?1", [to])?;
-    Ok(())
+    check_ins::leave_out(&Connection::open(to)?)
 }
 
 impl Store {
@@ -432,6 +434,8 @@ mod files {
         let mut from = Connection::open(work)?;
         from.pragma_update(None, "foreign_keys", "ON")?;
         crate::migrations::migrate(&mut from)?;
+        // They are in no backup, so those of today stay.
+        crate::check_ins::carry_to_backup(&store.conn, &from)?;
         super::replace(store, &mut from)
     }
 

@@ -118,8 +118,8 @@ pub fn read(table: &Table, options: &Options) -> Result<Vec<TableWorkout>, Vec<I
         let issues = missing.into_iter().map(Wrong::Column);
         return Err(issues.map(|wrong| Issue { row: 1, wrong }).collect());
     }
-    let weight_header = columns.get(Field::Weight).and_then(|at| header_unit(&header[at]));
-    let mut reader = Reader { table, options, columns, weight_header, found: Vec::new(), sets: 0 };
+    let units = Units::of(header, &columns, options);
+    let mut reader = Reader { table, options, columns, units, found: Vec::new(), sets: 0 };
     let mut issues = Vec::new();
     for (row, cells) in rows.iter().enumerate() {
         if let Err(wrong) = reader.row(cells) {
@@ -137,21 +137,40 @@ fn wrong_for_all(issues: &[Issue]) -> bool {
     issues.last().is_some_and(|issue| issue.wrong == Wrong::TooMany)
 }
 
+/// Who says the unit of a weight.
+pub(crate) struct Units {
+    header: Option<WeightUnit>,
+    lifter: Option<WeightUnit>,
+}
+
+impl Units {
+    pub(crate) fn of(header: &[String], columns: &Columns, options: &Options) -> Self {
+        let weight = columns.get(Field::Weight);
+        Self { header: weight.and_then(|at| header_unit(&header[at])), lifter: options.unit }
+    }
+
+    /// What the row says goes before the lifter's word for the table.
+    pub(crate) fn of_row(&self, cell: &str) -> Result<WeightUnit, Wrong> {
+        let said = if cell.is_empty() { None } else { Some(unit(cell).ok_or(Wrong::Unit)?) };
+        match (self.header, said) {
+            (Some(header), Some(said)) if header != said => Err(Wrong::Unit),
+            (header, said) => said.or(header).or(self.lifter).ok_or(Wrong::Unit),
+        }
+    }
+}
+
 struct Reader<'t> {
     table: &'t Table,
     options: &'t Options,
     columns: Columns,
-    weight_header: Option<WeightUnit>,
+    units: Units,
     found: Vec<TableWorkout>,
     sets: usize,
 }
 
 impl Reader<'_> {
     fn row(&mut self, cells: &[String]) -> Result<(), Wrong> {
-        let cell = |field: Field| {
-            let at = self.columns.get(field);
-            at.and_then(|at| cells.get(at)).map_or("", |cell| cell.trim())
-        };
+        let cell = |field: Field| self.columns.cell(cells, field);
         let value = |field: Field| move |()| Wrong::Value(field);
         let mut at = read_date(cell(Field::Date), self.options.order, self.table.from_1904)
             .map_err(|_| Wrong::Value(Field::Date))?;
@@ -166,7 +185,7 @@ impl Reader<'_> {
         let weight = match cell(Field::Weight) {
             "" => None,
             text => {
-                let weight = weight(text, self.unit(cell(Field::Unit))?);
+                let weight = weight(text, self.units.of_row(cell(Field::Unit))?);
                 Some(weight.ok_or(Wrong::Value(Field::Weight))?)
             }
         };
@@ -201,15 +220,6 @@ impl Reader<'_> {
         let workout = (at, cell(Field::Workout).to_string(), cell(Field::WorkoutId).to_string());
         let exercise = (name.to_string(), cell(Field::ExerciseId).to_string());
         self.add(workout, exercise, set, first, count)
-    }
-
-    /// The unit of a weight. What the row says goes before the lifter's word for the table.
-    fn unit(&self, cell: &str) -> Result<WeightUnit, Wrong> {
-        let said = if cell.is_empty() { None } else { Some(unit(cell).ok_or(Wrong::Unit)?) };
-        match (self.weight_header, said) {
-            (Some(header), Some(said)) if header != said => Err(Wrong::Unit),
-            (header, said) => said.or(header).or(self.options.unit).ok_or(Wrong::Unit),
-        }
     }
 
     fn add(
@@ -273,14 +283,14 @@ fn decimal(text: &str) -> Option<f64> {
     digits.then(|| text.parse().ok()).flatten()
 }
 
-fn weight(text: &str, unit: WeightUnit) -> Option<Weight> {
+pub(crate) fn weight(text: &str, unit: WeightUnit) -> Option<Weight> {
     let weight = Weight::new(decimal(text)?, unit)?;
     (weight.mass().in_unit(WeightUnit::Kg) <= MAX_KG).then_some(weight)
 }
 
 /// Some apps write 0 for a set without an RPE. One that is not a whole or half number is
 /// not moved to a neighbour.
-fn rpe(text: &str) -> Result<Option<Rpe>, ()> {
+pub(crate) fn rpe(text: &str) -> Result<Option<Rpe>, ()> {
     match decimal(text) {
         Some(0.0) => Ok(None),
         Some(value) => Rpe::new(value).map(Some).ok_or(()),
@@ -298,7 +308,7 @@ fn status(text: &str) -> Result<Status, ()> {
     }
 }
 
-fn warm_up(text: &str) -> Result<bool, ()> {
+pub(crate) fn warm_up(text: &str) -> Result<bool, ()> {
     match normal(text).as_str() {
         "warmup" | "warm-up" | "warm up" | "热身" => Ok(true),
         "" | "working" | "work" | "straight" | "top" | "backoff" | "back-off" | "amrap"

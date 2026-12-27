@@ -79,6 +79,20 @@ void main() {
     await s.picture('rest-over');
     await app.tap(find.byKey(const Key('rest')));
     await s.picture('rest-sheet-over');
+    await app.tap(find.byKey(const Key('rest-pause')));
+    await s.picture('rest-paused');
+    await app.tap(find.byKey(const Key('rest-pause')));
+    await s.close();
+    await app.tap(find.byKey(const Key('drawing')));
+    await s.picture('plates');
+    await s.close();
+    await app.tap(find.byKey(const Key('weight-row')));
+    await app.pad('1025');
+    await s.picture('pad-unusual');
+    await app.tap(find.byKey(const Key('pad-instead')));
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tap(find.byKey(const Key('rate-first')));
+    await s.picture('habits');
     await s.close();
     await app.tap(find.byKey(const Key('dock-more')));
     await s.picture('set-sheet', tall: 1200);
@@ -126,8 +140,7 @@ void main() {
     await s.line(app.state.s.ss('convertLine'));
     await s.picture('convert');
     await s.close();
-    await s.close();
-    await s.add('dumbbell_row', 'dumbbell row', '22.5');
+    await s.add('one_arm_dumbbell_row', 'dumbbell row', '22.5');
     await s.picture('dumbbell');
     await s.add('leg_press', 'leg press', '120');
     await s.picture('machine');
@@ -139,5 +152,21 @@ void main() {
     await s.picture('summary', tall: 1700);
     await app.tap(find.byKey(const Key('share')));
     await s.picture('share');
+  });
+
+  // A plan with a target RPE, rated before it is seen.
+  shots('session', demo: Demo.empty, (s) async {
+    final app = s.app;
+    app.state.setRatesFirst(true);
+    await app.startProgram(id: 'tsa');
+    await app.tap(find.byKey(const Key('start-day')));
+    final set = app.session.view!.entries
+        .expand((entry) => entry.sets)
+        .firstWhere((set) => set.role is RoleWork && set.planned?.rpe != null);
+    app.session.pick(set.id);
+    await app.settle();
+    await s.picture('rate-first');
+    await app.rate(8);
+    await s.picture('rate-first-rated');
   });
 }

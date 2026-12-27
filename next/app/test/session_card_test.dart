@@ -514,7 +514,7 @@ void main() {
       const none = EditText(text: '', saved: {});
       final slot = SlotForm(
         exercise: 'squat',
-        name: none,
+        name: const EditText(text: 'Squat', saved: {}),
         groups: groups,
         note: none,
         rules: const [],
@@ -535,8 +535,9 @@ void main() {
             ),
           ],
         ),
-        newId: newId(),
+        newId: 'user-program:${newId()}',
       );
+      if (saved is ResponseProgramProblems) fail('${saved.value}');
       final program = (saved as ResponseSavedProgram).value.id;
       await core.startRun(id: newId(), program: program, maxes: const []);
       return core.startWorkout(id: newId(), day: 0);

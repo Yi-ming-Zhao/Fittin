@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, ClipFound, ClipHead, ClipNote, ClipPlace, ClipPoint, FoundClip, Request, Response,
-    SetClip,
+    Change, ClipFound, ClipHead, ClipNote, ClipPlace, ClipPoint, ExportFormat, FoundClip, Request,
+    Response, SetClip, TakeHow,
 };
 
 fn started() -> Core {
@@ -250,4 +250,29 @@ fn a_file_of_one_point_seven_goes_to_the_set_that_is_chosen() {
     for text in wrong {
         assert_eq!(what(&find(&mut core, &[text], Some(("w", "e1s5")))), [ClipFound::Unreadable]);
     }
+}
+
+#[test]
+fn the_log_and_the_videos_come_to_a_new_device() {
+    let mut old = started();
+    save(&mut old, clip("a", "e1s4"));
+    send(&mut old, "w", "over", vec![Change::Finish]);
+    let videos: Vec<String> = heads(&mut old, None).into_iter().map(|head| head.text).collect();
+    let export = Request::Export { format: ExportFormat::Json, offset_minutes: 0 };
+    let Response::Export(log) = old.answer(export) else { panic!() };
+
+    let mut new = core();
+    // The videos alone have no sets to go to; after the log they do, and only once.
+    assert_eq!(what(&find(&mut new, &videos, None)), [ClipFound::NoSet]);
+    for _ in 0..2 {
+        let how = TakeHow::Add;
+        assert!(matches!(
+            new.answer(Request::TakeFile { text: log.text.clone(), how }),
+            Response::Home(_)
+        ));
+    }
+    let found = find(&mut new, &videos, None).remove(0).clip.unwrap();
+    save(&mut new, found);
+    assert_eq!(what(&find(&mut new, &videos, None)), [ClipFound::There]);
+    assert_eq!(of(&mut new, "w"), of(&mut old, "w"));
 }

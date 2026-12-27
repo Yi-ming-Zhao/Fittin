@@ -15,7 +15,7 @@ use serde_json::json;
 
 const OLD_TABLES: [&str; 4] =
     ["plan_templates", "program_instances", "exercise_states", "settings"];
-const NEW_TABLES: [&str; 22] = [
+const NEW_TABLES: [&str; 23] = [
     "programs",
     "runs",
     "run_changes",
@@ -38,6 +38,7 @@ const NEW_TABLES: [&str; 22] = [
     "agent_proposals",
     "agent_preferences",
     "agent_events",
+    "check_ins",
 ];
 
 fn instance(id: &str) -> ProgramInstance {

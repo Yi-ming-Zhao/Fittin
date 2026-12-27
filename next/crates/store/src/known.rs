@@ -11,6 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use fittin_engine::run::{Event, Timeline};
 use fittin_library::Library;
 use fittin_plan::program::Program;
 use fittin_session::Workout;
@@ -22,6 +23,9 @@ use crate::{Result, Store};
 #[derive(Debug, Default)]
 pub(crate) struct Known {
     workouts: RefCell<HashMap<String, Arc<Workout>>>,
+    /// By the id of the run. A workout that is not finished is in none of them, so they
+    /// stay while the lifter trains.
+    timelines: RefCell<HashMap<String, Arc<Timeline>>>,
     /// By id and version. A saved version never changes.
     programs: RefCell<HashMap<(String, i64), Arc<Program>>>,
     library: RefCell<Option<Arc<Library>>>,
@@ -31,13 +35,25 @@ pub(crate) struct Known {
 }
 
 impl Known {
+    /// Also the timeline that the workout is in.
     pub(crate) fn forget(&self, workout: &str) {
         self.workouts.borrow_mut().remove(workout);
+        self.timelines.borrow_mut().retain(|_, timeline| {
+            !timeline
+                .events()
+                .iter()
+                .any(|timed| matches!(timed.event, Event::Workout(_)) && timed.id == workout)
+        });
+    }
+
+    pub(crate) fn forget_timelines(&self) {
+        self.timelines.borrow_mut().clear();
     }
 
     pub(crate) fn forget_all(&self) {
         self.workouts.borrow_mut().clear();
         self.programs.borrow_mut().clear();
+        self.forget_timelines();
         self.forget_library();
         self.forget_gyms();
     }
@@ -83,6 +99,18 @@ impl Store {
         let Some(program) = self.read_program(id, version)?.map(Arc::new) else { return Ok(None) };
         self.known.programs.borrow_mut().insert(key, Arc::clone(&program));
         Ok(Some(program))
+    }
+
+    /// The timeline of a run: its finished workouts and the lifter's changes, in the order
+    /// they count.
+    pub fn run_timeline(&self, run: &str) -> Result<Arc<Timeline>> {
+        self.known.look(&self.conn)?;
+        if let Some(timeline) = self.known.timelines.borrow().get(run) {
+            return Ok(Arc::clone(timeline));
+        }
+        let timeline = Arc::new(self.read_timeline(run)?);
+        self.known.timelines.borrow_mut().insert(run.to_owned(), Arc::clone(&timeline));
+        Ok(timeline)
     }
 
     /// The built-in exercises and those the lifter made.

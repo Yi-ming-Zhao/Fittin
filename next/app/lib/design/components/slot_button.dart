@@ -1,10 +1,12 @@
-/// A hairline pill of the session, 48 px tall, for the actions between two sets. Its label
+/// A hairline pill, 48 px tall, for actions beside each other, as between two sets. Its label
 /// shrinks instead of being cut off: three of them share a row on a narrow phone.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../design/design.dart';
+import '../theme_scope.dart';
+import '../tokens.dart';
+import 'pressable.dart';
 
 class SlotButton extends StatelessWidget {
   const SlotButton({

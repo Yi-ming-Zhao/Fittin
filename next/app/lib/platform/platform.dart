@@ -7,6 +7,25 @@ import 'dart:typed_data';
 
 import 'platform_native.dart' if (dart.library.js_interop) 'platform_web.dart' as impl;
 
+/// A rest on the lock screen. The system counts it up from [since] by itself, and changes
+/// to the other title and colour at [end], also when the app sleeps.
+typedef RestNotice = ({
+  String title,
+  String overTitle,
+  String text,
+
+  /// What the notification settings of the phone call it.
+  String channel,
+
+  /// Milliseconds since 1970; without [end] nothing is planned.
+  int since,
+  int? end,
+
+  /// ARGB.
+  int color,
+  int overColor,
+});
+
 abstract interface class Device {
   /// Settings of the app itself, not of the training: they are not in the core.
   Map<String, Object?> get prefs;
@@ -19,6 +38,15 @@ abstract interface class Device {
 
   /// Keeps the screen on while a workout is open, where the platform allows it.
   void keepAwake(bool on);
+
+  /// The rest can stand on the lock screen.
+  bool get canShowRest;
+
+  /// Asks the lifter to allow that, where the system wants it. False: not allowed.
+  Future<bool> allowRest();
+
+  /// Puts the running rest there, in place of the one before; null takes it away.
+  void showRest(RestNotice? notice);
 
   /// The core is in a browser, where a second tab cannot have the database.
   bool get isWeb;

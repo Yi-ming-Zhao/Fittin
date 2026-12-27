@@ -1,12 +1,13 @@
 //! The run in progress: where it is, what it suggests, and the programs to start.
 
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use fittin_core::Weight;
 use fittin_engine::run::{
-    self, Change, DayRef, Event, NoRack, Proposal, ProposalId, Replay, State, Timed, Timeline,
-    max_of, next_day, plan_day,
+    self, Change, Checkpoint, DayRef, Event, NoRack, Proposal, ProposalId, Replay, State, Timed,
+    Timeline, max_of, next_day, plan_day,
 };
 use fittin_plan::program::{AtEnd, Day, Drop, MaxSource, Program, Week};
 use fittin_store::runs::Run;
@@ -24,8 +25,48 @@ use crate::{Core, Shown};
 pub(crate) struct Running {
     pub(crate) run: Run,
     pub(crate) program: Arc<Program>,
-    pub(crate) timeline: Timeline,
-    pub(crate) replay: Replay,
+    pub(crate) timeline: Arc<Timeline>,
+    pub(crate) replay: Arc<Replay>,
+}
+
+/// The last run that was replayed. Nearly every request needs the run as it stands, and it
+/// stays the same while the lifter trains.
+#[derive(Debug, Default)]
+pub(crate) struct Replayed(RefCell<Option<Last>>);
+
+#[derive(Debug)]
+struct Last {
+    timeline: Arc<Timeline>,
+    program: Arc<Program>,
+    checkpoint: Checkpoint,
+    replay: Arc<Replay>,
+}
+
+impl Replayed {
+    /// What is kept is only good for the very same timeline: the store gives a new one after
+    /// every change.
+    fn of(
+        &self,
+        timeline: &Arc<Timeline>,
+        program: &Arc<Program>,
+        checkpoint: &Checkpoint,
+    ) -> Arc<Replay> {
+        if let Some(last) = &*self.0.borrow()
+            && Arc::ptr_eq(&last.timeline, timeline)
+            && Arc::ptr_eq(&last.program, program)
+            && last.checkpoint == *checkpoint
+        {
+            return Arc::clone(&last.replay);
+        }
+        let replay = Arc::new(timeline.replay(program, checkpoint));
+        *self.0.borrow_mut() = Some(Last {
+            timeline: Arc::clone(timeline),
+            program: Arc::clone(program),
+            checkpoint: checkpoint.clone(),
+            replay: Arc::clone(&replay),
+        });
+        replay
+    }
 }
 
 impl Running {
@@ -64,7 +105,7 @@ impl Core {
             });
         };
         let timeline = self.store.run_timeline(id)?;
-        let replay = timeline.replay(&program, &run.checkpoint);
+        let replay = self.replayed.of(&timeline, &program, &run.checkpoint);
         Ok(Some(Running { run, program, timeline, replay }))
     }
 

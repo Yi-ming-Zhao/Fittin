@@ -148,7 +148,10 @@ impl Device {
                 .contains(&table);
             if documents {
                 // Made and deleted before the account heard of it: nobody else needs to know.
-                rows.retain(|row| row["deleted"] == 0);
+                // A workout or a record can name one of the others.
+                if !["exercises", "gyms", "cardio_activities"].contains(&table) {
+                    rows.retain(|row| row["deleted"] == 0);
+                }
                 // Saved again without a change is not told either.
                 rows.iter_mut().for_each(|row| drop(row["updated_at_ms"].take()));
             }

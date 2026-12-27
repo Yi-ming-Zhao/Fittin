@@ -232,6 +232,8 @@ class _SetSheet extends StatelessWidget {
               },
             ),
           ),
+          const SizedBox(height: Space.x4),
+          _Habits(app: state.app),
           // Apart from the harmless rows, at the end; it asks once more.
           const SizedBox(height: Space.x4),
           MenuLines(
@@ -249,4 +251,46 @@ class _SetSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How the lifter likes to train on this phone, in every workout.
+class _Habits extends StatelessWidget {
+  const _Habits({required this.app});
+
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: app,
+    builder: (context, _) {
+      final s = app.s;
+      return RowGroup(
+        children: [
+          SwitchRow(
+            key: const Key('auto-rest'),
+            icon: Icons.timer_outlined,
+            label: s.ss('autoRest'),
+            sub: s.ss('autoRestSub'),
+            value: app.autoRest,
+            onChanged: app.setAutoRest,
+          ),
+          SwitchRow(
+            key: const Key('keep-awake'),
+            icon: Icons.light_mode_outlined,
+            label: s.ss('keepAwake'),
+            value: app.keepsAwake,
+            onChanged: app.setKeepsAwake,
+          ),
+          SwitchRow(
+            key: const Key('rate-first'),
+            icon: Icons.visibility_off_outlined,
+            label: s.ss('rateFirst'),
+            sub: s.ss('rateFirstSub'),
+            value: app.ratesFirst,
+            onChanged: app.setRatesFirst,
+          ),
+        ],
+      );
+    },
+  );
 }

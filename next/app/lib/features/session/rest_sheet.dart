@@ -1,5 +1,5 @@
 /// The rest, from a tap on its time: how long it is, how long it is meant to be for this
-/// exercise (today, or always), what happens then, and a new start.
+/// exercise (today, or always), what happens then, and to pause, end or start it again.
 library;
 
 import 'dart:async';
@@ -89,12 +89,38 @@ class _RestSheetState extends State<_RestSheet> {
       set: running.set,
       since: running.since,
       planned: seconds == choice.entry.restSeconds ? running.planned : seconds,
+      pausedAt: running.pausedAt,
     );
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(child: _Now(rest: shown)),
+          const SizedBox(height: Space.x4),
+          Row(
+            spacing: Space.x2,
+            children: [
+              for (final (key, label, run) in [
+                (
+                  'rest-pause',
+                  shown.paused ? 'restResume' : 'restPause',
+                  () => app.pauseRest(!shown.paused),
+                ),
+                ('rest-again', 'restAgain', app.restartRest),
+                (
+                  'rest-end',
+                  'restEnd',
+                  () {
+                    Navigator.of(context).pop();
+                    app.endRest();
+                  },
+                ),
+              ])
+                Expanded(
+                  child: SlotButton(key: Key(key), label: s.ss(label), onPressed: run),
+                ),
+            ],
+          ),
           const SizedBox(height: Space.x5),
           Eyebrow(s.ss('restPlan')),
           const SizedBox(height: Space.x2),
@@ -179,14 +205,16 @@ class _RestSheetState extends State<_RestSheet> {
                 onChanged: (value) =>
                     app.change(() => app.core.setRestSignal(sound: sound, vibration: value)),
               ),
+              if (app.device.canShowRest)
+                SwitchRow(
+                  key: const Key('rest-outside'),
+                  icon: Icons.lock_clock_outlined,
+                  label: s.ss('restOutside'),
+                  sub: s.ss('restOutsideSub'),
+                  value: app.restOnLockScreen,
+                  onChanged: app.setRestOnLockScreen,
+                ),
             ],
-          ),
-          const SizedBox(height: Space.x4),
-          SecondaryButton(
-            key: const Key('rest-again'),
-            icon: Icons.restart_alt_rounded,
-            label: s.ss('restAgain'),
-            onPressed: app.restartRest,
           ),
         ],
       ),
@@ -210,13 +238,14 @@ class _Now extends StatelessWidget {
       builder: (context) {
         final now = app.nowMs();
         final phase = restPhase(rest, now);
-        final color = restColor(t, phase);
+        final color = restInk(t, rest, now);
         return Column(
           children: [
             BigNum(clock(rest.secondsAt(now)), size: NumSize.hero, color: color, roll: true),
             const SizedBox(height: Space.x1),
             Text(
               switch (phase) {
+                _ when rest.paused => restNote(s, rest, now)!,
                 RestPhase.open => s.ss('restOpen'),
                 RestPhase.within => restNote(s, rest, now)!,
                 RestPhase.over => '${restNote(s, rest, now)!} · ${s.ss('restOverWords')}',

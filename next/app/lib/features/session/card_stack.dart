@@ -486,7 +486,7 @@ class BackCard extends StatelessWidget {
                 ),
               ),
               Text(
-                shortAim(s, found.set, bodyweight: s.ss('bw')),
+                shortAim(s, found.entry, found.set),
                 style: type.numInline.copyWith(color: t.fgDim),
               ),
             ],

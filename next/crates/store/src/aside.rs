@@ -9,7 +9,7 @@ use std::io::Cursor;
 
 use rusqlite::{Connection, params};
 
-use crate::{Result, Store, migrations};
+use crate::{Result, Store, check_ins, migrations};
 
 /// What is about the device and stays when somebody else signs in.
 const OF_THE_DEVICE: [&str; 2] = ["language", "built_in_plans"];
@@ -40,7 +40,7 @@ impl Store {
     /// everything as it was.
     pub fn change_owner(&mut self, owner: &str, next: &str) -> Result<()> {
         let mut own = open(&bytes_of(&mut self.conn)?)?;
-        own.execute_batch("DELETE FROM sync_aside; VACUUM")?;
+        own.execute_batch("DELETE FROM sync_aside; DELETE FROM check_ins; VACUUM")?;
         let own = bytes_of(&mut own)?;
 
         let mut select = self.conn.prepare("SELECT account, file FROM sync_aside")?;
@@ -96,6 +96,9 @@ impl Store {
         drop(plans);
         drop(select);
         tx.commit()?;
+        // Those of everybody are in the one table, where a backup finds them to leave them out.
+        check_ins::carry(&self.conn, &conn)?;
+        check_ins::change_owner(&conn, owner, next)?;
         crate::backup::replace(self, &mut conn)
     }
 }

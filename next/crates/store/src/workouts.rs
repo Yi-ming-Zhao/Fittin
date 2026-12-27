@@ -107,6 +107,10 @@ impl Store {
         for record in records {
             self.known.forget(&record.id);
         }
+        // One that was only started is in no timeline.
+        if records.iter().any(|record| !record.commands.is_empty()) {
+            self.known.forget_timelines();
+        }
         let tx = self.conn.transaction()?;
         let mut count = 0;
         for record in records {
@@ -146,7 +150,12 @@ impl Store {
             return Ok(Pushed::Known);
         }
         add_command(&tx, workout, command)?;
-        write_summary(&tx, &record.workout())?;
+        let now = record.workout();
+        // Finished now, or the run changes with it.
+        if now.finished_at.is_some() || !keep.is_empty() {
+            self.known.forget_timelines();
+        }
+        write_summary(&tx, &now)?;
         for (id, at_ms, change) in keep {
             tx.execute(
                 "INSERT INTO run_changes (run_id, id, at_ms, doc)

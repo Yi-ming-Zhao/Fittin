@@ -1,8 +1,8 @@
 //! `fittin-store`: the only crate that writes SQL on the device.
 //!
 //! * [`Store::open`] applies pragmas and runs pending [`migrations`] in one transaction.
-//! * One module per aggregate ([`agent`], [`body`], [`cardio`], [`exercises`], [`gyms`],
-//!   [`palettes`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`]) owns that
+//! * One module per aggregate ([`agent`], [`body`], [`cardio`], [`check_ins`], [`exercises`],
+//!   [`gyms`], [`palettes`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`]) owns that
 //!   aggregate's tables.
 //!   Every write that touches more than one row runs in a single transaction.
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
@@ -23,6 +23,7 @@ mod aside;
 pub mod backup;
 pub mod body;
 pub mod cardio;
+pub mod check_ins;
 pub mod clips;
 mod documents;
 pub mod exercises;
@@ -109,6 +110,8 @@ impl Store {
 
     fn init(mut conn: Connection) -> Result<Self> {
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        // What is deleted is overwritten, not only left out.
+        conn.pragma_update(None, "secure_delete", "ON")?;
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         migrations::migrate(&mut conn)?;
         Ok(Self { conn, known: known::Known::default() })
@@ -117,5 +120,21 @@ impl Store {
     /// Current schema version (`PRAGMA user_version`).
     pub fn schema_version(&self) -> Result<i64> {
         Ok(self.conn.pragma_query_value(None, "user_version", |r| r.get(0))?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_row_against_the_rules_is_a_broken_rule() {
+        let failure = |code| {
+            let error = rusqlite::ffi::Error::new(code);
+            StoreError::Sqlite(rusqlite::Error::SqliteFailure(error, None))
+        };
+        assert!(failure(rusqlite::ffi::SQLITE_CONSTRAINT).is_broken_rule());
+        assert!(!failure(rusqlite::ffi::SQLITE_FULL).is_broken_rule());
+        assert!(!StoreError::Path.is_broken_rule());
     }
 }

@@ -14,8 +14,7 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. A number may be missing while branches are being merged: 6 is the
-/// one with body and cardio.
+/// All migrations, in order.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
@@ -26,6 +25,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 7, name: "the assistant", apply: v7 },
     Migration { version: 8, name: "sync", apply: v8 },
     Migration { version: 9, name: "videos of sets", apply: v9 },
+    Migration { version: 10, name: "private check-ins", apply: v10 },
 ];
 
 pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
@@ -438,6 +438,23 @@ fn v9(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             from_s     REAL,                        -- the part to play; NULL: all of it
             to_s       REAL,
             UNIQUE (workout_id, set_id)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v10(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- How the lifter slept and feels (`check_ins`). It stays on this device: it is not
+        -- synced and in no backup and no file.
+        CREATE TABLE check_ins (
+            account       TEXT NOT NULL,            -- empty: whoever's data is here now
+            day           INTEGER NOT NULL,         -- days since 1970
+            kind          TEXT NOT NULL,            -- 'form', or fittin_body::PrivateKind::key
+            doc           TEXT NOT NULL,            -- fittin_body::CheckIn, or words
+            updated_at_ms INTEGER NOT NULL,
+            PRIMARY KEY (account, day, kind)
         ) STRICT;
         ",
     )

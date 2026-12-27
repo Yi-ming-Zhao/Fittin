@@ -530,6 +530,8 @@ place: three things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
   The correction of a finished workout has the same two rows.
 - In the sheet of a warm-up: whether this exercise gets warm-ups at all (also on its own page), and
   "Leave out the open warm-ups today".
+- Below Card or List, three switches for how the lifter trains on this phone: Automatic rest, Keep
+  the screen on, and Rate before seeing the target.
 - "Skip" is no button of its own any more: swipe down, or the first tile.
 
 **RPE** is one 56 px ruler (`RpeRuler`) instead of ten chips: ticks from 6 to 10 in halves, whole
@@ -540,6 +542,21 @@ numbers written; tap or drag; the thumb shows the value, a tap on it clears it. 
 - For a set that is not logged yet it says "Rate it after the set"; a value chosen before is logged
   with the set.
 - A chosen value is explained in words: "2 reps left".
+- With "Rate before seeing the target" the plan says "@—" until the set has a value; then the line over
+  the ruler has both: "You 8, planned 7".
+
+**Help at the bar**, each there only when it has something to say:
+- **"Same as last set: 102.5 kg × 5"** is a chip over the drawing. One tap fills the card and logs
+  nothing. It is there when this set has no weight yet, or when the lifter lifted something else
+  than the plan the set before; never only because the plan goes up from set to set.
+- **A slip of the finger** is caught in the number pad: a typed weight over 1.3 times the heaviest of
+  the last sets and at least 10 kg above it is asked about, in the line over the number: "1025 kg
+  is 10.3 times your last 100 kg." The button gives way to two: "Keep 1025 kg" and "Use 102.5 kg" (or 225 lb;
+  "Change it" when neither is near the last set). Never for the planned weight, nor when logging.
+- **A tap on the bar** opens its plates: the bar, the sum, and "Per side: take off 15, add 20" since
+  the set before (what comes off first, as the hands do it).
+- A set for which the program has no weight because its result decides (a new five-rep max, a new
+  start) says so under the exercise.
 
 **Rest counts up.** From the moment a set is logged, until the next one is logged. The core keeps
 its start with the set (`WorkoutView.rest`), so it is right after the app was closed.
@@ -550,15 +567,22 @@ its start with the set (`WorkoutView.rest`), so it is right after the app was cl
 - **Two colours, two states:** `restWithin` until the planned rest is over, then `restOver`: the
   time, the ring (now closed, and a pixel wider) and the pill outside the session all change, and "+0:25"
   stands beside the time. Never colour alone: the words differ too. In every palette the two differ
-  from each other and from the accent by at least 0.095 in OKLab, and both can be read as
+  from each other and from the accent by at least 0.095 in OKLab (a light palette's "over" is a clear orange, and a red
+  accent may be as near as 0.07), and both can be read as
   small text; `design_palettes_test.dart` proves it. A custom palette gets its `success` and
   `warning`, or the next colour that is far enough from its accent.
 - At the planned rest: one haptic and one sound (both can be turned off), nothing blocks, nothing
   must be closed. There is no "Skip rest" and no "+30 s": logging the next set ends the rest. An app
   that comes back late does not make up for a sound it has missed.
 - Tap the time → the **rest sheet**: the planned rest of this exercise (± 15 s, and 1:00 1:30 2:00
-  3:00 4:00 5:00) for this workout, "Always for this exercise", sound, vibration, "Start again from
-  now".
+  3:00 4:00 5:00) for this workout, "Always for this exercise", sound, vibration, "On the lock
+  screen". Under the time three buttons: Pause / Go on, Start again, End rest. They are only here.
+- A rest that was ended, or with "Automatic rest" off, leaves "Start rest" at the same place in the
+  card's head.
+- **On the lock screen** (off until it is turned on, and only then the phone asks): the same time
+  counting up, "Next: 100 kg × 5", and the other colour and words after the planned rest. On Android
+  one silent notification, on an iPhone a Live Activity; both are counted by the system, so they
+  are right while the app sleeps. Gone when the rest is paused or ended, or the workout is over.
 - An exercise without a planned rest just counts, in `fgDim`, without a ring. After a warm-up of a
   planned exercise the rest is a minute at most.
 - Outside the session it goes on in a small glass pill above the tab bar, in the same colours; a tap
@@ -707,6 +731,11 @@ that open their chart, then progress photos, then the last five entries of the l
   one: a normal morning is two taps. Body fat, waist, note and date are one tap further, in a
   sheet of rows over one number pad (`FormNumberRow`).
 - **Deleting** an entry shows Undo. A photo has no undo (its file goes), so it asks first.
+- **The private check-in** is one row with a lock under body fat and waist; it says nothing of
+  what is inside. Its page is one day: scales that save as they are tapped (a second tap takes
+  one back), three numbers with where they are from, and four private entries that show only
+  "Recorded". A new private entry asks for an adult's yes each time. "Clear this day" deletes
+  at once, after a question, without Undo: a way back would mean it is still there.
 - **Photos** are files of the app on this device and nowhere else, which the empty state
   says. Two photos make a comparison with a handle to drag; any two days can be picked.
 
@@ -734,11 +763,21 @@ records, then import and the routes on this device as rows.
   one stays on this device; with one it shows a still (44 px) and its length.
 - The record of a workout shows the still (64 × 48) under the set; nothing without one.
 - The player: the picture as large as it goes, a tap plays or stops. Below it the bar (the part to
-  play thick, its marks in the accent, the rest faint), one picture back, play (64 px), one
-  picture on, the speeds 1×, ½× and ¼×, and "Start here" / "End here" / "Whole video". Marks
+  play thick, its marks in the accent, the rest faint, a dot over it for each note), one picture
+  back, play (64 px), one picture on, the speeds 1×, ½× and ¼×, and one line of tools: Note,
+  Draw, Compare, Trim. Trim puts "Start here" / "End here" / "Whole video" in that line. Marks
   only: the file is never changed.
-- Share and delete are behind ⋯ and ask once more; share says that the copy is the whole
-  original.
+- Note and Draw belong to the moment where the video stands. Two points make a line, three an
+  angle in whole degrees; a point can be dragged. While drawing, only "Remove last point",
+  "Cancel" and "Save drawing" are there, so the picture gets the room. Lines are accent on a dark
+  edge, to be seen on any picture. Notes are chips with their time over the bar: one tap goes
+  there, a second one changes or deletes it. Words stand on the lower edge of the picture.
+- Compare: this set and another video side by side, each with its own bar. Play, the pictures and
+  the speed are for both. The other one is silent and not kept.
+- Share, "Back up this video" and delete are behind ⋯ and ask once more; the first two say that
+  the original and all of it goes with it.
+- Data & privacy has the row "Videos of sets": all of them in one file, and back from it. Each
+  goes to its own set; what is there already is left alone, and a message counts both.
 - The camera is asked for only after "Record a video". Refused: a message that says where to
   change it. A file that cannot be played is not kept. A file that is gone says so, and can be
   deleted.

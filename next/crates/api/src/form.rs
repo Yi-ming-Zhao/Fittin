@@ -38,6 +38,11 @@ pub(crate) fn new_text(text: &str) -> EditText {
     EditText { text: text.to_string(), saved: Default::default() }
 }
 
+/// The name of an exercise as it is shown, with all that is saved of it.
+pub(crate) fn exercise_text(exercise: &Exercise, shown: &Shown) -> EditText {
+    EditText { text: shown.title(exercise), ..edit(&exercise.name, &shown.language) }
+}
+
 pub(crate) fn program_form(program: &Program, version: u32, shown: &Shown) -> ProgramForm {
     let language = shown.language.as_str();
     let lifts = program.lifts.iter().map(|lift| LiftForm {
@@ -130,7 +135,7 @@ fn day_form(day: &Day, shown: &Shown) -> DayForm {
     let language = shown.language.as_str();
     let slots = day.slots.iter().map(|slot| SlotForm {
         exercise: slot.exercise.id.clone(),
-        name: EditText { text: shown.title(&slot.exercise), ..edit(&slot.exercise.name, language) },
+        name: exercise_text(&slot.exercise, shown),
         equipment: slot.exercise.equipment.map(Into::into),
         lift: slot.lift.clone(),
         track: slot.track.clone(),

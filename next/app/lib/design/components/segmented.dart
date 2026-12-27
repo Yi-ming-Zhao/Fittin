@@ -32,6 +32,7 @@ class FittinSegmented<T> extends StatelessWidget {
     final style = type.label.copyWith(fontWeight: FontWeight.w600, height: 1.2);
     final scaler = MediaQuery.textScalerOf(context);
     double widest = 0;
+    final needs = <double>[];
     for (final (_, label) in options) {
       final painter = TextPainter(
         text: TextSpan(text: label, style: style),
@@ -39,6 +40,7 @@ class FittinSegmented<T> extends StatelessWidget {
         textScaler: scaler,
         maxLines: 1,
       )..layout();
+      needs.add(painter.width.ceilToDouble() + 12);
       if (painter.width > widest) widest = painter.width;
       painter.dispose();
     }
@@ -48,7 +50,15 @@ class FittinSegmented<T> extends StatelessWidget {
         final width = expand || natural > box.maxWidth
             ? (box.maxWidth.isFinite ? box.maxWidth : natural)
             : natural;
-        final segment = (width - 8) / options.length;
+        final room = width - 8;
+        // Equal parts; where a word would be cut in its part, each gets what its word needs
+        // and a share of what is left.
+        final needed = needs.fold(0.0, (sum, one) => sum + one);
+        final equal = room / options.length;
+        final parts = [
+          for (final one in needs)
+            widest + 12 <= equal || needed > room ? equal : one + (room - needed) / options.length,
+        ];
         final duration = Motion.of(context, Motion.small);
         return SizedBox(
           width: width,
@@ -72,8 +82,8 @@ class FittinSegmented<T> extends StatelessWidget {
                 AnimatedPositioned(
                   duration: duration,
                   curve: Motion.enter,
-                  left: 4 + segment * index,
-                  width: segment,
+                  left: 4 + parts.take(index).fold(0.0, (sum, one) => sum + one),
+                  width: parts[index],
                   top: 8,
                   bottom: 8,
                   child: DecoratedBox(
@@ -92,8 +102,9 @@ class FittinSegmented<T> extends StatelessWidget {
                 right: 4,
                 child: Row(
                   children: [
-                    for (final (option, label) in options)
-                      Expanded(
+                    for (final (i, (option, label)) in options.indexed)
+                      SizedBox(
+                        width: parts[i],
                         child: Pressable(
                           onTap: onChanged == null || option == value
                               ? (onChanged == null ? null : () {})

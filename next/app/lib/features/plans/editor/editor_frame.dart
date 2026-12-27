@@ -26,6 +26,7 @@ class EditorPage extends StatelessWidget {
     this.crumbs = const [],
     this.eyebrow,
     this.menu,
+    this.editor,
     required this.slivers,
     this.dock,
     this.controller,
@@ -38,6 +39,9 @@ class EditorPage extends StatelessWidget {
 
   /// What the ⋯ button opens.
   final VoidCallback? menu;
+
+  /// With it the page has a button that takes the last change back.
+  final PlanEditor? editor;
   final List<Widget> slivers;
   final Widget? dock;
   final ScrollController? controller;
@@ -84,6 +88,22 @@ class EditorPage extends StatelessWidget {
                                     )
                                   : _Path(crumbs),
                             ),
+                            if (editor case final editor? when editor.canUndo)
+                              GlassIconButton(
+                                key: const Key('editor-undo'),
+                                icon: Icons.undo_rounded,
+                                tooltip: s.es('undo'),
+                                onPressed: () {
+                                  editor.undo();
+                                  editor.app.say(
+                                    s.es('undone'),
+                                    action: s.es('redo'),
+                                    onAction: editor.redo,
+                                  );
+                                },
+                              ),
+                            if (editor != null && editor!.canUndo && menu != null)
+                              const SizedBox(width: Space.x2),
                             if (menu != null)
                               GlassIconButton(
                                 key: const Key('editor-menu'),
