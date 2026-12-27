@@ -9,25 +9,19 @@ abstract class LoadForm {
   static LoadForm deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return LoadFormOpen.load(deserializer);
-      case 1:
-        return LoadFormFixed.load(deserializer);
-      case 2:
-        return LoadFormOfMax.load(deserializer);
-      case 3:
-        return LoadFormBackOff.load(deserializer);
-      case 4:
-        return LoadFormOfWorking.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for LoadForm: ' + index.toString());
+      case 0: return LoadFormOpen.load(deserializer);
+      case 1: return LoadFormFixed.load(deserializer);
+      case 2: return LoadFormOfMax.load(deserializer);
+      case 3: return LoadFormBackOff.load(deserializer);
+      case 4: return LoadFormOfWorking.load(deserializer);
+      default: throw Exception('Unknown variant index for LoadForm: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static LoadForm bincodeDeserialize(Uint8List input) {
@@ -40,13 +34,16 @@ abstract class LoadForm {
   }
 }
 
+
 @immutable
 class LoadFormOpen extends LoadForm {
-  const LoadFormOpen() : super();
+  const LoadFormOpen(
+  ) : super();
 
   static LoadFormOpen load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadFormOpen();
+    final instance = LoadFormOpen(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -74,7 +71,7 @@ class LoadFormOpen extends LoadForm {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -119,7 +116,8 @@ class LoadFormFixed extends LoadForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LoadFormFixed && weight == other.weight;
+    return other is LoadFormFixed
+      && weight == other.weight;
   }
 
   @override
@@ -131,8 +129,8 @@ class LoadFormFixed extends LoadForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight'
-          ')';
+        'weight: $weight'
+        ')';
       return true;
     }());
 
@@ -177,7 +175,8 @@ class LoadFormOfMax extends LoadForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LoadFormOfMax && percent == other.percent;
+    return other is LoadFormOfMax
+      && percent == other.percent;
   }
 
   @override
@@ -189,8 +188,8 @@ class LoadFormOfMax extends LoadForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'percent: $percent'
-          ')';
+        'percent: $percent'
+        ')';
       return true;
     }());
 
@@ -235,7 +234,8 @@ class LoadFormBackOff extends LoadForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LoadFormBackOff && percent == other.percent;
+    return other is LoadFormBackOff
+      && percent == other.percent;
   }
 
   @override
@@ -247,8 +247,8 @@ class LoadFormBackOff extends LoadForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'percent: $percent'
-          ')';
+        'percent: $percent'
+        ')';
       return true;
     }());
 
@@ -293,7 +293,8 @@ class LoadFormOfWorking extends LoadForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LoadFormOfWorking && percent == other.percent;
+    return other is LoadFormOfWorking
+      && percent == other.percent;
   }
 
   @override
@@ -305,8 +306,8 @@ class LoadFormOfWorking extends LoadForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'percent: $percent'
-          ')';
+        'percent: $percent'
+        ')';
       return true;
     }());
 

@@ -60,9 +60,9 @@ class DayPlace {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class DayPlace {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DayPlace &&
-        round == other.round &&
-        block == other.block &&
-        week == other.week &&
-        day == other.day;
+    return other is DayPlace
+      && round == other.round
+      && block == other.block
+      && week == other.week
+      && day == other.day;
   }
 
   @override
@@ -91,11 +91,11 @@ class DayPlace {
 
     assert(() {
       fullString = '$runtimeType('
-          'round: $round, '
-          'block: $block, '
-          'week: $week, '
-          'day: $day'
-          ')';
+        'round: $round, '
+        'block: $block, '
+        'week: $week, '
+        'day: $day'
+        ')';
       return true;
     }());
 

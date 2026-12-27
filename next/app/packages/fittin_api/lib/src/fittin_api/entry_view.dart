@@ -138,9 +138,9 @@ class EntryView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -148,24 +148,24 @@ class EntryView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EntryView &&
-        id == other.id &&
-        exercise == other.exercise &&
-        equipment == other.equipment &&
-        perHand == other.perHand &&
-        tier == other.tier &&
-        planned == other.planned &&
-        swappedFrom == other.swappedFrom &&
-        superset == other.superset &&
-        restSeconds == other.restSeconds &&
-        hint == other.hint &&
-        skipped == other.skipped &&
-        note == other.note &&
-        listEquals(sets, other.sets) &&
-        listEquals(lastTime, other.lastTime) &&
-        lastTimeAt == other.lastTimeAt &&
-        lastTimeOtherDay == other.lastTimeOtherDay &&
-        ownRest == other.ownRest;
+    return other is EntryView
+      && id == other.id
+      && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
+      && tier == other.tier
+      && planned == other.planned
+      && swappedFrom == other.swappedFrom
+      && superset == other.superset
+      && restSeconds == other.restSeconds
+      && hint == other.hint
+      && skipped == other.skipped
+      && note == other.note
+      && listEquals(sets, other.sets)
+      && listEquals(lastTime, other.lastTime)
+      && lastTimeAt == other.lastTimeAt
+      && lastTimeOtherDay == other.lastTimeOtherDay
+      && ownRest == other.ownRest;
   }
 
   @override
@@ -195,24 +195,24 @@ class EntryView {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'exercise: $exercise, '
-          'equipment: $equipment, '
-          'perHand: $perHand, '
-          'tier: $tier, '
-          'planned: $planned, '
-          'swappedFrom: $swappedFrom, '
-          'superset: $superset, '
-          'restSeconds: $restSeconds, '
-          'hint: $hint, '
-          'skipped: $skipped, '
-          'note: $note, '
-          'sets: $sets, '
-          'lastTime: $lastTime, '
-          'lastTimeAt: $lastTimeAt, '
-          'lastTimeOtherDay: $lastTimeOtherDay, '
-          'ownRest: $ownRest'
-          ')';
+        'id: $id, '
+        'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
+        'tier: $tier, '
+        'planned: $planned, '
+        'swappedFrom: $swappedFrom, '
+        'superset: $superset, '
+        'restSeconds: $restSeconds, '
+        'hint: $hint, '
+        'skipped: $skipped, '
+        'note: $note, '
+        'sets: $sets, '
+        'lastTime: $lastTime, '
+        'lastTimeAt: $lastTimeAt, '
+        'lastTimeOtherDay: $lastTimeOtherDay, '
+        'ownRest: $ownRest'
+        ')';
       return true;
     }());
 

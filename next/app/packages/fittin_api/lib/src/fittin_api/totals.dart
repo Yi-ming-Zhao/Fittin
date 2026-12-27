@@ -66,9 +66,9 @@ class Totals {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class Totals {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Totals &&
-        volume == other.volume &&
-        setsDone == other.setsDone &&
-        setsPlanned == other.setsPlanned &&
-        duration == other.duration &&
-        best == other.best;
+    return other is Totals
+      && volume == other.volume
+      && setsDone == other.setsDone
+      && setsPlanned == other.setsPlanned
+      && duration == other.duration
+      && best == other.best;
   }
 
   @override
@@ -99,12 +99,12 @@ class Totals {
 
     assert(() {
       fullString = '$runtimeType('
-          'volume: $volume, '
-          'setsDone: $setsDone, '
-          'setsPlanned: $setsPlanned, '
-          'duration: $duration, '
-          'best: $best'
-          ')';
+        'volume: $volume, '
+        'setsDone: $setsDone, '
+        'setsPlanned: $setsPlanned, '
+        'duration: $duration, '
+        'best: $best'
+        ')';
       return true;
     }());
 

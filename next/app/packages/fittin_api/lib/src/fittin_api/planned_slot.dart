@@ -90,9 +90,9 @@ class PlannedSlot {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class PlannedSlot {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlannedSlot &&
-        exercise == other.exercise &&
-        equipment == other.equipment &&
-        perHand == other.perHand &&
-        tier == other.tier &&
-        hint == other.hint &&
-        listEquals(sets, other.sets) &&
-        listEquals(lastTime, other.lastTime) &&
-        lastTimeAt == other.lastTimeAt &&
-        lastTimeOtherDay == other.lastTimeOtherDay;
+    return other is PlannedSlot
+      && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
+      && tier == other.tier
+      && hint == other.hint
+      && listEquals(sets, other.sets)
+      && listEquals(lastTime, other.lastTime)
+      && lastTimeAt == other.lastTimeAt
+      && lastTimeOtherDay == other.lastTimeOtherDay;
   }
 
   @override
@@ -131,16 +131,16 @@ class PlannedSlot {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'equipment: $equipment, '
-          'perHand: $perHand, '
-          'tier: $tier, '
-          'hint: $hint, '
-          'sets: $sets, '
-          'lastTime: $lastTime, '
-          'lastTimeAt: $lastTimeAt, '
-          'lastTimeOtherDay: $lastTimeOtherDay'
-          ')';
+        'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
+        'tier: $tier, '
+        'hint: $hint, '
+        'sets: $sets, '
+        'lastTime: $lastTime, '
+        'lastTimeAt: $lastTimeAt, '
+        'lastTimeOtherDay: $lastTimeOtherDay'
+        ')';
       return true;
     }());
 

@@ -10,6 +10,7 @@ class GroupForm {
     required this.reps,
     this.rpe,
     required this.load,
+    required this.drops,
   });
 
   static GroupForm deserialize(BinaryDeserializer deserializer) {
@@ -21,6 +22,7 @@ class GroupForm {
       reps: Reps.deserialize(deserializer),
       rpe: TraitHelpers.deserializeOptionF64(deserializer),
       load: LoadForm.deserialize(deserializer),
+      drops: TraitHelpers.deserializeVectorDropForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -41,6 +43,7 @@ class GroupForm {
   final Reps reps;
   final double? rpe;
   final LoadForm load;
+  final List<DropForm> drops;
 
   GroupForm copyWith({
     Role? role,
@@ -49,6 +52,7 @@ class GroupForm {
     Reps? reps,
     double? Function()? rpe,
     LoadForm? load,
+    List<DropForm>? drops,
   }) {
     return GroupForm(
       role: role ?? this.role,
@@ -57,6 +61,7 @@ class GroupForm {
       reps: reps ?? this.reps,
       rpe: rpe == null ? this.rpe : rpe(),
       load: load ?? this.load,
+      drops: drops ?? this.drops,
     );
   }
 
@@ -68,13 +73,14 @@ class GroupForm {
     reps.serialize(serializer);
     TraitHelpers.serializeOptionF64(rpe, serializer);
     load.serialize(serializer);
+    TraitHelpers.serializeVectorDropForm(drops, serializer);
     serializer.decreaseContainerDepth();
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +88,14 @@ class GroupForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GroupForm &&
-        role == other.role &&
-        sets == other.sets &&
-        untilRpe == other.untilRpe &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        load == other.load;
+    return other is GroupForm
+      && role == other.role
+      && sets == other.sets
+      && untilRpe == other.untilRpe
+      && reps == other.reps
+      && rpe == other.rpe
+      && load == other.load
+      && listEquals(drops, other.drops);
   }
 
   @override
@@ -99,6 +106,7 @@ class GroupForm {
         reps,
         rpe,
         load,
+        drops,
       );
 
   @override
@@ -107,13 +115,14 @@ class GroupForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'role: $role, '
-          'sets: $sets, '
-          'untilRpe: $untilRpe, '
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'load: $load'
-          ')';
+        'role: $role, '
+        'sets: $sets, '
+        'untilRpe: $untilRpe, '
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'load: $load, '
+        'drops: $drops'
+        ')';
       return true;
     }());
 

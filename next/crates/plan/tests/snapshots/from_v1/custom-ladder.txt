@@ -9,7 +9,7 @@ tracks
     s1 | 3x5 w | all sets done and no set harder than planned: +5 lb; otherwise: x90%, go to s2
     s2 | 3x3 w | all sets done and no set harder than planned: nothing; otherwise: -10 lb, go to s1
   odd: starts at the weight the lifter enters
-    s1 | wu 1x1 50%w, 1x999, 1x8 72.3%w @7.5, 1x8+ w | otherwise: take 100% of what was lifted
+    s1 | wu 1x1 50%w, 1x999, 1x8 72.3%w @7.5, 1x8+ w > 8 20kg | otherwise: take 100% of what was lifted
   too-heavy: starts at the weight the lifter enters
     s1 | 1x5 w
   row: starts at the weight the lifter enters
@@ -52,7 +52,6 @@ notes
   odd, stage s1: reps outside 1 to 999 were moved into that range
   odd, stage s1: an intensity or multiplier outside 0 to 10 was left open
   odd, stage s1: a target RPE that is not a whole or half step from 1 to 10 was moved to one
-  odd, stage s1: drop sets are not converted yet
   too-heavy: a weight outside 0 to 10,000 was left out
   too-heavy, stage s1: a weight outside 0 to 10,000 was left out
   heavy: cable-stack numbers are shown as kilograms

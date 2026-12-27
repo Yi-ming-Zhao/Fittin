@@ -48,9 +48,9 @@ class Setup {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class Setup {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Setup && program == other.program && listEquals(maxes, other.maxes);
+    return other is Setup
+      && program == other.program
+      && listEquals(maxes, other.maxes);
   }
 
   @override
@@ -73,9 +75,9 @@ class Setup {
 
     assert(() {
       fullString = '$runtimeType('
-          'program: $program, '
-          'maxes: $maxes'
-          ')';
+        'program: $program, '
+        'maxes: $maxes'
+        ')';
       return true;
     }());
 

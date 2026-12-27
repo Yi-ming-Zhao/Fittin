@@ -48,9 +48,9 @@ class FormulaEstimate {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class FormulaEstimate {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FormulaEstimate && formula == other.formula && e1rm == other.e1rm;
+    return other is FormulaEstimate
+      && formula == other.formula
+      && e1rm == other.e1rm;
   }
 
   @override
@@ -73,9 +75,9 @@ class FormulaEstimate {
 
     assert(() {
       fullString = '$runtimeType('
-          'formula: $formula, '
-          'e1rm: $e1rm'
-          ')';
+        'formula: $formula, '
+        'e1rm: $e1rm'
+        ')';
       return true;
     }());
 

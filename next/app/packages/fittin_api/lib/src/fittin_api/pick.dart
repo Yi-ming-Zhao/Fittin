@@ -9,21 +9,17 @@ abstract class Pick {
   static Pick deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return PickNearest.load(deserializer);
-      case 1:
-        return PickHeavier.load(deserializer);
-      case 2:
-        return PickLighter.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Pick: ' + index.toString());
+      case 0: return PickNearest.load(deserializer);
+      case 1: return PickHeavier.load(deserializer);
+      case 2: return PickLighter.load(deserializer);
+      default: throw Exception('Unknown variant index for Pick: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Pick bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class Pick {
   }
 }
 
+
 @immutable
 class PickNearest extends Pick {
-  const PickNearest() : super();
+  const PickNearest(
+  ) : super();
 
   static PickNearest load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PickNearest();
+    final instance = PickNearest(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class PickNearest extends Pick {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -80,11 +79,13 @@ class PickNearest extends Pick {
 
 @immutable
 class PickHeavier extends Pick {
-  const PickHeavier() : super();
+  const PickHeavier(
+  ) : super();
 
   static PickHeavier load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PickHeavier();
+    final instance = PickHeavier(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +113,7 @@ class PickHeavier extends Pick {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -122,11 +123,13 @@ class PickHeavier extends Pick {
 
 @immutable
 class PickLighter extends Pick {
-  const PickLighter() : super();
+  const PickLighter(
+  ) : super();
 
   static PickLighter load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PickLighter();
+    final instance = PickLighter(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -154,7 +157,7 @@ class PickLighter extends Pick {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

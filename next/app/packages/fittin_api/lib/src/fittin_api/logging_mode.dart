@@ -9,19 +9,16 @@ abstract class LoggingMode {
   static LoggingMode deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return LoggingModeCards.load(deserializer);
-      case 1:
-        return LoggingModeList.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for LoggingMode: ' + index.toString());
+      case 0: return LoggingModeCards.load(deserializer);
+      case 1: return LoggingModeList.load(deserializer);
+      default: throw Exception('Unknown variant index for LoggingMode: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static LoggingMode bincodeDeserialize(Uint8List input) {
@@ -34,13 +31,16 @@ abstract class LoggingMode {
   }
 }
 
+
 @immutable
 class LoggingModeCards extends LoggingMode {
-  const LoggingModeCards() : super();
+  const LoggingModeCards(
+  ) : super();
 
   static LoggingModeCards load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoggingModeCards();
+    final instance = LoggingModeCards(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -68,7 +68,7 @@ class LoggingModeCards extends LoggingMode {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -78,11 +78,13 @@ class LoggingModeCards extends LoggingMode {
 
 @immutable
 class LoggingModeList extends LoggingMode {
-  const LoggingModeList() : super();
+  const LoggingModeList(
+  ) : super();
 
   static LoggingModeList load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoggingModeList();
+    final instance = LoggingModeList(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -110,7 +112,7 @@ class LoggingModeList extends LoggingMode {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

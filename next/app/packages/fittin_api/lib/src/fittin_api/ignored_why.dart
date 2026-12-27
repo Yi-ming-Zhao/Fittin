@@ -9,41 +9,28 @@ abstract class IgnoredWhy {
   static IgnoredWhy deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return IgnoredWhyNoSuchSet.load(deserializer);
-      case 1:
-        return IgnoredWhyNoSuchEntry.load(deserializer);
-      case 2:
-        return IgnoredWhyNoSuchCommand.load(deserializer);
-      case 3:
-        return IgnoredWhyIdTaken.load(deserializer);
-      case 4:
-        return IgnoredWhyTooMany.load(deserializer);
-      case 5:
-        return IgnoredWhyTooLong.load(deserializer);
-      case 6:
-        return IgnoredWhyDiscarded.load(deserializer);
-      case 7:
-        return IgnoredWhyNotDiscarded.load(deserializer);
-      case 8:
-        return IgnoredWhyNotFinished.load(deserializer);
-      case 9:
-        return IgnoredWhyAlreadyFinished.load(deserializer);
-      case 10:
-        return IgnoredWhyNothingLeft.load(deserializer);
-      case 11:
-        return IgnoredWhyAlreadyDone.load(deserializer);
-      case 12:
-        return IgnoredWhyPlanned.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for IgnoredWhy: ' + index.toString());
+      case 0: return IgnoredWhyNoSuchSet.load(deserializer);
+      case 1: return IgnoredWhyNoSuchEntry.load(deserializer);
+      case 2: return IgnoredWhyNoSuchCommand.load(deserializer);
+      case 3: return IgnoredWhyIdTaken.load(deserializer);
+      case 4: return IgnoredWhyTooMany.load(deserializer);
+      case 5: return IgnoredWhyTooLong.load(deserializer);
+      case 6: return IgnoredWhyDiscarded.load(deserializer);
+      case 7: return IgnoredWhyNotDiscarded.load(deserializer);
+      case 8: return IgnoredWhyNotFinished.load(deserializer);
+      case 9: return IgnoredWhyAlreadyFinished.load(deserializer);
+      case 10: return IgnoredWhyNothingLeft.load(deserializer);
+      case 11: return IgnoredWhyAlreadyDone.load(deserializer);
+      case 12: return IgnoredWhyPlanned.load(deserializer);
+      case 13: return IgnoredWhyNotDone.load(deserializer);
+      default: throw Exception('Unknown variant index for IgnoredWhy: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static IgnoredWhy bincodeDeserialize(Uint8List input) {
@@ -56,13 +43,16 @@ abstract class IgnoredWhy {
   }
 }
 
+
 @immutable
 class IgnoredWhyNoSuchSet extends IgnoredWhy {
-  const IgnoredWhyNoSuchSet() : super();
+  const IgnoredWhyNoSuchSet(
+  ) : super();
 
   static IgnoredWhyNoSuchSet load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNoSuchSet();
+    final instance = IgnoredWhyNoSuchSet(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -90,7 +80,7 @@ class IgnoredWhyNoSuchSet extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -100,11 +90,13 @@ class IgnoredWhyNoSuchSet extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyNoSuchEntry extends IgnoredWhy {
-  const IgnoredWhyNoSuchEntry() : super();
+  const IgnoredWhyNoSuchEntry(
+  ) : super();
 
   static IgnoredWhyNoSuchEntry load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNoSuchEntry();
+    final instance = IgnoredWhyNoSuchEntry(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -132,7 +124,7 @@ class IgnoredWhyNoSuchEntry extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -142,11 +134,13 @@ class IgnoredWhyNoSuchEntry extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyNoSuchCommand extends IgnoredWhy {
-  const IgnoredWhyNoSuchCommand() : super();
+  const IgnoredWhyNoSuchCommand(
+  ) : super();
 
   static IgnoredWhyNoSuchCommand load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNoSuchCommand();
+    final instance = IgnoredWhyNoSuchCommand(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -174,7 +168,7 @@ class IgnoredWhyNoSuchCommand extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -184,11 +178,13 @@ class IgnoredWhyNoSuchCommand extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyIdTaken extends IgnoredWhy {
-  const IgnoredWhyIdTaken() : super();
+  const IgnoredWhyIdTaken(
+  ) : super();
 
   static IgnoredWhyIdTaken load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyIdTaken();
+    final instance = IgnoredWhyIdTaken(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -216,7 +212,7 @@ class IgnoredWhyIdTaken extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -226,11 +222,13 @@ class IgnoredWhyIdTaken extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyTooMany extends IgnoredWhy {
-  const IgnoredWhyTooMany() : super();
+  const IgnoredWhyTooMany(
+  ) : super();
 
   static IgnoredWhyTooMany load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyTooMany();
+    final instance = IgnoredWhyTooMany(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -258,7 +256,7 @@ class IgnoredWhyTooMany extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -268,11 +266,13 @@ class IgnoredWhyTooMany extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyTooLong extends IgnoredWhy {
-  const IgnoredWhyTooLong() : super();
+  const IgnoredWhyTooLong(
+  ) : super();
 
   static IgnoredWhyTooLong load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyTooLong();
+    final instance = IgnoredWhyTooLong(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -300,7 +300,7 @@ class IgnoredWhyTooLong extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -310,11 +310,13 @@ class IgnoredWhyTooLong extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyDiscarded extends IgnoredWhy {
-  const IgnoredWhyDiscarded() : super();
+  const IgnoredWhyDiscarded(
+  ) : super();
 
   static IgnoredWhyDiscarded load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyDiscarded();
+    final instance = IgnoredWhyDiscarded(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -342,7 +344,7 @@ class IgnoredWhyDiscarded extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -352,11 +354,13 @@ class IgnoredWhyDiscarded extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyNotDiscarded extends IgnoredWhy {
-  const IgnoredWhyNotDiscarded() : super();
+  const IgnoredWhyNotDiscarded(
+  ) : super();
 
   static IgnoredWhyNotDiscarded load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNotDiscarded();
+    final instance = IgnoredWhyNotDiscarded(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -384,7 +388,7 @@ class IgnoredWhyNotDiscarded extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -394,11 +398,13 @@ class IgnoredWhyNotDiscarded extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyNotFinished extends IgnoredWhy {
-  const IgnoredWhyNotFinished() : super();
+  const IgnoredWhyNotFinished(
+  ) : super();
 
   static IgnoredWhyNotFinished load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNotFinished();
+    final instance = IgnoredWhyNotFinished(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -426,7 +432,7 @@ class IgnoredWhyNotFinished extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -436,11 +442,13 @@ class IgnoredWhyNotFinished extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyAlreadyFinished extends IgnoredWhy {
-  const IgnoredWhyAlreadyFinished() : super();
+  const IgnoredWhyAlreadyFinished(
+  ) : super();
 
   static IgnoredWhyAlreadyFinished load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyAlreadyFinished();
+    final instance = IgnoredWhyAlreadyFinished(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -468,7 +476,7 @@ class IgnoredWhyAlreadyFinished extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -478,11 +486,13 @@ class IgnoredWhyAlreadyFinished extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyNothingLeft extends IgnoredWhy {
-  const IgnoredWhyNothingLeft() : super();
+  const IgnoredWhyNothingLeft(
+  ) : super();
 
   static IgnoredWhyNothingLeft load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyNothingLeft();
+    final instance = IgnoredWhyNothingLeft(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -510,7 +520,7 @@ class IgnoredWhyNothingLeft extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -520,11 +530,13 @@ class IgnoredWhyNothingLeft extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyAlreadyDone extends IgnoredWhy {
-  const IgnoredWhyAlreadyDone() : super();
+  const IgnoredWhyAlreadyDone(
+  ) : super();
 
   static IgnoredWhyAlreadyDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyAlreadyDone();
+    final instance = IgnoredWhyAlreadyDone(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -552,7 +564,7 @@ class IgnoredWhyAlreadyDone extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -562,11 +574,13 @@ class IgnoredWhyAlreadyDone extends IgnoredWhy {
 
 @immutable
 class IgnoredWhyPlanned extends IgnoredWhy {
-  const IgnoredWhyPlanned() : super();
+  const IgnoredWhyPlanned(
+  ) : super();
 
   static IgnoredWhyPlanned load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = IgnoredWhyPlanned();
+    final instance = IgnoredWhyPlanned(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -594,10 +608,54 @@ class IgnoredWhyPlanned extends IgnoredWhy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
     return fullString ?? 'IgnoredWhyPlanned';
+  }
+}
+
+@immutable
+class IgnoredWhyNotDone extends IgnoredWhy {
+  const IgnoredWhyNotDone(
+  ) : super();
+
+  static IgnoredWhyNotDone load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = IgnoredWhyNotDone(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(13);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is IgnoredWhyNotDone;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'IgnoredWhyNotDone';
   }
 }

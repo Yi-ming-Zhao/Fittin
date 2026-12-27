@@ -66,9 +66,9 @@ class BarForm {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class BarForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BarForm &&
-        id == other.id &&
-        name == other.name &&
-        weight == other.weight &&
-        collarEach == other.collarEach &&
-        listEquals(exercises, other.exercises);
+    return other is BarForm
+      && id == other.id
+      && name == other.name
+      && weight == other.weight
+      && collarEach == other.collarEach
+      && listEquals(exercises, other.exercises);
   }
 
   @override
@@ -99,12 +99,12 @@ class BarForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name, '
-          'weight: $weight, '
-          'collarEach: $collarEach, '
-          'exercises: $exercises'
-          ')';
+        'id: $id, '
+        'name: $name, '
+        'weight: $weight, '
+        'collarEach: $collarEach, '
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 

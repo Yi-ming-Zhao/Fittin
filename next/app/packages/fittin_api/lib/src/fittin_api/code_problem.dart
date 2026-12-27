@@ -9,23 +9,18 @@ abstract class CodeProblem {
   static CodeProblem deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return CodeProblemNotACode.load(deserializer);
-      case 1:
-        return CodeProblemTooLarge.load(deserializer);
-      case 2:
-        return CodeProblemNewer.load(deserializer);
-      case 3:
-        return CodeProblemBadProgram.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for CodeProblem: ' + index.toString());
+      case 0: return CodeProblemNotACode.load(deserializer);
+      case 1: return CodeProblemTooLarge.load(deserializer);
+      case 2: return CodeProblemNewer.load(deserializer);
+      case 3: return CodeProblemBadProgram.load(deserializer);
+      default: throw Exception('Unknown variant index for CodeProblem: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static CodeProblem bincodeDeserialize(Uint8List input) {
@@ -38,13 +33,16 @@ abstract class CodeProblem {
   }
 }
 
+
 @immutable
 class CodeProblemNotACode extends CodeProblem {
-  const CodeProblemNotACode() : super();
+  const CodeProblemNotACode(
+  ) : super();
 
   static CodeProblemNotACode load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = CodeProblemNotACode();
+    final instance = CodeProblemNotACode(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +70,7 @@ class CodeProblemNotACode extends CodeProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -82,11 +80,13 @@ class CodeProblemNotACode extends CodeProblem {
 
 @immutable
 class CodeProblemTooLarge extends CodeProblem {
-  const CodeProblemTooLarge() : super();
+  const CodeProblemTooLarge(
+  ) : super();
 
   static CodeProblemTooLarge load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = CodeProblemTooLarge();
+    final instance = CodeProblemTooLarge(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -114,7 +114,7 @@ class CodeProblemTooLarge extends CodeProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -124,11 +124,13 @@ class CodeProblemTooLarge extends CodeProblem {
 
 @immutable
 class CodeProblemNewer extends CodeProblem {
-  const CodeProblemNewer() : super();
+  const CodeProblemNewer(
+  ) : super();
 
   static CodeProblemNewer load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = CodeProblemNewer();
+    final instance = CodeProblemNewer(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -156,7 +158,7 @@ class CodeProblemNewer extends CodeProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -166,11 +168,13 @@ class CodeProblemNewer extends CodeProblem {
 
 @immutable
 class CodeProblemBadProgram extends CodeProblem {
-  const CodeProblemBadProgram() : super();
+  const CodeProblemBadProgram(
+  ) : super();
 
   static CodeProblemBadProgram load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = CodeProblemBadProgram();
+    final instance = CodeProblemBadProgram(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -198,7 +202,7 @@ class CodeProblemBadProgram extends CodeProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

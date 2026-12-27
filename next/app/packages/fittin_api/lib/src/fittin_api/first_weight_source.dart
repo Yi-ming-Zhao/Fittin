@@ -9,27 +9,20 @@ abstract class FirstWeightSource {
   static FirstWeightSource deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return FirstWeightSourceEntered.load(deserializer);
-      case 1:
-        return FirstWeightSourceProgram.load(deserializer);
-      case 2:
-        return FirstWeightSourceOfMax.load(deserializer);
-      case 3:
-        return FirstWeightSourceOfTrack.load(deserializer);
-      case 4:
-        return FirstWeightSourceSuggested.load(deserializer);
-      case 5:
-        return FirstWeightSourceUnknown.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for FirstWeightSource: ' + index.toString());
+      case 0: return FirstWeightSourceEntered.load(deserializer);
+      case 1: return FirstWeightSourceProgram.load(deserializer);
+      case 2: return FirstWeightSourceOfMax.load(deserializer);
+      case 3: return FirstWeightSourceOfTrack.load(deserializer);
+      case 4: return FirstWeightSourceSuggested.load(deserializer);
+      case 5: return FirstWeightSourceUnknown.load(deserializer);
+      default: throw Exception('Unknown variant index for FirstWeightSource: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static FirstWeightSource bincodeDeserialize(Uint8List input) {
@@ -42,13 +35,16 @@ abstract class FirstWeightSource {
   }
 }
 
+
 @immutable
 class FirstWeightSourceEntered extends FirstWeightSource {
-  const FirstWeightSourceEntered() : super();
+  const FirstWeightSourceEntered(
+  ) : super();
 
   static FirstWeightSourceEntered load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FirstWeightSourceEntered();
+    final instance = FirstWeightSourceEntered(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -76,7 +72,7 @@ class FirstWeightSourceEntered extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -86,11 +82,13 @@ class FirstWeightSourceEntered extends FirstWeightSource {
 
 @immutable
 class FirstWeightSourceProgram extends FirstWeightSource {
-  const FirstWeightSourceProgram() : super();
+  const FirstWeightSourceProgram(
+  ) : super();
 
   static FirstWeightSourceProgram load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FirstWeightSourceProgram();
+    final instance = FirstWeightSourceProgram(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -118,7 +116,7 @@ class FirstWeightSourceProgram extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -175,10 +173,10 @@ class FirstWeightSourceOfMax extends FirstWeightSource {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FirstWeightSourceOfMax &&
-        lift == other.lift &&
-        percent == other.percent &&
-        max == other.max;
+    return other is FirstWeightSourceOfMax
+      && lift == other.lift
+      && percent == other.percent
+      && max == other.max;
   }
 
   @override
@@ -194,10 +192,10 @@ class FirstWeightSourceOfMax extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'percent: $percent, '
-          'max: $max'
-          ')';
+        'lift: $lift, '
+        'percent: $percent, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -248,7 +246,9 @@ class FirstWeightSourceOfTrack extends FirstWeightSource {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FirstWeightSourceOfTrack && track == other.track && percent == other.percent;
+    return other is FirstWeightSourceOfTrack
+      && track == other.track
+      && percent == other.percent;
   }
 
   @override
@@ -263,9 +263,9 @@ class FirstWeightSourceOfTrack extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          'track: $track, '
-          'percent: $percent'
-          ')';
+        'track: $track, '
+        'percent: $percent'
+        ')';
       return true;
     }());
 
@@ -310,7 +310,8 @@ class FirstWeightSourceSuggested extends FirstWeightSource {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FirstWeightSourceSuggested && value == other.value;
+    return other is FirstWeightSourceSuggested
+      && value == other.value;
   }
 
   @override
@@ -322,8 +323,8 @@ class FirstWeightSourceSuggested extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          'value: $value'
-          ')';
+        'value: $value'
+        ')';
       return true;
     }());
 
@@ -368,7 +369,8 @@ class FirstWeightSourceUnknown extends FirstWeightSource {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FirstWeightSourceUnknown && why == other.why;
+    return other is FirstWeightSourceUnknown
+      && why == other.why;
   }
 
   @override
@@ -380,8 +382,8 @@ class FirstWeightSourceUnknown extends FirstWeightSource {
 
     assert(() {
       fullString = '$runtimeType('
-          'why: $why'
-          ')';
+        'why: $why'
+        ')';
       return true;
     }());
 

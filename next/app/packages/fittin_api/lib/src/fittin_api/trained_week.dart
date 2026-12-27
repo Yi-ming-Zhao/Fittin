@@ -54,9 +54,9 @@ class TrainedWeek {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class TrainedWeek {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrainedWeek &&
-        first == other.first &&
-        trainedDays == other.trainedDays &&
-        workouts == other.workouts;
+    return other is TrainedWeek
+      && first == other.first
+      && trainedDays == other.trainedDays
+      && workouts == other.workouts;
   }
 
   @override
@@ -83,10 +83,10 @@ class TrainedWeek {
 
     assert(() {
       fullString = '$runtimeType('
-          'first: $first, '
-          'trainedDays: $trainedDays, '
-          'workouts: $workouts'
-          ')';
+        'first: $first, '
+        'trainedDays: $trainedDays, '
+        'workouts: $workouts'
+        ')';
       return true;
     }());
 

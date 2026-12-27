@@ -66,9 +66,9 @@ class TrainingDays {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class TrainingDays {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrainingDays &&
-        today == other.today &&
-        listEquals(days, other.days) &&
-        listEquals(weeks, other.weeks) &&
-        listEquals(planWeeks, other.planWeeks) &&
-        listEquals(months, other.months);
+    return other is TrainingDays
+      && today == other.today
+      && listEquals(days, other.days)
+      && listEquals(weeks, other.weeks)
+      && listEquals(planWeeks, other.planWeeks)
+      && listEquals(months, other.months);
   }
 
   @override
@@ -99,12 +99,12 @@ class TrainingDays {
 
     assert(() {
       fullString = '$runtimeType('
-          'today: $today, '
-          'days: $days, '
-          'weeks: $weeks, '
-          'planWeeks: $planWeeks, '
-          'months: $months'
-          ')';
+        'today: $today, '
+        'days: $days, '
+        'weeks: $weeks, '
+        'planWeeks: $planWeeks, '
+        'months: $months'
+        ')';
       return true;
     }());
 

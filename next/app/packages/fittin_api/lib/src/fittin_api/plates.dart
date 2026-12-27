@@ -60,9 +60,9 @@ class Plates {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class Plates {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Plates &&
-        bar == other.bar &&
-        collarEach == other.collarEach &&
-        bothSides == other.bothSides &&
-        listEquals(perSide, other.perSide);
+    return other is Plates
+      && bar == other.bar
+      && collarEach == other.collarEach
+      && bothSides == other.bothSides
+      && listEquals(perSide, other.perSide);
   }
 
   @override
@@ -91,11 +91,11 @@ class Plates {
 
     assert(() {
       fullString = '$runtimeType('
-          'bar: $bar, '
-          'collarEach: $collarEach, '
-          'bothSides: $bothSides, '
-          'perSide: $perSide'
-          ')';
+        'bar: $bar, '
+        'collarEach: $collarEach, '
+        'bothSides: $bothSides, '
+        'perSide: $perSide'
+        ')';
       return true;
     }());
 
