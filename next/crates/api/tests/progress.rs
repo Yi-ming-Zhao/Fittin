@@ -710,3 +710,55 @@ fn numbers_come_in_the_unit_of_the_lifter_and_sets_as_they_were_entered() {
     let volume: Weight = volume(&mut core, VolumeBy::Week, 0)[0].all.volume;
     assert_eq!(volume, lbs(220.462));
 }
+
+#[test]
+fn a_workout_of_a_program_has_the_name_of_its_day() {
+    let mut core = core();
+    let day = start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]).days.remove(0).name;
+    train(&mut core, "w1", 0);
+    assert!(!day.is_empty());
+    assert_eq!(exercise(&mut core, "squat").history[0].title, day);
+}
+
+#[test]
+fn of_two_equal_bests_the_first_one_stands() {
+    let mut core = core();
+    did_each(&mut core, &[("a", 9.0, "squat", 100.0, 5), ("b", 2.0, "squat", 100.0, 5)]);
+    assert_eq!(exercise(&mut core, "squat").best.unwrap().set.workout, "a");
+}
+
+#[test]
+fn a_total_is_compared_with_what_was_lifted_more_than_30_days_ago() {
+    let mut core = core();
+    did_each(
+        &mut core,
+        &[
+            ("s", 60.0, "squat", 150.0, 1),
+            ("b", 60.0, "bench_press", 100.0, 1),
+            ("d", 60.0, "deadlift", 200.0, 1),
+            ("new", 30.0, "squat", 160.0, 1),
+        ],
+    );
+    assert_eq!(progress(&mut core).lifted_total.unwrap().change_30d, Some(kg(10.0)));
+    wait(1.0);
+    assert_eq!(progress(&mut core).lifted_total.unwrap().change_30d, Some(kg(0.0)));
+}
+
+#[test]
+fn most_improved_needs_a_step_forward_and_goes_to_the_first_of_two() {
+    let mut core = core();
+    did_each(&mut core, &[("s1", 40.0, "squat", 150.0, 1), ("s2", 4.0, "squat", 150.0, 1)]);
+    let page = progress(&mut core);
+    assert_eq!(page.lifts[0].estimate.as_ref().unwrap().change_30d, Some(kg(0.0)));
+    assert_eq!(page.overview.most_improved, None);
+    did_each(
+        &mut core,
+        &[
+            ("d1", 40.0, "deadlift", 200.0, 1),
+            ("d2", 4.0, "deadlift", 205.0, 1),
+            ("s3", 3.0, "squat", 155.0, 1),
+        ],
+    );
+    let best = progress(&mut core).overview.most_improved.unwrap();
+    assert_eq!((best.exercise.id.as_str(), best.change_30d), ("squat", kg(5.0)));
+}
