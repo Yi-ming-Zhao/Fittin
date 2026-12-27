@@ -1,9 +1,14 @@
-//! How long a request takes when the run is long: every request replays the whole run.
+//! How long a request takes when the run is long: the run is replayed after
+//! every change that counts.
 //! Only numbers, no limits, as machines differ. Run it with
 //!
 //! ```sh
 //! cargo test --release -p fittin-api --test speed -- --ignored --nocapture
 //! ```
+//!
+//! On 2026-12-27, with 300 workouts, on a busy machine with 4 cores (two runs, in ms): Home 3.6
+//! and 5.1, a start 5.1 and 5.5, a command 4.5 and 4.1. The goal is 10. The first Home after
+//! opening the file takes 49 and 68: it reads every workout once.
 
 mod common;
 

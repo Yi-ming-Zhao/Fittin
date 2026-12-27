@@ -83,6 +83,8 @@ fn what_is_no_address_is_refused() {
         "https://.com",
         "https://me:secret@example.com/v1",
         "https://exam ple.com",
+        "https://example.com/v 1",
+        "https://example.com/v\u{7}1",
         "https://example.com/v1#part",
         "https://example.com\\v1",
         "https://example.com:0/v1",

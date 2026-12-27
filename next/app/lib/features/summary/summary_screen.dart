@@ -762,11 +762,7 @@ class _SetLine extends StatelessWidget {
     final timed = isTimed(set);
     final String what;
     if (done == null) {
-      what = shortAim(
-        s,
-        set,
-        bodyweight: equipmentOf(entry, set) == Equipment.bodyweight ? s.su('bw') : '—',
-      );
+      what = shortAim(s, entry, set);
     } else if (timed) {
       what = '${done.reps} s${done.weight == null ? '' : ' × ${number(done.weight!.value)}'}';
     } else if (done.weight == null) {

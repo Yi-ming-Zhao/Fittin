@@ -90,6 +90,16 @@ fn a_table_is_rows_of_cells_with_the_head_first() {
 }
 
 #[test]
+fn a_mark_ends_where_it_is_closed_and_a_block_begins_a_new_one() {
+    let struck = Span { struck: true, ..span("164") };
+    assert_eq!(read("~~164~~ 174", false), [block(Kind::Text, vec![struck, span(" 174")])]);
+    assert_eq!(
+        read("- a\n  <div>b</div>", false),
+        [item(0, None, "a"), block(Kind::More { depth: 0 }, vec![span("<div>b</div>")])]
+    );
+}
+
+#[test]
 fn quotes_and_code_keep_their_shape() {
     let quoted = Block { quoted: true, ..text("Slow is smooth.") };
     assert_eq!(read("> Slow is smooth.\n\nYes.", false), [quoted, text("Yes.")]);

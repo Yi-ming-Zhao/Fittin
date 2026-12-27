@@ -111,7 +111,7 @@ class SessionState extends State<SessionScreen> {
   /// another one.
   void _showRest(WorkoutView view) {
     final rest = view.rest;
-    final set = firstOpenOf(view);
+    final set = rest == null ? null : nextAfter(view, rest.entry, rest.set);
     final next = set == null ? null : findSet(view, set.id);
     String? text;
     if (next != null) {

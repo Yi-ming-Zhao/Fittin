@@ -235,6 +235,12 @@ fn syncs(kind: Kind, key: &str) -> bool {
     kind != Kind::Setting || setting_syncs(key) == Some(true)
 }
 
+/// Whether workouts and records name documents of this kind. Such a one is needed also after
+/// it was deleted: a workout keeps the gym it was started in.
+fn is_named_elsewhere(kind: Kind) -> bool {
+    matches!(kind, Kind::Gym | Kind::Exercise | Kind::CardioActivity)
+}
+
 /// Makes the events of this device.
 struct Writer<'a, 'b> {
     s: &'a Syncing<'b>,
@@ -283,7 +289,7 @@ fn collect(s: &Syncing<'_>, me: &Me, now: i64) -> Result<()> {
             let changed = match s.last_known(kind, key)? {
                 Some(known) => !same(&known, &document.body),
                 // Made and deleted before anybody knew of it.
-                None => !is_deleted(&document.body),
+                None => !is_deleted(&document.body) || is_named_elsewhere(kind),
             };
             if changed && syncs(kind, key) {
                 writer.put(kind, key, "", document.body)?;
