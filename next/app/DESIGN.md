@@ -82,8 +82,12 @@ smooth.
 - Spacing scale (4-pt): 4, 8, 12, 16, 20, 24, 32, 40, 56. Page side padding 20 (16 below
   360 px wide). Card padding 18. Gap between cards 12; between sections 32.
 - Content width at most 430 on every screen. From 840 px wide, root screens become two
-  columns of at most 430 each (e.g. Today: hero left, cards right); detail screens stay one
-  centred column.
+  columns of at most 430 each with 24 between them (`PageScaffold(wide: true)` with
+  `TwoColumns`): the cards keep the width of a phone, and the left column is read before the
+  right one. Today: hero left, the rest right. Progress: the lifts left; milestones, other
+  lifts and links right. Body: numbers left; photos and log right. Me: you and training
+  left; look and data right. Session: the set left, all exercises and the notes right.
+  Lists, editors and sheets stay one centred column.
 
 ### Type
 Families come from the palette (1.6): display, number and UI fonts, with Noto Sans SC as
@@ -443,8 +447,8 @@ or the one that is running). Every change is kept on the device at once; coming 
 
 **From outside** (Plans › the arrow): scan, paste, or **a table**. The table is on one page: a
 file, pasted cells or an empty one; then the cells, and below them what they become. A tap on a
-cell opens its line at the bottom; "Choose to here" takes a range, which gets one value, is
-filled down or pasted over. What cannot be read is marked in the cell and listed; a tap goes
+cell opens its line at the bottom; "Range" and a second tap take more cells, which get one
+value, are filled down or pasted over. The numbers of the rows stay when it goes sideways. What cannot be read is marked in the cell and listed; a tap goes
 there. Nothing is saved before "Make the plan". In a day the same page adds its exercises.
 **To outside**: "Print or save as a page" in ⋯ of a plan; the calendar button of a day asks for
 the date and gives the event to the phone.
@@ -777,8 +781,8 @@ records, then import and the routes on this device as rows.
 - The record of a workout shows the still (64 × 48) under the set; nothing without one.
 - The player: the picture as large as it goes, a tap plays or stops. Below it the bar (the part to
   play thick, its marks in the accent, the rest faint, a dot over it for each note), one picture
-  back, play (64 px), one picture on, the speeds 1×, ½× and ¼×, and one line of tools: Note,
-  Draw, Compare, Trim. Trim puts "Start here" / "End here" / "Whole video" in that line. Marks
+  back, play (64 px), one picture on; at the ends of that row the speed (a tap goes from 1× to ½×
+  and ¼×) and the scissors. Then one line of tools: Note, Draw, Compare. The scissors put "Start here" / "End here" / "Whole video" in that line. Marks
   only: the file is never changed.
 - Note and Draw belong to the moment where the video stands. Two points make a line, three an
   angle in whole degrees; a point can be dragged. While drawing, only "Remove last point",

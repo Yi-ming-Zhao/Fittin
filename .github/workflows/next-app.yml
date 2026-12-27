@@ -140,6 +140,58 @@ jobs:
         if: success() || failure()
         run: ../tools/report.sh 'Web app in WebKit' "$RUNNER_TEMP/venv/bin/python" tool/web_test.py webkit
 
+  # The web app with the made-up lifter (`?demo=next`), for the preview page. Not a release.
+  demo:
+    name: Demo for the preview page
+    if: github.event_name == 'push' && github.ref_name != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install pinned toolchain
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+        working-directory: next
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: next
+          key: wasm
+
+      - name: Read the wasm-bindgen version
+        id: bindgen
+        run: |
+          version="$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        working-directory: next
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+
+      - name: Build the core with the made-up lifter
+        run: ./tool/build_web_core.sh
+        env:
+          FITTIN_DEMO: "1"
+
+      - name: Build the app
+        run: flutter build web --release --no-web-resources-cdn --base-href /p/fittin-2/app/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fittin-next-demo-web
+          path: next/app/build/web
+          if-no-files-found: error
+          retention-days: 7
+
   android:
     name: Android
     runs-on: ubuntu-latest

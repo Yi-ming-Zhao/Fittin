@@ -61,36 +61,47 @@ List<Difference> differences(Strings s, PlanDraft one, PlanDraft other) {
   }
 
   final sameRules = identical(one.base.tracks, other.base.tracks);
-  for (var w = 0; w < a.length && w < b.length; w++) {
-    if (sameRules && identical(a[w], b[w])) continue;
-    if (a[w].kind != b[w].kind) {
-      put(w, '', _kind(s, a[w].kind), _kind(s, b[w].kind));
-    }
-    final days = a[w].days.length > b[w].days.length ? a[w].days.length : b[w].days.length;
-    for (var d = 0; d < days; d++) {
-      final mine = a[w].days.elementAtOrNull(d), theirs = b[w].days.elementAtOrNull(d);
-      if (mine == null || theirs == null) {
-        String name(DayForm? day) => day == null ? none : dayName(s, day, d);
-        put(w, s.es('dayN', {'n': d + 1}), name(mine), name(theirs));
-        continue;
+  bool sameSlot(SlotForm left, SlotForm right) =>
+      left == right && (sameRules || one.track(left.track) == other.track(right.track));
+  bool sameDay(DayForm left, DayForm right) =>
+      identical(left, right) && sameRules ||
+      left.name.text == right.name.text &&
+          left.slots.length == right.slots.length &&
+          left.slots.indexed.every((slot) => sameSlot(slot.$2, right.slots[slot.$1]));
+  bool sameWeek(WeekForm left, WeekForm right) =>
+      identical(left, right) && sameRules ||
+      left.kind == right.kind &&
+          left.days.length == right.days.length &&
+          left.days.indexed.every((day) => sameDay(day.$2, right.days[day.$1]));
+
+  for (final (i, j) in _pairs(a, b, sameWeek)) {
+    // How many weeks there are is said above.
+    if (i == null || j == null) continue;
+    final (left, right) = (a[i], b[j]);
+    if (sameRules && identical(left, right)) continue;
+    if (left.kind != right.kind) put(j, '', _kind(s, left.kind), _kind(s, right.kind));
+    for (final (d, e) in _pairs(left.days, right.days, sameDay)) {
+      final mine = d == null ? null : left.days[d], theirs = e == null ? null : right.days[e];
+      final x = mine == null ? none : dayName(s, mine, d!);
+      final y = theirs == null ? none : dayName(s, theirs, e!);
+      if (mine == null || theirs == null || mine.name.text != theirs.name.text) {
+        put(j, s.es('dayN', {'n': (e ?? d!) + 1}), x, y);
       }
-      if (mine.name.text != theirs.name.text) {
-        put(w, s.es('dayN', {'n': d + 1}), dayName(s, mine, d), dayName(s, theirs, d));
-      }
-      final slots = mine.slots.length > theirs.slots.length
-          ? mine.slots.length
-          : theirs.slots.length;
-      for (var e = 0; e < slots; e++) {
-        final left = mine.slots.elementAtOrNull(e), right = theirs.slots.elementAtOrNull(e);
-        final x = left == null ? none : _slot(s, one, left);
-        final y = right == null ? none : _slot(s, other, right);
-        final place = '${dayName(s, mine, d)} · ${(left ?? right)!.name.text}';
-        if (x != y) {
-          put(w, place, x, y);
-        } else if (left != right || one.track(left?.track) != other.track(right?.track)) {
-          // The same sets, moved another way, or another rest or note.
-          put(w, place, s.es('diffDetails'), s.es('diffDetails'));
-        }
+      if (mine == null || theirs == null) continue;
+      for (final (k, l) in _pairs(mine.slots, theirs.slots, sameSlot)) {
+        final from = k == null ? null : mine.slots[k], to = l == null ? null : theirs.slots[l];
+        if (from != null && to != null && sameSlot(from, to)) continue;
+        final before = from == null ? none : _slot(s, one, from);
+        final after = to == null ? none : _slot(s, other, to);
+        final place = '$x · ${(from ?? to)!.name.text}';
+        // The same sets, moved another way, or another rest or note.
+        final details = before == after;
+        put(
+          j,
+          place,
+          details ? s.es('diffDetails') : before,
+          details ? s.es('diffDetails') : after,
+        );
       }
     }
   }
@@ -106,6 +117,24 @@ List<Difference> differences(Strings s, PlanDraft one, PlanDraft other) {
     found.add(Difference(s.es('wholePlan'), s.es('diffDetails'), s.es('diffDetails')));
   }
   return found;
+}
+
+/// What stands for what in two lists: the same beginning and the same end belong together, so
+/// that one more in the middle is one more, and not a change of all that follow.
+List<(int?, int?)> _pairs<T>(List<T> a, List<T> b, bool Function(T, T) same) {
+  final short = a.length < b.length ? a.length : b.length;
+  var head = 0, tail = 0;
+  while (head < short && same(a[head], b[head])) {
+    head++;
+  }
+  while (tail < short - head && same(a[a.length - 1 - tail], b[b.length - 1 - tail])) {
+    tail++;
+  }
+  final long = (a.length > b.length ? a.length : b.length) - tail;
+  return [
+    for (var i = 0; i < long; i++) (i < a.length - tail ? i : null, i < b.length - tail ? i : null),
+    for (var i = tail; i > 0; i--) (a.length - i, b.length - i),
+  ];
 }
 
 String _kind(Strings s, WeekKind kind) => weekKindText(s, kind) ?? s.es('kindNormal');

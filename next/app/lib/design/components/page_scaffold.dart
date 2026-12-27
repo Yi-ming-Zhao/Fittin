@@ -1,5 +1,6 @@
 /// A screen: the canvas, the safe area, a column of at most 430 px with the side padding,
-/// and room at the bottom for the tab bar of the shell (1.6 `DashboardPageScaffold`).
+/// and room at the bottom for the tab bar of the shell (1.6 `DashboardPageScaffold`). A main
+/// page is [PageScaffold.wide]: on a wide screen its [TwoColumns] stand next to each other.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme_scope.dart';
 import '../tokens.dart';
 import 'canvas.dart';
+import 'two_columns.dart';
 
 enum PageLayout { root, detail }
 
@@ -31,6 +33,7 @@ class PageScaffold extends StatelessWidget {
     required List<Widget> this.children,
     this.bottomBar,
     this.controller,
+    this.wide = false,
   }) : body = null;
 
   /// [body] fills the column as it is (it scrolls by itself, or does not scroll).
@@ -40,7 +43,8 @@ class PageScaffold extends StatelessWidget {
     required Widget this.body,
     this.bottomBar,
   }) : children = null,
-       controller = null;
+       controller = null,
+       wide = false;
 
   final PageLayout layout;
   final List<Widget>? children;
@@ -49,6 +53,9 @@ class PageScaffold extends StatelessWidget {
   /// Pinned at the bottom above the safe area (e.g. a glass bar with the main button).
   final Widget? bottomBar;
   final ScrollController? controller;
+
+  /// It has [TwoColumns] and is as wide as both of them where there is room.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +68,15 @@ class PageScaffold extends StatelessWidget {
       content = ListView(
         controller: controller,
         padding: EdgeInsets.fromLTRB(side, top, side, Space.x6 + (bottomBar == null ? shell : 0)),
-        children: children!,
+        // On a phone the columns are part of the list, which builds only what is seen.
+        children: [
+          for (final child in children!)
+            if (child is TwoColumns && !TwoColumns.of(context)) ...[
+              ...child.left,
+              ...child.right,
+            ] else
+              child,
+        ],
       );
     } else {
       content = body!;
@@ -78,7 +93,11 @@ class PageScaffold extends StatelessWidget {
                   children: [
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: Space.column + 40),
+                        constraints: BoxConstraints(
+                          maxWidth:
+                              (wide && TwoColumns.of(context) ? TwoColumns.widest : Space.column) +
+                              40,
+                        ),
                         child: content,
                       ),
                     ),

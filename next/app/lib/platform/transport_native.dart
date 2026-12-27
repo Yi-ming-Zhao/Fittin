@@ -7,7 +7,8 @@ import 'transport.dart';
 Transport openTransport() => _HttpTransport();
 
 class _HttpTransport implements Transport {
-  final _client = HttpClient()
+  /// Made on first use: an app without an account never opens a connection.
+  late final _client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 15)
     ..userAgent = 'Fittin';
 

@@ -415,7 +415,7 @@ class _TablesScreenState extends State<TablesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${w.row(issue.row + source.sheets[sheet].firstRow - 1)}: ${w.problem(issue.problem)}',
+                '${w.row(issue.row + source.sheets[sheet].firstRow - 1)}: ${w.issue(issue, check.columns)}',
                 style: type.label.copyWith(color: t.fg),
               ),
               if (issue.cells.any((cell) => cell.isNotEmpty))

@@ -30,12 +30,13 @@ class VideoStrings {
   String get pause => _('Pause', '暂停');
   String get frameBack => _('One picture back', '上一帧');
   String get frameOn => _('One picture on', '下一帧');
+  String get speed => _('Speed', '速度');
   String get place => _('Place in the video', '视频位置');
   String get startHere => _('Start here', '从这里开始');
   String get endHere => _('End here', '到这里结束');
   String get whole => _('Whole video', '完整视频');
-  String get share => _('Give a copy away', '分享副本');
-  String get shareTitle => _('Give this video away?', '分享这个视频？');
+  String get share => _('Share a copy', '分享副本');
+  String get shareTitle => _('Share this video?', '分享这个视频？');
   String get shareBody => _(
     'It is the original: everything in the picture and the sound goes with it, also what you '
         'left out at the start and the end.',

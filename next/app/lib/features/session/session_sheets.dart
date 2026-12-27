@@ -55,23 +55,34 @@ Future<void> showExercises(BuildContext context, SessionState state) {
     context,
     title: s.ss('exercises'),
     eyebrow: state.view == null ? null : workoutTitle(s, state.view!.title),
-    builder: (sheet) => _Exercises(state: state, sheet: sheet),
+    builder: (sheet) => ExerciseList(state: state, sheet: sheet),
   );
 }
 
-class _Exercises extends StatefulWidget {
-  const _Exercises({required this.state, required this.sheet});
+class ExerciseList extends StatefulWidget {
+  const ExerciseList({super.key, required this.state, this.sheet});
 
   final SessionState state;
-  final BuildContext sheet;
+
+  /// The sheet it is in, which a tap closes. On a wide screen the list stands next to the set.
+  final BuildContext? sheet;
 
   @override
-  State<_Exercises> createState() => _ExercisesState();
+  State<ExerciseList> createState() => _ExerciseListState();
 }
 
-class _ExercisesState extends State<_Exercises> {
+class _ExerciseListState extends State<ExerciseList> {
   /// The order as it was dragged, before the core has it.
-  late final _order = [for (final entry in widget.state.view!.entries) entry.id];
+  List<String>? _dragged;
+
+  Future<void> _drag(List<String> order, int from, int to) async {
+    if (to == from) return;
+    final id = order[from];
+    final dragged = [...order]..removeAt(from);
+    setState(() => _dragged = dragged..insert(to, id));
+    await widget.state.moveTo(id, to);
+    if (mounted) setState(() => _dragged = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,8 +90,13 @@ class _ExercisesState extends State<_Exercises> {
     final state = widget.state;
     final view = state.view!;
     final now = state.shownEntry;
-    void close() => Navigator.of(widget.sheet).pop();
-    final entries = [for (final id in _order) ?findEntry(view, id)];
+    final sheet = widget.sheet;
+    void close() {
+      if (sheet != null) Navigator.of(sheet).pop();
+    }
+
+    final order = _dragged ?? [for (final entry in view.entries) entry.id];
+    final entries = [for (final id in order) ?findEntry(view, id)];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,6 +104,7 @@ class _ExercisesState extends State<_Exercises> {
         Flexible(
           child: ReorderableListView.builder(
             shrinkWrap: true,
+            physics: sheet == null ? const NeverScrollableScrollPhysics() : null,
             padding: EdgeInsets.zero,
             buildDefaultDragHandles: false,
             proxyDecorator: (child, _, _) => Material(
@@ -100,12 +117,7 @@ class _ExercisesState extends State<_Exercises> {
                 child: child,
               ),
             ),
-            onReorderItem: (from, to) {
-              if (to == from) return;
-              final id = _order[from];
-              setState(() => _order.insert(to, _order.removeAt(from)));
-              state.moveTo(id, to);
-            },
+            onReorderItem: (from, to) => _drag(order, from, to),
             itemCount: entries.length,
             itemBuilder: (context, i) {
               final entry = entries[i];

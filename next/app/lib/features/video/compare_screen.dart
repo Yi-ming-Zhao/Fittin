@@ -155,7 +155,7 @@ class _CompareScreenState extends State<CompareScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (final (i, name) in [w.mine, w.other].indexed) ...[
-                          if (i > 0) const SizedBox(width: Space.x3),
+                          if (i > 0) const SizedBox(width: Space.x5),
                           Expanded(child: _side(i, name)),
                         ],
                       ],
@@ -174,23 +174,27 @@ class _CompareScreenState extends State<CompareScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: context.type.label.copyWith(color: t.fgDim),
-        ),
-        const SizedBox(height: Space.x2),
         Expanded(
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: player.aspect,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.inner),
-                child: ColoredBox(color: t.bgDeep, child: player.view()),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.label.copyWith(color: t.fgDim),
               ),
-            ),
+              const SizedBox(height: Space.x2),
+              Flexible(
+                child: AspectRatio(
+                  aspectRatio: player.aspect,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.inner),
+                    child: ColoredBox(color: t.bgDeep, child: player.view()),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         VideoBar(
@@ -262,18 +266,15 @@ class _CompareScreenState extends State<CompareScreen> {
                 tooltip: w.frameOn,
                 onPressed: () => _step(oneFrame),
               ),
-              const SizedBox(width: Targets.min),
+              SpeedButton(
+                key: const Key('compare-speed'),
+                speed: _speed,
+                onChanged: (speed) {
+                  setState(() => _speed = speed);
+                  unawaited(_all((player) => player.setSpeed(speed)));
+                },
+              ),
             ],
-          ),
-          const SizedBox(height: Space.x3),
-          FittinSegmented<double>(
-            key: const Key('compare-speed'),
-            value: _speed,
-            options: const [(1, '1×'), (0.5, '½×'), (0.25, '¼×')],
-            onChanged: (speed) {
-              setState(() => _speed = speed);
-              unawaited(_all((player) => player.setSpeed(speed)));
-            },
           ),
         ],
       ),

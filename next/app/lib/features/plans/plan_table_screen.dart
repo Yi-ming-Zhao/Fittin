@@ -570,7 +570,7 @@ class _PlanTableScreenState extends State<PlanTableScreen> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '${words.row(issue.row)}: ${words.problem(issue.problem)}',
+                '${words.row(issue.row)}: ${words.issue(issue, check!.columns)}',
                 style: type.label.copyWith(color: t.fg),
               ),
             ),

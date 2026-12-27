@@ -177,6 +177,8 @@ void main() {
     await app.weighed({0: 81.4, 1: 81.9});
     await app.openTab('body');
     await app.tapText(app.w.addPhoto);
+    // The sheet is as high as its lines.
+    expect(tester.getSize(find.byType(SheetFrame)).height, lessThan(300));
     await app.tap(find.byKey(const Key('photo-camera')));
     expect(app.phone.photos.asked, [true]);
     expect(app.phone.photos.files.length, 1);
@@ -228,8 +230,9 @@ void main() {
     app.state.bodyChanged();
     await app.settle();
     final card = tester.getRect(find.byKey(const Key('weight-card')));
-    expect(card.width, lessThanOrEqualTo(Space.column + 40));
-    expect(card.center.dx, 512);
+    // In the left one of two columns, which are in the middle together.
+    expect(card.width, Space.column);
+    expect(card.left, (1024 - TwoColumns.widest) / 2);
   });
 
   for (final language in ['en', 'zh']) {

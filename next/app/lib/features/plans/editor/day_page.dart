@@ -276,8 +276,25 @@ PlanDraft copyDay(PlanDraft draft, DayAt at) {
     now = next;
     slots.add(copy);
   }
-  final copy = DayForm(name: typedText(''), minutes: day.minutes, slots: slots);
-  return now.withDays(at.run, (days) => inserted(days, at.day + 1, [copy]));
+  return now.withDays(at.run, (days) {
+    final name = _nextName(day.name.text, {for (final one in days) one.name.text.trim()});
+    final copy = DayForm(name: typedText(name), minutes: day.minutes, slots: slots);
+    return inserted(days, at.day + 1, [copy]);
+  });
+}
+
+/// "Bench 2" after "Bench", "Day 5" after "Day 1" when there are four. A day without a name
+/// stays without one.
+String _nextName(String name, Set<String> taken) {
+  final own = name.trim();
+  if (own.isEmpty) return '';
+  final numbered = RegExp(r'^(.*\s|第\s*)\d{1,3}(\s*天)?$').firstMatch(own);
+  final before = numbered?.group(1) ?? '$own ', after = numbered?.group(2) ?? '';
+  var n = 2;
+  while (taken.contains('$before$n$after')) {
+    n++;
+  }
+  return '$before$n$after';
 }
 
 /// The block at [at] once more after it. An exercise that is there in every week keeps one

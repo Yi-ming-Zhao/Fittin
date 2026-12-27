@@ -134,9 +134,16 @@ void main() {
     await app.tap(find.descendant(of: app.key('table-unit'), matching: find.text('kg')));
     await app.settle(frames: const Duration(milliseconds: 600));
     expect(app.key('table-make'), findsNothing);
+    expect(find.textContaining('“five” is not a number of reps'), findsOneWidget);
     // The problem leads to its cell.
     await app.tapKey('table-issue-3');
     expect(tester.widget<Text>(app.key('table-range')).data, startsWith('C3'));
+    final cell = tester.getRect(app.key('grid-2-2'));
+    expect(cell.bottom, lessThanOrEqualTo(tester.getRect(app.key('table-dock')).top));
+    expect(
+      cell.right,
+      lessThanOrEqualTo(tester.view.physicalSize.width / tester.view.devicePixelRatio),
+    );
     await tester.enterText(app.key('table-value'), '8');
     await app.settle(frames: const Duration(milliseconds: 600));
     expect(app.cell(2, 2), '8');
@@ -149,6 +156,7 @@ void main() {
     final app = await Harness.start(tester);
     await app.openTable();
     await app.choose('plan.csv', _table);
+    expectWhole(tester, 'the table');
     await app.tapKey('grid-1-2');
     await app.tapKey('table-to');
     await app.tapKey('grid-3-2');

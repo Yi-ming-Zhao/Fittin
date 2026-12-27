@@ -40,7 +40,7 @@ class PlanTableWords {
 
   // Under the keys
   String cellsChosen(int n) => _of(n == 1 ? '1 cell' : '$n cells', '$n 格');
-  String get chooseTo => _of('Choose to here', '选到…');
+  String get chooseTo => _of('Range', '选区');
   String get tapLast => _of('Tap the last cell', '点最后一格');
   String get fillDown => _of('Fill down', '向下填充');
   String get pasteCells => _of('Paste', '粘贴');
