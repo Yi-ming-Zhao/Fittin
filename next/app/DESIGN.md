@@ -720,6 +720,12 @@ records, then import and the routes on this device as rows.
 - **Import** shows what is in the file before anything is saved; what is already here is
   marked and not ticked.
 
+**Old workouts from a table** (Me, data): files or pasted cells first, one card each. Under
+its name stands what the core could not know, as a question with the answers beside it (order
+of the dates, kg or lb, which column), then the rows that cannot be read, by their number in
+the file. When nothing is open, three numbers (new, here already, left as is), the button, and
+the newest workouts that would come. A question stays after its answer, so it can be changed.
+
 ## 5. Everything else
 
 Every other screen is built in step T–X from the same components, following the 1.6
