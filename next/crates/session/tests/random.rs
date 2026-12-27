@@ -132,7 +132,7 @@ fn any_change(
     if workout.discarded_at.is_some() && random.one_in(3) {
         return Change::Restore;
     }
-    match random.below(49) {
+    match random.below(50) {
         0..=7 => {
             let done = Performed {
                 weight: some_weight(random),
@@ -221,7 +221,7 @@ fn any_change(
         36 => Change::Reopen,
         37 => Change::Discard,
         38 | 39 => Change::Restore,
-        40 | 41 => {
+        40..=42 => {
             let count = if random.one_in(12) { MAX_DROPS + 1 } else { random.below(4) as usize };
             let dropped = |random: &mut Random| Dropped {
                 weight: some_weight(random),
@@ -230,7 +230,7 @@ fn any_change(
             let done = (0..count).map(|_| dropped(random)).collect();
             Change::Drops { set: set_id(random, known), done }
         }
-        42 => {
+        43 => {
             let observed = Observed {
                 left: some_reps(random),
                 outcome: random.pick(&[None, Some(Outcome::Missed), Some(Outcome::Assisted)]),

@@ -79,6 +79,11 @@ impl Core {
         self.programs()?;
         self.gyms()?;
         self.data()?;
+        self.store.measurements()?;
+        self.store.cardio_activities()?;
+        for record in self.store.cardio_records()? {
+            self.store.cardio_route(&record.doc.id)?;
+        }
         Ok(())
     }
 
@@ -105,6 +110,13 @@ impl Core {
             Kind::Palettes => {
                 self.store.palettes()?.into_iter().map(|palette| palette.id).collect()
             }
+            Kind::Measurements => {
+                self.store.measurements()?.into_iter().map(|measured| measured.id).collect()
+            }
+            Kind::Cardio => {
+                let records = self.store.cardio_records()?;
+                records.into_iter().filter(|kept| !kept.deleted).map(|kept| kept.doc.id).collect()
+            }
         })
     }
 
@@ -128,6 +140,8 @@ impl Core {
             exercises: count(Kind::Exercises)?,
             gyms: count(Kind::Gyms)?,
             palettes: count(Kind::Palettes)?,
+            measurements: count(Kind::Measurements)?,
+            cardio: count(Kind::Cardio)?,
             missing: here.iter().filter(|id| !in_file.contains(*id)).count() as u32,
             nothing_here: self.store.is_empty()?,
         })

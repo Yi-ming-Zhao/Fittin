@@ -5,7 +5,7 @@ part of 'fittin_api.dart';
 class HistoryPreview {
   const HistoryPreview({
     required this.tables,
-    required this.new,
+    required this.added,
     required this.same,
     required this.kept,
     required this.unknown,
@@ -15,7 +15,7 @@ class HistoryPreview {
     deserializer.increaseContainerDepth();
     final instance = HistoryPreview(
       tables: TraitHelpers.deserializeVectorTableCheck(deserializer),
-      new: TraitHelpers.deserializeVectorWorkoutCard(deserializer),
+      added: TraitHelpers.deserializeVectorWorkoutCard(deserializer),
       same: deserializer.deserializeUint32(),
       kept: TraitHelpers.deserializeVectorWorkoutCard(deserializer),
       unknown: TraitHelpers.deserializeVectorStr(deserializer),
@@ -34,21 +34,21 @@ class HistoryPreview {
   }
 
   final List<TableCheck> tables;
-  final List<WorkoutCard> new;
+  final List<WorkoutCard> added;
   final int same;
   final List<WorkoutCard> kept;
   final List<String> unknown;
 
   HistoryPreview copyWith({
     List<TableCheck>? tables,
-    List<WorkoutCard>? new,
+    List<WorkoutCard>? added,
     int? same,
     List<WorkoutCard>? kept,
     List<String>? unknown,
   }) {
     return HistoryPreview(
       tables: tables ?? this.tables,
-      new: new ?? this.new,
+      added: added ?? this.added,
       same: same ?? this.same,
       kept: kept ?? this.kept,
       unknown: unknown ?? this.unknown,
@@ -58,7 +58,7 @@ class HistoryPreview {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     TraitHelpers.serializeVectorTableCheck(tables, serializer);
-    TraitHelpers.serializeVectorWorkoutCard(new, serializer);
+    TraitHelpers.serializeVectorWorkoutCard(added, serializer);
     serializer.serializeUint32(same);
     TraitHelpers.serializeVectorWorkoutCard(kept, serializer);
     TraitHelpers.serializeVectorStr(unknown, serializer);
@@ -78,7 +78,7 @@ class HistoryPreview {
 
     return other is HistoryPreview
       && listEquals(tables, other.tables)
-      && listEquals(new, other.new)
+      && listEquals(added, other.added)
       && same == other.same
       && listEquals(kept, other.kept)
       && listEquals(unknown, other.unknown);
@@ -87,7 +87,7 @@ class HistoryPreview {
   @override
   int get hashCode => Object.hash(
         tables,
-        new,
+        added,
         same,
         kept,
         unknown,
@@ -100,7 +100,7 @@ class HistoryPreview {
     assert(() {
       fullString = '$runtimeType('
         'tables: $tables, '
-        'new: $new, '
+        'added: $added, '
         'same: $same, '
         'kept: $kept, '
         'unknown: $unknown'

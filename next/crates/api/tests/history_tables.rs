@@ -46,7 +46,7 @@ fn import(core: &mut Core, tables: Vec<HistoryTable>) -> HistoryPreview {
 
 /// The new ones, those there already, and those left as they are.
 fn counts(preview: &HistoryPreview) -> (usize, u32, usize) {
-    (preview.new.len(), preview.same, preview.kept.len())
+    (preview.added.len(), preview.same, preview.kept.len())
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn a_table_is_previewed_and_imported_once() {
     // The import does what the preview says.
     assert_eq!(import(&mut core, vec![text(TABLE)]), found);
     let cards = history(&mut core, None, 9);
-    assert_eq!(cards.iter().rev().cloned().collect::<Vec<_>>(), found.new);
+    assert_eq!(cards.iter().rev().cloned().collect::<Vec<_>>(), found.added);
     let legs = &cards[0];
     assert_eq!((legs.title.as_str(), legs.status), ("Legs", Status::Finished));
     // Only the day is known: noon, and nobody knows how long it took.
@@ -96,7 +96,7 @@ fn a_table_is_previewed_and_imported_once() {
 fn what_is_there_is_never_written_over() {
     let mut core = core();
     let found = import(&mut core, vec![text(TABLE)]);
-    let legs = found.new[1].id.clone();
+    let legs = found.added[1].id.clone();
     // The lifter corrects one: the table still says what it said.
     let fix = Change::NoteWorkout { text: "good day".into() };
     let mine = send(&mut core, &legs, "c1", vec![fix]);
@@ -136,7 +136,7 @@ fn a_table_this_app_wrote_adds_no_second_workout() {
     let table = "date,log_id,exercise,kg,reps\n2025-12-17,w1,Squat,60,5\n2025-12-18,w2,Squat,60,5";
     let found = import(&mut core, vec![text(table)]);
     assert_eq!(counts(&found), (1, 0, 1));
-    assert_eq!(found.new[0].id, "history:id:w2");
+    assert_eq!(found.added[0].id, "history:id:w2");
     // The run knows nothing of it.
     assert_eq!(run(&mut core).days.iter().filter(|day| day.done).count(), 1);
 }
@@ -167,7 +167,7 @@ fn a_set_can_have_seconds_and_no_weight() {
     let mut core = core();
     let table = "date,exercise,weight,reps,seconds\n2025-03-01,Plank,,,60\n2025-03-01,Dip,,8,\n";
     let found = import(&mut core, vec![text(table)]);
-    let view = workout(&mut core, &found.new[0].id);
+    let view = workout(&mut core, &found.added[0].id);
     let plank = view.entries[0].sets[0].planned.as_ref().unwrap();
     assert_eq!(plank.reps, Reps::Seconds { seconds: 60 });
     let dip = view.entries[1].sets[0].done.unwrap();
@@ -193,11 +193,11 @@ fn a_table_with_an_issue_imports_nothing_at_all() {
     // The lifter says how to read it.
     let good = "date,exercise,weight,reps\n03/04/2025,Squat,100,5\n";
     let said = |order| HistoryTable { order, unit: Some(WeightUnit::Lbs), ..text(good) };
-    let day = |core: &mut Core, order| preview(core, vec![said(order)]).new[0].started_at;
+    let day = |core: &mut Core, order| preview(core, vec![said(order)]).added[0].started_at;
     let first = day(&mut core, DateOrder::DayFirst);
     assert_eq!(first, MARCH + 33.0 * DAY);
     assert_eq!(day(&mut core, DateOrder::MonthFirst), MARCH + 3.0 * DAY);
-    let one = preview(&mut core, vec![said(DateOrder::DayFirst)]).new.remove(0);
+    let one = preview(&mut core, vec![said(DateOrder::DayFirst)]).added.remove(0);
     assert_eq!(one.lines[0].best.unwrap().weight, Some(lbs(100.0)));
 
     // Only the first 20 are shown.
@@ -237,7 +237,7 @@ fn a_spreadsheet_and_columns_the_lifter_chose() {
         Request::PreviewHistory { tables: vec![sheet.clone()], offset_minutes: 540 },
     );
     // Six in the evening where the lifter is.
-    assert_eq!(found.new[0].started_at, MARCH + (6.0 - 9.0) * HOUR);
+    assert_eq!(found.added[0].started_at, MARCH + (6.0 - 9.0) * HOUR);
     let far = Request::PreviewHistory { tables: vec![sheet], offset_minutes: 10_000 };
     refused(core.answer(far));
 }

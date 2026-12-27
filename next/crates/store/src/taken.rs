@@ -25,6 +25,8 @@ pub enum Kind {
     Exercises,
     Gyms,
     Palettes,
+    Measurements,
+    Cardio,
 }
 
 fn damaged(what: impl ToString) -> StoreError {
@@ -165,6 +167,8 @@ impl Store {
             Kind::Exercises => "SELECT id FROM exercises",
             Kind::Gyms => "SELECT id FROM gyms",
             Kind::Palettes => "SELECT id FROM palettes",
+            Kind::Measurements => "SELECT id FROM measurements",
+            Kind::Cardio => "SELECT id FROM cardio_records",
         })?;
         let ids = select.query_map([], |r| r.get(0))?;
         Ok(ids.collect::<rusqlite::Result<_>>()?)

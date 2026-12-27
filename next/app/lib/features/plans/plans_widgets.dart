@@ -201,3 +201,54 @@ class MoveLine extends StatelessWidget {
     );
   }
 }
+
+/// A number that opens a pad.
+class NumberCell extends StatelessWidget {
+  const NumberCell({
+    super.key,
+    required this.value,
+    this.unit,
+    this.empty = '',
+    required this.label,
+    required this.onTap,
+  });
+
+  final String? value;
+  final String? unit;
+
+  /// What stands there without a value.
+  final String empty;
+
+  /// What it is, for screen readers.
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.type;
+    final value = this.value;
+    return Pressable(
+      onTap: onTap,
+      haptic: Haptic.selection,
+      borderRadius: BorderRadius.circular(Radii.inner),
+      semanticLabel: '$label, ${value == null ? empty : [value, ?unit].join(' ')}',
+      excludeChildSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Targets.min),
+        padding: const EdgeInsets.symmetric(horizontal: Space.x2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(Radii.inner),
+          border: Border.all(color: t.border, width: hairline(context)),
+        ),
+        child: value == null
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(empty, style: type.label.copyWith(color: t.fgMuted)),
+              )
+            : BigNum(value, unit: unit, size: NumSize.inline, align: Alignment.center),
+      ),
+    );
+  }
+}

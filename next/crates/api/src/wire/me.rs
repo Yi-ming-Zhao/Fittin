@@ -275,6 +275,9 @@ pub struct FileContents {
     pub exercises: FileCount,
     pub gyms: FileCount,
     pub palettes: FileCount,
+    /// Body weight and the like; without the photos, which are not in the file.
+    pub measurements: FileCount,
+    pub cardio: FileCount,
     /// Finished workouts of today's data that are not in the file.
     pub missing: u32,
     /// There is nothing here yet that could be lost.

@@ -1076,8 +1076,9 @@ fn a_drop_goes_by_the_weight_before_it_as_the_gym_can_make_it() {
         weights.into_iter().map(|weight| weight.map(Weight::value)).collect()
     };
     let rack = Rack::standard_kg();
-    // 75, and 56.25 of that; 21 kg is the empty bar, and so is half of it.
-    let made = [Some(75.0), Some(57.5), Some(20.0), Some(20.0)];
+    // 75, and 56.25 of that: between 55 and 57.5 the lighter one. 21 kg is the empty bar, and
+    // so is half of it.
+    let made = [Some(75.0), Some(55.0), Some(20.0), Some(20.0)];
     assert_eq!(kilos(Some(100.0), Some(&rack)), made);
     assert_eq!(kilos(Some(100.0), None), [Some(75.0), Some(56.25), Some(21.0), Some(10.5)]);
     // Without a weight for the set, only what the program names itself.
