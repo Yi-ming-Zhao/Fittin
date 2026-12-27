@@ -113,6 +113,28 @@ Reps repsAs(Reps reps, RepsKind kind) {
 /// Whether the reps have a second number to type.
 bool hasUpper(Reps reps) => reps is RepsRange || reps is RepsAmrap && reps.cap != null;
 
+/// 90% of the top set, and 88% after RPE 9 or more.
+const usualRated = RatedForm(percent: 10, hard: 12);
+
+/// "10% less" is a share of 90%, and the other way round.
+double shareLeft(double percent) => double.parse((100 - percent).toStringAsFixed(2));
+
+/// Whether the weight comes from the top set, always or once that is rated.
+bool followsTopSet(GroupForm group) => group.rated != null || group.load is LoadFormBackOff;
+
+/// Whether the sets at [at] can depend on how hard the top set before them was.
+bool canBeRated(List<GroupForm> groups, int at) {
+  bool work(GroupForm group) => group.role is RoleWork;
+  return groups[at].rated != null ||
+      work(groups[at]) && groups.take(at).any((group) => work(group) && !followsTopSet(group));
+}
+
+/// A back-off that weighs the same with and without a rating, but after a hard top set.
+bool isPlainRated(GroupForm group) => switch ((group.load, group.rated)) {
+  (LoadFormBackOff(:final percent), final rated?) => percent == rated.percent,
+  _ => false,
+};
+
 enum LoadKind { ofMax, kg, lb, backOff, working, open }
 
 LoadKind loadKind(LoadForm load) => switch (load) {
@@ -157,7 +179,9 @@ GroupForm withTyped(GroupForm group, SetCursor cursor, String text) {
         },
       );
     case SetField.weight:
+      final rated = isPlainRated(group) ? group.rated!.copyWith(percent: value) : group.rated;
       return group.copyWith(
+        rated: () => rated,
         load: switch (group.load) {
           LoadFormFixed(:final weight) => LoadFormFixed(
             weight: Weight(value: value, unit: weight.unit),

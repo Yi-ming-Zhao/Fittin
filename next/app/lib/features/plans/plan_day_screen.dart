@@ -74,7 +74,7 @@ class _SlotCard extends StatelessWidget {
     final s = context.s;
     final group = slot.groups[at];
     if (group.role is RoleWarmup) return s.ps('warm');
-    if (group.load is PlanLoadOfTopSet) return s.ps('backoff');
+    if (group.load is PlanLoadOfTopSet || group.rated != null) return s.ps('backoff');
     final work = [...slot.groups.where((one) => one.role is RoleWork)];
     final first = work.first.load, load = group.load;
     if (first is PlanLoadOfMax && work.length > 1) {

@@ -443,6 +443,9 @@ or the one that is running). Every change is kept on the device at once; coming 
   "Changes", every step since the plan was opened, in words; a tap goes to it.
 - **A plan saved elsewhere** never loses to a draft, nor a draft to it: a sheet says both, place
   by place ("Yours", "Saved"), and the lifter keeps the draft as a copy or uses the saved plan.
+- **After a top set** sets can follow its rating: a line under their row, "90%, or 88% after RPE 9
+  or more", from the options of the row. Its sheet has one switch, the two shares, and what counts
+  without a rating.
 - **A block** is copied whole from the options of a week, with working weights of its own.
 
 **From outside** (Plans › the arrow): scan, paste, or **a table**. The table is on one page: a
