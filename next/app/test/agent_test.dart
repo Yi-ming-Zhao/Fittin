@@ -233,14 +233,15 @@ void main() {
   testWidgets('a body weight is written down when it is confirmed', (tester) async {
     final (app, w) = await connected(tester);
     model.calls([
-      (
-        'propose_measurement',
-        {'date': '2025-01-02', 'weight': 92.4, 'why': 'You told me.'},
-      ),
+      ('propose_measurement', {'date': '2025-01-02', 'weight': 92.4, 'why': 'You told me.'}),
     ]);
     await ask(app, 'I weighed 92.4');
     expect(find.text('Body weight'), findsOneWidget);
-    expect(find.text('Thu, 2 Jan 2025', findRichText: true), findsOneWidget, reason: 'no time was said');
+    expect(
+      find.text('Thu, 2 Jan 2025', findRichText: true),
+      findsOneWidget,
+      reason: 'no time was said',
+    );
     expect(find.text('92.4\u00a0kg', findRichText: true), findsOneWidget);
     model.says('It is written down.');
     await app.tap(find.byKey(const Key('proposal-yes')));
