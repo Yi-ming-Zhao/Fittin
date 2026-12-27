@@ -19,6 +19,8 @@ import 'plan_words.dart';
 import 'plans_api.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
+import 'year_screen.dart';
+import 'year_strings.dart';
 
 class PlanDetailScreen extends StatefulWidget {
   const PlanDetailScreen({super.key, required this.id});
@@ -154,6 +156,13 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
       context,
       title: card.name,
       rows: [
+        RowOf(
+          key: const Key('plan-year-more'),
+          Icons.calendar_month_rounded,
+          s.ys('planYear'),
+          () => openYear(context, program: card),
+          more: true,
+        ),
         RowOf(
           key: const Key('plan-copy'),
           Icons.copy_rounded,
@@ -365,6 +374,20 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
                       ),
                     ),
                   ],
+                if (run != null) ...[
+                  const SizedBox(height: Space.cardGap),
+                  RowGroup(
+                    children: [
+                      SettingsRow(
+                        key: const Key('plan-year'),
+                        icon: Icons.calendar_month_rounded,
+                        label: s.ys('planYear'),
+                        sub: s.ys('planYearSub'),
+                        onTap: () => openYear(context, program: program.program),
+                      ),
+                    ],
+                  ),
+                ],
                 SectionLabel(s.ps('progression')),
                 _Progression(program: program),
                 SectionLabel(s.ps('maxes')),

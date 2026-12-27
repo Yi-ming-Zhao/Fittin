@@ -121,19 +121,23 @@ List<({String sets, String load})> workLines(
           next.reps == RepsAmrap(min: fixed) &&
           next.sets == 1 &&
           next.load == group.load &&
-          next.rpe == group.rpe) {
+          next.rpe == group.rpe &&
+          group.drops.isEmpty &&
+          next.drops.isEmpty) {
         sets += 1;
         reps = next.reps;
         i++;
       }
     }
     final rpe = group.rpe;
+    final drops = dropsText(s, group.drops);
     lines.add((
       sets: '${group.untilRpe ? '≤ ' : ''}$sets × ${repsForm(s, reps)}',
       load: [
         // With an RPE nobody needs to read that the weight is open.
         if (group.load is! LoadFormOpen || rpe == null) loadLine(s, draft, slot, group),
         if (rpe != null) s.ps(group.untilRpe ? 'untilRpe' : 'rpe', {'rpe': number(rpe)}),
+        ?drops,
       ].join(' · '),
     ));
   }
@@ -310,6 +314,8 @@ String faultText(Strings s, ProgramFault fault) => switch (fault) {
   ProgramFaultRepRange() => s.es('fRange'),
   ProgramFaultBackOffNotLighter() => s.es('fNotLighter'),
   ProgramFaultUntilNeedsRpe() => s.es('fUntil'),
+  ProgramFaultDrops(:final most) => s.es('fDrops', {'n': most}),
+  ProgramFaultDropNotLighter() => s.es('fDropLighter'),
   ProgramFaultPercent() => s.es('fPercent'),
   ProgramFaultWeight() => s.es('fWeight'),
   ProgramFaultRpe() => s.es('fRpe'),
@@ -325,6 +331,7 @@ String textFaultText(Strings s, TextFault fault) => switch (fault) {
   TextFaultNotReps(:final word) => s.es('tReps', {'word': word}),
   TextFaultNotALoad(:final word) => s.es('tLoad', {'word': word}),
   TextFaultNotAnRpe(:final word) => s.es('tRpe', {'word': word}),
+  TextFaultNotADrop(:final word) => s.es('tDrop', {'word': word}),
   TextFaultOneTooMany(:final word) => s.es('tMore', {'word': word}),
   TextFaultGroup(:final problem) => faultText(s, problem),
   _ => s.es('fOther'),
