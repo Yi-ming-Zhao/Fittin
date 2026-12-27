@@ -689,7 +689,7 @@ first. In an empty app there is one button only.
 slides the plates on. The app never waits for the drawing; "Opening your training" is there only
 after 1.2 seconds.
 
-### 4.6 Body and cardio (tab 5)
+### 4.8 Body and cardio (tab 5)
 One tab, two pages behind a `FittinSegmented` "Body | Cardio" under the title; the app opens
 on the page that was open last. "Record cardio" on Today opens the cardio page. No coach, no
 meet, no weight-class advice: these pages say what was measured and leave the rest to the
