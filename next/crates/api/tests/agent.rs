@@ -136,6 +136,54 @@ fn a_test_says_what_the_connection_can_do() {
 }
 
 #[test]
+fn a_model_that_writes_instead_of_using_the_tool_can_only_chat() {
+    let mut core = core();
+    connect(&mut core);
+    let call = step(&mut core, Request::TestAgent).call.unwrap();
+    let text = event(&json!({ "content": "ping" }), Some("stop"));
+    step(&mut core, Request::AgentPiece { call: call.id.clone(), text });
+    let done = step(&mut core, Request::AgentEnded { call: call.id, end: AgentEnd::Done });
+    assert_eq!(done.result, Some(AgentTestResult::ChatOnly));
+}
+
+#[test]
+fn tokens_are_asked_for_when_the_service_counted_them_in_the_test() {
+    let counts = |refusals: usize, counted: bool| {
+        let mut core = core();
+        connect(&mut core);
+        let mut call = step(&mut core, Request::TestAgent).call.unwrap();
+        assert!(call.body.contains("include_usage"));
+        for _ in 0..refusals {
+            let end = refused_with(400, "{}");
+            call = step(&mut core, Request::AgentEnded { call: call.id, end }).call.unwrap();
+            assert!(!call.body.contains("include_usage"));
+        }
+        let ping = json!({ "tool_calls": [{ "id": "a", "function": { "name": "ping" } }] });
+        let mut text = event(&ping, Some("stop"));
+        if counted {
+            let usage = json!({ "prompt_tokens": 20, "completion_tokens": 3 });
+            text += &format!("data: {}\n\n", json!({ "choices": [], "usage": usage }));
+        }
+        step(&mut core, Request::AgentPiece { call: call.id.clone(), text });
+        step(&mut core, Request::AgentEnded { call: call.id, end: AgentEnd::Done });
+        body(&ask(&mut core, "q1", "Hello")).get("stream_options").is_some()
+    };
+    assert!(counts(0, true));
+    assert!(!counts(0, false), "it was asked and did not count");
+    assert!(!counts(1, true), "it refused the first request, perhaps because of this");
+}
+
+#[test]
+fn a_test_leaves_an_answer_that_is_being_written_alone() {
+    let mut core = core();
+    connect(&mut core);
+    let asked = ask(&mut core, "q1", "Hello");
+    step(&mut core, Request::TestAgent);
+    let writes = piece(&mut core, &call(&asked), event(&json!({ "content": "Hi" }), None));
+    assert_eq!(lines(&writes.items), ["lifter: Hello", "model: Hi (Open)"]);
+}
+
+#[test]
 fn a_test_of_something_else_than_a_service_fails() {
     let mut core = core();
     connect(&mut core);
@@ -635,6 +683,11 @@ fn preferences_are_kept_changed_and_deleted() {
     for request in [save("", "x"), save("c", "  "), save("c", &"a".repeat(201))] {
         refused(core.answer(request));
     }
+    refused(core.answer(save(&"i".repeat(122), "x")));
+    // As long as they may be.
+    let longest = "a".repeat(200);
+    assert_eq!(texts(core.answer(save(&"i".repeat(120), &longest))), ["No dips", &longest]);
+    core.answer(delete(Some(&"i".repeat(120))));
     for number in 1..50 {
         assert_eq!(texts(core.answer(save(&format!("n{number}"), "x"))).len(), number + 1);
     }

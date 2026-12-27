@@ -831,8 +831,10 @@ fn rule(rule: &RuleView) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
-    use crate::wire::{Load, Why};
+    use crate::wire::{Change, DoneSet, Load, Request, Response, Why};
 
     #[test]
     fn a_chart_has_a_few_round_lines_around_all_points() {
@@ -919,5 +921,66 @@ mod tests {
     fn each_kind_of_week_has_its_word() {
         let kinds = [WeekKind::Normal, WeekKind::Deload, WeekKind::Taper, WeekKind::Test];
         assert_eq!(kinds.map(week_kind), ["normal", "deload", "taper", "test"]);
+    }
+
+    /// A core with three workouts, a day after the other.
+    fn trained() -> Core {
+        thread_local!(static NOW: Cell<f64> = const { Cell::new(1_766_000_000_000.0) });
+        let mut core = Core::in_memory(|| NOW.with(Cell::get)).unwrap();
+        let program = "gzclp-4day-12week".to_string();
+        let run = Request::StartRun { id: "r".into(), program, maxes: vec![], weights: vec![] };
+        assert!(matches!(core.answer(run), Response::Home(_)));
+        for day in 0..3 {
+            NOW.with(|now| now.set(now.get() + 86_400_000.0));
+            let id = format!("w{day}");
+            let start = Request::StartWorkout { id: id.clone(), day: Some(day) };
+            let Response::Workout(view) = core.answer(start) else { panic!() };
+            let weight = Some(Weight { value: 60.0, unit: WeightUnit::Kg });
+            let done = DoneSet { weight, reps: 5, rpe: None };
+            let set = view.entries[0].sets[3].id.clone();
+            let changes = vec![Change::Record { set, done }, Change::Finish];
+            core.answer(Request::Command { workout: id, id: "c".into(), changes });
+        }
+        core
+    }
+
+    #[test]
+    fn a_long_program_is_read_without_how_its_weights_move() {
+        let core = trained();
+        let moves = |room| {
+            let (read, _) = core.read_program(&ProgramArgs::default(), room).ok().unwrap();
+            (read["how_weights_move"].is_array(), read.to_string().len())
+        };
+        let (all, size) = moves(usize::MAX);
+        assert!(all);
+        assert_eq!((moves(size), moves(size - 1).0), ((true, size), false));
+    }
+
+    #[test]
+    fn as_many_workouts_are_read_as_there_is_room_for() {
+        let core = trained();
+        let read = |room| {
+            let (read, _) = core.read_history(&HistoryArgs::default(), 0, room).ok().unwrap();
+            (read["workouts"].as_array().unwrap().clone(), read.get("next").is_some())
+        };
+        let (all, more) = read(usize::MAX);
+        assert_eq!((all.len(), more), (3, false));
+        let two = all[0].to_string().len() + all[1].to_string().len();
+        assert_eq!(read(two), (all[..2].to_vec(), true));
+        assert_eq!(read(two - 1), (all[..1].to_vec(), true));
+        assert_eq!(read(0), (all[..1].to_vec(), true), "one is always read");
+    }
+
+    #[test]
+    fn as_many_exercises_are_read_as_there_is_room_for() {
+        let core = trained();
+        let read = |room| {
+            let args = ExercisesArgs { query: Some("press".into()), ..ExercisesArgs::default() };
+            let (read, _) = core.read_exercises(&args, 0, room).ok().unwrap();
+            read["exercises"].as_array().unwrap().clone()
+        };
+        let all = read(usize::MAX);
+        let two = all[0].to_string().len() + all[1].to_string().len();
+        assert_eq!((read(two), read(two - 1)), (all[..2].to_vec(), all[..1].to_vec()));
     }
 }

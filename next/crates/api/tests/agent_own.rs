@@ -181,6 +181,7 @@ fn a_palette_is_put_on_when_it_is_confirmed_and_off_when_it_is_undone() {
 
     decide(&mut core, &proposal.id, true);
     let id = own_palettes(&mut core)[0].id.clone();
+    assert_eq!(id, format!("user-palette:{}", proposal.id));
     assert_eq!(settings(&mut core).palette, Some(id.clone()));
     let (read, _) = read(&mut core, "get_settings", json!({}));
     assert_eq!(read["own_palettes"][0]["colors"]["accent"], "#E0A030");

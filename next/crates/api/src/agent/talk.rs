@@ -776,3 +776,23 @@ const WITHOUT_TOOLS: &str = "
 
 You cannot see the lifter's log: the model they connected cannot use tools. Say so when a \
 question needs it, and answer only in general.";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_that_asks_for_a_tool_is_no_end() {
+        let core = Core::in_memory(|| 0.0).unwrap();
+        let phase = |calls| {
+            let answer = Answer { text: "One moment.".into(), calls, ..Answer::default() };
+            let message = Message { id: "m1".into(), at: 0, said: Said::Model(answer) };
+            core.phase_of(&[message], "c").unwrap()
+        };
+        assert_eq!(phase(vec![]), ChatPhase::Idle);
+        // The app was closed before the tool answered.
+        let call = Call { id: "a".into(), tool: "get_settings".into(), arguments: "{}".into() };
+        let interrupted = fault(AgentFaultKind::Interrupted, None);
+        assert_eq!(phase(vec![call]), ChatPhase::Failed(interrupted));
+    }
+}

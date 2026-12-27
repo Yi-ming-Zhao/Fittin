@@ -175,7 +175,7 @@ fn a_week_like_another_is_the_same_until_something_is_said_about_it() {
         let slots = |week: &WeekForm| -> Vec<SlotForm> {
             week.days.iter().flat_map(|day| day.slots.clone()).collect()
         };
-        let mut written = 0;
+        let (mut written, mut shares) = (0, 0);
         for (new, old) in slots(&new).iter().zip(slots(&old)) {
             let Some(id) = old.track.filter(|_| old.groups.is_empty()) else { continue };
             let track = program.tracks.iter().find(|track| track.id == id).unwrap();
@@ -184,10 +184,62 @@ fn a_week_like_another_is_the_same_until_something_is_said_about_it() {
             };
             assert_eq!(reps(&new.groups), reps(&track.stages[0].groups), "{change}");
             assert_eq!(new.rules, old.rules, "no easy week");
+            // To half a percent.
+            let share = change["load_percent"].as_f64().unwrap_or(100.0);
+            for (new, old) in new.groups.iter().zip(&track.stages[0].groups) {
+                let (LoadForm::OfWorking { percent: new }, LoadForm::OfWorking { percent: old }) =
+                    (&new.load, &old.load)
+                else {
+                    continue;
+                };
+                assert!((new - old * share / 100.0).abs() <= 0.25, "{old} {new}");
+                shares += 1;
+            }
             written += 1;
         }
-        assert!(written > 0);
+        assert!(written > 0 && shares > 0);
     }
+}
+
+#[test]
+fn the_weeks_that_were_named_go_and_the_others_stay() {
+    let mut core = with_own();
+    let weeks = |core: &mut Core| -> Vec<WeekForm> {
+        form(core, OWN).blocks.into_iter().flat_map(|block| block.weeks).collect()
+    };
+    let mut wanted = weeks(&mut core);
+    // Told apart by their names.
+    let mut named = form(&mut core, OWN);
+    for (week, number) in named.blocks.iter_mut().flat_map(|block| &mut block.weeks).zip(1..) {
+        week.name.text = format!("Week no. {number}");
+    }
+    let save = Request::SaveProgram { form: named, new_id: "x".into(), as_copy: false };
+    assert!(matches!(core.answer(save), Response::SavedProgram(_)));
+    for (week, now) in wanted.iter_mut().zip(weeks(&mut core)) {
+        *week = now;
+    }
+    let edits = json!([{ "do": "remove_week", "weeks": [4, 2] }]);
+    let arguments = json!({ "program": OWN, "edits": edits, "why": "Shorter." });
+    let proposal = propose(&mut core, "q1", "propose_program_change", arguments);
+    decide(&mut core, &proposal.id, true);
+    wanted.remove(3);
+    wanted.remove(1);
+    assert_eq!(weeks(&mut core), wanted);
+}
+
+#[test]
+fn an_exercise_is_swapped_only_on_the_day_that_was_named() {
+    let mut core = with_own();
+    let add = json!({ "do": "add_day", "weeks": [1], "name": "Extra", "text": "Squat: 3x5" });
+    let swap = json!({ "do": "swap_exercise", "weeks": [1], "day": 5, "exercise": "Squat",
+                       "with": "Front Squat" });
+    let arguments = json!({ "program": OWN, "edits": [add, swap], "why": "x" });
+    let before = form(&mut core, OWN).blocks[0].weeks[0].days.clone();
+    let proposal = propose(&mut core, "q1", "propose_program_change", arguments);
+    decide(&mut core, &proposal.id, true);
+    let days = form(&mut core, OWN).blocks[0].weeks[0].days.clone();
+    assert_eq!(days[..4], before[..]);
+    assert_eq!(days[4].slots[0].name.text, "Front Squat");
 }
 
 #[test]
@@ -325,6 +377,7 @@ fn what_cannot_be_saved_is_told_to_the_model() {
     };
     let day = |text: &str| json!({ "do": "set_day", "weeks": [1], "day": 1, "text": text });
     assert!(change(day("Squat: 3 by 5")).contains("cannot be read"));
+    assert_eq!(change(day("\n")), "a day needs an exercise");
     assert!(change(day("Moon Press: 3x5")).contains("Moon Press"));
     assert!(change(day("Barbell Curl: 3x5 80%")).contains("PercentNeedsLift"));
     assert!(
