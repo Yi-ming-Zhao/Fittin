@@ -95,9 +95,9 @@ void main() {
         expect(find.byKey(const Key('set-panel')), findsOneWidget, reason: screenText());
         final open = (await tester.runAsync(app.core.home))!.open.single;
         final view = (await tester.runAsync(() => app.core.workout(open.id)))!;
-        await app.tap(find.byTooltip(app.t('whyWeight')));
+        await app.tap(find.byKey(const Key('prescribed')));
         await app.closeSheet();
-        await app.tap(find.byTooltip(app.t('menu')));
+        await app.tap(find.byKey(const Key('dock-more')));
         await app.closeSheet();
         await app.exerciseMenu(view.entries.first.exercise.name);
         await app.closeSheet();
@@ -105,10 +105,10 @@ void main() {
         await app.closeSheet();
         await app.tap(find.byKey(const Key('done')));
         expect(find.byKey(const Key('rest')), findsOneWidget);
-        await app.tap(find.byTooltip(app.t('menu')));
+        await app.tap(find.byKey(const Key('dock-more')));
         await app.tapText(app.t('addExercise'));
         expect(find.byKey(const Key('exercise-search')), findsOneWidget);
-        await app.closeSheet();
+        await app.tap(find.byTooltip(app.t('back')).last);
 
         // The summary.
         await app.finish();

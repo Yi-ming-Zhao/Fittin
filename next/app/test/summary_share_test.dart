@@ -3,6 +3,8 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
+
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/summary/share_card.dart';
 import 'package:fittin/features/summary/summary_screen.dart';
@@ -20,11 +22,11 @@ extension on Harness {
     for (var day = 0; day < 8; day++) {
       final view = await finishDay();
       if (view.records.isEmpty) continue;
-      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SummaryScreen(workoutId: view.id, initial: view),
-        ),
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      final summary = MaterialPageRoute<void>(
+        builder: (_) => SummaryScreen(workoutId: view.id, initial: view),
       );
+      unawaited(navigator.push(summary));
       await settle();
       return view;
     }

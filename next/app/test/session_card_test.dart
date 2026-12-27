@@ -507,7 +507,7 @@ void main() {
         await app.tap(find.byTooltip(app.t('close')).last);
       }
       await app.more('replace');
-      await app.tap(find.byTooltip(app.t('close')).last);
+      await app.tap(find.byTooltip(app.t('back')).last);
       // Every exercise once, then the classic list.
       for (final entry in app.session.view!.entries) {
         app.session.openExercise(entry.id);
