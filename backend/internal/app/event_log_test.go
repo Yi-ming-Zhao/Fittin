@@ -180,6 +180,18 @@ func TestSendingAgainAddsNothing(t *testing.T) {
 	wantIDs(t, a.sync())
 }
 
+func TestAnEventAnotherDeviceSentFirstIsToldWhole(t *testing.T) {
+	_, handler := eventServer(t)
+	a := newAccount(t, handler, "a")
+	b := signIn(t, handler, "/v1/auth/sign-in", "a@example.com", "a-tablet")
+	a.sync(a.event("command:w:1"))
+	_, answer := b.push(0, b.event("command:w:1"))
+	events := answer["events"].([]any)
+	if len(events) != 1 || events[0].(map[string]any)["device"] != a.id {
+		t.Fatalf("%v", events)
+	}
+}
+
 func TestNobodyReadsOrWritesTheAccountOfAnother(t *testing.T) {
 	_, handler := eventServer(t)
 	a, b := newAccount(t, handler, "a"), newAccount(t, handler, "b")

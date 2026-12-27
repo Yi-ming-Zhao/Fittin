@@ -37,6 +37,13 @@ Self-hosted Go backend intended to replace the previous Supabase runtime.
 - `POST /v1/files/progress-photos`
 - `GET /v1/files/progress-photos/{photoId}`
 - `POST /v1/agent/chat-completions` (authenticated, stateless Web relay)
+- `POST /v2/sync` (2.0: sends and reads events of the account)
+- `POST /v2/account/devices/sign-out`, `POST /v2/account/delete` (asks for the password)
+
+Fittin 2.0 keeps an account as a list of events that only grows. The server
+gives them numbers (`seq`) and never looks into them; the rules by which devices
+end equal are in `next/crates/sync-protocol`. The tables of 1.x and `/v1/sync`
+stay as they are. Deleting an account deletes both.
 
 The Agent relay accepts `{providerBaseUrl, apiKey, payload}`. It only connects
 to public HTTPS targets, pins validated DNS results, disables redirects and
@@ -50,3 +57,13 @@ come from an encrypted path outside the repository; never commit them.
 
 `backend/repairs/*.sql` are one-time data repairs, not migrations. Back up the
 database first and run each one by hand; the file says when and why.
+
+## Tests
+
+The tests of the event log need a PostgreSQL that may be written to; each run
+makes a schema of its own. Without one they are skipped. Never point this at a
+database with real accounts.
+
+```
+FITTIN_TEST_DATABASE="postgres://tester@127.0.0.1:55432/postgres" go test ./...
+```
