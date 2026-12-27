@@ -245,14 +245,14 @@ Not in this file:
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| HI-01 | 2.0+: History ("Training log") from Today and the PR tab, by month, with sessions and tonnage per month (1.6 had no list; records were reached through the calendar) | 2.0+ | history/list | `Request::History` | D | | |
+| HI-01 | 2.0+: History ("Training log") from Today and the PR tab, by month, with sessions and tonnage per month (1.6 had no list; records were reached through the calendar) | 2.0+ | history/list | `Request::History` | D | `app/test/today_test.dart::"history groups workouts by month with their totals"` | ✓ |
 | HI-02 | 2.0+: A workout row: date block, name, the two best sets, duration and volume | 2.0+ | history/list | `WorkoutCard.lines` | D | `crates/api/tests/history.rs::a_card_says_how_many_work_sets_were_done_and_the_best_one` | |
 | HI-03 | 2.0+: Pages load while scrolling, newest first, with skeleton rows; empty state "Your finished workouts appear here" | 2.0+ | history/list | `Request::History` (`before`, `limit`) | D | `crates/api/tests/history.rs::history_is_newest_first_in_pages` | |
 | HI-04 | 2.0+: Discarded workouts with the days left and Restore | 2.0+ | history/discarded | `Request::Discarded`, `Change::Restore` | D | `crates/api/tests/history.rs::a_workout_put_away_leaves_the_history_and_the_program_and_comes_back` | |
-| HI-05 | Record detail: the date, then one card per workout of that day with its name and "day label · HH:mm" | screens/workout_record_detail_screen.dart | history/record | `Request::Workout` | D | | |
-| HI-06 | Set rows: warm-up mark, status, reps done/target, target RPE, RPE, weight in the display unit; a summary of completed sets and volume | screens/workout_record_detail_screen.dart | history/record | `SetView` | D | | |
-| HI-07 | Fix: sets read as "reps × weight @ RPE" with e1RM and PR marks (1.6: "Completed sets 8/8 … 70.0 kg") | screens/workout_record_detail_screen.dart | history/record | `DoneSet`; planned: analytics e1RM and PRs | D | | |
-| HI-08 | Fix: bodyweight sets show "BW" or "自重", never "0.0 kg" | screens/workout_record_detail_screen.dart | history/record | `DoneSet.weight` is none | D | | |
+| HI-05 | Record detail: the date, then one card per workout of that day with its name and "day label · HH:mm" | screens/workout_record_detail_screen.dart | history/record | `Request::Workout` | D | `app/test/progress_test.dart::"a record has its day, its sets with RPE and e1RM, its marks, and goes on"` | ✓ |
+| HI-06 | Set rows: warm-up mark, status, reps done/target, target RPE, RPE, weight in the display unit; a summary of completed sets and volume | screens/workout_record_detail_screen.dart | history/record | `SetView` | D | `app/test/progress_test.dart::"a record has its day, its sets with RPE and e1RM, its marks, and goes on"` | ✓ |
+| HI-07 | Fix: sets read as "reps × weight @ RPE" with e1RM and PR marks (1.6: "Completed sets 8/8 … 70.0 kg") | screens/workout_record_detail_screen.dart | history/record | `DoneSet`; planned: analytics e1RM and PRs | D | `app/test/progress_test.dart::"a record has its day, its sets with RPE and e1RM, its marks, and goes on"` | ✓ |
+| HI-08 | Fix: bodyweight sets show "BW" or "自重", never "0.0 kg" | screens/workout_record_detail_screen.dart | history/record | `DoneSet.weight` is none | D | `app/test/progress_test.dart::"a record has its day, its sets with RPE and e1RM, its marks, and goes on"` | ✓ |
 | HI-09 | Edit a past workout (when it has working sets) in its own editing session, apart from the live one | screens/workout_record_detail_screen.dart, lib/src/domain/workout_session_editing.dart | history/correct | `Request::Preview`, `Request::Command` | T | `app/test/correct_test.dart::"applying a correction changes what the program does next"` | |
 | HI-10 | History edit: a date/time picker; Save without a dialog; a new weight does not change the later sets | screens/active_session_screen.dart | history/correct | `Change::StartedAt` (a finished workout keeps its length) | T | `app/test/past_test.dart::"a workout is moved to another day and keeps its length"`; `crates/session/tests/changes.rs::a_finished_workout_that_is_moved_keeps_its_length` | ✓ |
 | HI-11 | Editing says whether the program changes (1.6: "updated" or "updated, no progression rewrite"; 2.0: "This would change…" with Apply or Keep current loads) | screens/workout_record_detail_screen.dart | history/correct | `Request::Preview`, `Request::CommandKeeping` | T | `app/test/correct_test.dart::"a correction shows what it would change, and can keep the loads"`; `crates/api/tests/corrections.rs::a_correction_keeping_the_loads_changes_only_the_workout` | |
@@ -260,7 +260,7 @@ Not in this file:
 | HI-13 | "Delete and release" (not for free workouts): the day becomes available again | screens/workout_record_detail_screen.dart | history/record | `Request::PreviewRelease`, `Request::ReleaseWorkout` | T | `app/test/past_test.dart::"deleted and trained again, the day is open again"`; `crates/api/tests/released.rs::a_day_of_this_week_is_open_again`; `crates/api/tests/released.rs::the_last_workout_of_a_week_takes_the_run_back_to_that_week` | ✓ |
 | HI-14 | Released older days wait in a recovery queue, offered in "Choose today's workout" | lib/src/domain/microcycle_schedule.dart | today/choose_sheet | `RunView.released`, `Request::StartReleased`, `Request::SkipReleased` | T | `crates/api/tests/released.rs::an_older_day_waits_on_its_own_and_the_run_stays_where_it_is` | |
 | HI-15 | 2.0+: A set left out can be logged later; the workout stays finished | 2.0+ | history/correct | `Change::Record` | T | `app/test/correct_test.dart::"a set left out can be logged as done, and the workout stays finished"` | |
-| HI-16 | 2.0+: An unfinished workout can be continued from its record | 2.0+ | history/record | `Request::Workout` | D | | |
+| HI-16 | 2.0+: An unfinished workout can be continued from its record | 2.0+ | history/record | `Request::Workout` | D | `app/test/progress_test.dart::"a record has its day, its sets with RPE and e1RM, its marks, and goes on"` | ✓ |
 
 ## 7. PR and analytics
 
@@ -548,10 +548,10 @@ whose feature belongs to another step names that step.
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| XT-37 | Compare two periods (Advanced analytics → "Compare training periods"): work sets, hard sets, volume, rated / work sets; every number opens its source workouts and sets; filter by exercise and equipment | screens/personal_review_screen.dart @1.7.1, lib/src/domain/strength_review_period.dart @1.7.1 | progress/review | `RequestReviewPeriod` | X | `crates/api/tests/review.rs::some_days_stand_next_to_as_many_days_before_them` | |
-| XT-38 | Relative intensity against a measured maximum: reps at or above a threshold, INOL, and the excluded sets with the reason; sets without RPE show as coverage, never as a low RPE | widgets/relative_intensity_review.dart @1.7.1 | progress/review | `RequestRelativeIntensity` | X | `crates/api/tests/review.rs::sets_are_weighed_against_a_max_that_was_measured` | |
+| XT-37 | Compare two periods (Advanced analytics → "Compare training periods"): work sets, hard sets, volume, rated / work sets; every number opens its source workouts and sets; filter by exercise and equipment | screens/personal_review_screen.dart @1.7.1, lib/src/domain/strength_review_period.dart @1.7.1 | progress/review | `RequestReviewPeriod` | X | `crates/api/tests/review.rs::some_days_stand_next_to_as_many_days_before_them`; `app/test/progress_test.dart::"a review sets days side by side, and a number opens its sets"` | ✓ |
+| XT-38 | Relative intensity against a measured maximum: reps at or above a threshold, INOL, and the excluded sets with the reason; sets without RPE show as coverage, never as a low RPE | widgets/relative_intensity_review.dart @1.7.1 | progress/review | `RequestRelativeIntensity` | X | `crates/api/tests/review.rs::sets_are_weighed_against_a_max_that_was_measured`; `app/test/progress_test.dart::"a review sets days side by side, and a number opens its sets"` | ✓ |
 | XT-39 | Muscle sources per set; unclassified sets are counted (also in Advanced analytics) | screens/advanced_analytics_screen.dart @1.7.1 | progress/analytics | `RequestMuscleLoad` (`parts`, `unknown`), `RequestWorkSets` | X | `crates/api/tests/progress.rs`; `crates/analytics/tests/analytics.rs::a_hard_set_counts_in_full_for_the_main_muscles_and_half_for_the_others` | |
-| XT-40 | Review queue: deviations and "standard not met"; mark as reviewed | widgets/personal_review_queue.dart @1.7.1 | progress/review | `RequestReviewQueue`, `RequestMarkReviewed` | X | `crates/api/tests/review.rs::sets_that_went_another_way_wait_to_be_looked_at` | |
+| XT-40 | Review queue: deviations and "standard not met"; mark as reviewed | widgets/personal_review_queue.dart @1.7.1 | progress/review | `RequestReviewQueue`, `RequestMarkReviewed` | X | `crates/api/tests/review.rs::sets_that_went_another_way_wait_to_be_looked_at`; `app/test/progress_test.dart::"a set with a note waits to be checked, until it is marked"` | ✓ |
 | XT-41 | Private check-in (from Body): sleep hours and quality, resting heart rate, HRV, perceived recovery, with the source (self report or transcribed reading); discomfort with the body part and the movement that triggers it | screens/personal_review_screen.dart @1.7.1 | body/check_in | planned: body diary | X | | |
 | XT-42 | Sensitive entries (menstrual cycle, postpartum, medication, supplements) only after an adult opt-in; kept on this device, never synced or sent to the AI; delete one entry or clear the day | screens/personal_review_screen.dart @1.7.1 | body/check_in | planned: body diary | X | | |
 
@@ -568,18 +568,18 @@ Rows per section and per step, and how many rows already name a test. Nothing is
 
 | Section | D | T | P | B | C | M | A | S | X | Rows | With a test |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Shell and startup | 12 |  |  |  |  | 3 |  | 1 |  | 16 | 2 |
-| Today | 13 | 3 | 5 |  |  |  |  |  |  | 21 | 1 |
+| Shell and startup | 12 |  |  |  |  | 3 |  | 1 |  | 16 | 5 |
+| Today | 13 | 3 | 5 |  |  |  |  |  |  | 21 | 9 |
 | Session | 47 | 6 |  |  |  |  |  |  |  | 53 | 49 |
 | Free training |  | 5 |  |  |  |  |  |  |  | 5 | 1 |
-| Plans | 14 | 20 |  |  |  |  |  |  |  | 34 | 7 |
-| History and records | 9 | 7 |  |  |  |  |  |  |  | 16 | 8 |
-| PR and analytics |  |  | 19 |  |  |  |  |  |  | 19 | 1 |
+| Plans | 14 | 20 |  |  |  |  |  |  |  | 34 | 21 |
+| History and records | 9 | 7 |  |  |  |  |  |  |  | 16 | 16 |
+| PR and analytics |  |  | 19 |  |  |  |  |  |  | 19 | 19 |
 | Body |  |  |  | 10 |  |  |  |  |  | 10 | 0 |
 | Cardio |  |  |  |  | 23 |  |  | 1 |  | 24 | 0 |
 | AI agent |  |  |  |  |  |  | 19 |  |  | 19 | 0 |
-| Me and settings | 3 | 8 |  |  |  | 17 |  |  |  | 28 | 3 |
+| Me and settings | 3 | 8 |  |  |  | 17 |  |  |  | 28 | 24 |
 | Account and sync |  |  |  |  |  |  |  | 10 |  | 10 | 0 |
 | Background and data | 5 | 3 |  |  |  | 1 |  |  |  | 9 | 6 |
-| 1.7.1 extras | 4 | 5 |  |  |  |  |  | 1 | 34 | 44 | 6 |
-| **Total** | 106 | 57 | 24 | 10 | 23 | 21 | 19 | 13 | 34 | 307 | 54 |
+| 1.7.1 extras | 4 | 5 |  |  |  |  |  | 1 | 34 | 44 | 21 |
+| **Total** | 106 | 57 | 24 | 10 | 23 | 21 | 19 | 13 | 34 | 307 | 171 |
