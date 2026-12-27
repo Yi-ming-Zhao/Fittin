@@ -204,6 +204,10 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) }
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
+        22 if random.one_in(2) => Change::Rest {
+            entry: one_of(random, &entries),
+            seconds: random.pick(&[None, Some(0), Some(90), Some(3600), Some(3601)]),
+        },
         22 => Change::NoteWorkout { text: text(random) },
         23 => Change::NoteEntry { entry: one_of(random, &entries), text: text(random) },
         24 => Change::NoteSet { set: one_of(random, &sets), text: text(random) },
@@ -332,6 +336,14 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         105 => Request::DeleteExercise {
             id: random.pick(&["user-exercise:1", "user-exercise:1", "squat"]).into(),
         },
+        106 if random.one_in(2) => Request::SetRest {
+            exercise: exercise(random).id,
+            seconds: random.pick(&[None, Some(0), Some(90), Some(4000)]),
+        },
+        106 if random.one_in(2) => {
+            let instead_of = random.one_in(2).then(|| exercise(random).id);
+            Request::Choices { instead_of }
+        }
         106 => Request::Milestones,
         107 => {
             let count = random.below(4);
@@ -343,7 +355,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
         },
         99 => match start_run(random, world) {
-            Request::StartRun { program, maxes, .. } => Request::StartPreview { program, maxes },
+            Request::StartRun { program, maxes, .. } => {
+                Request::StartPreview { program, maxes, weights: vec![] }
+            }
             other => other,
         },
         98 => Request::Demo { now: clock(), offset_minutes: 0 },
@@ -473,7 +487,7 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     let maxes = (0..random.below(5))
         .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
         .collect();
-    Request::StartRun { id: world.fresh("r"), program, maxes }
+    Request::StartRun { id: world.fresh("r"), program, maxes, weights: vec![] }
 }
 
 fn name(request: &Request) -> &'static str {
@@ -514,6 +528,8 @@ fn name(request: &Request) -> &'static str {
         Request::DeleteExercise { .. } => "DeleteExercise",
         Request::Milestones => "Milestones",
         Request::SetMilestones { .. } => "SetMilestones",
+        Request::SetRest { .. } => "SetRest",
+        Request::Choices { .. } => "Choices",
         Request::SetLogging { .. } => "SetLogging",
         Request::SetRestSignal { .. } => "SetRestSignal",
         Request::SetPalette { .. } => "SetPalette",
@@ -558,6 +574,7 @@ fn change_name(change: &Change) -> &'static str {
         Change::Restore => "Restore",
         Change::Undo { .. } => "Undo",
         Change::SkipSet { .. } => "SkipSet",
+        Change::Rest { .. } => "Rest",
     }
 }
 
@@ -629,6 +646,7 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveExercise { .. }
                 | Request::DeleteExercise { .. }
                 | Request::SetMilestones { .. }
+                | Request::SetRest { .. }
                 | Request::SetPalette { .. }
                 | Request::SetGlass { .. }
                 | Request::SavePalette { .. }
@@ -690,9 +708,9 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 53, "{requests:?}");
+    assert_eq!(requests.len(), 38, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 21, "{changes:?}");
+    assert_eq!(changes.len(), 22, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

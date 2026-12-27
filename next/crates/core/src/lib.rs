@@ -15,7 +15,7 @@ pub mod rpe;
 pub mod units;
 pub mod weight;
 
-pub use e1rm::{OneRepMaxFormula, estimate_one_rep_max};
+pub use e1rm::{OneRepMaxFormula, estimate_one_rep_max, weight_for_reps};
 pub use equipment::{Equipment, Listed, ListedError, Loads, NoStep, Row, Steps};
 pub use gym::{Gym, GymDoc, GymError, How, Item, Kind};
 pub use load::{OneRepMax, OutsideChart, Ratio, Rpe, Suggestion, TrainingMax, Why, WorkingLoad};

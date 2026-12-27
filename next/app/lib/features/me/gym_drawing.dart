@@ -22,13 +22,17 @@ String rowsText(Strings s, List<WeightRow> rows) {
   return '${rows.map(range).join(', ')} ${unitText(unit)}';
 }
 
-/// "20 kg bar · plates 25 to 1.25 kg · dumbbells to 50 kg".
+/// "20 kg bar · plates 25 to 1.25 kg · dumbbells", one line on a phone.
 String gymSummary(Strings s, GymForm form) {
   final main = form.bars.where((bar) => bar.id == form.mainBar).firstOrNull;
   final plates = form.plates.where((stock) => stock.pairs > 0).toList();
   return [
-    if (main == null) s.ms('sumNoBar') else s.ms('sumBar', {'w': weightText(main.weight)}),
-    if (form.bars.length > 1) s.mn('sumMoreBars', form.bars.length - 1),
+    if (main == null)
+      s.ms('sumNoBar')
+    else if (form.bars.length > 1)
+      s.ms('sumBars', {'n': form.bars.length})
+    else
+      s.ms('sumBar', {'w': weightText(main.weight)}),
     if (plates.isEmpty)
       s.ms('sumNoPlates')
     else
@@ -36,9 +40,6 @@ String gymSummary(Strings s, GymForm form) {
         'max': number(plates.first.plate.value),
         'min': weightText(plates.last.plate),
       }),
-    if (form.dumbbells.isEmpty)
-      s.ms('sumNoDumbbells')
-    else
-      s.ms('sumDumbbells', {'max': weightText(form.dumbbells.last.last)}),
+    s.ms(form.dumbbells.isEmpty ? 'sumNoDumbbells' : 'sumDumbbells'),
   ].join(' · ');
 }

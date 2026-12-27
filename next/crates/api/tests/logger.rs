@@ -25,7 +25,8 @@ fn a_day_of_gzclp_from_start_to_what_the_program_does_next() {
     };
     let maxes: Vec<LiftMax> =
         setup.maxes.iter().map(|max| LiftMax { lift: max.lift.clone(), max: kg(100.0) }).collect();
-    let start = Request::StartRun { id: "run-1".into(), program: gzclp.id.clone(), maxes };
+    let start =
+        Request::StartRun { id: "run-1".into(), program: gzclp.id.clone(), maxes, weights: vec![] };
     let Response::Home(home) = core.answer(start.clone()) else { panic!() };
     // Asking twice starts one run.
     assert_eq!(core.answer(start), Response::Home(home.clone()));

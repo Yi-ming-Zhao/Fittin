@@ -87,13 +87,16 @@ class Core {
   Future<Setup> setup(String program) async =>
       (await _expect<ResponseSetup>(RequestSetup(program: program))).value;
 
-  /// [id] is made by the app, so asking twice starts one run.
+  /// [id] is made by the app, so asking twice starts one run. [weights] are the first
+  /// weights the lifter confirmed or changed; the others come from the program.
   Future<Home> startRun({
     required String id,
     required String program,
     required List<LiftMax> maxes,
-  }) async =>
-      (await _expect<ResponseHome>(RequestStartRun(id: id, program: program, maxes: maxes))).value;
+    List<TrackWeight> weights = const [],
+  }) async => (await _expect<ResponseHome>(
+    RequestStartRun(id: id, program: program, maxes: maxes, weights: weights),
+  )).value;
 
   Future<Home> endRun(String run) async =>
       (await _expect<ResponseHome>(RequestEndRun(run: run))).value;
@@ -170,6 +173,11 @@ class Core {
   }) async => (await _expect<ResponseWorkout>(
     RequestCommandKeeping(workout: workout, id: id, changes: changes),
   )).value;
+
+  /// The rest the lifter always takes with [exercise], in seconds; null for what the
+  /// program says. For workouts started from now on.
+  Future<Settings> setRest(String exercise, int? seconds) async =>
+      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds))).value;
 
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;

@@ -8,6 +8,7 @@ class ProgramView {
     required this.blocks,
     required this.tracks,
     required this.maxes,
+    this.stopped,
   });
 
   static ProgramView deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +18,7 @@ class ProgramView {
       blocks: TraitHelpers.deserializeVectorBlockView(deserializer),
       tracks: TraitHelpers.deserializeVectorTrackView(deserializer),
       maxes: TraitHelpers.deserializeVectorMaxView(deserializer),
+      stopped: TraitHelpers.deserializeOptionStoppedRun(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +37,21 @@ class ProgramView {
   final List<BlockView> blocks;
   final List<TrackView> tracks;
   final List<MaxView> maxes;
+  final StoppedRun? stopped;
 
   ProgramView copyWith({
     ProgramCard? program,
     List<BlockView>? blocks,
     List<TrackView>? tracks,
     List<MaxView>? maxes,
+    StoppedRun? Function()? stopped,
   }) {
     return ProgramView(
       program: program ?? this.program,
       blocks: blocks ?? this.blocks,
       tracks: tracks ?? this.tracks,
       maxes: maxes ?? this.maxes,
+      stopped: stopped == null ? this.stopped : stopped(),
     );
   }
 
@@ -56,6 +61,7 @@ class ProgramView {
     TraitHelpers.serializeVectorBlockView(blocks, serializer);
     TraitHelpers.serializeVectorTrackView(tracks, serializer);
     TraitHelpers.serializeVectorMaxView(maxes, serializer);
+    TraitHelpers.serializeOptionStoppedRun(stopped, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +80,8 @@ class ProgramView {
       && program == other.program
       && listEquals(blocks, other.blocks)
       && listEquals(tracks, other.tracks)
-      && listEquals(maxes, other.maxes);
+      && listEquals(maxes, other.maxes)
+      && stopped == other.stopped;
   }
 
   @override
@@ -83,6 +90,7 @@ class ProgramView {
         blocks,
         tracks,
         maxes,
+        stopped,
       );
 
   @override
@@ -94,7 +102,8 @@ class ProgramView {
         'program: $program, '
         'blocks: $blocks, '
         'tracks: $tracks, '
-        'maxes: $maxes'
+        'maxes: $maxes, '
+        'stopped: $stopped'
         ')';
       return true;
     }());

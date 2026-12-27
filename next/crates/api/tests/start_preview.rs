@@ -11,7 +11,7 @@ fn maxes(of: &[(&str, f64)]) -> Vec<LiftMax> {
 }
 
 fn preview(core: &mut Core, program: &str, maxes: Vec<LiftMax>) -> Vec<PlannedDay> {
-    match core.answer(Request::StartPreview { program: program.into(), maxes }) {
+    match core.answer(Request::StartPreview { program: program.into(), maxes, weights: vec![] }) {
         Response::StartPreview(days) => days,
         other => panic!("{other:?}"),
     }
@@ -42,7 +42,12 @@ fn the_preview_is_the_first_week_of_the_run_that_is_then_started() {
             let shown = preview(&mut core, program, maxes.clone());
             // Nothing is saved: the old run is still the current one, with its day done.
             assert_eq!((core.answer(Request::Home), history(&mut core, None, 9)), before);
-            let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+            let request = Request::StartRun {
+                id: id.into(),
+                program: program.into(),
+                maxes,
+                weights: vec![],
+            };
             assert!(matches!(core.answer(request), Response::Home(_)));
             assert_eq!(shown, week(&mut core), "{program} {id}");
             assert!(shown.len() >= 4 && shown.iter().all(|day| !day.done));
@@ -82,10 +87,15 @@ fn a_missing_max_asks_for_a_weight_and_a_wrong_one_is_refused_as_at_a_start() {
         (GZCLP, maxes(&[("nope", 100.0)])),
         (GZCLP, vec![LiftMax { lift: "squat".into(), max: kg(-1.0) }]),
     ] {
-        let start =
-            Request::StartRun { id: "r".into(), program: program.into(), maxes: maxes.clone() };
+        let start = Request::StartRun {
+            id: "r".into(),
+            program: program.into(),
+            maxes: maxes.clone(),
+            weights: vec![],
+        };
         let start = refused(core.answer(start));
-        let shown = core.answer(Request::StartPreview { program: program.into(), maxes });
+        let shown =
+            core.answer(Request::StartPreview { program: program.into(), maxes, weights: vec![] });
         assert_eq!(refused(shown), start);
     }
 }

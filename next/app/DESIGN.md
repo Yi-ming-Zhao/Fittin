@@ -259,11 +259,15 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `Toast` — glass pill above the tab bar, 3 s, optional action (replaces Material snackbars:
   `AppState.say` shows a toast).
 - `SettingsRow` / `RowGroup` — 56 px rows (icon, label, optional sub line, value, chevron) in
-  a card with hairlines inset to the label; `danger` rows in `danger`.
-- `PalettePicker` — Me → Appearance: a row of 124 px tiles, each a small canvas of its
-  palette with "Aa" in its display font, "142.5" in its number font and four swatches; the
-  chosen one has an `accent` border and a check. Under it the glass-opacity slider
-  (0.35–1.0, default 0.72; 1.6's default 0.3 made text over content hard to read).
+  a card with hairlines inset to the label (12 px above and below a row with a sub line);
+  `danger` rows in `danger`. A long value has at most half of the row and two lines.
+- `PaletteTile` (`PalettePicker` in the gallery, a grid of two on Me → Appearance) — a small
+  canvas of its palette with "Aa" in its display font, "142.5" in its number font and four
+  swatches; the chosen one has an `accent` border and a check. The glass goes from 0.35 to
+  1.0, default 0.72 (1.6's default 0.3 made text over content hard to read).
+- `PlateDisc` — a plate from the front, in the colours of `PlateBar`, sized by its weight; a
+  size the gym does not have is a hairline ring. `EquipmentGlyph` — one line drawing for each
+  kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
 - `EmptyState` — a fine-line illustration (32 px stroke icon in a 72 px hairline circle),
@@ -272,12 +276,12 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 
 ### Shell and app-wide decisions (made while building the design system)
 - Six tabs over an `IndexedStack`, so each tab keeps its scroll and state. Tabs not built yet
-  show an `EmptyState` with a "Coming in 2.0" tag. Me is the old Settings screen (palette
-  picker and glass slider under Appearance); the alpha's settings button and link are gone.
+  show an `EmptyState` with a "Coming in 2.0" tag.
 - Content clears the tab bar through `ShellInsets` (bar 64 + 12 gap + the safe area); toasts
   sit above it.
-- Prefs: `palette` (a storage key or a custom palette's id), `glassOpacity`,
-  `customPalettes`. An alpha user with the light theme starts on Porcelain Ink. The web page
+- The core keeps the palette, the glass and the lifter's palettes (they are part of a backup).
+  The prefs `palette`, `glassOpacity` and `customPalettes` are a copy for the first frame. An
+  alpha user with the light theme starts on Porcelain Ink. The web page
   paints the palette's `bg` before the first frame (`web/index.html`) and uses
   `viewport-fit=cover` as 1.6 did.
 - Screens whose body does not scroll (the session) get a compact 56 px bar: round glass
@@ -517,6 +521,34 @@ reached from the ⋯ menu ("Put away"), with days left and Restore.
 **Record detail** = the summary screen (4.4) for that workout, plus: Edit (opens the session
 in correction mode: change a set → "This would change" preview → Apply / Keep current
 loads, as 2.0), Delete / Delete and release (1.6), Continue (if not finished).
+
+### 4.6 Me (tab 6)
+**Hub.** A hub says what is set, so most rows never have to be opened. Four groups, not one
+long list: *you* (monogram, name, "33 workouts since 25 Oct", and the two settings everything
+is written in, unit and language, as switches on the card), *Training* (the gym as its loaded
+bar, two number cards for the exercise library and the milestone lifts, then logging, rest,
+converter and guide), *Look* (the palettes as dots, one tap each) and *Your data*. Every row
+has its current value at the right. "Account and sync" has no chevron until it can be opened.
+**Gyms and plates.** The first card tries a weight: the bar as it is loaded, the weight with
+− and + to the next one that can be loaded, "next step +2.5 kg · heaviest 775 kg". It changes
+with every plate that is changed below, so the page explains itself. Bars are rows (one of
+them can be for some lifts), plates hang on a wall of `PlateDisc`s, dumbbells and kettlebells
+are rows "from, to, every". Of two ways with as many plates the heavier plates go on: 25 + 25 +
+10, not 20 + 20 + 20.
+**Exercise library.** Search and three filter chips stay on top; the groups are "Done lately"
+and "All by name", a search has one list. An exercise's page starts with what it trains, then
+two facts in a row, the last time, and the plans that use it. Any exercise can be copied; the
+editor asks for the name, the equipment, the movement and the muscles (one tap: trains it, two
+taps: also works it), and keeps the rest behind "More details".
+**Appearance.** Every palette side by side, the lifter's own under them, the glass over a piece
+of the app with real glass on it. The palette editor wears the palette that is being made. What
+cannot be read is named in a sentence with the nearest colour that can and a Fix button; Save
+waits until nothing is wrong.
+**Data.** A restore says first which workouts would be gone, and is itself undone with one tap.
+"Delete everything" asks twice, in numbers.
+**The start.** The web page draws the bare bar, the app draws the same bar in the same place and
+slides the plates on. The app never waits for the drawing; "Opening your training" is there only
+after 1.2 seconds.
 
 ## 5. Everything else
 

@@ -114,7 +114,7 @@ fn the_exercises_done_last_come_first_and_the_others_by_name() {
     let mut core = core();
     let all = search(&mut core, "");
     assert_eq!(all.len(), 216);
-    let names: Vec<String> = all.iter().map(|card| card.name.to_lowercase()).collect();
+    let names: Vec<String> = all.iter().map(|card| card.full_name.to_lowercase()).collect();
     assert!(names.windows(2).all(|two| two[0] <= two[1]), "{names:?}");
     assert!(all.iter().all(|card| card.last_at.is_none() && !card.own));
 

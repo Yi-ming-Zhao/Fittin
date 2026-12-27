@@ -110,7 +110,7 @@ void main() {
     await app.settle();
     await app.tap(find.byKey(const Key('start-day')));
     final entries = app.session.view!.entries;
-    final bench = entries.singleWhere((entry) => entry.exercise.name == 'Bench');
+    final bench = entries.singleWhere((entry) => entry.exercise.name == 'Bench Press');
     expect(bench.lastTimeOtherDay, isTrue);
     app.session.pick(bench.sets.firstWhere((set) => set.role is RoleWork).id);
     await app.settle();

@@ -3,21 +3,20 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use fittin_core::Weight;
 use fittin_engine::run::{
-    self, Change, Checkpoint, DayRef, NoRack, Proposal, ProposalId, Replay, State, Timeline,
+    self, Change, DayRef, Event, NoRack, Proposal, ProposalId, Replay, State, Timed, Timeline,
     max_of, next_day, plan_day,
 };
-use fittin_plan::builtin;
-use fittin_plan::program::from_v1::convert;
 use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
-use crate::convert::{bad, core_weight, max_kind, reps, role, target, week_kind, weight};
+use crate::convert::{bad, core_day_place, day_place, reps, role, target, weight};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::minutes;
 use crate::wire::{
-    DayCard, Failure, Home, LiftMax, MaxView, PlannedDay, PlannedSet, PlannedSlot, ProgramCard,
-    ProposalView, RunView, Setup,
+    DayCard, DayPlace, Failure, Home, MaxView, PlannedDay, PlannedSet, PlannedSlot, ProgramCard,
+    ProposalView, ReleasedDay, RunView,
 };
 use crate::{Core, Shown};
 
@@ -32,6 +31,14 @@ pub(crate) struct Running {
 impl Running {
     pub(crate) fn state(&self) -> &State {
         &self.replay.state
+    }
+
+    /// The days that were given back and can be done again. One of the current week is open
+    /// there.
+    pub(crate) fn released(&self) -> Vec<DayRef> {
+        let mut days = self.timeline.released();
+        days.retain(|day| day.week != self.state().week);
+        days
     }
 
     pub(crate) fn week(&self) -> Option<&Week> {
@@ -69,21 +76,6 @@ impl Core {
         }
     }
 
-    /// Every stored plan as a program that can be started.
-    pub(crate) fn startable(&self) -> Result<Vec<Program>, Failure> {
-        let mut programs = Vec::new();
-        for (id, _) in self.store.template_names()? {
-            if let Some(template) = self.store.template(&id)? {
-                programs.push(convert(&builtin::complete(template)).program);
-            }
-        }
-        Ok(programs)
-    }
-
-    pub(crate) fn startable_one(&self, id: &str) -> Result<Option<Program>, Failure> {
-        Ok(self.startable()?.into_iter().find(|program| program.id == id))
-    }
-
     /// The id of the program of the current run.
     pub(crate) fn active_program(&self) -> Result<Option<String>, Failure> {
         let Some(id) = self.store.active_run_id()? else { return Ok(None) };
@@ -108,105 +100,66 @@ impl Core {
             .collect())
     }
 
-    pub(crate) fn setup(&self, program: &str) -> Result<Setup, Failure> {
-        let language = self.language()?;
-        let Some(program) = self.startable_one(program)? else {
-            return Err(bad(format!("there is no program {program}")));
-        };
-        let maxes = maxes(&program, &State::default(), &language);
-        Ok(Setup { program: self.card(&program, &language)?, maxes })
-    }
-
-    pub(crate) fn start_run(
+    /// Saves something the lifter decided about the current run. `fits` says why it cannot
+    /// be done as things are: a change that does nothing would be lost without a word.
+    pub(crate) fn change_run(
         &mut self,
         id: &str,
-        program: &str,
-        entered: &[LiftMax],
+        change: &Change,
+        fits: impl FnOnce(&Running) -> Result<(), Failure>,
     ) -> Result<(), Failure> {
-        if id.is_empty() {
-            return Err(bad("a run needs an id"));
-        }
-        if self.store.run(id)?.is_some() {
-            // Asked twice: it is started already.
-            return Ok(());
-        }
-        let (program, checkpoint) = self.beginning(program, entered)?;
-        let now = self.now_ms();
-        let version = self.store.save_program(&program, now)?;
-        self.store.add_run(&Run {
-            id: id.to_string(),
-            program_id: program.id.clone(),
-            program_version: version,
-            checkpoint,
-            started_at_ms: now,
-            ended_at_ms: None,
-            active: false,
-        })?;
-        self.store.set_active_run(Some(id))?;
-        Ok(())
-    }
-
-    /// What a run of a program starts from, with these maxes.
-    fn beginning(
-        &self,
-        program: &str,
-        entered: &[LiftMax],
-    ) -> Result<(Program, Checkpoint), Failure> {
-        let Some(program) = self.startable_one(program)? else {
-            return Err(bad(format!("there is no program {program}")));
-        };
-        let mut checkpoint = Checkpoint::default();
-        for LiftMax { lift, max } in entered {
-            let own = program
-                .lifts
-                .iter()
-                .any(|known| known.id == *lift && matches!(known.max, MaxSource::Own(_)));
-            if !own {
-                return Err(bad(format!("{lift} has no max of its own in this program")));
-            }
-            checkpoint.maxes.insert(lift.clone(), core_weight(*max)?);
-        }
-        Ok((program, checkpoint))
-    }
-
-    /// The days of the first week as a run started now would suggest them.
-    pub(crate) fn start_preview(
-        &self,
-        program: &str,
-        entered: &[LiftMax],
-    ) -> Result<Vec<PlannedDay>, Failure> {
-        let (program, checkpoint) = self.beginning(program, entered)?;
-        let state = Timeline::default().replay(&program, &checkpoint).state;
-        let days = week_of(&program, state.week).map_or(0, |week| week.days.len() as u32);
-        (0..days).map(|day| self.planned_day(&program, &state, day)).collect()
-    }
-
-    pub(crate) fn end_run(&mut self, run: &str) -> Result<(), Failure> {
-        let now = self.now_ms();
-        self.store.end_run(run, now)?;
-        if self.store.active_run_id()?.as_deref() == Some(run) {
-            self.store.set_active_run(None)?;
-        }
-        Ok(())
-    }
-
-    /// Saves something the lifter decided about the current run.
-    pub(crate) fn change_run(&mut self, id: &str, change: &Change) -> Result<(), Failure> {
-        let Some(run) = self.store.active_run_id()? else {
+        let Some(running) = self.current()? else {
             return Err(bad("no program is being run"));
         };
         if id.is_empty() {
             return Err(bad("a change needs an id"));
         }
+        let is_it = |timed: &Timed| matches!(timed.event, Event::Change(_)) && timed.id == id;
+        if running.timeline.events().iter().any(is_it) {
+            // Asked twice: it is done already.
+            return Ok(());
+        }
+        fits(&running)?;
         let now = self.now_ms();
-        self.store.push_run_change(&run, id, now, change)?;
+        self.store.push_run_change(&running.run.id, id, now, change)?;
         Ok(())
+    }
+
+    pub(crate) fn set_max(&mut self, id: &str, lift: &str, max: Weight) -> Result<(), Failure> {
+        let change = Change::SetMax { lift: lift.to_string(), max };
+        self.change_run(id, &change, |running| own_max(&running.program, lift))
+    }
+
+    pub(crate) fn set_working(
+        &mut self,
+        id: &str,
+        track: &str,
+        weight: Weight,
+    ) -> Result<(), Failure> {
+        let change = Change::SetWorking { track: track.to_string(), weight };
+        self.change_run(id, &change, |running| has_track(&running.program, track))
+    }
+
+    pub(crate) fn skip_day(&mut self, id: &str, day: u32) -> Result<(), Failure> {
+        self.change_run(id, &Change::SkipDay { day }, |running| {
+            let days = running.week().map_or(0, |week| week.days.len() as u32);
+            let state = running.state();
+            if state.finished || day >= days || state.done_days.contains(&day) {
+                return Err(bad(format!("day {day} is not open in this week")));
+            }
+            Ok(())
+        })
+    }
+
+    pub(crate) fn skip_released(&mut self, id: &str, at: DayPlace) -> Result<(), Failure> {
+        let day = core_day_place(at);
+        self.change_run(id, &Change::SkipReleased(day), |running| waits(running, day))
     }
 
     pub(crate) fn decide(&mut self, id: &str, key: &str, accept: bool) -> Result<(), Failure> {
         let proposal: ProposalId = serde_json::from_str(key)
             .map_err(|error| bad(format!("not the key of a question: {error}")))?;
-        self.change_run(id, &Change::Decide { proposal, accept })
+        self.change_run(id, &Change::Decide { proposal, accept }, |_| Ok(()))
     }
 
     pub(crate) fn home(&self) -> Result<Home, Failure> {
@@ -230,7 +183,7 @@ impl Core {
     }
 
     /// A day of the week `state` is in.
-    fn planned_day(
+    pub(crate) fn planned_day(
         &self,
         program: &Program,
         state: &State,
@@ -276,6 +229,28 @@ impl Core {
     }
 }
 
+pub(crate) fn own_max(program: &Program, lift: &str) -> Result<(), Failure> {
+    let known = program.lifts.iter().find(|known| known.id == lift);
+    match known.map(|known| &known.max) {
+        Some(MaxSource::Own(_)) => Ok(()),
+        _ => Err(bad(format!("{lift} has no max of its own in this program"))),
+    }
+}
+
+pub(crate) fn has_track(program: &Program, track: &str) -> Result<(), Failure> {
+    if program.tracks.iter().any(|known| known.id == track) {
+        return Ok(());
+    }
+    Err(bad(format!("there is no track {track} in this program")))
+}
+
+pub(crate) fn waits(running: &Running, day: DayRef) -> Result<(), Failure> {
+    if running.released().contains(&day) {
+        return Ok(());
+    }
+    Err(bad("this day does not wait to be done again"))
+}
+
 /// How many finished workouts the first screen shows.
 const RECENT: u32 = 3;
 
@@ -305,7 +280,7 @@ pub(crate) fn planned_set(
     }
 }
 
-fn card(
+pub(crate) fn card(
     program: &Program,
     language: &str,
     built_in: &BTreeSet<String>,
@@ -337,11 +312,13 @@ pub(crate) fn maxes(program: &Program, state: &State, language: &str) -> Vec<Max
         MaxSource::Own(kind) => Some((lift, kind)),
         MaxSource::OfLift { .. } => None,
     });
+    let needed = program.needed_lifts();
     own.map(|(lift, kind)| MaxView {
         lift: lift.id.clone(),
         name: lift.name.in_language(language).to_string(),
-        kind: max_kind(kind),
+        kind: kind.into(),
         max: max_of(program, state, &lift.id).map(|max| weight(max.weight())),
+        needed: needed.contains(lift.id.as_str()),
     })
     .collect()
 }
@@ -362,7 +339,7 @@ pub(crate) fn proposal_view(
             .map_or(proposal.lift.as_str(), |lift| lift.name.in_language(language))
             .to_string(),
         kind: match lift.map(|lift| &lift.max) {
-            Some(MaxSource::Own(kind)) => max_kind(*kind),
+            Some(MaxSource::Own(kind)) => (*kind).into(),
             _ => crate::wire::MaxKind::TrainingMax,
         },
         add: weight(proposal.add),
@@ -381,24 +358,24 @@ fn run_view(running: &Running, shown: &Shown) -> RunView {
         text.map_or(String::new(), |text| text.in_language(language).to_string())
     };
     let days = week.map_or(&[][..], |week| week.days.as_slice());
-    let days = days.iter().enumerate().map(|(index, day)| DayCard {
-        day: index as u32,
-        name: day.name.in_language(language).to_string(),
-        done: state.done_days.contains(&(index as u32)),
-        exercises: day.slots.iter().map(|slot| shown.title(&slot.exercise)).collect(),
-        // The sets do not depend on where the weights are made.
-        minutes: plan_day(program, state, DayRef { week: at, day: index as u32 }, &NoRack)
-            .map_or(0, |planned| day_minutes(&planned, day)),
+    let days = days.iter().zip(0..).map(|(day, index)| DayCard {
+        done: state.done_days.contains(&index),
+        ..day_card(running, DayRef { week: at, day: index }, day, shown)
+    });
+    let released = running.released().into_iter().filter_map(|at| {
+        let card = day_card(running, at, day_of(program, at)?, shown);
+        Some(ReleasedDay { at: day_place(at), card })
     });
     RunView {
         id: running.run.id.clone(),
+        program_id: running.run.program_id.clone(),
         program: program.name.in_language(language).to_string(),
         round: at.round,
         block: at.block,
         week: at.week,
         block_name: text(block.map(|block| &block.name)),
         week_name: text(week.map(|week| &week.name)),
-        week_kind: week_kind(week.map(|week| week.kind).unwrap_or_default()),
+        week_kind: week.map(|week| week.kind).unwrap_or_default().into(),
         blocks: program.blocks.len() as u32,
         weeks: block.map_or(0, |block| block.weeks.len() as u32),
         finished: state.finished,
@@ -410,5 +387,18 @@ fn run_view(running: &Running, shown: &Shown) -> RunView {
             .iter()
             .map(|proposal| proposal_view(program, state, proposal, language))
             .collect(),
+        released: released.collect(),
+    }
+}
+
+fn day_card(running: &Running, at: DayRef, day: &Day, shown: &Shown) -> DayCard {
+    DayCard {
+        day: at.day,
+        name: day.name.in_language(&shown.language).to_string(),
+        done: false,
+        exercises: day.slots.iter().map(|slot| shown.title(&slot.exercise)).collect(),
+        // The sets do not depend on where the weights are made.
+        minutes: plan_day(&running.program, running.state(), at, &NoRack)
+            .map_or(0, |planned| day_minutes(&planned, day)),
     }
 }

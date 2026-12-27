@@ -245,6 +245,18 @@ fn limited_stock_changes_the_answer() {
     assert_eq!(small.load(kg(110.0).mass(), Pick::Heavier), None);
     // Of two ways to make 70 kg, the one with fewer plates: 20 + 5, not 15 + 5 + 5.
     assert_eq!(text(&small.nearest(kg(70.0).mass())), "70 kg = 1 x 20 kg + 1 x 5 kg");
+    // Of two ways with as many plates, the heavier plates: 25 + 15, not 20 + 20; also when
+    // the sizes are searched in different halves, 25 + 25 + 10 and not 20 + 20 + 20.
+    let full = rack(
+        kg(20.0),
+        kg(0.0),
+        &[(kg(25.0), 4), (kg(20.0), 4), (kg(15.0), 1), (kg(10.0), 2), (kg(1.25), 1)],
+    );
+    assert_eq!(text(&full.nearest(kg(100.0).mass())), "100 kg = 1 x 25 kg + 1 x 15 kg");
+    assert_eq!(
+        text(&full.nearest(kg(142.5).mass())),
+        "142.5 kg = 2 x 25 kg + 1 x 10 kg + 1 x 1.25 kg"
+    );
     // The same when both ways use plates 1 and 3 by weight, which are searched together.
     let pairs = rack(kg(20.0), kg(0.0), &[(kg(5.0), 1), (kg(4.0), 1), (kg(2.5), 2)]);
     assert_eq!(text(&pairs.nearest(kg(30.0).mass())), "30 kg = 1 x 5 kg");

@@ -106,7 +106,8 @@ pub(crate) fn chosen(library: &Library, name: &ExerciseName) -> Result<Exercise,
     Ok(exercise)
 }
 
-fn text(names: &Names) -> Text {
+/// A name of the library as a program keeps it.
+pub(crate) fn text(names: &Names) -> Text {
     let mut text = Text::plain(names.in_language("en"));
     if !names.zh.is_empty() && !names.en.is_empty() {
         text.translations.insert("zh".to_string(), names.zh.clone());
@@ -258,7 +259,7 @@ impl Core {
             }
         }
         found.sort_by_cached_key(|(fit, last_at, card)| {
-            (*fit, Reverse(*last_at), card.name.to_lowercase(), card.id.clone())
+            (*fit, Reverse(*last_at), card.full_name.to_lowercase(), card.id.clone())
         });
         Ok(found.into_iter().map(|(_, _, card)| card).collect())
     }

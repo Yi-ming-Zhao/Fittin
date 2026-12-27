@@ -1,13 +1,13 @@
 //! Between the values of the core and the values that cross to the app.
 
 use fittin_core::{Equipment, Loaded, Loads, Mass, Ratio, Rpe, Sides, Suggestion, WorkingLoad};
-use fittin_engine::run::{self, Performed, PlannedCopy};
+use fittin_engine::run::{self, DayRef, Performed, PlannedCopy, WeekRef};
 use fittin_plan::program as plan;
 
 use crate::wire::{
-    DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning, MaxKind,
-    Measurement, Missing, Movement, Muscle, PalettePart, Pick, PlateCount, Plates, Position, Reps,
-    Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
+    DayPlace, DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning,
+    MaxKind, Measurement, Missing, Movement, Muscle, PalettePart, Pick, PlateCount, Plates,
+    Position, Reps, Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -32,6 +32,8 @@ macro_rules! same_words {
 }
 
 same_words! {
+    plan::MaxKind => MaxKind { TrainingMax, OneRepMax, FiveRepMax }
+    plan::WeekKind => WeekKind { Normal, Deload, Taper, Test }
     fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }
     fittin_library::Movement => Movement { Squat, Hinge, HorizontalPress, VerticalPress, HorizontalPull, VerticalPull, KneeDominant, HipExtension, ElbowFlexion, ElbowExtension, ShoulderAbduction, ShoulderExternalRotation, Locomotion, Core, KneeFlexion, HipAbduction, HipAdduction, HipFlexion, AnklePlantarFlexion, AnkleDorsiflexion, WristFlexion, WristExtension, ShoulderFlexion, HorizontalAdduction, ScapularElevation, OlympicLift }
     fittin_library::Muscle => Muscle { Chest, AnteriorDeltoids, LateralDeltoids, RearDeltoids, Triceps, Biceps, Forearms, Lats, UpperBack, LowerBack, Core, Glutes, Quadriceps, Hamstrings, Calves, Adductors, RotatorCuff, HipFlexors, TibialisAnterior }
@@ -105,6 +107,14 @@ pub(crate) fn bad(detail: impl Into<String>) -> Failure {
     Failure::BadRequest { detail: detail.into() }
 }
 
+pub(crate) fn day_place(at: DayRef) -> DayPlace {
+    DayPlace { round: at.week.round, block: at.week.block, week: at.week.week, day: at.day }
+}
+
+pub(crate) fn core_day_place(at: DayPlace) -> DayRef {
+    DayRef { week: WeekRef { round: at.round, block: at.block, week: at.week }, day: at.day }
+}
+
 /// Milliseconds as the app holds them.
 pub(crate) fn ms(at: i64) -> f64 {
     at as f64
@@ -148,20 +158,12 @@ pub(crate) fn reps(reps: plan::Reps) -> Reps {
     }
 }
 
-pub(crate) fn week_kind(kind: plan::WeekKind) -> WeekKind {
-    match kind {
-        plan::WeekKind::Normal => WeekKind::Normal,
-        plan::WeekKind::Deload => WeekKind::Deload,
-        plan::WeekKind::Taper => WeekKind::Taper,
-        plan::WeekKind::Test => WeekKind::Test,
-    }
-}
-
-pub(crate) fn max_kind(kind: plan::MaxKind) -> MaxKind {
-    match kind {
-        plan::MaxKind::TrainingMax => MaxKind::TrainingMax,
-        plan::MaxKind::OneRepMax => MaxKind::OneRepMax,
-        plan::MaxKind::FiveRepMax => MaxKind::FiveRepMax,
+pub(crate) fn core_reps(reps: Reps) -> plan::Reps {
+    match reps {
+        Reps::Fixed { reps } => plan::Reps::Fixed(reps),
+        Reps::Range { min, max } => plan::Reps::Range { min, max },
+        Reps::Amrap { min, cap } => plan::Reps::Amrap { min, cap },
+        Reps::Seconds { seconds } => plan::Reps::Seconds(seconds),
     }
 }
 
@@ -232,6 +234,15 @@ pub(crate) fn plates_for(
 ) -> Option<Plates> {
     let loaded = equipment?.nearest(wanted.mass());
     (loaded.total == wanted.mass()).then(|| plates(equipment, &loaded)).flatten()
+}
+
+/// How far it is from the weight of the equipment nearest to `shown` to the next heavier
+/// one. Nothing when there is none.
+pub(crate) fn step_at(equipment: Option<&Equipment>, shown: fittin_core::Weight) -> Option<Weight> {
+    let equipment = equipment?;
+    let here = equipment.nearest(shown.mass()).total;
+    let next = equipment.load(here, fittin_core::Pick::Heavier)?;
+    Some(weight((next.total - here).to_weight(next.weight().unit())))
 }
 
 fn exact(load: WorkingLoad) -> Weight {

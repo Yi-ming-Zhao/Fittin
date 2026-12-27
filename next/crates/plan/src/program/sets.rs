@@ -198,6 +198,9 @@ pub fn print(groups: &[SetGroup]) -> String {
 pub struct TextError {
     /// Which group, counted from 1.
     pub group: usize,
+    /// Where in the text, in characters counted from 1: the word that is wrong, or the
+    /// place where one is missing.
+    pub column: usize,
     pub problem: TextProblem,
 }
 
@@ -213,6 +216,8 @@ pub enum TextProblem {
     NotALoad(String),
     #[error("\"{0}\" is not an RPE: use @8 or @8.5")]
     NotAnRpe(String),
+    #[error("the name of an exercise goes before the sets, with a colon after it")]
+    NoExercise,
     #[error("a group has one load and one RPE, and \"{0}\" is one more")]
     TooMuch(String),
     #[error(transparent)]
@@ -222,58 +227,92 @@ pub enum TextProblem {
 /// Reads groups separated by commas. Letters may be upper case, `×` may stand for `x`, and
 /// `lbs` for `lb`. [`print`] writes the one standard spelling.
 pub fn parse(text: &str) -> Result<Vec<SetGroup>, TextError> {
-    text.split(',')
-        .enumerate()
-        .map(|(index, group)| {
-            parse_group(group).map_err(|problem| TextError { group: index + 1, problem })
-        })
-        .collect()
+    let mut before = 0;
+    let mut groups = Vec::new();
+    for (index, part) in text.split(',').enumerate() {
+        groups.push(parse_group(part).map_err(|(at, problem)| TextError {
+            group: index + 1,
+            column: before + at + 1,
+            problem,
+        })?);
+        before += part.chars().count() + 1;
+    }
+    Ok(groups)
 }
 
-fn parse_group(text: &str) -> Result<SetGroup, TextProblem> {
-    let text = text.to_lowercase().replace('×', "x");
-    // "100 kg" and "85 %" are one word each.
-    let mut joined: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
+/// How many characters come before something in the text of its group.
+type At = usize;
+
+/// The words of a group in lower case, each with its place. "100 kg" and "85 %" are one
+/// word each.
+fn words(text: &str) -> Vec<(At, String)> {
+    let mut words: Vec<(At, String)> = Vec::new();
+    let mut inside = false;
+    for (at, c) in text.chars().enumerate() {
+        if c.is_whitespace() {
+            inside = false;
+            continue;
+        }
+        match words.last_mut() {
+            Some((_, word)) if inside => word.push(c),
+            _ => words.push((at, c.to_string())),
+        }
+        inside = true;
+    }
+    let mut joined: Vec<(At, String)> = Vec::new();
+    for (at, word) in words {
+        let word = word.to_lowercase().replace('×', "x");
         match joined.last_mut() {
-            Some(last) if UNITS.contains(&word) && decimal(last).is_some() => last.push_str(word),
-            _ => joined.push(word.to_string()),
+            Some((_, last)) if UNITS.contains(&word.as_str()) && decimal(last).is_some() => {
+                last.push_str(&word);
+            }
+            _ => joined.push((at, word)),
         }
     }
-    let mut words = joined.iter().map(String::as_str).peekable();
-    let role = if words.peek() == Some(&"wu") {
-        words.next();
-        Role::Warmup
-    } else {
-        Role::Work
+    joined
+}
+
+fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {
+    let words = words(text);
+    let (role, words) = match words.split_first() {
+        Some(((_, word), rest)) if word == "wu" => (Role::Warmup, rest),
+        _ => (Role::Work, words.as_slice()),
     };
-    let first = words.next().ok_or(TextProblem::Empty)?;
-    let not_sets = || TextProblem::NotSetsByReps(first.to_string());
+    let Some(((start, first), rest)) = words.split_first() else {
+        return Err((text.chars().count(), TextProblem::Empty));
+    };
+    let not_sets = || (*start, TextProblem::NotSetsByReps(first.clone()));
     let (sets, reps) = first.split_once('x').ok_or_else(not_sets)?;
+    let reps_at = start + sets.chars().count() + 1;
     let sets = match sets.strip_prefix("<=") {
         Some(most) => Sets::UpTo(number(most).ok_or_else(not_sets)?),
         None => Sets::Count(number(sets).ok_or_else(not_sets)?),
     };
-    let reps = parse_reps(reps).ok_or_else(|| TextProblem::NotReps(reps.to_string()))?;
+    let reps = parse_reps(reps).ok_or_else(|| (reps_at, TextProblem::NotReps(reps.to_string())))?;
 
     let (mut load, mut rpe) = (None, None);
-    for word in words {
-        if let Some(value) = word.strip_prefix('@') {
+    for (at, word) in rest {
+        let wrong = |problem: fn(String) -> TextProblem| (*at, problem(word.clone()));
+        let one_more = if let Some(value) = word.strip_prefix('@') {
             let parsed = decimal(value).and_then(Rpe::new);
-            let parsed = parsed.ok_or_else(|| TextProblem::NotAnRpe(word.to_string()))?;
-            if rpe.replace(parsed).is_some() {
-                return Err(TextProblem::TooMuch(word.to_string()));
-            }
+            rpe.replace(parsed.ok_or_else(|| wrong(TextProblem::NotAnRpe))?).is_some()
         } else {
-            let parsed = parse_load(word).ok_or_else(|| TextProblem::NotALoad(word.to_string()))?;
-            if load.replace(parsed).is_some() {
-                return Err(TextProblem::TooMuch(word.to_string()));
-            }
+            let parsed = parse_load(word).ok_or_else(|| wrong(TextProblem::NotALoad))?;
+            load.replace((*at, parsed)).is_some()
+        };
+        if one_more {
+            return Err(wrong(TextProblem::TooMuch));
         }
     }
-    let group = SetGroup { role, sets, reps, load: load.unwrap_or(Load::Open), rpe };
+    let (load_at, load) = load.unwrap_or((*start, Load::Open));
+    let group = SetGroup { role, sets, reps, load, rpe };
+    let at = |problem| match problem {
+        GroupProblem::ZeroShare | GroupProblem::BackOffNotLighter => load_at,
+        GroupProblem::Reps | GroupProblem::RepRange | GroupProblem::Seconds => reps_at,
+        GroupProblem::Sets | GroupProblem::UpToWithoutRpe => *start,
+    };
     match group.problem() {
-        Some(problem) => Err(problem.into()),
+        Some(problem) => Err((at(problem), problem.into())),
         None => Ok(group),
     }
 }

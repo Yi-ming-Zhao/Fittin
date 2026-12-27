@@ -17,6 +17,8 @@ class RowGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    // The hairline starts where the words do.
+    final icons = children.any((row) => row is! SettingsRow || row.icon != null);
     return FittinCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -24,7 +26,7 @@ class RowGroup extends StatelessWidget {
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
               Padding(
-                padding: const EdgeInsets.only(left: 52),
+                padding: EdgeInsets.only(left: icons ? 52 : Space.x4),
                 child: Container(height: hairline(context), color: t.borderSubtle),
               ),
             children[i],
@@ -72,7 +74,12 @@ class SettingsRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: Targets.gym),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x3, Space.x2),
+        padding: EdgeInsets.fromLTRB(
+          Space.x4,
+          sub == null ? Space.x2 : Space.x3,
+          Space.x3,
+          sub == null ? Space.x2 : Space.x3,
+        ),
         child: LayoutBuilder(
           builder: (context, room) => Row(
             children: [
@@ -128,6 +135,13 @@ class SettingsRow extends StatelessWidget {
       ),
     );
     if (onTap == null) return row;
-    return Pressable(onTap: onTap, pressedScale: 1, semanticLabel: label, child: row);
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 1,
+      semanticLabel: [label, ?value, ?sub].join(', '),
+      // The row is one button; only a control in it is read by itself.
+      excludeChildSemantics: trailing == null,
+      child: row,
+    );
   }
 }

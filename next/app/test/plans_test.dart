@@ -236,8 +236,8 @@ void main() {
     final page = find
         .descendant(of: find.byType(StartReviewScreen), matching: find.byType(Scrollable))
         .first;
-    await tester.scrollUntilVisible(find.text('OHP'), 200, scrollable: page);
-    expect(find.textContaining('Overhead press'), findsNothing, reason: 'OHP is that lift');
+    await tester.scrollUntilVisible(find.text('Overhead Press'), 200, scrollable: page);
+    expect(find.textContaining('OHP'), findsNothing, reason: 'the library has a name for it');
     await tester.scrollUntilVisible(
       find.descendant(
         of: find.byType(StartReviewScreen),

@@ -137,6 +137,12 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    /// How long the rest after a set of this exercise is meant to be, today. `None`: as
+    /// long as it takes.
+    Rest {
+        entry: String,
+        seconds: Option<u32>,
+    },
     Note {
         on: On,
         text: String,

@@ -20,6 +20,7 @@ import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/me/backups_screen.dart';
 import 'package:fittin/features/me/me_strings.dart';
+import 'package:fittin/features/me/palette_editor_screen.dart';
 import 'package:fittin/features/me/updates.dart';
 import 'package:fittin/widgets/exercise_finder.dart';
 import 'package:fittin/widgets/exercise_words.dart';
@@ -433,6 +434,15 @@ void main() {
       await app.tapKey('dot-porcelainInk');
       expect(app.state.design.theme.paletteId, FittinPaletteId.porcelainInk);
       expect((await app.ask(app.core.settings)).palette, 'porcelainInk');
+    });
+
+    testWidgets('a copy of each palette of the app passes the checks', (tester) async {
+      final app = await Harness.start(tester);
+      for (final theme in FittinPaletteRegistry.entries.values) {
+        final copy = await app.ask(() => startFrom(app.core, app.state.s, theme, 'x'));
+        final checks = await app.ask(() => app.core.checkPalette(copy));
+        expect(checks.where((check) => !check.passes), isEmpty, reason: '${theme.paletteId}');
+      }
     });
 
     testWidgets('the glass is kept when the slider is let go', (tester) async {

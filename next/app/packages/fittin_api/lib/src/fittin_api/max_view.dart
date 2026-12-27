@@ -8,6 +8,7 @@ class MaxView {
     required this.name,
     required this.kind,
     this.max,
+    required this.needed,
   });
 
   static MaxView deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +18,7 @@ class MaxView {
       name: deserializer.deserializeString(),
       kind: MaxKind.deserialize(deserializer),
       max: TraitHelpers.deserializeOptionWeight(deserializer),
+      needed: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +37,21 @@ class MaxView {
   final String name;
   final MaxKind kind;
   final Weight? max;
+  final bool needed;
 
   MaxView copyWith({
     String? lift,
     String? name,
     MaxKind? kind,
     Weight? Function()? max,
+    bool? needed,
   }) {
     return MaxView(
       lift: lift ?? this.lift,
       name: name ?? this.name,
       kind: kind ?? this.kind,
       max: max == null ? this.max : max(),
+      needed: needed ?? this.needed,
     );
   }
 
@@ -56,6 +61,7 @@ class MaxView {
     serializer.serializeString(name);
     kind.serialize(serializer);
     TraitHelpers.serializeOptionWeight(max, serializer);
+    serializer.serializeBool(needed);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +80,8 @@ class MaxView {
       && lift == other.lift
       && name == other.name
       && kind == other.kind
-      && max == other.max;
+      && max == other.max
+      && needed == other.needed;
   }
 
   @override
@@ -83,6 +90,7 @@ class MaxView {
         name,
         kind,
         max,
+        needed,
       );
 
   @override
@@ -94,7 +102,8 @@ class MaxView {
         'lift: $lift, '
         'name: $name, '
         'kind: $kind, '
-        'max: $max'
+        'max: $max, '
+        'needed: $needed'
         ')';
       return true;
     }());

@@ -4,12 +4,15 @@
 //! this one.
 
 pub mod check;
+pub mod day_text;
 mod exercise_names;
 pub mod from_v1;
 pub mod model;
+mod needs;
 pub mod sets;
+pub mod share;
 
-pub use check::{Problem, What, check};
+pub use check::{Part, Place, Problem, What, check};
 pub use model::{
     AtEnd, Block, Day, Exercise, Lift, MaxChange, MaxKind, MaxSource, Program, Rule, Slot, Stage,
     Start, Text, Then, Track, Week, WeekKind, When,
