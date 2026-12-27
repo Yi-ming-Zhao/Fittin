@@ -9,6 +9,7 @@ class SetView {
     this.planned,
     this.backOff,
     this.aimWeight,
+    this.aimFrom,
     this.aimReps,
     this.plates,
     this.done,
@@ -31,6 +32,7 @@ class SetView {
       planned: TraitHelpers.deserializeOptionPlannedSet(deserializer),
       backOff: TraitHelpers.deserializeOptionF64(deserializer),
       aimWeight: TraitHelpers.deserializeOptionWeight(deserializer),
+      aimFrom: TraitHelpers.deserializeOptionLoad(deserializer),
       aimReps: TraitHelpers.deserializeOptionU32(deserializer),
       plates: TraitHelpers.deserializeOptionPlates(deserializer),
       done: TraitHelpers.deserializeOptionDoneSet(deserializer),
@@ -62,6 +64,7 @@ class SetView {
   final PlannedSet? planned;
   final double? backOff;
   final Weight? aimWeight;
+  final Load? aimFrom;
   final int? aimReps;
   final Plates? plates;
   final DoneSet? done;
@@ -81,6 +84,7 @@ class SetView {
     PlannedSet? Function()? planned,
     double? Function()? backOff,
     Weight? Function()? aimWeight,
+    Load? Function()? aimFrom,
     int? Function()? aimReps,
     Plates? Function()? plates,
     DoneSet? Function()? done,
@@ -100,6 +104,7 @@ class SetView {
       planned: planned == null ? this.planned : planned(),
       backOff: backOff == null ? this.backOff : backOff(),
       aimWeight: aimWeight == null ? this.aimWeight : aimWeight(),
+      aimFrom: aimFrom == null ? this.aimFrom : aimFrom(),
       aimReps: aimReps == null ? this.aimReps : aimReps(),
       plates: plates == null ? this.plates : plates(),
       done: done == null ? this.done : done(),
@@ -122,6 +127,7 @@ class SetView {
     TraitHelpers.serializeOptionPlannedSet(planned, serializer);
     TraitHelpers.serializeOptionF64(backOff, serializer);
     TraitHelpers.serializeOptionWeight(aimWeight, serializer);
+    TraitHelpers.serializeOptionLoad(aimFrom, serializer);
     TraitHelpers.serializeOptionU32(aimReps, serializer);
     TraitHelpers.serializeOptionPlates(plates, serializer);
     TraitHelpers.serializeOptionDoneSet(done, serializer);
@@ -154,6 +160,7 @@ class SetView {
       && planned == other.planned
       && backOff == other.backOff
       && aimWeight == other.aimWeight
+      && aimFrom == other.aimFrom
       && aimReps == other.aimReps
       && plates == other.plates
       && done == other.done
@@ -175,6 +182,7 @@ class SetView {
         planned,
         backOff,
         aimWeight,
+        aimFrom,
         aimReps,
         plates,
         done,
@@ -200,6 +208,7 @@ class SetView {
         'planned: $planned, '
         'backOff: $backOff, '
         'aimWeight: $aimWeight, '
+        'aimFrom: $aimFrom, '
         'aimReps: $aimReps, '
         'plates: $plates, '
         'done: $done, '

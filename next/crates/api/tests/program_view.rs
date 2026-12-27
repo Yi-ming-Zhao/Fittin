@@ -90,7 +90,7 @@ fn a_plan_the_lifter_made_is_not_built_in() {
 }
 
 fn group(role: Role, sets: u32, reps: Reps, load: PlanLoad) -> GroupView {
-    GroupView { role, sets, until_rpe: false, reps, rpe: None, load, drops: vec![] }
+    GroupView { role, sets, until_rpe: false, reps, rpe: None, load, rated: None, drops: vec![] }
 }
 
 fn fixed(reps: u32) -> Reps {

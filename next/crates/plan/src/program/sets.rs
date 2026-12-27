@@ -19,6 +19,8 @@
 //! | `1x1 @8` | the weight for a single at RPE 8 |
 //! | `3x5 76% @7` | 76 %, expected to feel like RPE 7 |
 //! | `4x3 -10%` | 10 % less than the top set lifted today |
+//! | `4x3 -10%/-12%` | the same, but 12 % less when the top set was RPE 9 or more |
+//! | `4x3 75% r-10%/-12%` | 75 % of the max; once the top set is rated, less than that |
 //! | `3x10 w` | the slot's working weight, which its rules move |
 //! | `2x5 60%w` | 60 % of the working weight |
 //! | `3x5 100kg`, `3x5 225lb` | that weight |
@@ -102,6 +104,24 @@ pub enum DropLoad {
     Fixed(Weight),
 }
 
+/// Shares of a top set that the lifter rated; the second one is for a hard top set. In text
+/// it is `-10%/-12%` for a back-off of 10% until then, and with an r in front next to any
+/// other load: `75% r-10%/-12%`. 1.7.1 had this as the rule `88-90/v1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Rated {
+    pub share: Ratio,
+    pub hard: Ratio,
+}
+
+impl Rated {
+    /// Hard is this RPE, or more.
+    pub const HARD: f64 = 9.0;
+
+    pub fn after(self, top_set: Rpe) -> Ratio {
+        if top_set.value() >= Self::HARD { self.hard } else { self.share }
+    }
+}
+
 /// Equal sets: `4x3 -10%`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SetGroup {
@@ -110,6 +130,9 @@ pub struct SetGroup {
     pub sets: Sets,
     pub reps: Reps,
     pub load: Load,
+    /// What the sets weigh once the top set before them is rated. Until then `load` counts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rated: Option<Rated>,
     /// How hard the sets should be. With [`Load::Open`] it also chooses the weight.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rpe: Option<Rpe>,
@@ -142,6 +165,12 @@ pub enum GroupProblem {
 }
 
 impl SetGroup {
+    /// Whether the weight follows a top set, always or once that is rated. Such a set is no
+    /// top set itself.
+    pub fn follows_top_set(&self) -> bool {
+        self.rated.is_some() || matches!(self.load, Load::OfTopSet(_))
+    }
+
     /// The first problem with this group on its own, if any.
     pub fn problem(&self) -> Option<GroupProblem> {
         let (Sets::Count(sets) | Sets::UpTo(sets)) = self.sets;
@@ -180,6 +209,14 @@ impl SetGroup {
             }
             _ => {}
         }
+        if let Some(Rated { share, hard }) = self.rated {
+            if hard.millionths() == 0 {
+                return Some(GroupProblem::ZeroShare);
+            }
+            if hard >= share || share >= Ratio::ONE {
+                return Some(GroupProblem::BackOffNotLighter);
+            }
+        }
         if self.drops.len() > MAX_DROPS {
             return Some(GroupProblem::TooManyDrops);
         }
@@ -214,14 +251,22 @@ impl fmt::Display for SetGroup {
             Sets::UpTo(sets) => write!(f, "<={sets}x")?,
         }
         write!(f, "{}", self.reps)?;
+        let one_word_for_both =
+            self.rated.is_some_and(|rated| self.load == Load::OfTopSet(rated.share));
         match self.load {
             Load::Open => {}
             Load::Fixed(weight) => write!(f, " {}", one_word(weight))?,
             Load::OfMax(share) => write!(f, " {share}")?,
             // A share above the whole is refused by `problem`; it prints as no back-off.
+            Load::OfTopSet(_) if one_word_for_both => f.write_str(" ")?,
             Load::OfTopSet(share) => write!(f, " -{}", share.rest().unwrap_or(Ratio::ONE))?,
             Load::OfWorking(share) if share == Ratio::ONE => f.write_str(" w")?,
             Load::OfWorking(share) => write!(f, " {share}w")?,
+        }
+        if let Some(Rated { share, hard }) = self.rated {
+            let less = |share: Ratio| share.rest().unwrap_or(Ratio::ONE);
+            let sign = if one_word_for_both { "" } else { " r" };
+            write!(f, "{sign}-{}/-{}", less(share), less(hard))?;
         }
         if let Some(rpe) = self.rpe {
             write!(f, " @{rpe}")?;
@@ -362,12 +407,22 @@ fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {
     };
     let reps = parse_reps(reps).ok_or_else(|| (reps_at, TextProblem::NotReps(reps.to_string())))?;
 
-    let (mut load, mut rpe) = (None, None);
+    let (mut load, mut rpe, mut rated) = (None, None, None);
     for (at, word) in rest {
         let wrong = |problem: fn(String) -> TextProblem| (*at, problem(word.clone()));
         let one_more = if let Some(value) = word.strip_prefix('@') {
             let parsed = decimal(value).and_then(Rpe::new);
             rpe.replace(parsed.ok_or_else(|| wrong(TextProblem::NotAnRpe))?).is_some()
+        } else if let Some((share, hard)) = word.split_once('/') {
+            let (share, next_to_load) = match share.strip_prefix('r') {
+                Some(share) => (share, true),
+                None => (share, false),
+            };
+            let parsed = less(share).zip(less(hard)).map(|(share, hard)| Rated { share, hard });
+            let parsed = parsed.ok_or_else(|| wrong(TextProblem::NotALoad))?;
+            let back_off = (*at, Load::OfTopSet(parsed.share));
+            rated.replace((*at, parsed)).is_some()
+                || !next_to_load && load.replace(back_off).is_some()
         } else {
             let parsed = parse_load(word).ok_or_else(|| wrong(TextProblem::NotALoad))?;
             load.replace((*at, parsed)).is_some()
@@ -377,8 +432,10 @@ fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {
         }
     }
     let (load_at, load) = load.unwrap_or((*start, Load::Open));
+    let (rated_at, rated) = rated.unzip();
+    let load_at = rated_at.unwrap_or(load_at);
     let drops = parts.map(|drop| parse_drop(drop, end)).collect::<Result<_, _>>()?;
-    let group = SetGroup { role, sets, reps, load, rpe, drops };
+    let group = SetGroup { role, sets, reps, load, rated, rpe, drops };
     let at = |problem| match problem {
         GroupProblem::ZeroShare | GroupProblem::BackOffNotLighter => load_at,
         GroupProblem::Reps | GroupProblem::RepRange | GroupProblem::Seconds => reps_at,
@@ -443,6 +500,14 @@ fn parse_reps(text: &str) -> Option<Reps> {
         (false, Some(max)) => Reps::Range { min, max },
         (false, None) => Reps::Fixed(min),
     })
+}
+
+/// `-10%`, as what is left.
+fn less(word: &str) -> Option<Ratio> {
+    match parse_load(word) {
+        Some(Load::OfTopSet(share)) => Some(share),
+        _ => None,
+    }
 }
 
 fn parse_load(word: &str) -> Option<Load> {

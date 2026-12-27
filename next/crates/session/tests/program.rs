@@ -239,7 +239,8 @@ fn the_sets_like_one_and_the_back_offs_of_a_top_set_are_those_not_done_yet() {
 
     let back_offs = |workout: &Workout, set: &str| -> Vec<(String, f64)> {
         let found = workout.back_offs_of(set).into_iter();
-        found.map(|(set, share)| (set.id.clone(), f64::from(share))).collect()
+        let share = |set: &str| workout.share_of_top_set(set).unwrap().0;
+        found.map(|set| (set.id.clone(), f64::from(share(&set.id)))).collect()
     };
     assert_eq!(
         back_offs(&workout, "e3s1"),
@@ -288,9 +289,11 @@ fn weight_of_one_set_changes_the_back_offs_only_when_the_lifter_asks() {
     let changes = workout
         .back_offs_of("e3s1")
         .into_iter()
-        .map(|(set, share)| Change::Aim {
+        .map(|set| Change::Aim {
             set: set.id.clone(),
-            weight: Some(share.of(top.mass()).to_weight(top.unit())),
+            weight: Some(
+                workout.share_of_top_set(&set.id).unwrap().0.of(top.mass()).to_weight(top.unit()),
+            ),
             reps: set.aim.reps,
         })
         .collect();
@@ -768,7 +771,8 @@ fn a_back_off_takes_its_weight_from_the_heaviest_work_set_before_it_as_the_engin
     let (_, workout) = one_slot("1x1 120kg, wu 1x3 60kg, 2x3 -10%, 1x5 100kg, 1x5 -20%");
     let back_offs = |workout: &Workout, set: &str| -> Vec<(String, f64)> {
         let found = workout.back_offs_of(set).into_iter();
-        found.map(|(set, share)| (set.id.clone(), f64::from(share))).collect()
+        let share = |set: &str| workout.share_of_top_set(set).unwrap().0;
+        found.map(|set| (set.id.clone(), f64::from(share(&set.id)))).collect()
     };
     assert_eq!(
         back_offs(&workout, "e1s1"),
@@ -793,8 +797,8 @@ fn the_top_set_follows_what_was_lifted() {
     // The second top set was done heavier: it is the top set now, and has the back-offs.
     push(&mut record, vec![complete("e1s2", did(125.0, 1))]);
     assert_eq!(top(&record), Some("e1s2".into()));
-    let ids = |found: Vec<(&fittin_session::Set, fittin_core::Ratio)>| -> Vec<String> {
-        found.into_iter().map(|(set, _)| set.id.clone()).collect()
+    let ids = |found: Vec<&fittin_session::Set>| -> Vec<String> {
+        found.into_iter().map(|set| set.id.clone()).collect()
     };
     assert_eq!(ids(record.workout().back_offs_of("e1s2")), ["e1s3", "e1s4"]);
     assert_eq!(ids(record.workout().back_offs_of("e1s1")), Vec::<String>::new());
@@ -865,4 +869,53 @@ fn sets_the_lifter_added_are_like_each_other() {
     assert_eq!(ids(workout.same_plan_after("c")), ["b", "a"]);
     assert_eq!(ids(workout.same_plan_after("w")), Vec::<&str>::new());
     assert_eq!(ids(workout.same_plan_after("e1s1")), ["e1s2", "e1s3"]);
+}
+
+#[test]
+fn a_rated_top_set_decides_the_share_of_its_back_offs() {
+    let (plan, workout) = one_slot("1x1 120kg, 2x3 -10%/-12%, 1x5 80kg r-10%/-12%, 1x5 -20%");
+    // A set that only follows a rated top set is not one itself.
+    let weight = plan.slots[0].sets[4].target.weight();
+    assert_eq!(weight, Some(kg(96.0)));
+    let start = Start { entries: workout.entries.clone(), ..Start::default() };
+    let mut record = Record::new("w", start);
+    let shares = |record: &Record| -> Vec<Option<(f64, Option<f64>)>> {
+        let workout = record.workout();
+        let share = |set: &str| {
+            let (share, rpe) = workout.share_of_top_set(set)?;
+            Some((f64::from(share), rpe.map(fittin_core::Rpe::value)))
+        };
+        ["e1s1", "e1s2", "e1s4", "e1s5"].into_iter().map(share).collect()
+    };
+    let plain = Some((80.0, None));
+    let unrated = [None, Some((90.0, None)), None, plain];
+    assert_eq!(shares(&record), unrated);
+    assert_eq!(ids(record.workout().back_offs_of("e1s1")), ["e1s2", "e1s3", "e1s4", "e1s5"]);
+    let lifted = |rpe: f64| {
+        let done = did(120.0, 1);
+        complete("e1s1", fittin_engine::run::Performed { rpe: fittin_core::Rpe::new(rpe), ..done })
+    };
+    push(&mut record, vec![lifted(8.5)]);
+    let easy = Some((90.0, Some(8.5)));
+    assert_eq!(shares(&record), [None, easy, easy, plain]);
+    push(&mut record, vec![lifted(9.0)]);
+    let hard = Some((88.0, Some(9.0)));
+    assert_eq!(shares(&record), [None, hard, hard, plain]);
+    push(&mut record, vec![complete("e1s1", did(120.0, 1))]);
+    assert_eq!(shares(&record), unrated);
+
+    // Sets are only "the same" when they follow the top set in the same way.
+    let (_, workout) = one_slot("1x1 120kg, 2x3 80kg, 1x3 80kg r-10%/-12%");
+    assert_eq!(ids(workout.same_plan_after("e1s2")), ["e1s3"]);
+
+    // Another exercise has no top set here.
+    let swap = Change::Swap {
+        entry: "e1".into(),
+        exercise: workout.entries[0].exercise.clone(),
+        rest: "e2".into(),
+    };
+    let start = Start { entries: workout.entries, ..Start::default() };
+    let mut record = Record::new("w", start);
+    push(&mut record, vec![swap]);
+    assert!(record.workout().entries[0].sets.iter().all(|set| !set.follows_top_set()));
 }

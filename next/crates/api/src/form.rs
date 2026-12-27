@@ -6,8 +6,8 @@ use fittin_core::{Ratio, Rpe};
 use fittin_library::Found;
 use fittin_plan::program::{
     self as plan, AtEnd, Block, Day, Drop, DropLoad, Exercise, GroupProblem, Lift, Load, MaxChange,
-    MaxSource, Part, Place, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Text, Then, Track,
-    Week, What, When, check as limits, check,
+    MaxSource, Part, Place, Program, Rated, Rule, SetGroup, Sets, Slot, Stage, Start, Text, Then,
+    Track, Week, What, When, check as limits, check,
 };
 
 use crate::Shown;
@@ -17,8 +17,8 @@ use crate::program::conditions;
 use crate::wire::{
     ActionForm, BlockForm, Condition, DayForm, DropForm, DropLoadForm, EditText, GroupForm,
     LiftForm, LiftMaxForm, LoadForm, ProgramFault, ProgramForm, ProgramPart, ProgramPlace,
-    ProgramProblem, ReviewForm, RuleForm, SlotForm, StageForm, StartForm, TrackForm, WeekForm,
-    WeekKind, Weight,
+    ProgramProblem, RatedForm, ReviewForm, RuleForm, SlotForm, StageForm, StartForm, TrackForm,
+    WeekForm, WeekKind, Weight,
 };
 
 // ---- Program to form ----
@@ -167,6 +167,10 @@ pub(crate) fn group_form(group: &SetGroup) -> GroupForm {
             }
             Load::OfWorking(share) => LoadForm::OfWorking { percent: share.as_percent() },
         },
+        rated: group.rated.map(|rated| {
+            let less = |share: Ratio| share.rest().map_or(0.0, Ratio::as_percent);
+            RatedForm { percent: less(rated.share), hard: less(rated.hard) }
+        }),
         drops: group.drops.iter().map(drop_form).collect(),
     }
 }
@@ -418,6 +422,7 @@ impl Read<'_> {
                     LoadForm::BackOff { percent } => Load::OfTopSet(self.rest(at, percent)),
                     LoadForm::OfWorking { percent } => Load::OfWorking(self.percent(at, percent)),
                 },
+                rated: form.rated.and_then(|rated| self.rated(at, rated)),
                 rpe: form.rpe.map(|rpe| self.rpe(at, rpe)),
                 drops: form.drops.iter().map(|drop| self.drop(at, drop)).collect(),
             }
@@ -431,6 +436,15 @@ impl Read<'_> {
             DropLoadForm::Fixed { weight } => DropLoad::Fixed(self.weight(at, weight)),
         };
         Drop { reps: form.reps, load }
+    }
+
+    fn rated(&mut self, at: Place, form: RatedForm) -> Option<Rated> {
+        let less = |percent| Ratio::percent(percent).and_then(Ratio::rest);
+        let rated = less(form.percent).zip(less(form.hard));
+        if rated.is_none() {
+            self.add(at, ProgramFault::Percent);
+        }
+        rated.map(|(share, hard)| Rated { share, hard })
     }
 
     /// What is left when a weight is this much less.
@@ -649,7 +663,7 @@ mod tests {
             "Competition Squat",
             Some("squat"),
             None,
-            "wu 2x5 50%, <=6x3 @9, 1x1 @8, 4x3 -10%, 1x3 80% @7.5, 1x5 100kg, 1x5 225lb",
+            "wu 2x5 50%, <=6x3 @9, 1x1 @8, 4x3 -10%, 1x3 80% @7.5, 1x5 100kg, 1x5 225lb, 4x3 -10%/-12%, 1x5 75% r-10%/-12%",
         );
         squat.exercise.name = both("Competition Squat", "竞技深蹲");
         let day = |name: Text, minutes, slots| Day { name, minutes, slots };
@@ -746,8 +760,13 @@ mod tests {
                 &LoadForm::OfMax { percent: 80.0 },
                 &fixed(100.0, wire::WeightUnit::Kg),
                 &fixed(225.0, wire::WeightUnit::Lbs),
+                &LoadForm::BackOff { percent: 10.0 },
+                &LoadForm::OfMax { percent: 75.0 },
             ]
         );
+        let rated: Vec<_> = day.slots[0].groups.iter().map(|group| group.rated).collect();
+        let less = Some(RatedForm { percent: 10.0, hard: 12.0 });
+        assert_eq!(rated, [None, None, None, None, None, None, None, less, less]);
         assert!(day.slots[0].groups[1].until_rpe);
         assert_eq!(day.slots[0].groups[1].sets, 6);
         assert_eq!(form.tracks[0].stages[1].groups[0].load, LoadForm::OfWorking { percent: 105.0 });
@@ -869,6 +888,12 @@ mod tests {
         assert_eq!(back_off(100.0), [(at_group(3), Percent)]);
         assert_eq!(back_off(0.0), [(at_group(3), ProgramFault::BackOffNotLighter)]);
         assert_eq!(back_off(99.5), []);
+        let rated =
+            |percent, hard| broken(|form| group(form, 3).rated = Some(RatedForm { percent, hard }));
+        assert_eq!(rated(10.0, 12.0), []);
+        assert_eq!(rated(10.0, 100.5), [(at_group(3), Percent)]);
+        assert_eq!(rated(-1.0, 12.0), [(at_group(3), Percent)]);
+        assert_eq!(rated(12.0, 10.0), [(at_group(3), ProgramFault::BackOffNotLighter)]);
         assert_eq!(load(LoadForm::Fixed { weight: kg(-1.0) }), [(at_group(0), NoWeight)]);
         for rpe in [8.3, 0.0, 10.5] {
             assert_eq!(broken(|form| group(form, 2).rpe = Some(rpe)), [(at_group(2), Rpe)]);

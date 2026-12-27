@@ -822,3 +822,26 @@ fn a_drop_set_of_1_7_keeps_its_drops() {
     assert_eq!(after, format!("{before} > 8 22.5kg > 12 15kg"));
     assert_eq!(converted.notes, convert(&builtin::all().unwrap()[0]).notes);
 }
+
+#[test]
+fn the_back_offs_of_1_7_keep_their_loads_until_the_top_set_is_rated() {
+    use fittin_plan::program::sets::print;
+    let text = |rule: &str, sets: Value| {
+        let config = json!({ "engineConfig": { "topSetBackoff": rule } });
+        let stages = json!([stage("s", config, sets, json!([]))]);
+        let days = json!([workout("a", json!([exercise("row", json!({}), stages)]))]);
+        let converted = convert(&plan("rated", json!({}), days));
+        assert_eq!(check(&converted.program), []);
+        assert_eq!(converted.notes, []);
+        print(&converted.program.tracks[0].stages[0].groups)
+    };
+    assert_eq!(text("88-90/v1", sets(5, 5, 1.0)), "1x5 w, 4x5 w r-10%/-12%");
+    assert_eq!(text("88-90/v2", sets(5, 5, 1.0)), "5x5 w", "no rule of 1.7.1");
+    // A warm-up has no rating that counts, and follows nothing.
+    let warm_up = json!({ "targetReps": 5, "intensity": 0.5, "kind": "warmup" });
+    let work = json!({ "targetReps": 5, "intensity": 0.8 });
+    let lighter = json!({ "targetReps": 8, "intensity": 0.6 });
+    let mixed = json!([warm_up, work, warm_up, lighter]);
+    let expected = "wu 1x5 50%w, 1x5 80%w, wu 1x5 50%w, 1x8 60%w r-10%/-12%";
+    assert_eq!(text("88-90/v1", mixed), expected);
+}

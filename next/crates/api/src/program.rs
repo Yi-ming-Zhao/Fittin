@@ -17,7 +17,7 @@ use crate::numbers::minutes;
 use crate::place::Place;
 use crate::wire::{
     Action, BlockView, Condition, DayView, Failure, GroupView, MaxKind, PlanLoad, ProgramCard,
-    ProgramView, RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
+    ProgramView, Rated, RuleView, SlotView, StageView, TrackStart, TrackView, WeekView,
 };
 use crate::workout::{stage_name, track_name};
 use crate::{Core, Shown};
@@ -169,6 +169,7 @@ fn group_view(
             Load::OfTopSet(of) => PlanLoad::OfTopSet { share: share(of) },
             Load::OfWorking(of) => PlanLoad::OfWorking { share: share(of) },
         },
+        rated: group.rated.map(|of| Rated { share: share(of.share), hard: share(of.hard) }),
         drops: group.drops.iter().map(drop_form).collect(),
     }
 }

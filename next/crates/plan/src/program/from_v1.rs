@@ -23,7 +23,7 @@ use super::model::{
     AtEnd, Block, Day, Exercise, Lift, MaxKind, MaxSource, Program, Rule, Slot, Stage, Start, Text,
     Then, Track, Week, WeekKind, When,
 };
-use super::sets::{Drop, DropLoad, Load, MAX_REPS, Reps, Role, SetGroup, Sets};
+use super::sets::{Drop, DropLoad, Load, MAX_REPS, Rated, Reps, Role, SetGroup, Sets};
 use crate::builtin;
 use crate::config::CompletionMetric;
 use crate::lookup::Condition;
@@ -643,6 +643,11 @@ impl Convert<'_> {
 
     /// Sets with their loads as groups: equal sets next to each other are one group.
     fn grouped(&mut self, at: &str, stage: &v1::Stage, loads: &[Load]) -> Vec<SetGroup> {
+        // Its share is 90 % of the first work set, or 88 % of a hard one. Until that is rated
+        // the sets keep the loads of the plan.
+        let rule = stage.engine_config.uses_top_set_backoff();
+        let rule = rule.then(|| Ratio::percent(90.0).zip(Ratio::percent(88.0))).flatten();
+        let rule = rule.map(|(share, hard)| Rated { share, hard });
         let mut groups: Vec<SetGroup> = Vec::new();
         for (set, load) in stage.sets.iter().zip(loads) {
             let (reps, rpe) = self.set_reps_rpe(at, set);
@@ -656,7 +661,9 @@ impl Convert<'_> {
                 Some(Drop { reps: u32::try_from(drop.reps).ok()?, load })
             });
             let drops = drops.collect();
-            let one = SetGroup { role, sets: Sets::Count(1), reps, load: *load, rpe, drops };
+            let after = groups.iter().any(|group| group.role == Role::Work);
+            let rated = rule.filter(|_| role == Role::Work && after);
+            let one = SetGroup { role, sets: Sets::Count(1), reps, load: *load, rated, rpe, drops };
             let same = groups
                 .last()
                 .is_some_and(|last| SetGroup { sets: one.sets, ..last.clone() } == one);

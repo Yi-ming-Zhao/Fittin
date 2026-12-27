@@ -248,10 +248,13 @@ fn a_fixed_weight_keeps_its_unit_and_is_loaded_in_the_units_of_the_gym() {
 
 #[test]
 fn a_back_off_is_a_share_of_the_top_set_lifted_today() {
-    let load = WorkingLoad::percent_of_top_set(kg(182.5), pct(90.0));
+    let load = WorkingLoad::percent_of_top_set(kg(182.5), pct(90.0), None);
     assert_eq!(load.exact(), kg(164.25).mass());
     assert_eq!(load.unit(), WeightUnit::Kg);
-    assert_eq!(load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(182.5) });
+    assert_eq!(
+        load.why(),
+        Why::PercentOfTopSet { share: pct(90.0), top_set: kg(182.5), rpe: None }
+    );
     let suggestion = load.on(&Rack::standard_kg());
     assert_eq!(suggestion.total(), kg(165.0));
     assert_eq!(suggestion.to_string(), "90% of the 182.5 kg top set = 164.25 kg, loaded as 165 kg");

@@ -10,6 +10,7 @@ class GroupForm {
     required this.reps,
     this.rpe,
     required this.load,
+    this.rated,
     required this.drops,
   });
 
@@ -22,6 +23,7 @@ class GroupForm {
       reps: Reps.deserialize(deserializer),
       rpe: TraitHelpers.deserializeOptionF64(deserializer),
       load: LoadForm.deserialize(deserializer),
+      rated: TraitHelpers.deserializeOptionRatedForm(deserializer),
       drops: TraitHelpers.deserializeVectorDropForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
@@ -43,6 +45,7 @@ class GroupForm {
   final Reps reps;
   final double? rpe;
   final LoadForm load;
+  final RatedForm? rated;
   final List<DropForm> drops;
 
   GroupForm copyWith({
@@ -52,6 +55,7 @@ class GroupForm {
     Reps? reps,
     double? Function()? rpe,
     LoadForm? load,
+    RatedForm? Function()? rated,
     List<DropForm>? drops,
   }) {
     return GroupForm(
@@ -61,6 +65,7 @@ class GroupForm {
       reps: reps ?? this.reps,
       rpe: rpe == null ? this.rpe : rpe(),
       load: load ?? this.load,
+      rated: rated == null ? this.rated : rated(),
       drops: drops ?? this.drops,
     );
   }
@@ -73,6 +78,7 @@ class GroupForm {
     reps.serialize(serializer);
     TraitHelpers.serializeOptionF64(rpe, serializer);
     load.serialize(serializer);
+    TraitHelpers.serializeOptionRatedForm(rated, serializer);
     TraitHelpers.serializeVectorDropForm(drops, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -95,6 +101,7 @@ class GroupForm {
       && reps == other.reps
       && rpe == other.rpe
       && load == other.load
+      && rated == other.rated
       && listEquals(drops, other.drops);
   }
 
@@ -106,6 +113,7 @@ class GroupForm {
         reps,
         rpe,
         load,
+        rated,
         drops,
       );
 
@@ -121,6 +129,7 @@ class GroupForm {
         'reps: $reps, '
         'rpe: $rpe, '
         'load: $load, '
+        'rated: $rated, '
         'drops: $drops'
         ')';
       return true;

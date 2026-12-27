@@ -191,10 +191,21 @@ pub struct GroupForm {
     /// From 1 to 10, in halves.
     pub rpe: Option<f64>,
     pub load: LoadForm,
+    /// What the sets weigh once the top set before them is rated. Until then `load` counts.
+    #[serde(default)]
+    pub rated: Option<RatedForm>,
     /// What follows each set without a rest; at most 20. Drafts kept before 2.0 had drops
     /// do not have it.
     #[serde(default)]
     pub drops: Vec<DropForm>,
+}
+
+/// This much less than the top set, and so much less when that was RPE 9 or more: 10 and 12
+/// for `-10%/-12%`.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct RatedForm {
+    pub percent: f64,
+    pub hard: f64,
 }
 
 /// `> 8 -25%`

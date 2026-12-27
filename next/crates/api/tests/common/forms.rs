@@ -64,6 +64,7 @@ pub fn working() -> GroupForm {
         reps: Reps::Fixed { reps: 5 },
         rpe: None,
         load: LoadForm::Open,
+        rated: None,
         drops: vec![],
     }
 }

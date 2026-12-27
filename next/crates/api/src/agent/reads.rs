@@ -33,7 +33,9 @@ pub(super) type Read = Result<(Value, Shown), No>;
 /// How far a chart and a trend go back when the model does not say.
 const USUAL_WEEKS: u32 = 12;
 const NOTATION: &str = "sets x reps. After it the load: 85% of the lift's max, w the working \
-    weight, 60%w a share of it, -10% lighter than today's top set, or a weight. @8 is an RPE, \
+    weight, 60%w a share of it, -10% lighter than today's top set, -10%/-12% \
+    the same but 12% after a top set of RPE 9 or more (with an r in front: only once it is \
+    rated), or a weight. @8 is an RPE, \
     5+ as many reps as possible with at least 5, wu a warm-up.";
 
 impl Core {

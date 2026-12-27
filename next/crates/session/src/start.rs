@@ -38,6 +38,7 @@ fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
         role: set.role,
         planned: Some(set.copy()),
         back_off: set.back_off,
+        rated: set.rated,
         drops: set.drops.clone(),
         aim: aim(set),
         done: None,

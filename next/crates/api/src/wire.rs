@@ -1562,8 +1562,18 @@ pub struct GroupView {
     pub reps: Reps,
     pub rpe: Option<f64>,
     pub load: PlanLoad,
+    /// What the sets weigh once the top set before them is rated. Until then `load` counts.
+    pub rated: Option<Rated>,
     /// What follows each set without a rest.
     pub drops: Vec<DropForm>,
+}
+
+/// Shares of a top set by how hard the lifter said it was: 0.9, and 0.88 when that was RPE 9
+/// or more.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct Rated {
+    pub share: f64,
+    pub hard: f64,
 }
 
 /// How the weight of a group is found.
@@ -1848,6 +1858,8 @@ pub enum Why {
     PercentOfTopSet {
         share: f64,
         top_set: Weight,
+        /// How hard the lifter said the top set was, when the share depends on it.
+        rpe: Option<f64>,
     },
     Step {
         last: Weight,
@@ -2013,10 +2025,14 @@ pub struct SetView {
     pub role: Role,
     /// What was suggested when the workout started.
     pub planned: Option<PlannedSet>,
-    /// A back-off: this share of the top set of its exercise.
+    /// A back-off: this share of the top set of its exercise, by its rating when the share
+    /// depends on it.
     pub back_off: Option<f64>,
     /// What the lifter means to do.
     pub aim_weight: Option<Weight>,
+    /// How a back-off got its weight from the top set as it is now. `None` for any other set,
+    /// and when the lifter chose the weight.
+    pub aim_from: Option<Load>,
     pub aim_reps: Option<u32>,
     /// How to make the aimed weight, when it is made of plates.
     pub plates: Option<Plates>,

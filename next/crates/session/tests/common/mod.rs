@@ -118,6 +118,7 @@ pub fn set(id: &str, role: Role, plan: PlannedCopy, back_off: Option<Ratio>) -> 
         role,
         planned: Some(plan),
         back_off,
+        rated: None,
         drops: Vec::new(),
         aim: Aim { weight: plan.weight, reps },
         done: None,

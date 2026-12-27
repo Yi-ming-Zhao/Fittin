@@ -200,6 +200,7 @@ fn a_new_set_goes_first_or_after_a_set_of_its_exercise_with_what_the_lifter_aims
             role: Role::Work,
             planned: None,
             back_off: None,
+            rated: None,
             drops: vec![],
             aim: Aim { weight: Some(kg(20.0)), reps: Some(8) },
             done: None,
@@ -827,6 +828,7 @@ fn a_swap_before_any_set_is_done_puts_another_exercise_in_its_place() {
         .map(|set| fittin_session::Set {
             planned: None,
             back_off: None,
+            rated: None,
             aim: Aim { weight: None, ..set.aim },
             note: if set.id == "e2s2" { "slow".into() } else { String::new() },
             ..set.clone()
