@@ -1,4 +1,4 @@
-/// A hairline pill of the session, 56 px tall, for the actions between two sets. Its label
+/// A hairline pill of the session, 48 px tall, for the actions between two sets. Its label
 /// shrinks instead of being cut off: three of them share a row on a narrow phone.
 library;
 
@@ -12,7 +12,7 @@ class SlotButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
-    this.height = Targets.gym,
+    this.height = Targets.min,
     this.accent = false,
     this.semanticLabel,
   });

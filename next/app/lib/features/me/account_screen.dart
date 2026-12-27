@@ -228,7 +228,7 @@ class _AccountScreenState extends State<AccountScreen> {
     label: device.name,
     sub: device.thisDevice
         ? s.ac('thisDevice')
-        : s.ac('syncedAt', {'time': recentText(s, device.syncedAt)}),
+        : s.ac('syncedAt', {'time': recentText(s, device.syncedAt, inside: true)}),
     onTap: device.thisDevice ? null : () => showDeviceSheet(context, device),
   );
 
@@ -311,7 +311,7 @@ class _StatusCard extends StatelessWidget {
     final last = view.syncedAt;
     final line = [
       ?toSend,
-      if (last != null) s.ac('syncedAt', {'time': recentText(s, last)}),
+      if (last != null) s.ac('syncedAt', {'time': recentText(s, last, inside: true)}),
     ].join(' · ');
     final trouble = account.trouble != null && !account.syncing;
     return FittinCard(

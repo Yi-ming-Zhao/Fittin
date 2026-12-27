@@ -18,6 +18,7 @@ import 'package:fittin/app/version.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/cardio/routes_screen.dart';
 import 'package:fittin/features/me/backups_screen.dart';
 import 'package:fittin/features/me/me_strings.dart';
 import 'package:fittin/features/me/palette_editor_screen.dart';
@@ -780,6 +781,17 @@ void main() {
       expect(find.text(app.m(title)), findsNothing, reason: page);
       await app.back();
     }
+  });
+
+  testWidgets('data and privacy: where it is, what goes online, and the routes', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openMe('me-data');
+    for (final words in ['pDevice', 'pDeviceBody', 'pNobody', 'pOnline', 'pOnlineBody']) {
+      await app.show(find.text(app.m(words)));
+      expect(find.text(app.m(words)), findsOneWidget, reason: screenText());
+    }
+    await app.tapKey('data-routes');
+    expect(find.byType(RoutesScreen), findsOneWidget);
   });
 
   test('both languages have every string of Me and the finder', () {
