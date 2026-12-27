@@ -7,6 +7,7 @@ export 'bodyweight_glyph.dart';
 export 'canvas.dart';
 export 'card.dart';
 export 'charts/charts.dart';
+export 'charts/trend_chart.dart';
 export 'chip.dart';
 export 'delta.dart';
 export 'dialog.dart';

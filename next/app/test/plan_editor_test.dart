@@ -1,0 +1,338 @@
+// The plan editor on the real core: a copy of a built-in plan, a plan from nothing, a day
+// as text, a draft that outlives leaving, and what fits on a small phone with large text.
+@TestOn('vm')
+library;
+
+import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
+import 'package:fittin/features/plans/editor/editor_api.dart';
+import 'package:fittin/features/plans/editor/editor_strings.dart';
+import 'package:fittin/features/plans/plans_strings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers.dart';
+
+const gzclp = 'gzclp-4day-12week';
+
+extension on Harness {
+  String e(String key, [Map<String, Object?> values = const {}]) => state.s.es(key, values);
+
+  Future<void> tapKey(String key) async {
+    final finder = find.byKey(Key(key));
+    // A list builds what is far down only when it is scrolled there.
+    await show(finder);
+    await tap(finder.last);
+  }
+
+  Future<void> openEditor(String plan) async {
+    await openTab('plans');
+    await tap(find.byKey(Key('plan-$plan')));
+    await tester.tap(find.byKey(const Key('plan-edit')));
+    await settle();
+  }
+
+  Future<void> type(String text) async {
+    for (final digit in text.split('')) {
+      await tester.tap(
+        find.descendant(of: find.byKey(const Key('set-keys')), matching: find.text(digit)).last,
+      );
+      await tester.pump();
+    }
+  }
+
+  Future<List<ProgramCard>> own() async => [
+    ...(await tester.runAsync(core.programs))!.where((program) => !program.builtin),
+  ];
+
+  Future<ProgramForm> form(String id) async => (await tester.runAsync(() => core.programForm(id)))!;
+
+  Future<void> leave() async {
+    state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await settle(frames: const Duration(milliseconds: 800));
+  }
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('a built-in plan is changed as a copy: a rep typed on the keys, a name', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final before = await app.form(gzclp);
+    await app.openEditor(gzclp);
+    expect(find.text(app.e('copiesBuiltin')), findsOneWidget, reason: screenText());
+    await tester.enterText(find.byKey(const Key('plan-name')), 'My GZCLP');
+    await app.settle();
+    await app.tapKey('day-card-1');
+    await app.tapKey('slot-card-1');
+    await app.tapKey('cell-0-reps');
+    await app.type('4');
+    await app.tapKey('keys-hide');
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    await app.tapKey('editor-save');
+    final own = await app.own();
+    expect(own.single.name, 'My GZCLP');
+    expect(find.text('My GZCLP'), findsWidgets, reason: 'the page of the copy');
+    final track = before.blocks.first.weeks.first.days.first.slots.first.track;
+    List<int> reps(ProgramForm form) => [
+      for (final group in form.tracks.firstWhere((one) => one.id == track).stages.first.groups)
+        if (group.reps case RepsFixed(:final reps) || RepsAmrap(min: final reps)) reps,
+    ];
+    final after = await app.form(own.single.id);
+    expect(reps(after).first, 4, reason: '${reps(before)} became ${reps(after)}');
+    expect(await app.form(gzclp), before, reason: 'the built-in plan stays as it is');
+  });
+
+  testWidgets('a plan from nothing: a day written as text, saved, ready to start', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openTab('plans');
+    await app.tapKey('plan-new');
+    await tester.enterText(find.byKey(const Key('plan-name')), 'Three days');
+    await app.settle();
+    await app.tapKey('day-card-1');
+    await app.tapText(app.e('asText'));
+    // A mistake says where it is, and what was typed stays.
+    await tester.enterText(find.byKey(const Key('plan-text')), 'Squat: 3xx5 80%');
+    await app.settle();
+    expect(find.byKey(const Key('text-says')), findsOneWidget);
+    expect(find.text('Squat: 3xx5 80%'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('plan-text')),
+      'Squat: 3x5 80%\nBench Press: 1x1 @8, 4x3 -10%',
+    );
+    await app.settle();
+    await app.tapText(app.e('asList'));
+    expect(find.byKey(const Key('slot-card-2')), findsOneWidget, reason: screenText());
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    await app.tapKey('editor-save');
+    final own = await app.own();
+    expect((own.single.name, own.single.exercises), ('Three days', 2));
+    expect(find.byKey(const Key('plan-start')), findsOneWidget, reason: screenText());
+    // It is the lifter's own: the next change is made in place.
+    await tester.tap(find.byKey(const Key('plan-edit')));
+    await app.settle();
+    expect(find.text(app.e('copiesBuiltin')), findsNothing);
+    await tester.enterText(find.byKey(const Key('plan-name')), 'Two lifts');
+    await app.settle();
+    await app.tapKey('editor-save');
+    expect([for (final plan in await app.own()) plan.name], ['Two lifts']);
+  });
+
+  testWidgets('what was changed is there again after leaving, until it is dropped', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openEditor(gzclp);
+    await tester.enterText(find.byKey(const Key('plan-name')), 'Half done');
+    await app.settle(frames: const Duration(seconds: 2));
+    await app.leave();
+    await app.openEditor(gzclp);
+    expect(find.text('Half done'), findsOneWidget, reason: screenText());
+    expect(find.text(app.e('wasKept')), findsOneWidget);
+    await app.tapKey('editor-menu');
+    await app.tapKey('editor-drop');
+    expect(find.text('Half done'), findsNothing);
+    await app.settle(frames: const Duration(seconds: 2));
+    expect((await tester.runAsync(() => app.core.draft(gzclp)))!.form, isNull);
+  });
+
+  testWidgets('a new plan that was not saved waits in the library', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openTab('plans');
+    expect(find.byKey(const Key('plan-begun')), findsNothing);
+    await app.tapKey('plan-new');
+    await tester.enterText(find.byKey(const Key('plan-name')), 'Begun');
+    await app.settle(frames: const Duration(seconds: 2));
+    await app.leave();
+    expect(find.text('Begun'), findsOneWidget, reason: screenText());
+    await app.tapKey('plan-begun');
+    expect(find.byKey(const Key('editor-save')), findsOneWidget);
+    expect(find.text('Begun'), findsWidgets);
+  });
+
+  testWidgets('an exercise is picked, copied, deleted, and back with undo', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openEditor(gzclp);
+    await app.tapKey('day-card-1');
+    final count = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('slot-card-'),
+      skipOffstage: false,
+    );
+    final before = count.evaluate().length;
+    await app.tapKey('add-exercise');
+    await tester.enterText(find.byKey(const Key('exercise-search')), 'front squat');
+    await app.settle(frames: const Duration(seconds: 1));
+    await app.settle();
+    await app.tapKey('exercise-front_squat');
+    if (find.byKey(const Key('pick-done')).evaluate().isNotEmpty) await app.tapKey('pick-done');
+    if (find.byKey(const Key('slot-card-1')).evaluate().isEmpty) {
+      app.state.navigator.currentState!.pop();
+      await app.settle();
+    }
+    expect(count.evaluate().length, before + 1, reason: screenText());
+    await app.tapKey('slot-grip-1');
+    await app.tapKey('slot-delete');
+    expect(count.evaluate().length, before);
+    await app.tapText(app.e('undo'));
+    expect(count.evaluate().length, before + 1);
+  });
+
+  testWidgets('one week is changed alone, and a week is added', (tester) async {
+    final app = await Harness.start(tester);
+    final before = await app.form(gzclp);
+    await app.openEditor(gzclp);
+    await app.tapKey('week-options');
+    await app.tapKey('week-split');
+    await app.tapKey('split-3');
+    // The third week stands alone now and is made a light one.
+    await app.tapKey('week-options');
+    await app.tap(
+      find
+          .descendant(
+            of: find.byKey(const Key('week-kind')),
+            matching: find.text(app.state.s.ps('kindDeload')),
+          )
+          .last,
+    );
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    expect(
+      find.byKey(const Key('run-4'), skipOffstage: false),
+      findsOneWidget,
+      reason: screenText(),
+    );
+    await app.tapKey('add-week');
+    await app.tapKey('editor-save');
+    final after = await app.form((await app.own()).single.id);
+    List<WeekKind> kinds(ProgramForm form) => [
+      for (final block in form.blocks)
+        for (final week in block.weeks) week.kind,
+    ];
+    expect(kinds(after)[2], const WeekKindDeload());
+    expect(kinds(after)[1], kinds(before)[1]);
+    expect(kinds(after), hasLength(kinds(before).length + 1));
+  });
+
+  testWidgets('a day is copied, renamed and deleted', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openEditor(gzclp);
+    await app.tapKey('day-grip-1');
+    await app.tapKey('day-copy');
+    await app.tapKey('day-card-2');
+    await tester.enterText(find.byKey(const Key('day-name')), 'Short day');
+    await app.settle();
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    expect(find.text('Short day'), findsOneWidget, reason: screenText());
+    await app.tapKey('day-grip-1');
+    await app.tapKey('day-delete');
+    await app.tapKey('editor-save');
+    final days = (await app.form((await app.own()).single.id)).blocks.first.weeks.first.days;
+    expect(days, hasLength(4));
+    expect(days.first.name.text, 'Short day');
+  });
+
+  testWidgets('how a weight moves is chosen from patterns, and changed rule by rule', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.openTab('plans');
+    await app.tapKey('plan-new');
+    await tester.enterText(find.byKey(const Key('plan-name')), 'Patterns');
+    await app.tapKey('day-card-1');
+    await app.tapText(app.e('asText'));
+    await tester.enterText(find.byKey(const Key('plan-text')), 'Squat: 3x5');
+    await app.settle();
+    await app.tapText(app.e('asList'));
+    await app.tapKey('slot-card-1');
+    await app.tapKey('pattern-card');
+    await app.tapKey('pattern-add');
+    await app.tapKey('pattern-use');
+    Future<ProgramForm> kept() async {
+      await app.settle(frames: const Duration(seconds: 2));
+      return (await tester.runAsync(() => app.core.draft(null)))!.form!;
+    }
+
+    final form = await kept();
+    final slot = form.blocks.first.weeks.first.days.first.slots.single;
+    final pattern = await tester.runAsync<PatternForm?>(
+      () => app.core.pattern(slot, form.tracks.single),
+    );
+    expect(pattern, isA<PatternFormAddWeight>());
+    // The full rules are one tap further in.
+    await app.tapKey('pattern-card');
+    await app.tapKey('pattern-rules');
+    expect(find.byKey(const Key('stage-1')), findsOneWidget, reason: screenText());
+    await app.tapKey('add-step');
+    expect((await kept()).tracks.single.stages.length, form.tracks.single.stages.length + 1);
+  });
+
+  testWidgets('Save goes to what is wrong and says it', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openEditor(gzclp);
+    await tester.enterText(find.byKey(const Key('plan-name')), ' ');
+    await app.settle();
+    await app.tapKey('editor-save');
+    expect(await app.own(), isEmpty);
+    expect(find.byKey(const Key('problem-line')), findsOneWidget, reason: screenText());
+  });
+
+  for (final language in ['en', 'zh']) {
+    testWidgets('fits 320 × 640 at text scale 1.3: $language', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final app = await Harness.start(tester, language: language, size: const Size(320, 640));
+      Future<void> through(String where) async {
+        final page = find.byKey(const Key('editor-page')).last;
+        for (var i = 0; i < 12; i++) {
+          expectTargets(tester, where);
+          await tester.drag(page, const Offset(0, -260));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.drag(page, const Offset(0, 6000));
+        await app.settle();
+      }
+
+      Future<void> back() async {
+        app.state.navigator.currentState!.pop();
+        await app.settle();
+      }
+
+      await app.openEditor(gzclp);
+      await through('plan');
+      await app.tapKey('week-options');
+      expectTargets(tester, 'week');
+      await back();
+      await app.tapKey('editor-menu');
+      expectTargets(tester, 'menu');
+      await back();
+      await app.tapKey('day-card-1');
+      await through('day');
+      await app.tapKey('slot-grip-1');
+      expectTargets(tester, 'options of an exercise');
+      await back();
+      await app.tapText(app.e('asText'));
+      await through('day as text');
+      await app.tapText(app.e('asList'));
+      await app.tapKey('slot-card-1');
+      await through('exercise');
+      for (final field in ['reps', 'weight']) {
+        await app.tapKey('cell-0-$field');
+        expectTargets(tester, 'keys for $field');
+        await app.tapKey('keys-hide');
+      }
+      for (final row in ['slot-rest', 'slot-start', 'slot-labels', 'pattern-card']) {
+        await app.tapKey(row);
+        expectTargets(tester, row);
+        await back();
+      }
+      expect(find.byType(Toast), findsNothing, reason: 'nothing went wrong on the way');
+    }, timeout: const Timeout(Duration(minutes: 5)));
+  }
+}

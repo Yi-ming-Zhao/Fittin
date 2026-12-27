@@ -1,0 +1,19 @@
+[package]
+name = "fittin-body"
+description = "Bodyweight, body fat and waist: what a measurement may say, and how it goes over time."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fittin-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

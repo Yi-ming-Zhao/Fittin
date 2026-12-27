@@ -10,9 +10,12 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../cardio/routes_screen.dart';
 import 'import_sheet.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
+import 'table_strings.dart';
+import 'tables_screen.dart';
 
 class DataScreen extends StatefulWidget {
   const DataScreen({super.key});
@@ -99,6 +102,11 @@ class _DataScreenState extends State<DataScreen> {
     if (!(really ?? false)) return;
     final home = await app.attempt(app.core.deleteEverything);
     if (home == null) return;
+    try {
+      await app.erased();
+    } on Object {
+      app.say(app.s.ms('errPhotos'));
+    }
     await app.reloadAll(home);
     app.say(app.s.ms('allDeleted'));
   }
@@ -148,6 +156,16 @@ class _DataScreenState extends State<DataScreen> {
               trailing: _reading ? const _Turning() : null,
               onTap: _reading ? null : _import,
             ),
+            SettingsRow(
+              key: const Key('import-tables'),
+              icon: Icons.playlist_add_rounded,
+              label: TableWords(s).title,
+              sub: TableWords(s).rowSub,
+              onTap: () async {
+                final added = await openPage<bool>(context, const TablesScreen());
+                if (added ?? false) await _load();
+              },
+            ),
           ],
         ),
         SectionLabel(s.ms('whereItIs')),
@@ -168,6 +186,18 @@ class _DataScreenState extends State<DataScreen> {
               ],
             ],
           ),
+        ),
+        const SizedBox(height: Space.cardGap),
+        RowGroup(
+          children: [
+            SettingsRow(
+              key: const Key('data-routes'),
+              icon: Icons.route_outlined,
+              label: s.ms('routes'),
+              sub: s.ms('routesSub'),
+              onTap: () => openPage<void>(context, const RoutesScreen()),
+            ),
+          ],
         ),
         const SizedBox(height: Space.section),
         RowGroup(

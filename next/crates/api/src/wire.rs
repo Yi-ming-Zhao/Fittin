@@ -6,7 +6,11 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod body;
+mod cardio;
+mod editor;
 mod form;
+mod free;
 mod me;
 mod progress;
 mod review;
@@ -14,7 +18,11 @@ mod start;
 mod tables;
 mod year;
 
+pub use body::*;
+pub use cardio::*;
+pub use editor::*;
 pub use form::*;
+pub use free::*;
 pub use me::*;
 pub use progress::*;
 pub use review::*;
@@ -589,6 +597,220 @@ pub enum Request {
         text: String,
         how: TakeHow,
     },
+
+    // ---- Body and cardio ----
+    /// How the body goes. `days`: only so many days back from now are in the charts; `None`:
+    /// all. `offset_minutes` is as in [`Request::Months`]. Answered with [`Response::Body`].
+    Body {
+        offset_minutes: i32,
+        days: Option<u32>,
+    },
+    /// The unit of weights on the body page; waists go with it. Until the lifter chooses, that
+    /// of the settings. Answered with [`Response::Settings`].
+    SetBodyUnit {
+        unit: WeightUnit,
+    },
+    /// Saves a measurement: a new one, or over the one with this id, which the app makes.
+    /// Answered with [`Response::Measurement`], or with [`Response::MeasurementProblems`]
+    /// and nothing is saved.
+    SaveMeasurement {
+        id: String,
+        form: MeasurementForm,
+    },
+    /// Deletes a measurement, or takes that back. Answered with [`Response::Measurement`].
+    DeleteMeasurement {
+        id: String,
+        deleted: bool,
+    },
+    /// The progress photos, newest first. Answered with [`Response::Photos`].
+    Photos,
+    /// Remembers a photo the app has saved as a file. `weight` is not looked at. Answered with
+    /// [`Response::Photos`].
+    SavePhoto {
+        photo: PhotoCard,
+    },
+    /// The app deletes the file. Answered with [`Response::Photos`].
+    DeletePhoto {
+        id: String,
+    },
+    /// The first page of cardio. `offset_minutes` is as in [`Request::Months`]. Answered with
+    /// [`Response::Cardio`].
+    Cardio {
+        offset_minutes: i32,
+    },
+    /// The built-in activities and those of the lifter, these first. Answered with
+    /// [`Response::CardioActivities`].
+    CardioActivities,
+    /// Saves an activity of the lifter: a new one, or over the one with this id. The app makes
+    /// the id: `user-cardio:` and something unique. Answered with
+    /// [`Response::CardioActivity`], or with [`Response::CardioActivityProblems`] and nothing
+    /// is saved.
+    SaveCardioActivity {
+        id: String,
+        form: CardioActivityForm,
+    },
+    /// Deletes an activity of the lifter, or takes that back. Records of it stay. Answered with
+    /// [`Response::CardioActivity`].
+    DeleteCardioActivity {
+        id: String,
+        deleted: bool,
+    },
+    /// Newest first, begun before `before`. Answered with [`Response::CardioRecords`].
+    CardioRecords {
+        before: Option<f64>,
+        limit: u32,
+    },
+    /// Answered with [`Response::CardioRecord`].
+    CardioRecord {
+        id: String,
+    },
+    /// Saves a record: a new one typed in by hand, or over the one with this id. Answered with
+    /// [`Response::CardioRecord`], or with [`Response::CardioProblems`] and nothing is saved.
+    SaveCardioRecord {
+        id: String,
+        form: CardioForm,
+    },
+    /// Deletes a record, or takes that back. Its route is let go the next time the app starts.
+    /// Answered with [`Response::CardioRecord`].
+    DeleteCardioRecord {
+        id: String,
+        deleted: bool,
+    },
+    /// Begins to record an activity. The app makes the id, which the record will have too.
+    /// `at` is the time, `ticks` milliseconds of a clock that never runs back
+    /// (`Stopwatch`); it may start again with the app. Refused while another one goes on.
+    /// Answered with [`Response::Recording`].
+    StartRecording {
+        id: String,
+        activity: String,
+        at: f64,
+        ticks: f64,
+        auto_pause: bool,
+    },
+    /// What happened in a recording until `at`; nothing: only time went by. The app sends every
+    /// position, and asks once a second for what to show. To save the battery, positions are
+    /// written every five seconds; `save`: now, because the app is leaving the screen.
+    /// Answered with [`Response::Recording`].
+    Record {
+        id: String,
+        at: f64,
+        ticks: f64,
+        events: Vec<RecordingEvent>,
+        save: bool,
+    },
+    /// A recording as it stands. Answered with [`Response::Recording`].
+    Recording {
+        id: String,
+    },
+    /// Lets go of a recording for good. Answered with [`Response::Recording`], as it was.
+    DiscardRecording {
+        id: String,
+    },
+    /// Saves a recording that is over. `form`: what the lifter changed. Answered with
+    /// [`Response::CardioRecord`], or with [`Response::CardioProblems`] when something the
+    /// activity needs was not measured.
+    SaveRecording {
+        id: String,
+        form: Option<CardioForm>,
+    },
+    /// The route of a record or a recording, to draw. Answered with [`Response::Route`].
+    Route {
+        id: String,
+    },
+    /// The route of a record over a picture of a map. `zoom`: `None` for the nearest that shows
+    /// all of it. Answered with [`Response::RouteMap`].
+    RouteMap {
+        id: String,
+        zoom: Option<u32>,
+    },
+    /// The route of a record as a GPX file. Answered with [`Response::RouteFile`].
+    ExportRoute {
+        id: String,
+    },
+    /// Deletes the route and the laps of a record for good. The record stays. Answered with
+    /// [`Response::CardioRecord`].
+    DeleteRoute {
+        id: String,
+    },
+    /// The routes on this device, newest first. Answered with [`Response::Routes`].
+    Routes,
+    /// A file to import, in `parts` parts of at most 4 MB, from part 0 on: `data` in base64.
+    /// The app makes the id. The core keeps one file at a time, in memory only. Answered with
+    /// [`Response::ImportPart`], and after the last part with [`Response::Import`] or
+    /// [`Response::ImportProblem`].
+    ImportFile {
+        id: String,
+        name: String,
+        part: u32,
+        parts: u32,
+        data: String,
+        offset_minutes: i32,
+    },
+    /// Reads the CSV file again, with the columns the lifter says. Answered with
+    /// [`Response::Import`].
+    ImportColumns {
+        file: String,
+        columns: ImportColumns,
+    },
+    /// Saves these records of the file, by their ids. Answered with [`Response::Imported`].
+    ImportRecords {
+        file: String,
+        records: Vec<String>,
+    },
+
+    // The plan editor.
+    /// A form as the page of the program will show it, and what is wrong with it. Nothing is
+    /// saved. Answered with [`Response::FormView`].
+    FormView {
+        form: ProgramForm,
+    },
+    /// Keeps a form that is not saved yet, one for each program and one for a new program,
+    /// until it is saved or dropped. Answered with [`Response::Draft`], without the form.
+    KeepDraft {
+        form: ProgramForm,
+    },
+    /// The form that was kept for a program; `None` is the new one. Answered with
+    /// [`Response::Draft`].
+    Draft {
+        id: Option<String>,
+    },
+    /// Every form that is kept, the one changed last first. Answered with
+    /// [`Response::Drafts`].
+    Drafts,
+    /// Answered with [`Response::Drafts`].
+    DropDraft {
+        id: Option<String>,
+    },
+    /// How the weight of an exercise moves, when that is one of the patterns. Answered with
+    /// [`Response::Pattern`].
+    Pattern {
+        slot: SlotForm,
+        track: Option<TrackForm>,
+    },
+    /// The exercise and its track with this pattern; its sets stay, and their weights are
+    /// written so that they fit it. Nothing is saved. An exercise without a track gets one
+    /// with the id `new_track`. Answered with [`Response::Patterned`].
+    ApplyPattern {
+        slot: SlotForm,
+        track: Option<TrackForm>,
+        pattern: PatternForm,
+        new_track: String,
+    },
+    /// The squares of the QR code of a text. Answered with [`Response::QrCode`].
+    QrCode {
+        text: String,
+    },
+    /// What to start with on each of these exercises, trained without a plan. Answered with
+    /// [`Response::FreeSuggestions`].
+    FreeSuggestions {
+        exercises: Vec<ExerciseName>,
+    },
+    /// Starts a workout of the lifter's own. No program moves by it. Asked twice with the
+    /// same id, it starts one. Answered with [`Response::Workout`].
+    StartFree {
+        id: String,
+        exercises: Vec<FreeExercise>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -672,6 +894,45 @@ pub enum Response {
     // Me: a file with everything, read back in.
     FileContents(FileContents),
     FileProblem(FileProblem),
+
+    // ---- Body and cardio ----
+    Body(BodyView),
+    Measurement(MeasurementView),
+    MeasurementProblems(Vec<MeasurementProblem>),
+    Photos(Vec<PhotoCard>),
+    Cardio(CardioHub),
+    CardioActivities(Vec<CardioActivityView>),
+    CardioActivity(CardioActivityView),
+    CardioActivityProblems(Vec<CardioActivityProblem>),
+    CardioRecords(Vec<CardioCard>),
+    CardioRecord(CardioRecordView),
+    CardioProblems(Vec<CardioProblem>),
+    Recording(RecordingView),
+    Route(RouteView),
+    RouteMap(RouteMapView),
+    RouteFile(RouteFile),
+    Routes(Vec<RouteCard>),
+    /// This part is there; more are to come.
+    ImportPart {
+        part: u32,
+    },
+    Import(ImportView),
+    ImportProblem(ImportProblem),
+    /// So many records were saved.
+    Imported {
+        records: u32,
+    },
+
+    // The plan editor.
+    FormView(FormView),
+    Draft(Draft),
+    Drafts(Vec<DraftCard>),
+    /// `None`: the lifter's own rules.
+    Pattern(Option<PatternForm>),
+    Patterned(Patterned),
+    QrCode(QrCode),
+    /// In the order they were asked for.
+    FreeSuggestions(Vec<FreeSuggestion>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1011,6 +1272,9 @@ pub struct TrackView {
     pub stage: Option<String>,
     /// At least one; a track without a ladder has one.
     pub stages: Vec<StageView>,
+    /// How it moves, when that is one of the patterns of the editor; otherwise the rules of
+    /// its stages say it.
+    pub pattern: Option<PatternForm>,
 }
 
 /// The first working weight of a track.

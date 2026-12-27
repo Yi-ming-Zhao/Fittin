@@ -36,6 +36,13 @@ impl Shown {
         self.find(exercise).map_or(exercise.id.as_str(), Found::id).to_string()
     }
 
+    /// Whether it is held for a time instead of repeated.
+    pub(crate) fn timed(&self, exercise: &Exercise) -> bool {
+        self.find(exercise)
+            .and_then(Found::exercise)
+            .is_some_and(|known| known.execution.measurement == library::Measurement::Duration)
+    }
+
     /// What to call an exercise. Programs and workouts keep the names they were saved
     /// with, sometimes in one language only. When these are names of an exercise in the
     /// library, its short name in the language of the app is shown. A name that says something

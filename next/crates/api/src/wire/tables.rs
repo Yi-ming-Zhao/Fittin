@@ -73,7 +73,7 @@ pub struct HistoryPreview {
     /// The tables in the order they were sent. While one has issues, nothing is imported.
     pub tables: Vec<TableCheck>,
     /// The workouts that are not there yet, oldest first.
-    pub new: Vec<WorkoutCard>,
+    pub added: Vec<WorkoutCard>,
     /// How many are there already, exactly like this.
     pub same: u32,
     /// Those that are there already and are not the same, or were deleted, or began in the

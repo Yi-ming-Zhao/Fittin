@@ -120,7 +120,10 @@ mod files {
         pub(crate) fn restore_backup(&mut self, name: &str) -> Result<(), Failure> {
             let (files, backup) = self.backup_named(name)?;
             let now = self.now_ms();
+            // The backup that is made of the data as it is now has all of a recording.
+            self.write_live()?;
             files.backups.restore(&mut self.store, &backup.path, now)?;
+            self.live = None;
             Ok(())
         }
     }

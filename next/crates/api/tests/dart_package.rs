@@ -20,6 +20,10 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/body_cardio.rs"]
+mod body_cardio;
+#[path = "dart_package/editor.rs"]
+mod editor;
 #[path = "dart_package/me.rs"]
 mod me;
 #[path = "dart_package/owned.rs"]
@@ -80,6 +84,8 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
     progress::trace(&mut tracer);
+    body_cardio::trace(&mut tracer);
+    editor::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -100,9 +106,19 @@ fn problems_in(format: &Format, at: &str, problems: &mut Vec<String>) {
     }
 }
 
+/// Words Dart keeps for itself: a field with such a name is no Dart.
+const RESERVED: [&str; 24] = [
+    "assert", "case", "catch", "class", "const", "default", "do", "extends", "final", "finally",
+    "is", "new", "null", "rethrow", "switch", "this", "throw", "try", "var", "void", "with",
+    "super", "enum", "in",
+];
+
 fn problems_in_fields(fields: &[Named<Format>], at: &str, problems: &mut Vec<String>) {
     for field in fields {
         problems_in(&field.value, &format!("{at}.{}", field.name), problems);
+        if RESERVED.contains(&field.name.as_str()) {
+            problems.push(format!("{at}.{}: a word of Dart", field.name));
+        }
     }
 }
 
@@ -148,6 +164,7 @@ fn the_check_itself_refuses_wide_integers_tuples_and_bytes() {
         mixed: (u32, bool),
         small: u8,
         raw: serde_bytes_like::Bytes,
+        new: bool,
     }
     mod serde_bytes_like {
         #[derive(serde::Serialize, serde::Deserialize)]
@@ -169,6 +186,7 @@ fn the_check_itself_refuses_wide_integers_tuples_and_bytes() {
         "Bad.pair: TupleArray { content: U32, size: 2 }",
         "Bad.mixed: Tuple([U32, Bool])",
         "Bad.small: U8",
+        "Bad.new: a word of Dart",
         "BadEnum::Pair: Tuple([U32, U32])",
         "BadEnum::Wide.big: U64",
         "Bytes: F32",
@@ -760,6 +778,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         start,
         weight: Some(kg(102.5)),
         stage: Some("t1-3x5".into()),
+        pattern: Some(wire::PatternForm::Stay),
         stages: vec![wire::StageView {
             id: "t1-3x5".into(),
             name: "3x5".into(),
@@ -982,6 +1001,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     requests.extend(tables::requests());
     requests.extend(year::requests());
     requests.extend(review::requests());
+    requests.extend(editor::requests());
     let mut responses = vec![
         (
             "about",
@@ -1127,13 +1147,16 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
     ];
-    responses.extend(owned::responses(program_view(program_card)));
+    responses.extend(owned::responses(program_view(program_card.clone())));
     responses.extend(start::responses());
     responses.extend(tables::responses(card(wire::Status::Finished, Some(1.0), None)));
     responses.extend(year::responses());
     responses.extend(review::responses());
     responses.extend(me::responses());
     responses.extend(progress::responses());
+    requests.extend(body_cardio::requests());
+    responses.extend(body_cardio::responses());
+    responses.extend(editor::responses(program_view(program_card)));
     (requests, responses)
 }
 

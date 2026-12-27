@@ -281,6 +281,10 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   weight in numbers under it; a size the gym does not have is there as a shade (20%). Small
   plates are drawn larger than they are, so a 0.25 can still be seen. `EquipmentGlyph` — one line drawing for each
   kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
+- `TrendChart` — values over days: every value a muted dot of 5 px (3 px for a year), and one smooth `accent` line
+  (their average) with a soft fall-off below, that never swings past a day; three or four
+  hairlines with round values; first, middle and last day under them. A finger on it shows a
+  day, its value and its average beside the point. `TrendLegend` names dot and line.
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
 - `LineChart`, `BarChart`, `Sparkline` (`charts/`) — values over time on hairlines, the unit
@@ -347,7 +351,9 @@ Scroll view on the canvas. Top to bottom:
      While its rest runs the pill floats right above the tab bar and the page ends that
      much lower, so its last rows are never stuck under it.
    - The calendar button opens "Choose today's workout": the days of this week, the next
-     one marked, done ones checked.
+     one marked, done ones checked. Above them days of earlier weeks that were given
+     back ("From week 2": Train it now, Leave it out), below them "Skip Day 2 this week",
+     which asks once: nothing is recorded and no weight moves.
    - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
      plan", body line, buttons Browse plans (primary), Free training, Record cardio (1.6).
 3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42%",
@@ -395,8 +401,46 @@ that only help to suggest accessory weights are folded behind "13 accessory maxe
 first weight, and the weight right in `numInline`. Without a weight a row has its sets and
 "—"; one line under the intro says once that a dash is chosen in the first workout (the only
 line when no exercise has a weight). A lift whose max was left out says "5RM not entered". Back returns to the maxes as typed; "Start plan" → Today.
-**Later steps** (editor, paste, scan, share): their buttons open a sheet with an `EmptyState`
-that says what comes.
+A weight in the review that is not a share of a max sits in a hairline box: a tap opens the
+weight pad, with the plan's or the suggested weight one tap away. Weights from the lifter's
+own sets are used as they stand and say why ("From 80 kg × 8 on 3 Dec, 10% lighter"); one line
+at the top says they are light on purpose. Plans that take five-rep maxes have a 5RM / 1RM
+switch over the rows.
+**With a plan**: ⋯ in the header holds Make a copy, Rename and Delete (the last two only for
+the lifter's own; the plan that is running says "Stop the plan first"). A plan that was stopped
+has a card at the top: "Stopped in week 2 of 12", its workouts and date, "Go on in week 2".
+**Share**: a sheet with the QR code, always black on white with its margin, one line on how to
+read it, and "Copy as text" as the only button. Too large for a code: the sheet says so and
+text is the way. **Paste**: one field, checked as it changes; under it the plan (stats, days,
+what is different here) and "Add to my plans". **Scan**: the camera over the whole page, on
+phones only; a plan code leads to the same preview, any other says what is wrong and scanning
+goes on.
+
+### 4.2b The plan editor
+Plan → day → exercise → sets, one level per page, with the path at the top ("My plan ›
+Day 1"); a tap on a part of it goes there. Nothing has its own Save: Save on the first page
+keeps the whole plan, and a line under the name says when that makes a copy (a built-in plan,
+or the one that is running). Every change is kept on the device at once; coming back says
+"Your changes are still here" with "Start over".
+- **Weeks** are chips; equal weeks in a row are one chip ("1–12"). A change goes to all of
+  them; "Change one week alone" splits it off.
+- **Cards** (days, exercises) have one grip: drag it to move the card, tap it for Copy,
+  Replace and Delete. Delete has no question, only Undo.
+- **Sets** are a table (sets × reps, weight, RPE) with number keys docked under it, or text
+  ("wu 1x5 50%, 1x1 @8, 4x3 -10%"). The text is checked while typing: a line under it says what
+  is wrong and the place is underlined; what was typed stays.
+- **How the weight moves** is one sentence and a choice of patterns (stays, add when done, reps
+  first, steps as in GZCLP, by RPE, with the max). "Own rules" opens the full rules, a page
+  further in.
+- **Problems** are one quiet line over the dock; a tap goes to the place. They are not shown
+  for a plan that was just begun, until Save is pressed.
+
+### 4.2c Free training
+From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
+first); then a card per exercise: name, last time, and sets × reps and weight already filled
+in from it. Sets have − and +, reps and weight open the pads. One primary button, "Start
+training". The list is kept until it is started. A free workout that is open is gone on with
+instead. The plan does not move.
 
 ### 4.3 Session
 Full screen, no tab bar, on the canvas. In the gym it is touched a hundred times: one tap logs a
@@ -636,6 +680,45 @@ first. In an empty app there is one button only.
 **The start.** The web page draws the bare bar, the app draws the same bar in the same place and
 slides the plates on. The app never waits for the drawing; "Opening your training" is there only
 after 1.2 seconds.
+
+### 4.6 Body and cardio (tab 5)
+One tab, two pages behind a `FittinSegmented` "Body | Cardio" under the title; the app opens
+on the page that was open last. "Record cardio" on Today opens the cardio page. No coach, no
+meet, no weight-class advice: these pages say what was measured and leave the rest to the
+lifter. Changes of body weight are never green or red, because the app does not know which
+way is good.
+
+**Body.** One highlighted card: the last weigh-in as the hero number with its day, the change
+since the one before, then the 7-day average and the change against the week before, the chart
+(`TrendChart`: raw weigh-ins as muted dots, the 7-day average as the one accent line, axis
+labels and units, a finger on it reads a day), the range chips and the one primary button
+"Weigh in". kg or lb here is its own setting (someone may train in pounds and weigh in
+kilograms); the waist follows it (cm or in). Under it body fat and waist as two equal cards
+that open their chart, then progress photos, then the last five entries of the log.
+- **Weigh in** is a sheet with the number pad and, as quick keys, the weights around the last
+  one: a normal morning is two taps. Body fat, waist, note and date are one tap further, in a
+  sheet of rows over one number pad (`FormNumberRow`).
+- **Deleting** an entry shows Undo. A photo has no undo (its file goes), so it asks first.
+- **Photos** are files of the app on this device and nowhere else, which the empty state
+  says. Two photos make a comparison with a handle to drag; any two days can be picked.
+
+**Cardio.** Order: what is unfinished (it can be lost, so it comes first), start (the four
+last used activities as tiles, "All activities"), this week in three numbers, recent
+records, then import and the routes on this device as rows.
+- **Before the start** the screen says what it is waiting for. The location is asked for only
+  after a tap on the button, with one sentence on what it is for; Start waits until the
+  position is good to 50 m. Entering by hand is always one tap away.
+- **While recording** the moving time is the hero (88 px), distance and pace under it, then the
+  route as a line drawing and the laps. The controls are one dock at the bottom: Lap, Pause
+  (large, the only accent), Lock. Paused: Resume and Finish. Locked: one button to hold; back
+  does nothing. Auto-pause and Discard are in the ⋯ menu.
+- **Pace belongs to the sport**: min/km on foot, km/h on a bike, /500 m on a rower, /100 m in
+  water. What was not measured is not shown, never 0.
+- **Routes** are drawn by the app itself, start as a ring and end as a dot, with kilometre
+  marks; gaps in the track stay gaps. An online map is a second step that says what it sends (one
+  point, the middle) and is loaded only after a yes.
+- **Import** shows what is in the file before anything is saved; what is already here is
+  marked and not ticked.
 
 ## 5. Everything else
 

@@ -10,6 +10,7 @@ class TrackView {
     this.weight,
     this.stage,
     required this.stages,
+    this.pattern,
   });
 
   static TrackView deserialize(BinaryDeserializer deserializer) {
@@ -21,6 +22,7 @@ class TrackView {
       weight: TraitHelpers.deserializeOptionWeight(deserializer),
       stage: TraitHelpers.deserializeOptionStr(deserializer),
       stages: TraitHelpers.deserializeVectorStageView(deserializer),
+      pattern: TraitHelpers.deserializeOptionPatternForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -41,6 +43,7 @@ class TrackView {
   final Weight? weight;
   final String? stage;
   final List<StageView> stages;
+  final PatternForm? pattern;
 
   TrackView copyWith({
     String? id,
@@ -49,6 +52,7 @@ class TrackView {
     Weight? Function()? weight,
     String? Function()? stage,
     List<StageView>? stages,
+    PatternForm? Function()? pattern,
   }) {
     return TrackView(
       id: id ?? this.id,
@@ -57,6 +61,7 @@ class TrackView {
       weight: weight == null ? this.weight : weight(),
       stage: stage == null ? this.stage : stage(),
       stages: stages ?? this.stages,
+      pattern: pattern == null ? this.pattern : pattern(),
     );
   }
 
@@ -68,6 +73,7 @@ class TrackView {
     TraitHelpers.serializeOptionWeight(weight, serializer);
     TraitHelpers.serializeOptionStr(stage, serializer);
     TraitHelpers.serializeVectorStageView(stages, serializer);
+    TraitHelpers.serializeOptionPatternForm(pattern, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -88,7 +94,8 @@ class TrackView {
       && start == other.start
       && weight == other.weight
       && stage == other.stage
-      && listEquals(stages, other.stages);
+      && listEquals(stages, other.stages)
+      && pattern == other.pattern;
   }
 
   @override
@@ -99,6 +106,7 @@ class TrackView {
         weight,
         stage,
         stages,
+        pattern,
       );
 
   @override
@@ -112,7 +120,8 @@ class TrackView {
         'start: $start, '
         'weight: $weight, '
         'stage: $stage, '
-        'stages: $stages'
+        'stages: $stages, '
+        'pattern: $pattern'
         ')';
       return true;
     }());

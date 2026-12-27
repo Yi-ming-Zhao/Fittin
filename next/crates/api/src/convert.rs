@@ -31,6 +31,7 @@ macro_rules! same_words {
         }
     )+};
 }
+pub(crate) use same_words;
 
 same_words! {
     plan::MaxKind => MaxKind { TrainingMax, OneRepMax, FiveRepMax }

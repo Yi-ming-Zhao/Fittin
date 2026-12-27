@@ -1,0 +1,141 @@
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'phone.dart';
+import 'phone_shared.dart';
+
+Phone openPhone() => Phone(
+  photos: _FilePhotos(),
+  location: PluginLocation(),
+  background: _AndroidBackground(),
+  files: PluginFiles(),
+);
+
+class _FilePhotos with PluginPhotos implements PhotoFiles {
+  Future<Directory> get _folder async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/photos');
+
+  Future<File> _file(String id) async {
+    final folder = await _folder;
+    await folder.create(recursive: true);
+    return File('${folder.path}/$id.jpg');
+  }
+
+  @override
+  bool get hasCamera => Platform.isAndroid || Platform.isIOS;
+
+  @override
+  Future<void> save(String id, Uint8List bytes) async {
+    final file = await _file(id);
+    // Under another name first, so a kill in the middle leaves no half picture.
+    final next = await File('${file.path}.new').writeAsBytes(bytes, flush: true);
+    await next.rename(file.path);
+  }
+
+  @override
+  Future<Uint8List?> read(String id) async {
+    final file = await _file(id);
+    return await file.exists() ? file.readAsBytes() : null;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    final file = await _file(id);
+    if (await file.exists()) await file.delete();
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    final folder = await _folder;
+    if (await folder.exists()) await folder.delete(recursive: true);
+  }
+}
+
+/// `android/app/src/main/kotlin/.../MainActivity.kt`: as in 1.6. Nothing is asked for
+/// silently, and nobody is made to give up saving battery.
+class _AndroidBackground implements BackgroundSupport {
+  static const _channel = MethodChannel('fittin/cardio-background');
+
+  bool get _supported => defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Future<BackgroundStatus?> status({bool askNotifications = false}) async {
+    if (!_supported) return null;
+    try {
+      final value = await _channel.invokeMapMethod<String, dynamic>(
+        askNotifications ? 'requestNotification' : 'status',
+      );
+      if (value == null) return null;
+      return BackgroundStatus(
+        notifications: value['notificationsEnabled'] == true,
+        batteryUnrestricted: value['batteryUnrestricted'] == true,
+        powerSaver: value['powerSaveMode'] == true,
+      );
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    if (!_supported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openSettings') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+}
+
+LocationSettings recordingSettings(RecordingNotice? notice) {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return AndroidSettings(
+      accuracy: LocationAccuracy.bestForNavigation,
+      // The core decides what is a step.
+      distanceFilter: 0,
+      forceLocationManager: true,
+      intervalDuration: const Duration(seconds: 1),
+      foregroundNotificationConfig: notice == null
+          ? null
+          : ForegroundNotificationConfig(
+              notificationTitle: notice.title,
+              notificationText: notice.text,
+              notificationChannelName: notice.channel,
+              notificationIcon: const AndroidResource(name: 'ic_stat_running'),
+              enableWakeLock: true,
+              setOngoing: true,
+            ),
+    );
+  }
+  return AppleSettings(
+    accuracy: LocationAccuracy.bestForNavigation,
+    activityType: ActivityType.fitness,
+    distanceFilter: 0,
+    pauseLocationUpdatesAutomatically: false,
+    showBackgroundLocationIndicator: notice != null,
+    allowBackgroundLocationUpdates: notice != null,
+  );
+}
+
+bool get locationInBackground => true;
+
+bool get locationSupported => Platform.isAndroid || Platform.isIOS;
+
+/// Phones have a share sheet; a computer asks where to save.
+bool get hasShareSheet => Platform.isAndroid || Platform.isIOS;
+
+Future<bool> saveFile(String name, String mime, Uint8List bytes) async {
+  final place = await getSaveLocation(suggestedName: name);
+  if (place == null) return false;
+  await XFile.fromData(bytes, mimeType: mime, name: name).saveTo(place.path);
+  return true;
+}

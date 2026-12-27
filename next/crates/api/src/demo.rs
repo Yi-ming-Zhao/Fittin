@@ -6,7 +6,9 @@
 //! the same `now` gives the same lifter.
 
 use std::cell::Cell;
+use std::collections::BTreeSet;
 
+use fittin_cardio::{Fix, What};
 use fittin_core::Loads;
 use fittin_engine::run::next_day;
 use fittin_plan::program::Exercise;
@@ -14,7 +16,8 @@ use fittin_plan::program::Exercise;
 use crate::convert::{self, bad, core_ms};
 use crate::place::Place;
 use crate::wire::{
-    Change, DoneSet, EntryView, ExerciseName, Failure, Home, LiftMax, Reps, Request, Response,
+    CardioForm, CardioMetric, Change, DoneSet, EntryView, ExerciseName, Failure, Home, Length,
+    LengthUnit, LiftMax, MeasurementForm, MetricValue, RecordingEvent, Reps, Request, Response,
     Role, SetView, Weight, WeightUnit, WorkoutView,
 };
 use crate::{Core, numbers};
@@ -205,6 +208,8 @@ impl Core {
             clock.at(end);
             self.save_command(&id, "finish", &[Change::Finish])?;
         }
+        self.weigh_ins(&clock, first)?;
+        self.cardio_of_the_demo(&clock, first)?;
         // Today: 7 sets in, the last a minute ago.
         let today = (now - 25 * MINUTE, now - MINUTE);
         self.train(&clock, &mut dice, "demo-today", DAYS, today, Some(7))?;
@@ -270,7 +275,149 @@ impl Core {
             && self.store.active_run_id()?.is_none()
             && self.store.open_workouts()?.is_empty()
             && self.store.finished_workouts()?.is_empty()
-            && self.store.discarded_workouts()?.is_empty())
+            && self.store.discarded_workouts()?.is_empty()
+            && self.store.measurements()?.is_empty()
+            && self.store.cardio_records()?.is_empty()
+            && self.store.recordings()?.is_empty())
+    }
+
+    /// Ten weeks on the scale, at first on Mondays and in the last ten days every morning
+    /// but one. With body fat and waist now and then.
+    fn weigh_ins(&mut self, clock: &Pretend, first: i64) -> Result<(), Failure> {
+        // Dice of its own: what is lifted does not depend on it.
+        let mut dice = Dice(SEED + 1);
+        let weekly = (0..DAYS).step_by(7);
+        let daily = (DAYS - 10..=DAYS).filter(|day| *day != DAYS - 4);
+        let days: BTreeSet<i64> = weekly.chain(daily).collect();
+        for day in days {
+            let at = first + day * DAY + (415 + dice.below(40) as i64) * MINUTE;
+            clock.at(at);
+            // Down by about 250 g a week, and up to 600 g more or less from day to day.
+            let kg = 84.6 - 0.25 * day as f64 / 7.0 + dice.below(13) as f64 * 0.1 - 0.6;
+            let measured = day % 21 == 0;
+            let note = match (day == DAYS - 7, self.language()?.as_str()) {
+                (false, _) => "",
+                (true, "zh") => "昨晚聚餐",
+                (true, _) => "After a big dinner",
+            };
+            let share = day as f64 / DAYS as f64;
+            let form = MeasurementForm {
+                at: at as f64,
+                weight: Some(Weight { value: (kg * 10.0).round() / 10.0, unit: WeightUnit::Kg }),
+                body_fat: measured.then(|| ((18.4 - 1.2 * share) * 10.0).round() / 10.0),
+                waist: measured.then(|| Length {
+                    value: 87.5 - (4.0 * share).round() / 2.0,
+                    unit: LengthUnit::Cm,
+                }),
+                note: note.to_string(),
+            };
+            self.done(Request::SaveMeasurement { id: format!("demo-weight-{day}"), form })?;
+        }
+        Ok(())
+    }
+
+    /// Two runs in a park, the second with a stop, and a ride on the spot by the clock.
+    fn cardio_of_the_demo(&mut self, clock: &Pretend, first: i64) -> Result<(), Failure> {
+        let evening = |day: i64| first + day * DAY + 18 * 60 * MINUTE;
+        for (day, turns, stop) in [(DAYS - 9, 1.0, None), (DAYS - 2, 1.25, Some(1100))] {
+            let (id, at) = (format!("demo-run-{day}"), evening(day));
+            clock.at(at);
+            self.done(Request::StartRecording {
+                id: id.clone(),
+                activity: "cardio:running".into(),
+                at: at as f64,
+                ticks: 0.0,
+                auto_pause: false,
+            })?;
+            let end = self.run_in_the_park(at, turns, stop)?;
+            clock.at(at + end);
+            // By the clocks no time has gone by since the start: the positions brought it along.
+            self.done(Request::Record {
+                id: id.clone(),
+                at: at as f64,
+                ticks: 0.0,
+                events: vec![RecordingEvent::Finish],
+                save: true,
+            })?;
+            self.done(Request::SaveRecording { id, form: None })?;
+        }
+        let (id, at) = ("demo-ride".to_string(), evening(DAYS - 5));
+        clock.at(at);
+        self.done(Request::StartRecording {
+            id: id.clone(),
+            activity: "cardio:indoor-cycling".into(),
+            at: at as f64,
+            ticks: 0.0,
+            auto_pause: false,
+        })?;
+        let end = 32 * MINUTE;
+        clock.at(at + end);
+        self.done(Request::Record {
+            id: id.clone(),
+            at: (at + end) as f64,
+            ticks: end as f64,
+            events: vec![RecordingEvent::Finish],
+            save: true,
+        })?;
+        let value = |metric, value| MetricValue { metric, value };
+        let form = CardioForm {
+            activity: "cardio:indoor-cycling".into(),
+            at: at as f64,
+            metrics: vec![
+                value(CardioMetric::Duration, 1920.0),
+                value(CardioMetric::HeartRate, 131.0),
+                value(CardioMetric::Calories, 290.0),
+            ],
+            elapsed: None,
+            note: String::new(),
+        };
+        self.done(Request::SaveRecording { id, form: Some(form) })
+    }
+
+    /// Positions along a crooked loop of 5.2 km, one every three seconds: so many turns, with
+    /// a stop of two minutes after so many positions. The milliseconds it took.
+    fn run_in_the_park(&mut self, at: i64, turns: f64, stop: Option<i64>) -> Result<i64, Failure> {
+        let mut dice = Dice(at as u64);
+        let live = self.live.as_mut().ok_or_else(|| bad("nothing is recorded"))?;
+        let (mut angle, mut elapsed) = (0.0_f64, 0);
+        for number in 0.. {
+            if angle > turns * std::f64::consts::TAU {
+                break;
+            }
+            if stop == Some(number) {
+                live.happened(elapsed, What::Pause);
+                elapsed += 120_000;
+                live.happened(elapsed, What::Resume);
+            }
+            // In metres from the middle: an egg with two bays.
+            let far = 760.0 + 130.0 * (2.0 * angle + 0.6).cos() + 60.0 * (3.0 * angle).sin();
+            let (east, north) = (1.12 * far * angle.cos(), 0.82 * far * angle.sin());
+            let wander = |dice: &mut Dice| dice.below(21) as f64 * 0.1 - 1.0;
+            let fix = Fix {
+                lat: 51.5073 + (north + wander(&mut dice)) / 111_195.0,
+                lon: -0.1657 + (east + wander(&mut dice)) / 69_200.0,
+                at: at + elapsed,
+                accuracy: 4.0,
+                altitude: None,
+            };
+            live.happened(elapsed, What::Fix(fix));
+            // Between 5:20 and 5:50 for a kilometre, slowest in the middle.
+            let speed = 3.0 + 0.15 * (angle * 1.7).cos();
+            angle += speed * 3.0 / (0.97 * far);
+            elapsed += 3000;
+        }
+        Ok(elapsed)
+    }
+
+    /// Asks the core something that must work.
+    fn done(&mut self, request: Request) -> Result<(), Failure> {
+        match self.try_answer(request)? {
+            Response::MeasurementProblems(wrong) => {
+                Err(Failure::Bug { detail: format!("{wrong:?}") })
+            }
+            Response::CardioProblems(wrong) => Err(Failure::Bug { detail: format!("{wrong:?}") }),
+            _ => Ok(()),
+        }
     }
 
     /// Starts the next day of the program and does its sets between the two times: all of
@@ -449,6 +596,29 @@ mod tests {
         let stuck: Vec<_> =
             progress.lifts.iter().filter(stuck).map(|lift| lift.exercise.id.as_str()).collect();
         assert_eq!((stuck, progress.unread), (vec!["overhead_press"], 2));
+        // On the scale and outdoors.
+        let Response::Body(body) = core.answer(Request::Body { offset_minutes: TOKYO, days: None })
+        else {
+            panic!()
+        };
+        assert_eq!((body.log.len(), body.weight.days), (18, 6));
+        assert!(body.weight.week_change.unwrap() < 0.0, "{:?}", body.weight);
+        assert!(body.log.iter().all(|one| (81.0..=85.5).contains(&one.weight.unwrap())));
+        assert_eq!((body.body_fat.points.len(), body.waist.points.len()), (4, 4));
+        let Response::Cardio(cardio) = core.answer(Request::Cardio { offset_minutes: TOKYO })
+        else {
+            panic!()
+        };
+        let done: Vec<_> = cardio.recent.iter().map(|card| (card.id.as_str(), card.km)).collect();
+        assert_eq!((done.len(), cardio.open.len()), (3, 0));
+        assert!((6.1..6.4).contains(&done[0].1.unwrap()), "{done:?}");
+        assert_eq!(done[1], ("demo-ride", None));
+        assert!((5.0..5.1).contains(&done[2].1.unwrap()), "{done:?}");
+        let pace = cardio.recent[0].pace.unwrap();
+        assert!((310.0..360.0).contains(&pace), "{pace}");
+        let id = cardio.recent[0].id.clone();
+        let Response::Route(route) = core.answer(Request::Route { id }) else { panic!() };
+        assert_eq!((route.lines.len(), route.kilometres.len()), (2, 6));
 
         // The clock is the core's own again, and there is no second lifter on top.
         assert_eq!((now(), core.now_ms()), (None, TODAY as i64 + 5_000));
@@ -499,7 +669,7 @@ mod tests {
         );
         assert_eq!(
             months,
-            [(2026, 12, 10, 53366.0), (2026, 11, 15, 90956.0), (2026, 10, 8, 44923.0)]
+            [(2026, 12, 11, 54088.5), (2026, 11, 16, 91183.5), (2026, 10, 9, 45310.5)]
         );
     }
 
@@ -531,7 +701,31 @@ mod tests {
             maxes: vec![],
             weights: vec![],
         };
+        let measured = MeasurementForm {
+            at: TODAY,
+            weight: Some(Weight { value: 80.0, unit: WeightUnit::Kg }),
+            body_fat: None,
+            waist: None,
+            note: String::new(),
+        };
+        let row = |id: &str| Request::StartRecording {
+            id: id.into(),
+            activity: "cardio:rowing".into(),
+            at: TODAY,
+            ticks: 0.0,
+            auto_pause: false,
+        };
+        let over = Request::Record {
+            id: "c".into(),
+            at: TODAY + 5_000.0,
+            ticks: 5_000.0,
+            events: vec![RecordingEvent::Finish],
+            save: false,
+        };
         for steps in [
+            vec![Request::SaveMeasurement { id: "m".into(), form: measured }],
+            vec![row("c")],
+            vec![row("c"), over, Request::SaveRecording { id: "c".into(), form: None }],
             vec![start(None)],
             vec![start(None), change(Change::Finish)],
             vec![start(None), change(Change::Discard)],

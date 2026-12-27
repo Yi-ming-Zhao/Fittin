@@ -7,19 +7,26 @@ environment:
   sdk: ^3.14.3
 
 dependencies:
+  archive: ^3.6.1
+  crypto: ^3.0.8
   ffi: ^2.2.0
   file_selector: ^1.1.0
   fittin_api:
     path: packages/fittin_api
   flutter:
     sdk: flutter
+  geolocator: ^14.2.0
   hooks: ^2.2.0
+  http: ^1.6.0
+  image_picker: ^1.2.4
   material_ui: ^1.1.0
+  mobile_scanner: ^7.2.0
   native_toolchain_rust: ^1.1.2
   path_provider: ^2.1.7
   share_plus: ^13.3.1
   url_launcher: ^6.3.2
   web: ^1.1.2
+  xml: ^7.0.0
 
 dev_dependencies:
   flutter_test:

@@ -20,22 +20,24 @@ Future<void> openSession(BuildContext context, {required String id, WorkoutView?
   await app.refreshHome();
 }
 
-/// Starts a workout of [day], or an empty one, and opens it. Taps while it starts do
+/// Starts a workout of [day], of a day that was given back, or an empty one, and opens it. Taps while it starts do
 /// nothing more.
 class WorkoutStarter {
   bool _busy = false;
 
   /// [id] is given when trying again, so the core starts one workout.
-  Future<void> start(BuildContext context, {int? day, String? id}) async {
+  Future<void> start(BuildContext context, {int? day, DayPlace? released, String? id}) async {
     if (_busy) return;
     _busy = true;
     try {
       final app = context.appRead;
       final made = id ?? newId();
       final view = await app.attempt(
-        () => app.core.startWorkout(id: made, day: day),
+        () => released == null
+            ? app.core.startWorkout(id: made, day: day)
+            : app.core.startReleased(id: made, at: released),
         retry: () {
-          if (context.mounted) start(context, day: day, id: made);
+          if (context.mounted) start(context, day: day, released: released, id: made);
         },
       );
       if (view != null && context.mounted) await openSession(context, id: made, view: view);

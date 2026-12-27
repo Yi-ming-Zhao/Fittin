@@ -22,6 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_phone.dart';
+
 /// The bundled fonts, so text is measured as on a phone (the test font is wider).
 Future<void> loadFonts() async {
   const families = {
@@ -78,7 +80,9 @@ class TestDevice implements Device {
     if (type == 'image/png') {
       pictures[name] = bytes;
     } else {
-      files[name] = utf8.decode(bytes);
+      // The decoder drops the mark at the start, which spreadsheets need.
+      final marked = bytes.length > 2 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf;
+      files[name] = '${marked ? '\u{feff}' : ''}${utf8.decode(bytes)}';
     }
     return true;
   }
@@ -111,13 +115,14 @@ class TestDevice implements Device {
 const phones = {'320x640': Size(320, 640), '390x844': Size(390, 844)};
 
 class Harness {
-  Harness._(this.tester, this.folder, this.core, this.state, this.device);
+  Harness._(this.tester, this.folder, this.core, this.state, this.device, this.phone);
 
   final WidgetTester tester;
   final Directory folder;
   final Core core;
   final AppState state;
   final TestDevice device;
+  final FakePhone phone;
 
   /// The app on a fresh database, with the device in [language], at [size].
   static Future<Harness> start(
@@ -141,15 +146,17 @@ class Harness {
     final real = channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db');
     final core = Core(wrap == null ? real : wrap(real));
     final device = TestDevice()..prefs.addAll(prefs);
+    final phone = FakePhone();
     final state = AppState(
       core: core,
       device: device,
       deviceLanguage: language,
+      phone: phone,
       forcedLanguage: demo == Demo.empty ? null : language,
       forcedPalette: palette,
       prepare: demo == Demo.empty ? null : () => dressDemo(demo, core),
     );
-    final harness = Harness._(tester, folder, core, state, device)..setClock();
+    final harness = Harness._(tester, folder, core, state, device, phone)..setClock();
     addTearDown(harness._close);
     await tester.pumpWidget(FittinApp(state: state));
     await harness.settle();

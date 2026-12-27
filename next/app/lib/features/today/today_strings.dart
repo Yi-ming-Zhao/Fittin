@@ -20,6 +20,8 @@ class TodayStrings {
     return name == null || name.isEmpty ? part : '$part${s.zh ? '，' : ', '}$name';
   }
 
+  String get sharePlan => _('Share plan', '分享计划');
+
   // The hero card.
   String get nextSession => _('Next session', '下一次训练');
   String get chosenSession => _('Chosen session', '已选训练');
@@ -59,8 +61,6 @@ class TodayStrings {
   String get browse => _('Browse plans', '浏览计划');
   String get freeTraining => WorkoutStrings(s).freeTraining;
   String get cardio => _('Record cardio', '记录有氧');
-  String get coming => _('Coming in 2.0', '2.0 即将推出');
-  String get cardioComing => _('Cardio recording is still being built for 2.0.', '有氧记录正在为 2.0 开发。');
 
   String get dayFailed => _('The weights could not be read.', '无法读取这天的重量。');
 
@@ -69,6 +69,20 @@ class TodayStrings {
   String get chooseDaySub =>
       _('Any order works. The days you leave stay open this week.', '顺序不限，没练的训练日会留在本周。');
   String get next => _('Next', '下一个');
+  String fromWeek(int n) => _('From week $n', '第 $n 周留下的');
+  String get trainNow => _('Train it now', '现在练');
+  String get leaveOut => _('Leave it out', '不练了');
+  String skipDay(String name) => _('Skip $name this week', '本周跳过$name');
+  String skipTitle(String name) => _('Skip $name?', '跳过$name？');
+  String get skipBody => _(
+    'The week goes on without it. Nothing is recorded, and no weight goes up or down.',
+    '本周继续下一次训练。不留记录，重量也不变。',
+  );
+  String get skipYes => _('Skip', '跳过');
+  String skipped(String name) => _('$name skipped', '已跳过$name');
+  String get leaveTitle => _('Leave this workout out?', '不再练这一次？');
+  String get leaveBody =>
+      _('It will not be offered again. Your plan goes on as it is.', '以后不再提示，计划照常进行。');
   String get done => _('Done', '已完成');
 
   // The two stat cards.

@@ -6,9 +6,9 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BackupCard, BackupWhy, Change, ExerciseForm, ExportFormat, FileContents, FileCount,
-    FileProblem, GymForm, GymView, Home, Palette, PaletteColor, PalettePart, Request, Response,
-    TakeHow, WeightUnit,
+    BackupCard, BackupWhy, CardioForm, CardioMetric, Change, ExerciseForm, ExportFormat,
+    FileContents, FileCount, FileProblem, GymForm, GymView, Home, MeasurementForm, MetricValue,
+    Palette, PaletteColor, PalettePart, Request, Response, TakeHow, WeightUnit,
 };
 use serde_json::Value;
 
@@ -106,6 +106,26 @@ fn filled() -> Core {
         Request::SaveExercise { id: "user-exercise:1".into(), form, copied_from: None },
         Request::SetRest { exercise: "squat".into(), seconds: Some(200) },
         Request::CopyProgram { id: GZCLP.into(), new_id: "user-program:1".into() },
+        Request::SaveMeasurement {
+            id: "m1".into(),
+            form: MeasurementForm {
+                at: clock(),
+                weight: Some(kg(82.5)),
+                body_fat: None,
+                waist: None,
+                note: String::new(),
+            },
+        },
+        Request::SaveCardioRecord {
+            id: "c1".into(),
+            form: CardioForm {
+                activity: "cardio:running".into(),
+                at: clock(),
+                metrics: vec![MetricValue { metric: CardioMetric::Duration, value: 1800.0 }],
+                elapsed: None,
+                note: "easy".into(),
+            },
+        },
     ];
     for request in requests {
         let answer = core.answer(request);
@@ -139,6 +159,9 @@ fn all_of(core: &mut Core) -> Vec<Response> {
         Request::Exercise { id: "user-exercise:1".into() },
         Request::Exercise { id: "squat".into() },
         Request::ExerciseUse { id: "squat".into() },
+        Request::Body { offset_minutes: 0, days: None },
+        Request::Cardio { offset_minutes: 0 },
+        Request::CardioRecord { id: "c1".into() },
     ];
     requests.extend((0..4).map(|day| Request::Day { day }));
     requests.extend(["w1", "w2", "w3", "w4"].map(|id| Request::Workout { id: id.into() }));
@@ -174,6 +197,8 @@ fn a_new_app_shows_the_same_as_the_old_one() {
         exercises: new_one(1),
         gyms: new_one(1),
         palettes: new_one(1),
+        measurements: new_one(1),
+        cardio: new_one(1),
         missing: 0,
         nothing_here: true,
     };
