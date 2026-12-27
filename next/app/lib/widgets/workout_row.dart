@@ -142,13 +142,76 @@ class WorkoutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final w = WorkoutStrings(s);
-    final t = context.tokens;
-    final type = context.type;
-    final day = at(card.startedAt);
-    final title = card.title.isEmpty ? w.freeTraining : card.title;
     final duration = card.totals.duration;
     final volume = card.totals.volume;
+    return DayRow(
+      at: card.startedAt,
+      title: card.title.isEmpty ? WorkoutStrings(s).freeTraining : card.title,
+      value: duration == null ? null : durationText(s, duration),
+      lines: _best(s),
+      note: volume.value > 0 ? volumeText(volume) : null,
+      withMonth: withMonth,
+      footer: footer,
+      onTap: onTap,
+    );
+  }
+
+  /// The best sets of its first two exercises, which are a program's main lifts:
+  /// "Squat 120 × 5 · Bench 85 × 5"; then the first alone, for when both do not fit.
+  /// A set never breaks inside. Without any, the names of the exercises.
+  List<String> _best(Strings s) {
+    final best = [
+      for (final line in card.lines)
+        if (line.best != null) '${line.name} ${shortSet(s, line.best!)}',
+    ];
+    final all = (best.isNotEmpty ? best : [for (final line in card.lines) line.name])
+        .take(2)
+        .map((text) => text.replaceAll(' ', '\u00a0'))
+        .toList();
+    return [all.join(' · '), if (all.length > 1) all.first];
+  }
+}
+
+/// Something of a day, in a list: a date block, a name and a line, and two facts on the right.
+class DayRow extends StatelessWidget {
+  const DayRow({
+    super.key,
+    required this.at,
+    required this.title,
+    this.titleWidget,
+    this.value,
+    this.lines = const [],
+    this.note,
+    this.withMonth = false,
+    this.footer,
+    this.onTap,
+  });
+
+  /// Milliseconds since 1970.
+  final double at;
+  final String title;
+
+  /// In place of the title's text: a number with its unit.
+  final Widget? titleWidget;
+
+  /// Right of the title.
+  final String? value;
+
+  /// Under the title: the first that fits on one line.
+  final List<String> lines;
+
+  /// Under the value.
+  final String? note;
+  final bool withMonth;
+  final Widget? footer;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final t = context.tokens;
+    final type = context.type;
+    final day = DateTime.fromMillisecondsSinceEpoch(at.round());
     final facts = type.numInline.copyWith(fontSize: 14, height: 20 / 14, color: t.fgDim);
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final row = Row(
@@ -182,40 +245,47 @@ class WorkoutRow extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: type.heading,
-                    ),
+                    child:
+                        titleWidget ??
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: type.heading,
+                        ),
                   ),
-                  if (duration != null) ...[
+                  if (value != null) ...[
                     const SizedBox(width: Space.x3),
-                    Text(durationText(s, duration), style: facts),
+                    Text(value!, style: facts),
                   ],
                 ],
               ),
-              const SizedBox(height: Space.x1),
+              if (lines.isNotEmpty || note != null) const SizedBox(height: Space.x1),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: FirstFit(
-                      children: [
-                        for (final text in _best(s))
-                          Text(
-                            text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+                    child: lines.isEmpty
+                        ? const SizedBox.shrink()
+                        : FirstFit(
+                            children: [
+                              for (final text in lines)
+                                Text(
+                                  text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: type.label.copyWith(
+                                    color: t.fgMuted,
+                                    fontFeatures: tabular,
+                                  ),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
                   ),
-                  if (volume.value > 0) ...[
+                  if (note != null) ...[
                     const SizedBox(width: Space.x3),
-                    Text(volumeText(volume), style: facts.copyWith(color: t.fgMuted)),
+                    Text(note!, style: facts.copyWith(color: t.fgMuted)),
                   ],
                 ],
               ),
@@ -243,21 +313,6 @@ class WorkoutRow extends StatelessWidget {
     if (onTap == null) return content;
     // A row of a card does not shrink on its own; only its highlight shows.
     return Pressable(onTap: onTap, pressedScale: 1, child: content);
-  }
-
-  /// The best sets of its first two exercises, which are a program's main lifts:
-  /// "Squat 120 × 5 · Bench 85 × 5"; then the first alone, for when both do not fit.
-  /// A set never breaks inside. Without any, the names of the exercises.
-  List<String> _best(Strings s) {
-    final best = [
-      for (final line in card.lines)
-        if (line.best != null) '${line.name} ${shortSet(s, line.best!)}',
-    ];
-    final all = (best.isNotEmpty ? best : [for (final line in card.lines) line.name])
-        .take(2)
-        .map((text) => text.replaceAll(' ', '\u00a0'))
-        .toList();
-    return [all.join(' · '), if (all.length > 1) all.first];
   }
 
   static String _month(DateTime day, bool zh) => zh

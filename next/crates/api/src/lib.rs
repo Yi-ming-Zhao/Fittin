@@ -5,15 +5,19 @@
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
 mod backups;
+mod body;
+mod cardio;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
 mod exercises;
 mod home;
+mod imports;
 mod last_time;
 mod numbers;
 mod place;
 mod program;
+mod recording;
 pub mod wire;
 mod workout;
 
@@ -58,6 +62,10 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub struct Core {
     store: Store,
     now: Clock,
+    /// The cardio activity that is being recorded.
+    live: Option<recording::Live>,
+    /// The file that is being imported.
+    upload: Option<imports::Upload>,
     /// Where the database is, when it is in a file.
     #[cfg(not(target_family = "wasm"))]
     files: Option<backups::Files>,
@@ -73,6 +81,8 @@ impl Core {
         let mut core = Self {
             store,
             now,
+            live: None,
+            upload: None,
             #[cfg(not(target_family = "wasm"))]
             files: None,
         };
@@ -85,6 +95,8 @@ impl Core {
             // Written last, so a stop in the middle repeats the work next time.
             core.store.set_setting(BUILT_IN_PLANS, VERSION, core.now_ms())?;
         }
+        // Where the lifter was on an activity they deleted, now that it cannot be undone.
+        core.store.forget_routes()?;
         Ok(core)
     }
 
@@ -232,6 +244,63 @@ impl Core {
                 let now = self.now_ms();
                 self.store.set_setting(DISPLAY_NAME, name, now)?;
                 Response::Settings(self.settings()?)
+            }
+
+            // ---- Body and cardio ----
+            Request::Body { offset_minutes, days } => {
+                Response::Body(self.body(offset_minutes, days)?)
+            }
+            Request::SetBodyUnit { unit } => {
+                self.set_body_unit(unit)?;
+                Response::Settings(self.settings()?)
+            }
+            Request::SaveMeasurement { id, form } => self.save_measurement(&id, form)?,
+            Request::DeleteMeasurement { id, deleted } => {
+                Response::Measurement(self.delete_measurement(&id, deleted)?)
+            }
+            Request::Photos => Response::Photos(self.photos()?),
+            Request::SavePhoto { photo } => {
+                self.save_photo(photo)?;
+                Response::Photos(self.photos()?)
+            }
+            Request::DeletePhoto { id } => {
+                self.delete_photo(&id)?;
+                Response::Photos(self.photos()?)
+            }
+            Request::Cardio { offset_minutes } => Response::Cardio(self.cardio(offset_minutes)?),
+            Request::CardioActivities => Response::CardioActivities(self.cardio_activities()?),
+            Request::SaveCardioActivity { id, form } => self.save_cardio_activity(&id, form)?,
+            Request::DeleteCardioActivity { id, deleted } => {
+                Response::CardioActivity(self.delete_cardio_activity(&id, deleted)?)
+            }
+            Request::CardioRecords { before, limit } => {
+                Response::CardioRecords(self.cardio_records(before, limit)?)
+            }
+            Request::CardioRecord { id } => Response::CardioRecord(self.cardio_record(&id)?),
+            Request::SaveCardioRecord { id, form } => self.save_cardio_record(&id, form)?,
+            Request::DeleteCardioRecord { id, deleted } => {
+                Response::CardioRecord(self.delete_cardio_record(&id, deleted)?)
+            }
+            Request::StartRecording { id, activity, at, ticks, auto_pause } => Response::Recording(
+                self.start_recording(&id, &activity, (at, ticks), auto_pause)?,
+            ),
+            Request::Record { id, at, ticks, events, save } => {
+                Response::Recording(self.record(&id, (at, ticks), events, save)?)
+            }
+            Request::Recording { id } => Response::Recording(self.recording(&id)?),
+            Request::DiscardRecording { id } => Response::Recording(self.discard_recording(&id)?),
+            Request::SaveRecording { id, form } => self.save_recording(&id, form)?,
+            Request::Route { id } => Response::Route(self.route(&id)?),
+            Request::RouteMap { id, zoom } => Response::RouteMap(self.route_map(&id, zoom)?),
+            Request::ExportRoute { id } => Response::RouteFile(self.export_route(&id)?),
+            Request::DeleteRoute { id } => Response::CardioRecord(self.delete_route(&id)?),
+            Request::Routes => Response::Routes(self.routes()?),
+            Request::ImportFile { id, name, part, parts, data, offset_minutes } => {
+                self.import_file((id, name), (part, parts), &data, offset_minutes)?
+            }
+            Request::ImportColumns { file, columns } => self.import_columns(&file, columns)?,
+            Request::ImportRecords { file, records } => {
+                Response::Imported { records: self.import_records(&file, &records)? }
             }
         })
     }

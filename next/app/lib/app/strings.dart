@@ -361,9 +361,6 @@ const enStrings = <String, String>{
   'comingPrTitle': 'Records and progress',
   'comingPrBody':
       'Your bests, e1RM curves and training volume, lift by lift. This tab is being built.',
-  'comingBodyTitle': 'Body and cardio',
-  'comingBodyBody':
-      'Bodyweight, measurements and cardio sessions in one place. This tab is being built.',
   'perSideShort': 'Per side',
   'onTheBar': 'On the bar',
   'barLabel': 'bar {w}',
@@ -401,8 +398,6 @@ const enStrings = <String, String>{
   'titleAi': 'Fittin AI',
   'eyebrowPr': 'Progress',
   'titlePr': 'Records',
-  'eyebrowBody': 'Body',
-  'titleBody': 'Body & cardio',
   'eyebrowMe': 'Profile',
   'designGallery': 'Design gallery',
 };
@@ -730,8 +725,6 @@ const zhStrings = <String, String>{
   'comingAiBody': '询问你的训练、规划一个周期，或让它讲解一次训练。这一页正在制作中。',
   'comingPrTitle': '纪录与进步',
   'comingPrBody': '每个动作的最佳成绩、e1RM 曲线和训练量。这一页正在制作中。',
-  'comingBodyTitle': '身体与有氧',
-  'comingBodyBody': '体重、围度和有氧训练都在这里。这一页正在制作中。',
   'perSideShort': '每侧',
   'onTheBar': '杠上',
   'barLabel': '杠 {w}',
@@ -769,8 +762,6 @@ const zhStrings = <String, String>{
   'titleAi': 'Fittin AI',
   'eyebrowPr': '进步',
   'titlePr': '力量纪录',
-  'eyebrowBody': '身体',
-  'titleBody': '身体与有氧',
   'eyebrowMe': '我的',
   'designGallery': '设计组件库',
 };

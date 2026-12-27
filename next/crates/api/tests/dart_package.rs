@@ -20,6 +20,9 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart/body_cardio.rs"]
+mod body_cardio;
+
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
     // Enums first: the tracer must see every variant before a type that contains them.
@@ -55,6 +58,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Position>().unwrap();
     tracer.trace_simple_type::<wire::Measurement>().unwrap();
     tracer.trace_simple_type::<wire::Technique>().unwrap();
+    body_cardio::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -877,7 +881,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             display_name,
         })
     };
-    let responses = vec![
+    let mut responses = vec![
         (
             "about",
             Response::About(About {
@@ -1004,6 +1008,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
     ];
+    requests.extend(body_cardio::requests());
+    responses.extend(body_cardio::responses());
     (requests, responses)
 }
 

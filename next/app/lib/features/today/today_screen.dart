@@ -140,7 +140,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
   void _browse() => context.appRead.openTab('plans');
 
-  void _cardio() => context.appRead.say(TodayStrings(context.appRead.s).cardioComing);
+  /// Cardio has its own page on the Body tab.
+  void _cardio() => context.appRead
+    ..openBodyPage(BodyTabPage.cardio)
+    ..openTab('body');
 
   @override
   Widget build(BuildContext context) {
@@ -270,9 +273,9 @@ class _TodayScreenState extends State<TodayScreen> {
                 const SizedBox(width: Space.cardGap),
                 Expanded(
                   child: _QuickTile(
+                    key: const Key('record-cardio'),
                     icon: Icons.directions_run_rounded,
                     label: w.cardio,
-                    sub: w.coming,
                     onTap: _cardio,
                   ),
                 ),
@@ -301,19 +304,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
 /// A shortcut (1.6's two tiles under the stats).
 class _QuickTile extends StatelessWidget {
-  const _QuickTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    this.sub,
-    required this.onTap,
-  });
+  const _QuickTile({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
-
-  /// It is not there yet: said here, and the tile is quieter.
-  final String? sub;
   final VoidCallback onTap;
 
   @override
@@ -326,17 +320,12 @@ class _QuickTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 22, color: sub == null ? t.accent : t.fgFaint),
+          Icon(icon, size: 22, color: t.accent),
           const SizedBox(height: Space.x3),
           Text(
             label,
-            style: type.heading.copyWith(
-              fontSize: 15,
-              height: 20 / 15,
-              color: sub == null ? t.fg : t.fgDim,
-            ),
+            style: type.heading.copyWith(fontSize: 15, height: 20 / 15, color: t.fg),
           ),
-          if (sub != null) Text(sub!, style: type.label.copyWith(color: t.fgMuted)),
         ],
       ),
     );

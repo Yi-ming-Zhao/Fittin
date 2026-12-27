@@ -30,6 +30,7 @@ macro_rules! same_words {
         }
     )+};
 }
+pub(crate) use same_words;
 
 same_words! {
     fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }

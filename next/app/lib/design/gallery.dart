@@ -705,8 +705,42 @@ List<Widget> _numbers(BuildContext context, _G g) {
         ],
       ),
     ),
+    SectionLabel(g('Trend chart', '趋势图')),
+    FittinCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TrendLegend(dots: g('Each day', '每天'), line: g('7-day average', '7 日均值')),
+          const SizedBox(height: Space.x3),
+          TrendChart(
+            points: [
+              for (final (i, (value, average)) in _trend.indexed)
+                TrendPoint(at: i * 259200000.0, value: value, average: average),
+            ],
+            axisText: (value) => value.toStringAsFixed(0),
+            dateText: (at) => g('Day ${at ~/ 86400000 + 1}', '第 ${at ~/ 86400000 + 1} 天'),
+            readout: (point) =>
+                ('${point.value} kg', g('average ${point.average}', '均值 ${point.average}')),
+            semanticsLabel: g('Bodyweight over 28 days', '28 天的体重'),
+          ),
+        ],
+      ),
+    ),
   ];
 }
+
+const _trend = [
+  (81.2, 81.2),
+  (82.0, 81.6),
+  (80.9, 81.4),
+  (81.6, 81.5),
+  (82.4, 81.8),
+  (81.9, 82.0),
+  (82.8, 82.2),
+  (82.1, 82.3),
+  (83.0, 82.6),
+  (82.7, 82.8),
+];
 
 class _RollingDemo extends StatefulWidget {
   const _RollingDemo();

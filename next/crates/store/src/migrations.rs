@@ -14,15 +14,17 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. `version` must equal the position + 1.
+/// All migrations, in order. A number may be missing while branches are being merged: 5 is the
+/// one with the gyms and palettes.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
     Migration { version: 3, name: "programs, runs and workouts", apply: v3 },
     Migration { version: 4, name: "exercises of the lifter", apply: v4 },
+    Migration { version: 6, name: "body and cardio", apply: v6 },
 ];
 
-pub const LATEST: i64 = MIGRATIONS.len() as i64;
+pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction()?;
@@ -181,6 +183,70 @@ fn v4(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             updated_at_ms INTEGER NOT NULL,
             rev           INTEGER,
             deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        ",
+    )
+}
+
+fn v6(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- What the lifter keeps about body and cardio. All of these have the same shape:
+        -- a document, and when it is about, for lists. A deleted one stays as a tombstone.
+        CREATE TABLE measurements (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_body::Measurement
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        -- The pictures are files of the app.
+        CREATE TABLE photos (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_body::Photo
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE TABLE cardio_records (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_cardio::Record
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE TABLE cardio_activities (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,         -- when it was made
+            doc           TEXT NOT NULL,            -- fittin_cardio::Activity
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        -- Where the lifter was. Stays on this device: no `rev`, and nothing that syncs
+        -- records looks here.
+        CREATE TABLE cardio_routes (
+            record_id TEXT PRIMARY KEY,
+            doc       TEXT NOT NULL                 -- fittin_cardio::Packed
+        ) STRICT;
+
+        -- An activity that is being recorded, or waits to be saved: its start and all that
+        -- happened. Rows are only added, so a kill loses a few seconds at most. All of it
+        -- goes when the record is saved.
+        CREATE TABLE cardio_recordings (
+            id            TEXT PRIMARY KEY,
+            started_at_ms INTEGER NOT NULL,
+            doc           TEXT NOT NULL             -- the start
+        ) STRICT;
+        CREATE TABLE cardio_recording_parts (
+            recording_id TEXT NOT NULL REFERENCES cardio_recordings(id) ON DELETE CASCADE,
+            position     INTEGER NOT NULL,
+            events       TEXT NOT NULL,             -- [fittin_cardio::Event]
+            PRIMARY KEY (recording_id, position)
         ) STRICT;
         ",
     )

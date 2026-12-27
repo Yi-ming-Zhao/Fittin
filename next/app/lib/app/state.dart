@@ -8,11 +8,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bridge/core.dart';
 import '../design/design.dart';
+import '../platform/phone.dart';
 import '../platform/platform.dart';
 import 'format.dart';
 import 'strings.dart';
 
 enum Phase { starting, ready, unavailable }
+
+/// The two pages of the Body tab.
+enum BodyTabPage { body, cardio }
 
 /// A rest between sets. Its end is a time, so it goes on while the screen is left, and
 /// it is kept in the prefs, so it survives a reload.
@@ -60,10 +64,15 @@ class AppState extends ChangeNotifier {
     this.forcedLanguage,
     this.prepare,
     String? forcedPalette,
-  }) : design = DesignController(device, forcedPalette: forcedPalette);
+    Phone? phone,
+  }) : design = DesignController(device, forcedPalette: forcedPalette),
+       phone = phone ?? openPhone();
 
   final Core core;
   final Device device;
+
+  /// Photos, positions and files.
+  final Phone phone;
 
   /// `en` or `zh`: what the device prefers, used until the lifter chooses.
   final String deviceLanguage;
@@ -158,6 +167,25 @@ class AppState extends ChangeNotifier {
   /// Shows a new Home from an answer of the core.
   void showHome(Home home) {
     _setHome(home);
+    notifyListeners();
+  }
+
+  /// The page of the Body tab that is open.
+  BodyTabPage get bodyPage =>
+      device.prefs['bodyPage'] == 'cardio' ? BodyTabPage.cardio : BodyTabPage.body;
+
+  void openBodyPage(BodyTabPage page) {
+    device.prefs['bodyPage'] = page.name;
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  /// Grows when something about the body or cardio changed behind the screen that shows it:
+  /// an undo from a message, an activity that was saved.
+  int bodyVersion = 0;
+
+  void bodyChanged() {
+    bodyVersion++;
     notifyListeners();
   }
 

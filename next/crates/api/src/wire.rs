@@ -194,6 +194,166 @@ pub enum Request {
     SetMilestones {
         exercises: Vec<String>,
     },
+
+    // ---- Body and cardio ----
+    /// How the body goes. `days`: only so many days back from now are in the charts; `None`:
+    /// all. `offset_minutes` is as in [`Request::Months`]. Answered with [`Response::Body`].
+    Body {
+        offset_minutes: i32,
+        days: Option<u32>,
+    },
+    /// The unit of weights on the body page; waists go with it. Until the lifter chooses, that
+    /// of the settings. Answered with [`Response::Settings`].
+    SetBodyUnit {
+        unit: WeightUnit,
+    },
+    /// Saves a measurement: a new one, or over the one with this id, which the app makes.
+    /// Answered with [`Response::Measurement`], or with [`Response::MeasurementProblems`]
+    /// and nothing is saved.
+    SaveMeasurement {
+        id: String,
+        form: MeasurementForm,
+    },
+    /// Deletes a measurement, or takes that back. Answered with [`Response::Measurement`].
+    DeleteMeasurement {
+        id: String,
+        deleted: bool,
+    },
+    /// The progress photos, newest first. Answered with [`Response::Photos`].
+    Photos,
+    /// Remembers a photo the app has saved as a file. `weight` is not looked at. Answered with
+    /// [`Response::Photos`].
+    SavePhoto {
+        photo: PhotoCard,
+    },
+    /// The app deletes the file. Answered with [`Response::Photos`].
+    DeletePhoto {
+        id: String,
+    },
+    /// The first page of cardio. `offset_minutes` is as in [`Request::Months`]. Answered with
+    /// [`Response::Cardio`].
+    Cardio {
+        offset_minutes: i32,
+    },
+    /// The built-in activities and those of the lifter, these first. Answered with
+    /// [`Response::CardioActivities`].
+    CardioActivities,
+    /// Saves an activity of the lifter: a new one, or over the one with this id. The app makes
+    /// the id: `user-cardio:` and something unique. Answered with
+    /// [`Response::CardioActivity`], or with [`Response::CardioActivityProblems`] and nothing
+    /// is saved.
+    SaveCardioActivity {
+        id: String,
+        form: CardioActivityForm,
+    },
+    /// Deletes an activity of the lifter, or takes that back. Records of it stay. Answered with
+    /// [`Response::CardioActivity`].
+    DeleteCardioActivity {
+        id: String,
+        deleted: bool,
+    },
+    /// Newest first, begun before `before`. Answered with [`Response::CardioRecords`].
+    CardioRecords {
+        before: Option<f64>,
+        limit: u32,
+    },
+    /// Answered with [`Response::CardioRecord`].
+    CardioRecord {
+        id: String,
+    },
+    /// Saves a record: a new one typed in by hand, or over the one with this id. Answered with
+    /// [`Response::CardioRecord`], or with [`Response::CardioProblems`] and nothing is saved.
+    SaveCardioRecord {
+        id: String,
+        form: CardioForm,
+    },
+    /// Deletes a record, or takes that back. Its route is let go the next time the app starts.
+    /// Answered with [`Response::CardioRecord`].
+    DeleteCardioRecord {
+        id: String,
+        deleted: bool,
+    },
+    /// Begins to record an activity. The app makes the id, which the record will have too.
+    /// `at` is the time, `ticks` milliseconds of a clock that never runs back
+    /// (`Stopwatch`); it may start again with the app. Refused while another one goes on.
+    /// Answered with [`Response::Recording`].
+    StartRecording {
+        id: String,
+        activity: String,
+        at: f64,
+        ticks: f64,
+        auto_pause: bool,
+    },
+    /// What happened in a recording until `at`; nothing: only time went by. The app sends every
+    /// position, and asks once a second for what to show. To save the battery, positions are
+    /// written every five seconds; `save`: now, because the app is leaving the screen.
+    /// Answered with [`Response::Recording`].
+    Record {
+        id: String,
+        at: f64,
+        ticks: f64,
+        events: Vec<RecordingEvent>,
+        save: bool,
+    },
+    /// A recording as it stands. Answered with [`Response::Recording`].
+    Recording {
+        id: String,
+    },
+    /// Lets go of a recording for good. Answered with [`Response::Recording`], as it was.
+    DiscardRecording {
+        id: String,
+    },
+    /// Saves a recording that is over. `form`: what the lifter changed. Answered with
+    /// [`Response::CardioRecord`], or with [`Response::CardioProblems`] when something the
+    /// activity needs was not measured.
+    SaveRecording {
+        id: String,
+        form: Option<CardioForm>,
+    },
+    /// The route of a record or a recording, to draw. Answered with [`Response::Route`].
+    Route {
+        id: String,
+    },
+    /// The route of a record over a picture of a map. `zoom`: `None` for the nearest that shows
+    /// all of it. Answered with [`Response::RouteMap`].
+    RouteMap {
+        id: String,
+        zoom: Option<u32>,
+    },
+    /// The route of a record as a GPX file. Answered with [`Response::RouteFile`].
+    ExportRoute {
+        id: String,
+    },
+    /// Deletes the route and the laps of a record for good. The record stays. Answered with
+    /// [`Response::CardioRecord`].
+    DeleteRoute {
+        id: String,
+    },
+    /// The routes on this device, newest first. Answered with [`Response::Routes`].
+    Routes,
+    /// A file to import, in `parts` parts of at most 4 MB, from part 0 on: `data` in base64.
+    /// The app makes the id. The core keeps one file at a time, in memory only. Answered with
+    /// [`Response::ImportPart`], and after the last part with [`Response::Import`] or
+    /// [`Response::ImportProblem`].
+    ImportFile {
+        id: String,
+        name: String,
+        part: u32,
+        parts: u32,
+        data: String,
+        offset_minutes: i32,
+    },
+    /// Reads the CSV file again, with the columns the lifter says. Answered with
+    /// [`Response::Import`].
+    ImportColumns {
+        file: String,
+        columns: ImportColumns,
+    },
+    /// Saves these records of the file, by their ids. Answered with [`Response::Imported`].
+    ImportRecords {
+        file: String,
+        records: Vec<String>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -218,6 +378,34 @@ pub enum Response {
     Exercise(ExerciseView),
     ExerciseProblems(Vec<ExerciseProblem>),
     Milestones(Milestones),
+
+    // ---- Body and cardio ----
+    Body(BodyView),
+    Measurement(MeasurementView),
+    MeasurementProblems(Vec<MeasurementProblem>),
+    Photos(Vec<PhotoCard>),
+    Cardio(CardioHub),
+    CardioActivities(Vec<CardioActivityView>),
+    CardioActivity(CardioActivityView),
+    CardioActivityProblems(Vec<CardioActivityProblem>),
+    CardioRecords(Vec<CardioCard>),
+    CardioRecord(CardioRecordView),
+    CardioProblems(Vec<CardioProblem>),
+    Recording(RecordingView),
+    Route(RouteView),
+    RouteMap(RouteMapView),
+    RouteFile(RouteFile),
+    Routes(Vec<RouteCard>),
+    /// This part is there; more are to come.
+    ImportPart {
+        part: u32,
+    },
+    Import(ImportView),
+    ImportProblem(ImportProblem),
+    /// So many records were saved.
+    Imported {
+        records: u32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1400,4 +1588,601 @@ pub enum Technique {
     Deficit,
     Elevated,
     ConstantTension,
+}
+
+// ---- Body and cardio ----
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LengthUnit {
+    Cm,
+    Inch,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct Length {
+    pub value: f64,
+    pub unit: LengthUnit,
+}
+
+/// What the lifter fills in about their body. Each in the unit it was measured in.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct MeasurementForm {
+    /// When it was measured. Not later than now.
+    pub at: f64,
+    /// At least one of the three. From 20 to 500 kg.
+    pub weight: Option<Weight>,
+    /// From 1 to 75 percent.
+    pub body_fat: Option<f64>,
+    /// From 30 to 250 cm.
+    pub waist: Option<Length>,
+    /// At most 500 characters.
+    pub note: String,
+}
+
+/// Why a measurement cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeasurementProblem {
+    Empty,
+    Weight,
+    BodyFat,
+    Waist,
+    Note,
+    Future,
+}
+
+/// The body over time. Weights are in `unit`, waists in `waist_unit`. A value that was measured
+/// in another unit is shown to the nearest tenth.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct BodyView {
+    pub unit: WeightUnit,
+    pub waist_unit: LengthUnit,
+    pub weight: BodyValue,
+    pub body_fat: BodyValue,
+    pub waist: BodyValue,
+    /// Everything that was measured, newest first.
+    pub log: Vec<MeasurementView>,
+    /// Weights a next one may well have, for quick keys: around the last one, lightest
+    /// first. Empty before the first.
+    pub near: Vec<f64>,
+}
+
+/// How one value goes.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct BodyValue {
+    /// The last one, and when that was.
+    pub latest: Option<f64>,
+    pub at: Option<f64>,
+    /// Since the one before it, and when that was.
+    pub change: Option<f64>,
+    pub before_at: Option<f64>,
+    /// The average of the seven days up to the last value, when at least two of them have one,
+    /// and how many have.
+    pub average: Option<f64>,
+    pub days: u32,
+    /// How much more that is than the average of the seven days before.
+    pub week_change: Option<f64>,
+    /// For the chart, oldest first: one for each day with a value.
+    pub points: Vec<BodyPoint>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct BodyPoint {
+    /// Noon of the day.
+    pub at: f64,
+    /// The mean of the values of the day.
+    pub value: f64,
+    /// The mean of the seven days up to it.
+    pub average: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct MeasurementView {
+    pub id: String,
+    pub at: f64,
+    pub weight: Option<f64>,
+    /// Since the weight before it.
+    pub weight_change: Option<f64>,
+    pub body_fat: Option<f64>,
+    pub waist: Option<f64>,
+    pub note: String,
+    /// As it was entered, to change it.
+    pub form: MeasurementForm,
+    pub deleted: bool,
+}
+
+/// A progress photo. The picture is a file of the app; the core keeps what is said here.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct PhotoCard {
+    pub id: String,
+    /// When it was taken.
+    pub at: f64,
+    pub bytes: f64,
+    /// The SHA-256 of the file, 64 hexadecimal digits.
+    pub digest: String,
+    pub width: u32,
+    pub height: u32,
+    /// What the lifter weighed then, in the unit of the body page: the measurement nearest to
+    /// it, at most three days away.
+    pub weight: Option<f64>,
+}
+
+/// The drawing that stands for an activity.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardioIcon {
+    Run,
+    Incline,
+    Bike,
+    Row,
+    Stairs,
+    Swim,
+    Elliptical,
+    Generic,
+}
+
+/// What can be measured, with the unit it crosses in.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardioMetric {
+    /// Seconds, without the pauses.
+    Duration,
+    /// Kilometres.
+    Distance,
+    /// Kilometres an hour.
+    Speed,
+    /// Seconds for a kilometre.
+    Pace,
+    /// Percent.
+    Incline,
+    /// Beats a minute.
+    HeartRate,
+    MaxHeartRate,
+    /// A minute.
+    Cadence,
+    /// Metres.
+    Ascent,
+    /// Kilocalories.
+    Calories,
+    Steps,
+    /// A minute.
+    Strokes,
+    /// Metres.
+    PoolLength,
+    /// The level of the machine.
+    Resistance,
+    /// Watts.
+    Power,
+}
+
+/// How it is said how fast an activity is.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tempo {
+    /// As a speed: cycling.
+    KmPerHour,
+    /// As the time for a kilometre: running.
+    PerKm,
+    /// For 500 metres: rowing.
+    Per500m,
+    /// For 100 metres: swimming.
+    Per100m,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct MetricValue {
+    pub metric: CardioMetric,
+    pub value: f64,
+}
+
+/// What a form asks for.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct MetricField {
+    pub metric: CardioMetric,
+    pub required: bool,
+    /// The least and the most it can be.
+    pub least: f64,
+    pub most: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioActivityView {
+    pub id: String,
+    pub name: String,
+    pub icon: CardioIcon,
+    /// It has a route, so it is recorded with positions. The others with a clock.
+    pub gps: bool,
+    pub tempo: Tempo,
+    /// Made by the lifter, so it can be changed and deleted.
+    pub own: bool,
+    pub deleted: bool,
+    /// What a form asks for, in this order. The speed and the pace are not asked for when they
+    /// follow from the distance.
+    pub fields: Vec<MetricField>,
+    pub form: CardioActivityForm,
+    /// When the lifter last did it.
+    pub last_at: Option<f64>,
+}
+
+/// What the lifter fills in about an activity of their own.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioActivityForm {
+    /// At least one of the names; the other may be empty.
+    pub name_en: String,
+    pub name_zh: String,
+    pub icon: CardioIcon,
+    pub gps: bool,
+    /// The duration is always required.
+    pub required: Vec<CardioMetric>,
+    pub optional: Vec<CardioMetric>,
+}
+
+/// Why an activity cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardioActivityProblem {
+    NoName,
+    /// A name has more than 80 characters, or more than one line.
+    Name,
+}
+
+/// Where a record comes from.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardioSource {
+    Manual,
+    /// Recorded with positions.
+    Device,
+    /// Recorded with a clock.
+    Timer,
+    Gpx,
+    Tcx,
+    Fit,
+    Csv,
+}
+
+/// A record in a list.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioCard {
+    pub id: String,
+    /// The id, the name and the drawing of its activity.
+    pub activity: String,
+    pub name: String,
+    pub icon: CardioIcon,
+    pub tempo: Tempo,
+    pub at: f64,
+    /// The time spent moving.
+    pub seconds: f64,
+    pub km: Option<f64>,
+    /// Seconds for the distance of the tempo; for a kilometre when that is a speed.
+    pub pace: Option<f64>,
+    /// Kilometres an hour.
+    pub speed: Option<f64>,
+    pub source: CardioSource,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioRecordView {
+    pub card: CardioCard,
+    /// The seconds with the pauses.
+    pub elapsed: Option<f64>,
+    /// All there is, in the usual order. Of the speed and the pace that follow from the rest
+    /// only the one the tempo is said with; the pace here is for the distance of the tempo.
+    pub metrics: Vec<MetricValue>,
+    pub note: String,
+    pub laps: Vec<LapView>,
+    /// It has a route on this device.
+    pub route: bool,
+    /// What its form asks for.
+    pub fields: Vec<MetricField>,
+    /// Its form as it is now.
+    pub form: CardioForm,
+    pub deleted: bool,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct LapView {
+    /// From 1.
+    pub number: u32,
+    /// `None` when only the time is known.
+    pub km: Option<f64>,
+    pub seconds: f64,
+    pub pace: Option<f64>,
+    pub speed: Option<f64>,
+    /// A full kilometre, counted by the app or the watch. Otherwise marked by hand, or the rest.
+    pub automatic: bool,
+    /// For a bar, from 0 to 1: its speed as a share of the fastest lap, or its time as a
+    /// share of the longest when there is no distance.
+    pub share: f64,
+}
+
+/// What the lifter fills in about a record.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioForm {
+    pub activity: String,
+    /// When it began.
+    pub at: f64,
+    /// Only those the activity asks for.
+    pub metrics: Vec<MetricValue>,
+    /// The seconds with the pauses.
+    pub elapsed: Option<f64>,
+    /// At most 500 characters.
+    pub note: String,
+}
+
+/// Why a record cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CardioProblem {
+    Missing {
+        metric: CardioMetric,
+    },
+    /// See [`MetricField`] for what it can be.
+    Range {
+        metric: CardioMetric,
+    },
+    /// The average heart rate is above the highest.
+    HeartRates,
+    /// The time with the pauses is shorter than the one without.
+    Elapsed,
+    Note,
+    Future,
+}
+
+/// The first page of cardio.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioHub {
+    /// What is not saved yet, newest first. At most one of them still goes on.
+    pub open: Vec<RecordingCard>,
+    /// Four activities to start with one tap: the ones done last, then the most common.
+    pub quick: Vec<CardioActivityView>,
+    pub week: CardioWeek,
+    /// The last five.
+    pub recent: Vec<CardioCard>,
+    /// How many records there are.
+    pub records: u32,
+}
+
+/// The week from Monday until now.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct CardioWeek {
+    pub activities: u32,
+    pub seconds: f64,
+    /// Of those with a distance.
+    pub km: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordingPhase {
+    Recording,
+    /// Standing still, with auto-pause on: the clock goes on by itself with the next step.
+    AutoPaused,
+    Paused,
+    /// The app was closed while it recorded. It goes on after a resume; what lies between is
+    /// not made up.
+    Interrupted,
+    /// Over, and not saved yet.
+    Finished,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RecordingCard {
+    pub id: String,
+    pub activity: String,
+    pub name: String,
+    pub icon: CardioIcon,
+    pub phase: RecordingPhase,
+    pub started_at: f64,
+    /// The time spent moving. Of a clock that goes on, until now.
+    pub seconds: f64,
+    pub km: Option<f64>,
+}
+
+/// An activity as it is recorded.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RecordingView {
+    pub card: RecordingCard,
+    pub gps: bool,
+    pub tempo: Tempo,
+    pub auto_pause: bool,
+    /// The seconds since the start, with the pauses.
+    pub elapsed: f64,
+    /// The averages of the time spent moving.
+    pub pace: Option<f64>,
+    pub speed: Option<f64>,
+    /// Those of the last ten seconds. `None` when nothing was measured in them.
+    pub pace_now: Option<f64>,
+    pub speed_now: Option<f64>,
+    /// How many metres the position may be off. `None` without a usable one for 15 seconds.
+    pub accuracy: Option<f64>,
+    pub laps: Vec<LapView>,
+    /// Since the last lap.
+    pub lap: LapView,
+    /// When it is over: the record it makes, for a look before it is saved.
+    pub record: Option<CardioRecordView>,
+}
+
+/// Something that happens while an activity is recorded.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum RecordingEvent {
+    /// A position of the receiver, in degrees.
+    Fix {
+        lat: f64,
+        lon: f64,
+        /// When it was measured, by the receiver.
+        at: f64,
+        /// It may be so many metres off.
+        accuracy: f64,
+        /// Metres above the sea, when the receiver knows.
+        altitude: Option<f64>,
+    },
+    Pause,
+    Resume,
+    /// The positions stopped for good: permission was taken away, or location turned off.
+    Interrupt,
+    Lap,
+    AutoPause {
+        on: bool,
+    },
+    Finish,
+}
+
+/// A place on a drawing.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct RoutePlace {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct RouteMark {
+    pub km: u32,
+    pub place: RoutePlace,
+}
+
+/// A route as lines to draw, north up. Places are from 0 to `width` and `height`; the longer of
+/// these is 1, and both are 0 for a single spot.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RouteView {
+    pub width: f64,
+    pub height: f64,
+    /// Between two lines there was no position: that is not drawn.
+    pub lines: Vec<Vec<RoutePlace>>,
+    pub start: RoutePlace,
+    pub finish: RoutePlace,
+    /// Where full kilometres were reached: at most twenty.
+    pub kilometres: Vec<RouteMark>,
+}
+
+/// The picture of a map to ask for, and where the route lies on it in pixels.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RouteMapView {
+    /// The middle of the picture: the only place that leaves the device.
+    pub lat: f64,
+    pub lon: f64,
+    pub zoom: u32,
+    pub least_zoom: u32,
+    pub most_zoom: u32,
+    pub width: f64,
+    pub height: f64,
+    pub lines: Vec<Vec<RoutePlace>>,
+    pub start: RoutePlace,
+    pub finish: RoutePlace,
+}
+
+/// A file to give away.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RouteFile {
+    pub name: String,
+    pub text: String,
+}
+
+/// A route on this device.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RouteCard {
+    pub record: CardioCard,
+    pub bytes: f64,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportFormat {
+    Gpx,
+    Tcx,
+    Fit,
+    Csv,
+}
+
+/// What is in a file. Nothing is saved yet.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ImportView {
+    pub file: String,
+    /// The name of the file.
+    pub name: String,
+    pub format: ImportFormat,
+    /// Of a CSV file: its columns, for the lifter to say what they are.
+    pub table: Option<ImportTable>,
+    /// None when no column says when an activity was and how long it took.
+    pub activities: Vec<ImportCard>,
+    pub notes: Vec<ImportNote>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ImportTable {
+    pub headings: Vec<String>,
+    /// The first lines, at most three.
+    pub lines: Vec<Vec<String>>,
+    pub columns: ImportColumns,
+}
+
+/// Which column says what.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ImportColumns {
+    pub columns: Vec<ImportColumn>,
+    /// A time written as one number is in seconds. Otherwise in minutes.
+    pub seconds: bool,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImportColumn {
+    pub field: ImportField,
+    /// From 0.
+    pub column: u32,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportField {
+    Start,
+    Duration,
+    Distance,
+    Activity,
+    Pace,
+    Speed,
+    HeartRate,
+    MaxHeartRate,
+    Cadence,
+    Ascent,
+    Calories,
+    Incline,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ImportCard {
+    /// Its id is the one it is saved with.
+    pub record: CardioCard,
+    pub route: bool,
+    pub laps: u32,
+    pub state: ImportState,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportState {
+    New,
+    /// It is there already, from the same file. It cannot be imported again.
+    Imported,
+    /// It came from the same file and was deleted. Importing it brings it back.
+    Deleted,
+    /// There is another record of the same activity at the same time.
+    Similar,
+}
+
+/// What the lifter should know about a file.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportNote {
+    /// An activity without a start, a time or enough positions was left out.
+    Incomplete,
+    /// This line was left out: no start, or no time. The headings are line 1.
+    Line { line: u32 },
+    /// Only some of the positions have a heart rate. The average is of these.
+    SomeHeartRates,
+    /// Not every lap says this, so there is none for the whole activity.
+    SomeLaps { metric: CardioMetric },
+    /// The file does not know the time without the pauses: this is the time with them.
+    NoMovingTime,
+}
+
+/// Why nothing can be read from a file.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportProblem {
+    Empty,
+    /// More than 20 MB.
+    TooLarge,
+    /// Not a GPX, TCX, FIT or CSV file.
+    Unknown,
+    /// It breaks off, or is not what it says it is.
+    Damaged,
+    /// No activity in it.
+    Nothing,
 }
