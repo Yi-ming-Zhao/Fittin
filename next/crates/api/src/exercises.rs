@@ -291,6 +291,22 @@ impl Core {
         form: ExerciseForm,
         copied_from: Option<&str>,
     ) -> Result<Response, Failure> {
+        let exercise = match self.checked_exercise(id, form, copied_from)? {
+            Ok(exercise) => exercise,
+            Err(wrong) => return Ok(Response::ExerciseProblems(wrong)),
+        };
+        let now = self.now_ms();
+        self.store.save_exercise(&exercise, now)?;
+        Ok(Response::Exercise(self.exercise(id)?))
+    }
+
+    /// The exercise as it would be saved, or what is wrong with it.
+    pub(crate) fn checked_exercise(
+        &self,
+        id: &str,
+        form: ExerciseForm,
+        copied_from: Option<&str>,
+    ) -> Result<Result<library::Exercise, Vec<ExerciseProblem>>, Failure> {
         let made = id.strip_prefix(OWN).is_some_and(|rest| !rest.trim().is_empty());
         if !made || id.len() > MAX_ID {
             return Err(bad(format!("{id:?} is not the id of an exercise of the lifter")));
@@ -301,21 +317,16 @@ impl Core {
             .and_then(|source| library.find(source, std::iter::empty()).and_then(Found::exercise));
         let exercise = match check(filled(id, form, before.or(source))?) {
             Ok(exercise) => exercise,
-            Err(wrong) => {
-                return Ok(Response::ExerciseProblems(wrong.into_iter().map(problem).collect()));
-            }
+            Err(wrong) => return Ok(Err(wrong.into_iter().map(problem).collect())),
         };
-        let exercise = library::Exercise {
+        Ok(Ok(library::Exercise {
             aliases: before.map_or_else(Vec::new, |before| former_names(before, &exercise.names)),
             copied_from: match before {
                 Some(before) => before.copied_from.clone(),
                 None => source.map(|source| source.id.clone()),
             },
             ..exercise
-        };
-        let now = self.now_ms();
-        self.store.save_exercise(&exercise, now)?;
-        Ok(Response::Exercise(self.exercise(id)?))
+        }))
     }
 
     pub(crate) fn delete_exercise(&mut self, id: &str) -> Result<ExerciseView, Failure> {

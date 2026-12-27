@@ -174,9 +174,14 @@ class _Begin extends StatelessWidget {
     final talksOnly = agent.view?.setup?.tested?.tools == false;
     final questions = [
       if (lift != null) (Icons.trending_up_rounded, w.sampleQuestion(lift)),
-      if (app.home?.run != null) (Icons.event_rounded, w.askNext),
-      (Icons.query_stats_rounded, w.askReview),
-      if (app.home?.run != null) (Icons.edit_calendar_rounded, w.askTime),
+      if (app.home?.run != null) ...[
+        (Icons.event_rounded, w.askNext),
+        (Icons.self_improvement_rounded, w.askDeload),
+        (Icons.edit_calendar_rounded, w.askTime),
+      ] else ...[
+        if (lift != null) (Icons.query_stats_rounded, w.askReview),
+        (Icons.layers_rounded, w.askPlan),
+      ],
     ];
     return Stack(
       children: [

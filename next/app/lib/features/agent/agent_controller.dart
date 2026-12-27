@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../app/ids.dart';
+import '../../app/look.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../platform/model_calls.dart';
@@ -20,7 +21,9 @@ import 'agent_api.dart';
 const agentKey = 'agent-key';
 
 class AgentController extends ChangeNotifier {
-  AgentController._(this.app);
+  AgentController._(this.app) : _data = app.dataVersion {
+    app.addListener(_replaced);
+  }
 
   static final _of = Expando<AgentController>();
 
@@ -28,6 +31,18 @@ class AgentController extends ChangeNotifier {
 
   final AppState app;
   Core get _core => app.core;
+
+  int _data;
+
+  /// A backup was restored or everything was deleted: nothing here is true any more.
+  void _replaced() {
+    if (app.dataVersion == _data) return;
+    _data = app.dataVersion;
+    _giveUp();
+    view = null;
+    startNew();
+    unawaited(load());
+  }
 
   AgentView? view;
   bool hasKey = false;
@@ -67,7 +82,10 @@ class AgentController extends ChangeNotifier {
     if (failure != null) _tell(() => failure = null);
     final loaded = await app.attempt(() async {
       try {
-        return (await _core.agent(), await _readKey(), null);
+        final view = await _core.agent();
+        // A key goes with its connection, also when that went with everything else.
+        if (view.setup == null) await _forgetKey();
+        return (view, await _readKey(), null);
       } on CoreFailed catch (error) {
         return (null, false, error.failure);
       }
@@ -88,6 +106,14 @@ class AgentController extends ChangeNotifier {
       return (await secrets.read(agentKey))?.isNotEmpty ?? false;
     } on Object {
       return false;
+    }
+  }
+
+  Future<void> _forgetKey() async {
+    try {
+      await secrets.write(agentKey, null);
+    } on Object {
+      // The device does not open its safe now.
     }
   }
 
@@ -194,6 +220,8 @@ class AgentController extends ChangeNotifier {
   Future<void> _changed() async {
     final view = await app.attempt(_core.agent);
     if (view != null) _tell(() => this.view = view);
+    // It may have been a palette.
+    if (await app.change(_core.settings)) app.design.adoptSettings(app.settings!);
     await app.refreshHome();
   }
 
@@ -315,7 +343,7 @@ class AgentController extends ChangeNotifier {
     _giveUp();
     final view = await app.attempt(_core.clearAgentSetup);
     if (view == null) return;
-    await secrets.write(agentKey, null);
+    await _forgetKey();
     _tell(() {
       this.view = view;
       hasKey = false;

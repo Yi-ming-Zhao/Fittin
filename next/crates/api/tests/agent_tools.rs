@@ -75,7 +75,7 @@ fn the_program_that_is_run_is_read_with_its_weights() {
     assert_eq!(days[3].get("next"), None);
     // The same weight as on the first screen.
     let planned = day(&mut core, 2);
-    let first = planned.slots[0].sets.iter().map(weight_for).last().unwrap();
+    let first = planned.slots[0].sets.iter().map(weight_for).next_back().unwrap();
     let sets = days[2]["exercises"][0]["sets"].as_str().unwrap();
     assert!(sets.contains(&format!("at {} kg", first.value)), "{sets}");
     let track = days[2]["exercises"][0]["track"].as_str().unwrap();
@@ -287,7 +287,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
     let confirmed = &proposals(&done.items)[0];
     assert_eq!((confirmed.state, confirmed.can_undo), (ProposalState::Confirmed, true));
     assert_eq!(confirmed.decided_at, Some(clock()));
-    assert_eq!(changes(&mut core), [confirmed.clone()]);
+    assert_eq!(changes(&mut core), std::slice::from_ref(confirmed));
     assert_eq!(working(&mut core, &track), "115 kg");
     // Asked twice, it is done once.
     assert_eq!(decide(&mut core, &proposal.id, true).call, None);

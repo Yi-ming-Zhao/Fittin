@@ -7,7 +7,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Difference, DoneSet, ExerciseName, MaxKind, WeekKind, Weight, WeightUnit};
+use super::{
+    Difference, DoneSet, EquipmentKind, ExerciseName, MaxKind, Muscle, PalettePart, WeekKind,
+    Weight, WeightUnit,
+};
 
 /// What the AI tab needs to begin.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -373,6 +376,13 @@ pub enum AgentChange {
     NewProgram,
     ProgramChange,
     DeleteProgram,
+    NewExercise,
+    ExerciseChange,
+    DeleteExercise,
+    /// The app has it on as soon as it is confirmed.
+    NewPalette,
+    PaletteChange,
+    DeletePalette,
 }
 
 /// A changed program that is saved as a new one of the lifter's own.
@@ -445,6 +455,19 @@ pub enum ChangeLabel {
         day: u32,
         exercise: String,
     },
+    /// What an exercise or a palette is called.
+    Name,
+    /// The Chinese name of an exercise.
+    NameZh,
+    Equipment,
+    Muscles,
+    /// The muscles an exercise trains too.
+    MoreMuscles,
+    /// Whether a palette is a dark one.
+    Brightness,
+    Color {
+        part: PalettePart,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -467,4 +490,9 @@ pub enum ChangeValue {
         at: f64,
     },
     Text(String),
+    Equipment(EquipmentKind),
+    Muscles(Vec<Muscle>),
+    Dark(bool),
+    /// `#RRGGBB`.
+    Color(String),
 }

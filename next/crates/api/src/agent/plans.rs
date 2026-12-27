@@ -28,6 +28,9 @@ struct Week {
     days: Vec<Option<usize>>,
 }
 
+/// Every week from 0, and where its days were.
+type Origins = Vec<(Option<usize>, Vec<Option<usize>>)>;
+
 impl Weeks {
     fn of(form: &ProgramForm) -> Self {
         let blocks = form.blocks.iter().enumerate();
@@ -42,10 +45,7 @@ impl Weeks {
     }
 
     /// The weeks back in their blocks. A block without weeks goes.
-    fn into_blocks(
-        self,
-        blocks: &[BlockForm],
-    ) -> (Vec<BlockForm>, Vec<(Option<usize>, Vec<Option<usize>>)>) {
+    fn into_blocks(self, blocks: &[BlockForm]) -> (Vec<BlockForm>, Origins) {
         let mut form: Vec<BlockForm> =
             blocks.iter().map(|block| BlockForm { weeks: Vec::new(), ..block.clone() }).collect();
         let mut origins = Vec::new();
@@ -65,9 +65,6 @@ impl Weeks {
         }
     }
 }
-
-/// Every week from 0, and where its days were.
-type Origins = Vec<(Option<usize>, Vec<Option<usize>>)>;
 
 impl Core {
     /// The form after the changes of the model, with what the lifter sees of them.

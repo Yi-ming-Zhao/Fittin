@@ -20,6 +20,7 @@ use fittin_session::{Command, Record, Start};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use super::own::{exercise_id, palette_id};
 use super::{MOST_OF_PREFERENCE, No, dates, no};
 use crate::Core;
 use crate::convert::{self, bad, core_weight, ms, weight};
@@ -56,7 +57,7 @@ pub(super) struct Doc {
 /// What takes a confirmed change back.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "snake_case")]
-enum Undo {
+pub(super) enum Undo {
     /// A change of this run.
     Run {
         run: String,
@@ -79,6 +80,22 @@ enum Undo {
     /// The program as it was before it was changed or deleted.
     Program {
         before: Box<Program>,
+    },
+    /// An exercise that was added.
+    NewExercise {
+        id: String,
+    },
+    /// The exercise as it was before it was changed or deleted.
+    Exercise {
+        before: Box<fittin_library::Exercise>,
+    },
+    /// A palette that was added, or as it was before, and the one the app had on.
+    Palette {
+        id: String,
+        #[serde(default)]
+        before: Option<Box<fittin_look::Palette>>,
+        #[serde(default)]
+        worn: Option<String>,
     },
 }
 
@@ -109,7 +126,11 @@ pub(super) fn view(proposal: &Proposal) -> Option<AgentProposal> {
     })
 }
 
-fn row(label: ChangeLabel, before: Option<ChangeValue>, after: Option<ChangeValue>) -> ChangeRow {
+pub(super) fn row(
+    label: ChangeLabel,
+    before: Option<ChangeValue>,
+    after: Option<ChangeValue>,
+) -> ChangeRow {
     ChangeRow { label, before, after }
 }
 
@@ -136,6 +157,10 @@ impl Core {
             Ask::ProposeNewProgram(args) => self.propose_new_program(args)?,
             Ask::ProposeProgramChange(args) => self.propose_program_change(args)?,
             Ask::ProposeDeleteProgram(args) => self.propose_delete_program(args)?,
+            Ask::ProposeExercise(args) => self.propose_exercise(id, args)?,
+            Ask::ProposeDeleteExercise(args) => self.propose_delete_exercise(args)?,
+            Ask::ProposePalette(args) => self.propose_palette(id, args)?,
+            Ask::ProposeDeletePalette(args) => self.propose_delete_palette(args)?,
             _ => return no("this tool does not propose"),
         };
         let effects = serde_json::to_value(effects).unwrap_or_default();
@@ -211,6 +236,14 @@ impl Core {
                 self.delete_program(&args.program)?;
                 Undo::Program { before: Box::new(Program::clone(&before)) }
             }
+            Ask::ProposeExercise(args) => self.make_exercise(args, id)?,
+            Ask::ProposeDeleteExercise(args) => {
+                let undo = self.exercise_before(&args.exercise)?;
+                self.delete_exercise(&args.exercise)?;
+                undo
+            }
+            Ask::ProposePalette(args) => self.make_palette(args, id)?,
+            Ask::ProposeDeletePalette(args) => self.drop_palette(&args.palette)?,
             _ => return Err(bad("this tool does not propose")),
         };
         Ok(Some(json!(undo)))
@@ -243,6 +276,16 @@ impl Core {
                 let there = self.store.newest_program_version(&id)?;
                 Ok(there.map(|_| Undo::NewProgram { id }))
             }
+            Ask::ProposeExercise(args) if args.exercise.is_none() => {
+                let id = exercise_id(id);
+                let made = self.store.library()?.own(&id).is_some();
+                Ok(made.then_some(Undo::NewExercise { id }))
+            }
+            Ask::ProposePalette(args) if args.palette.is_none() => {
+                let id = palette_id(id);
+                let made = self.store.palettes()?.iter().any(|palette| palette.id == id);
+                Ok(made.then_some(Undo::Palette { id, before: None, worn: None }))
+            }
             _ => Ok(None),
         }
     }
@@ -273,6 +316,16 @@ impl Core {
             Undo::Program { before } => {
                 let now = self.now_ms();
                 self.store.save_program(&before, now)?;
+            }
+            Undo::NewExercise { id } => {
+                self.delete_exercise(&id)?;
+            }
+            Undo::Exercise { before } => {
+                let now = self.now_ms();
+                self.store.save_exercise(&before, now)?;
+            }
+            Undo::Palette { id, before, worn } => {
+                self.palette_back(&id, before.as_deref(), worn.as_deref())?;
             }
         }
         Ok(())
@@ -649,9 +702,9 @@ impl Core {
 }
 
 /// The kind, what it is about, why, the rows, and what else changes.
-type Proposed<'a> = (AgentChange, String, &'a str, Vec<ChangeRow>, Vec<Difference>);
+pub(super) type Proposed<'a> = (AgentChange, String, &'a str, Vec<ChangeRow>, Vec<Difference>);
 
-fn failure(no: No) -> Failure {
+pub(super) fn failure(no: No) -> Failure {
     match no {
         No::Said(words) => bad(words),
         No::Failed(failure) => failure,

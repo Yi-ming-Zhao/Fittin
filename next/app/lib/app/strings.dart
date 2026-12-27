@@ -344,8 +344,6 @@ const enStrings = <String, String>{
   'tabBody': 'Body',
   'tabMe': 'Me',
   'comingTag': 'Coming in 2.0',
-  'comingAiTitle': 'Your training assistant',
-  'comingAiBody': 'Ask about your training, plan a block, or have a workout explained. This tab is being built.',
   'comingPrTitle': 'Records and progress',
   'comingPrBody':
       'Your bests, e1RM curves and training volume, lift by lift. This tab is being built.',
@@ -701,8 +699,6 @@ const zhStrings = <String, String>{
   'tabBody': '身体',
   'tabMe': '我的',
   'comingTag': '2.0 即将推出',
-  'comingAiTitle': '你的训练助手',
-  'comingAiBody': '询问你的训练、规划一个周期，或让它讲解一次训练。这一页正在制作中。',
   'comingPrTitle': '纪录与进步',
   'comingPrBody': '每个动作的最佳成绩、e1RM 曲线和训练量。这一页正在制作中。',
   'comingBodyTitle': '身体与有氧',

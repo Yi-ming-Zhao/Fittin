@@ -22,9 +22,9 @@ use crate::convert::{self, done as shown_set, ms, weight};
 use crate::numbers::{offset_ms, set_e1rm, timed, totals};
 use crate::program::groups_of;
 use crate::wire::{
-    Action, ChartPoint, ChatChart, Condition, EquipmentKind, ExerciseName, MaxKind, Muscle,
-    PlannedSet, ProposalView, Reps, Role, RuleView, SetView, Status, Target, TrackStart, WeekKind,
-    Weight, WeightUnit,
+    Action, ChartPoint, ChatChart, Condition, EquipmentKind, ExerciseName, Failure, MaxKind,
+    Muscle, PlannedSet, ProposalView, Reps, Role, RuleView, SetView, Status, Target, TrackStart,
+    WeekKind, Weight, WeightRow, WeightUnit,
 };
 use crate::{Core, Shown as Names};
 
@@ -62,10 +62,29 @@ impl Core {
 
     fn read_settings(&self) -> Read {
         let settings = self.settings()?;
+        let own = self.store.palettes().map_err(Failure::from)?;
+        let gym = self.gyms()?.into_iter().find(|gym| gym.active).map(|gym| {
+            let form = gym.form;
+            let bars = form.bars.iter().map(|bar| format!("{}: {}", bar.name, text(bar.weight)));
+            let plates =
+                form.plates.iter().map(|it| format!("{} pairs of {}", it.pairs, text(it.plate)));
+            let row = |row: &WeightRow| {
+                format!("{} to {} by {}", text(row.first), text(row.last), text(row.step))
+            };
+            json!({
+                "name": form.name,
+                "bars": bars.collect::<Vec<_>>(),
+                "plates": plates.collect::<Vec<_>>(),
+                "dumbbells": form.dumbbells.iter().map(row).collect::<Vec<_>>(),
+            })
+        });
         let read = json!({
             "unit": unit(settings.unit),
             "language": settings.language,
             "one_rep_max_formula": format!("{:?}", settings.formula),
+            "gym": gym,
+            "palette": settings.palette.as_deref().unwrap_or(fittin_look::DEFAULT),
+            "own_palettes": own.iter().map(super::own::palette).collect::<Vec<_>>(),
         });
         Ok((read, Shown::default()))
     }
@@ -626,7 +645,7 @@ fn cut(text: &str, most: usize) -> String {
 }
 
 /// `AnteriorDeltoids` for `anterior_deltoids`.
-fn camel(word: &str) -> String {
+pub(super) fn camel(word: &str) -> String {
     let parts = word.split('_').map(|part| {
         let mut letters = part.chars();
         letters.next().map_or(String::new(), |first| first.to_uppercase().chain(letters).collect())
@@ -634,7 +653,7 @@ fn camel(word: &str) -> String {
     parts.collect()
 }
 
-fn snake(word: &str) -> String {
+pub(super) fn snake(word: &str) -> String {
     let mut snake = String::new();
     for letter in word.chars() {
         if letter.is_uppercase() && !snake.is_empty() {

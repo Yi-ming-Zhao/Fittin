@@ -4,6 +4,7 @@ library;
 import '../../app/format.dart';
 import '../../app/strings.dart';
 import '../../bridge/core.dart';
+import '../../widgets/exercise_words.dart';
 
 class AgentStrings {
   const AgentStrings(this.s);
@@ -62,6 +63,8 @@ class AgentStrings {
   String get askNext => _('What should I expect in my next workout?', '下一次训练会是什么样？');
   String get askReview =>
       _('What went wrong in my last workouts?', '最近几次训练哪里做得不好？');
+  String get askDeload => _('Add a deload week to my plan', '给我的计划加一个减量周');
+  String get askPlan => _('Which plan fits three days a week?', '每周三练，适合哪个计划？');
   String get askTime => _(
     'I have little time this week. What can I leave out?',
     '这周时间不多，哪些可以跳过？',
@@ -146,6 +149,12 @@ class AgentStrings {
     AgentChangeNewProgram() => _('New plan', '新计划'),
     AgentChangeProgramChange() => _('Change to a plan', '修改计划'),
     AgentChangeDeleteProgram() => _('Delete a plan', '删除计划'),
+    AgentChangeNewExercise() => _('New exercise', '新动作'),
+    AgentChangeExerciseChange() => _('Change to an exercise', '修改动作'),
+    AgentChangeDeleteExercise() => _('Delete an exercise', '删除动作'),
+    AgentChangeNewPalette() => _('New palette', '新配色'),
+    AgentChangePaletteChange() => _('Change to a palette', '修改配色'),
+    AgentChangeDeletePalette() => _('Delete a palette', '删除配色'),
     _ => _('Change', '修改'),
   };
   String get confirm => _('Confirm', '确认');
@@ -191,6 +200,28 @@ class AgentStrings {
     ].join(' · '),
     ChangeLabelPlanSlot(:final weeks, :final day, :final exercise) =>
       '${_weeks(weeks)} · ${_('day $day', '第 $day 天')} · $exercise',
+    ChangeLabelName() => _('Name', '名称'),
+    ChangeLabelNameZh() => _('Chinese name', '中文名称'),
+    ChangeLabelEquipment() => _('Equipment', '器械'),
+    ChangeLabelMuscles() => _('Main muscles', '主要肌肉'),
+    ChangeLabelMoreMuscles() => _('Other muscles', '辅助肌肉'),
+    ChangeLabelBrightness() => _('Look', '明暗'),
+    ChangeLabelColor(:final part) => this.part(part),
+    _ => '',
+  };
+
+  String part(PalettePart part) => switch (part) {
+    PalettePartBackground() => _('Ground', '底色'),
+    PalettePartSurface() => _('Cards', '卡片'),
+    PalettePartForeground() => _('Text', '文字'),
+    PalettePartMutedForeground() => _('Quiet text', '次要文字'),
+    PalettePartAccent() => _('Accent', '强调色'),
+    PalettePartAccentInk() => _('Text on accent', '强调色上的文字'),
+    PalettePartStrength() => _('Strength', '力量'),
+    PalettePartCardio() => _('Cardio', '有氧'),
+    PalettePartSuccess() => _('Good', '良好'),
+    PalettePartWarning() => _('Attention', '注意'),
+    PalettePartDanger() => _('Danger', '危险'),
     _ => '',
   };
 
@@ -214,6 +245,10 @@ class AgentStrings {
     ChangeValueLeftOut() => _('left out', '跳过'),
     ChangeValueTime(:final at) => '${dateText(s, at)}, ${timeText(at)}',
     ChangeValueText(:final value) => value.isEmpty ? _('sets of its progression', '按进阶规则') : value,
+    ChangeValueEquipment(:final value) => s.equipment(value),
+    ChangeValueMuscles(:final value) => s.musclesOf(value),
+    ChangeValueDark(:final value) => value ? _('dark', '深色') : _('light', '浅色'),
+    ChangeValueColor(:final value) => value,
     _ => '',
   };
 

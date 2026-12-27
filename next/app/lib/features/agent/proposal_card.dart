@@ -43,7 +43,15 @@ class _ProposalCardState extends State<ProposalCard> {
     final w = AgentStrings(context.s);
     final t = context.tokens;
     final type = context.type;
-    final rows = proposal.rows;
+    // Colours are looked at, not read.
+    final colors = [
+      for (final row in proposal.rows)
+        if (row.label is ChangeLabelColor) row,
+    ];
+    final rows = [
+      for (final row in proposal.rows)
+        if (row.label is! ChangeLabelColor) row,
+    ];
     final shown = _all || rows.length <= _few + 1 ? rows : rows.take(_few).toList();
     // One number that becomes another is the hero of its card.
     final single = rows.length == 1 ? rows.single : null;
@@ -93,6 +101,11 @@ class _ProposalCardState extends State<ProposalCard> {
                 onPressed: () => setState(() => _all = true),
               ),
             ),
+          if (colors.isNotEmpty) ...[
+            if (rows.isNotEmpty) const _Line(),
+            const SizedBox(height: Space.x4),
+            _Colors(rows: colors),
+          ],
           if (proposal.why.isNotEmpty) ...[
             const SizedBox(height: Space.x4),
             Text(proposal.why, style: type.body.copyWith(color: t.fgDim, fontFeatures: tabular)),
@@ -242,6 +255,76 @@ class ChangeRowView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The colours of a palette that are new; one that changes shows its old colour on the
+/// left half.
+class _Colors extends StatelessWidget {
+  const _Colors({required this.rows});
+
+  final List<ChangeRow> rows;
+
+  static const _disc = 40.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = AgentStrings(context.s);
+    final t = context.tokens;
+    final type = context.type;
+    Color? of(ChangeValue? value) =>
+        value is ChangeValueColor ? parseHexColor(value.value) : null;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final across = (box.maxWidth / 76).floor().clamp(3, 6);
+        final width = (box.maxWidth - Space.x2 * (across - 1)) / across;
+        return Wrap(
+          spacing: Space.x2,
+          runSpacing: Space.x3,
+          children: [
+            for (final row in rows)
+              Semantics(
+                label: [
+                  w.label(row.label),
+                  if (row.before != null) w.value(row.before!),
+                  if (row.after != null) w.value(row.after!),
+                ].join(', '),
+                excludeSemantics: true,
+                child: SizedBox(
+                  width: width,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: _disc,
+                        height: _disc,
+                        clipBehavior: Clip.antiAlias,
+                        foregroundDecoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: t.border, width: hairline(context)),
+                        ),
+                        decoration: const BoxDecoration(shape: BoxShape.circle),
+                        child: Row(
+                          children: [
+                            for (final color in [?of(row.before), ?of(row.after)])
+                              Expanded(child: ColoredBox(color: color, child: const SizedBox.expand())),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        w.label(row.label),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -414,14 +497,21 @@ class _DecidedLineState extends State<DecidedLine> {
   }
 }
 
-/// "122.5 kg → 115 kg" or the sentence that is remembered. Of a plan the name says enough.
+/// "122.5 kg → 115 kg" or the sentence that is remembered.
 String? changeInShort(AgentStrings w, AgentProposal proposal) {
   final rows = proposal.rows;
-  final plan = switch (proposal.kind) {
-    AgentChangeNewProgram() || AgentChangeProgramChange() || AgentChangeDeleteProgram() => true,
+  // A plan, an exercise or a palette has many rows; its name says enough.
+  final small = switch (proposal.kind) {
+    AgentChangeWorkingWeight() ||
+    AgentChangeMax() ||
+    AgentChangeSkipDay() ||
+    AgentChangeCorrection() ||
+    AgentChangeNewWorkout() ||
+    AgentChangeDeleteWorkout() ||
+    AgentChangePreference() => true,
     _ => false,
   };
-  if (rows.isEmpty || plan) return null;
+  if (rows.isEmpty || !small) return null;
   final row = rows.first;
   final parts = [
     if (row.before != null) w.value(row.before!),

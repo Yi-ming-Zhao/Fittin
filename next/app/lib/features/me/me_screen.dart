@@ -13,6 +13,7 @@ import '../../app/version.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../design/gallery.dart';
+import '../agent/agent_settings_screen.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
 import 'backups_screen.dart';
@@ -149,6 +150,8 @@ class _MeScreenState extends State<MeScreen> {
             ),
           ],
         ),
+        const SizedBox(height: Space.cardGap),
+        const RowGroup(children: [AgentStatusRow()]),
         SectionLabel(s.ms('look')),
         _LookCard(onOpen: () => _open(const AppearanceScreen())),
         SectionLabel(s.ms('yourData')),

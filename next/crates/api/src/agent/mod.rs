@@ -4,6 +4,7 @@
 //! * [`talk`]: a question from its first word to its answer.
 //! * [`reads`]: the tools that read, as JSON for the model.
 //! * [`changes`]: the tools that propose, and making and undoing what was confirmed.
+//! * [`plans`] and [`own`]: the longer ones of them, for programs, exercises and palettes.
 //! * [`show`]: a conversation as the app shows it.
 //! * [`test`]: whether a connection works.
 //!
@@ -13,6 +14,7 @@
 
 mod changes;
 mod dates;
+mod own;
 mod plans;
 mod reads;
 mod show;

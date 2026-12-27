@@ -123,9 +123,8 @@ fn all_tools_together_leave_room_in_the_smallest_context() {
         told.map(|text| fittin_agent::context::tokens(&text)).sum()
     };
     // A program is long: a model that reads little at once is not asked to write one.
-    let small = tokens(Offered { programs: false, ..Offered::ALL });
+    let small = tokens(Offered { own: false, ..Offered::ALL });
     assert!(small < 4_000, "{small}");
     let all = tokens(Offered::ALL);
-    assert!(all < 6_000 && all < tools::PROGRAMS_NEED as usize / 2, "{all}");
-    assert!(tools::MOST_WEEKS >= 52);
+    assert!(all < 6_000 && all < tools::OWN_NEEDS as usize / 2, "{all}");
 }

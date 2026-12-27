@@ -60,6 +60,10 @@ def answer(body):
         return ("你好。" if zh else "Hello."), []
     if [tool["function"]["name"] for tool in body["tools"]] == ["ping"]:
         return "", [("ping", {})]
+    if re.search(r"deload|减量", question, re.I):
+        return deload(zh, had)
+    if re.search(r"palette|colou?rs|配色|颜色", question, re.I):
+        return palette(zh, had)
     if re.search(r"time|leave out|时间|跳过", question, re.I):
         return skip(zh, had)
     if re.search(r"light|heavy|lower|reset|轻|重一点|降", question, re.I):
@@ -163,6 +167,52 @@ def lighter(zh, had, name):
         )
         why = "About 5% less, so that you finish every rep. In three to four weeks you are past today's weight."
     return text, [("propose_working_weight", {"track": track["track"], "weight": new, "why": why})]
+
+
+def deload(zh, had):
+    if "get_training" not in had:
+        return "", [("get_training", {})]
+    if "propose_program_change" in had:
+        done = (
+            "已保存。你可以在“计划”里开始这个新计划。"
+            if zh
+            else "Saved. You find it under Plans, and can start it when you like."
+        )
+        return decided(zh, had["propose_program_change"], done)
+    now = had["get_training"]
+    week = now["of_weeks"]
+    edit = {"do": "add_week", "after": week, "copy_of": week, "week_kind": "deload"}
+    edit |= {"name": "减量周" if zh else "Deload", "load_percent": 85, "most_sets": 2}
+    if zh:
+        text = f"可以。我在第 {week} 周之后加一周：动作不变，重量减到 85%，每个动作最多两组。"
+        why = "每个周期结束后轻松一周，再开始下一轮时更有力气。"
+        name = f"{now['program']} · 含减量周"
+    else:
+        text = (
+            f"Good idea. I put one after week {week}: the same exercises with 85% of the weight, "
+            "and no more than two sets each."
+        )
+        why = "One easy week at the end of each round, so that you start the next one fresh."
+        name = f"{now['program']} + deload"
+    args = {"program": now["program_id"], "name": name, "edits": [edit], "why": why}
+    return text, [("propose_program_change", args)]
+
+
+def palette(zh, had):
+    if "propose_palette" in had:
+        return decided(zh, had["propose_palette"], "已换上。" if zh else "It is on now.")
+    colors = {
+        "background": "#140C0E", "surface": "#211417", "foreground": "#F6ECE6",
+        "muted_foreground": "#B39C97", "accent": "#E2584B", "accent_ink": "#1A0B0C",
+        "strength": "#E2584B", "cardio": "#8E97E8", "success": "#7DBB6E",
+        "warning": "#E3B04B", "danger": "#F07A6A",
+    }
+    args = {
+        "name": "赤焰" if zh else "Red Clay", "dark": True, "colors": colors,
+        "why": "深色背景配暖红色，在昏暗的力量房也看得清。" if zh
+        else "Dark ground with a warm red, easy to read in a dim gym.",
+    }
+    return "", [("propose_palette", args)]
 
 
 def events(body, pace=PACE):

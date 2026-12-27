@@ -97,6 +97,9 @@ class AppState extends ChangeNotifier implements LookStore {
   /// from it.
   int homeVersion = 0;
 
+  /// Counts how often all data was replaced: another backup, or everything deleted.
+  int dataVersion = 0;
+
   String get language => settings?.language ?? deviceLanguage;
   Strings get s => Strings(language);
   WeightUnit get unit => settings?.unit ?? const WeightUnitKg();
@@ -206,6 +209,7 @@ class AppState extends ChangeNotifier implements LookStore {
     stopRest();
     navigator.currentState?.popUntil((route) => route.isFirst);
     tab = 'today';
+    dataVersion++;
     showHome(restored);
     final settings = await attempt(core.settings, retry: () => reloadAll(restored));
     if (settings == null) return;

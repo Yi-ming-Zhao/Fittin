@@ -528,10 +528,8 @@ impl Core {
             return self.failed(fault(AgentFaultKind::NoSetup, None), Answer::default());
         };
         let remembers = self.agent_remembers()?;
-        let offered = Offered {
-            preferences: remembers,
-            programs: provider.context_tokens >= tools::PROGRAMS_NEED,
-        };
+        let offered =
+            Offered { preferences: remembers, own: provider.context_tokens >= tools::OWN_NEEDS };
         let tools = if provider.has_tools() { tools::all(offered) } else { Vec::new() };
         let system = self.instructions(&run, provider.has_tools(), remembers)?;
         let told: usize = tools.iter().map(|tool| tokens(&tool.definition().to_string())).sum();

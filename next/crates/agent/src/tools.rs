@@ -6,6 +6,8 @@
 //! Each tool has a description for the model, a JSON schema, and a type its arguments are
 //! read into. A wrong argument is answered in words the model can act on.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -59,6 +61,10 @@ pub enum Ask {
     ProposeNewProgram(NewProgramArgs),
     ProposeProgramChange(ProgramChangeArgs),
     ProposeDeleteProgram(DeleteProgramArgs),
+    ProposeExercise(ExerciseArgs),
+    ProposeDeleteExercise(DeleteExerciseArgs),
+    ProposePalette(PaletteArgs),
+    ProposeDeletePalette(DeletePaletteArgs),
 }
 
 #[derive(Deserialize, Debug, Clone, PartialEq)]
@@ -243,6 +249,49 @@ pub struct DeleteProgramArgs {
     pub why: String,
 }
 
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ExerciseArgs {
+    /// One of the lifter's own to change. Left out: a new one.
+    pub exercise: Option<String>,
+    /// The one a new one is made from.
+    pub like: Option<String>,
+    pub name: Option<String>,
+    pub name_zh: Option<String>,
+    pub primary: Option<Vec<String>>,
+    pub secondary: Option<Vec<String>>,
+    pub why: String,
+}
+
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteExerciseArgs {
+    pub exercise: String,
+    pub why: String,
+}
+
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PaletteArgs {
+    /// One of the lifter's own to change. Left out: a new one.
+    pub palette: Option<String>,
+    pub name: Option<String>,
+    pub dark: Option<bool>,
+    /// The palette of the app whose fonts and shapes it has.
+    pub like: Option<String>,
+    /// The part and its colour.
+    #[serde(default)]
+    pub colors: BTreeMap<String, String>,
+    pub why: String,
+}
+
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeletePaletteArgs {
+    pub palette: String,
+    pub why: String,
+}
+
 /// A set as it was really done. What is not given stays as it is logged.
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -339,12 +388,26 @@ pub fn read(tool: &str, arguments: &str) -> Result<Ask, String> {
         "propose_new_program" => Ask::ProposeNewProgram(args(arguments)?),
         "propose_program_change" => Ask::ProposeProgramChange(args(arguments)?),
         "propose_delete_program" => Ask::ProposeDeleteProgram(args(arguments)?),
+        "propose_exercise" => Ask::ProposeExercise(args(arguments)?),
+        "propose_delete_exercise" => Ask::ProposeDeleteExercise(args(arguments)?),
+        "propose_palette" => Ask::ProposePalette(args(arguments)?),
+        "propose_delete_palette" => Ask::ProposeDeletePalette(args(arguments)?),
         _ => return Err(format!("there is no tool {tool}")),
     })
 }
 
 fn week_kinds() -> Value {
     json!({ "type": "string", "enum": ["normal", "deload", "taper", "test"] })
+}
+
+fn muscle() -> Value {
+    json!({
+        "type": "string",
+        "enum": ["chest", "anterior_deltoids", "lateral_deltoids", "rear_deltoids", "triceps",
+                 "biceps", "forearms", "lats", "upper_back", "lower_back", "core", "glutes",
+                 "quadriceps", "hamstrings", "calves", "adductors", "rotator_cuff",
+                 "hip_flexors", "tibialis_anterior"],
+    })
 }
 
 fn object(properties: Value, required: &[&str]) -> Value {
@@ -391,16 +454,16 @@ fn tool(name: &'static str, what: &'static str, parameters: Value) -> Tool {
 pub struct Offered {
     /// The lifter lets the assistant keep preferences.
     pub preferences: bool,
-    /// Making and changing programs. Their descriptions are long.
-    pub programs: bool,
+    /// Making and changing programs, exercises and palettes. Their descriptions are long.
+    pub own: bool,
 }
 
 impl Offered {
-    pub const ALL: Self = Self { preferences: true, programs: true };
+    pub const ALL: Self = Self { preferences: true, own: true };
 }
 
-/// How much a model has to read at once to be offered [`Offered::programs`].
-pub const PROGRAMS_NEED: u32 = 16_384;
+/// How much a model has to read at once to be offered [`Offered::own`].
+pub const OWN_NEEDS: u32 = 16_384;
 
 pub fn all(offered: Offered) -> Vec<Tool> {
     let nothing = || object(json!({}), &[]);
@@ -480,20 +543,18 @@ pub fn all(offered: Offered) -> Vec<Tool> {
                         "enum": ["barbell", "dumbbell", "kettlebell", "cable", "machine",
                                  "bodyweight", "band", "mixed"],
                     }),
-                    "muscle": json!({
-                        "type": "string",
-                        "enum": ["chest", "anterior_deltoids", "lateral_deltoids",
-                                 "rear_deltoids", "triceps", "biceps", "forearms", "lats",
-                                 "upper_back", "lower_back", "core", "glutes", "quadriceps",
-                                 "hamstrings", "calves", "adductors", "rotator_cuff",
-                                 "hip_flexors", "tibialis_anterior"],
-                    }),
+                    "muscle": muscle(),
                     "limit": whole_number(1, 40, "How many. Left out: 15."),
                 }),
                 &[],
             ),
         ),
-        tool("get_settings", "The unit, the formula for estimates and the language.", nothing()),
+        tool(
+            "get_settings",
+            "The unit, the formula for estimates, the language, the bars and plates of the gym, \
+             and the colours of the app.",
+            nothing(),
+        ),
         tool(
             "propose_working_weight",
             "Proposes another working weight for a track of the current program. The program \
@@ -715,9 +776,82 @@ pub fn all(offered: Offered) -> Vec<Tool> {
                 &["program", "why"],
             ),
         ),
+        tool(
+            "propose_exercise",
+            "Proposes an exercise of the lifter's own, or a change to one. Look with \
+             find_exercises first: most are there.",
+            object(
+                json!({
+                    "exercise": text("The id of one of the lifter's own, to change it. Left \
+                                      out: a new one."),
+                    "like": text("For a new one: the id of the nearest exercise with the same \
+                                  equipment. What is not given here is as there."),
+                    "name": text("Its name, in English when there is one."),
+                    "name_zh": text("Its name in Chinese."),
+                    "primary": { "type": "array", "items": muscle(),
+                        "description": "What it trains first of all." },
+                    "secondary": { "type": "array", "items": muscle(),
+                        "description": "What it trains too." },
+                    "why": why(),
+                }),
+                &["why"],
+            ),
+        ),
+        tool(
+            "propose_delete_exercise",
+            "Proposes to delete one of the lifter's own exercises. Workouts and programs keep it.",
+            object(
+                json!({ "exercise": text("The id of one of the lifter's own."), "why": why() }),
+                &["exercise", "why"],
+            ),
+        ),
+        tool(
+            "propose_palette",
+            "Proposes colours for the app, or a change to a palette of the lifter's own. When it \
+             is confirmed the app has them on. Text needs a contrast of 4.5, the other colours \
+             one of 3 on the surface; no cyan and no teal.",
+            object(
+                json!({
+                    "palette": text("The id of one of the lifter's own from get_settings, to \
+                                     change it. Left out: a new one, which needs a name and \
+                                     every colour."),
+                    "name": text("Short."),
+                    "dark": { "type": "boolean", "description": "Light text on dark ground." },
+                    "like": text("The palette of the app whose fonts and shapes it has. Left \
+                                  out: obsidianBrass."),
+                    "colors": object(
+                        json!({
+                            "background": text("As #1A2B3C, like all of them."),
+                            "surface": text("Cards, a little lighter than the background."),
+                            "foreground": text("Text."),
+                            "muted_foreground": text("Less important text."),
+                            "accent": text("Buttons and what is chosen."),
+                            "accent_ink": text("Text on the accent."),
+                            "strength": text("Lifting in charts."),
+                            "cardio": text("Cardio in charts, far from strength."),
+                            "success": text("Done."),
+                            "warning": text("Look here."),
+                            "danger": text("Wrong, or deletes something."),
+                        }),
+                        &[],
+                    ),
+                    "why": why(),
+                }),
+                &["why"],
+            ),
+        ),
+        tool(
+            "propose_delete_palette",
+            "Proposes to delete one of the lifter's own palettes.",
+            object(
+                json!({ "palette": text("An id from get_settings."), "why": why() }),
+                &["palette", "why"],
+            ),
+        ),
     ];
-    if !offered.programs {
-        tools.retain(|tool| !(tool.proposes() && tool.name.contains("program")));
+    if !offered.own {
+        let own = ["program", "exercise", "palette"];
+        tools.retain(|tool| !(tool.proposes() && own.iter().any(|it| tool.name.contains(it))));
     }
     if offered.preferences {
         tools.push(tool(
