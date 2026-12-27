@@ -71,6 +71,7 @@ fn powerlifting() -> GymDoc {
             ("weighted-dip", Some("dip-belt".to_string())),
             ("face-pull", None),
         ]),
+        setups: ids(&[("deadlift", "Rack 14".to_string())]),
     }
 }
 
@@ -197,6 +198,7 @@ fn small() -> GymDoc {
         ]),
         kinds: BTreeMap::from([(Kind::Barbell, "bar".to_string())]),
         exercises: ids(&[("curl", Some("dumbbells".to_string()))]),
+        setups: BTreeMap::new(),
     }
 }
 
@@ -381,7 +383,8 @@ fn a_gym_is_stored_as_its_doc_with_stable_names() {
         r#""safety-bar":{"name":"Safety squat bar","kind":"plates","#,
         r#""base":{"value":30.0,"unit":"kg"},"collarEach":{"value":0.5,"unit":"kg"},"sides":"both"}},"#,
         r#""kinds":{"barbell":"power-bar","dumbbell":"dumbbells","cable":"cable","machine":"machine"},"#,
-        r#""exercises":{"deadlift":"deadlift-bar","face-pull":null,"ssb-squat":"safety-bar","weighted-dip":"dip-belt"}}"#,
+        r#""exercises":{"deadlift":"deadlift-bar","face-pull":null,"ssb-squat":"safety-bar","weighted-dip":"dip-belt"},"#,
+        r#""setups":{"deadlift":"Rack 14"}}"#,
     ]
     .concat();
     assert_eq!(json, expected);
@@ -423,4 +426,19 @@ fn a_gym_is_stored_as_its_doc_with_stable_names() {
     assert!(refused(&other_kind).contains("unknown variant `chains`"), "{}", refused(&other_kind));
     let other_key = json.replace(r#""cable":"cable""#, r#""sled":"cable""#);
     assert!(refused(&other_key).contains("unknown variant `sled`"), "{}", refused(&other_key));
+}
+
+#[test]
+fn a_setup_is_for_one_exercise_and_short() {
+    let gym = Gym::new(powerlifting()).unwrap();
+    assert_eq!((gym.setup("deadlift"), gym.setup("squat")), (Some("Rack 14"), None));
+    let with = |text: String| check(|doc| doc.setups = ids(&[("leg-press", text.clone())]));
+    assert_eq!(with("座".repeat(80)), Ok(()));
+    for wrong in ["x".repeat(81), "  ".into(), String::new()] {
+        assert_eq!(with(wrong), Err(GymError::Setup("leg-press".into())));
+    }
+    // A gym from before there were setups is read, and one without them is written as before.
+    let doc = serde_json::to_value(Gym::new(small()).unwrap()).unwrap();
+    assert_eq!(doc.get("setups"), None);
+    assert_eq!(serde_json::from_value::<GymDoc>(doc).unwrap(), small());
 }

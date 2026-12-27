@@ -175,6 +175,16 @@ class Core {
     RequestCheckWeight(workout: workout, set: set, typed: typed),
   )).value;
 
+  /// How the lifter sets up for the exercise of [entry] in the gym they are in now. An empty
+  /// [text] takes it away.
+  Future<WorkoutView> saveSetup({
+    required String workout,
+    required String entry,
+    required String text,
+  }) async =>
+      (await _expect<ResponseWorkout>(RequestSaveSetup(workout: workout, entry: entry, text: text)))
+          .value;
+
   /// The exercises that fit [query] by name or alias, the ones used lately first.
   Future<List<ExerciseCard>> exercises(
     String query, {

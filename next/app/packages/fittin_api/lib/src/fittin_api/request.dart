@@ -178,19 +178,20 @@ abstract class Request {
       case 166: return RequestProgramPage.load(deserializer);
       case 167: return RequestDayEvent.load(deserializer);
       case 168: return RequestCheckWeight.load(deserializer);
-      case 169: return RequestCheckIn.load(deserializer);
-      case 170: return RequestSaveCheckIn.load(deserializer);
-      case 171: return RequestPrivateEntry.load(deserializer);
-      case 172: return RequestSavePrivateEntry.load(deserializer);
-      case 173: return RequestClearCheckIn.load(deserializer);
-      case 174: return RequestCardioWeeks.load(deserializer);
-      case 175: return RequestSetClips.load(deserializer);
-      case 176: return RequestSaveSetClip.load(deserializer);
-      case 177: return RequestDeleteSetClip.load(deserializer);
-      case 178: return RequestLooseClips.load(deserializer);
-      case 179: return RequestClipAngle.load(deserializer);
-      case 180: return RequestClipHeads.load(deserializer);
-      case 181: return RequestFindClips.load(deserializer);
+      case 169: return RequestSaveSetup.load(deserializer);
+      case 170: return RequestCheckIn.load(deserializer);
+      case 171: return RequestSaveCheckIn.load(deserializer);
+      case 172: return RequestPrivateEntry.load(deserializer);
+      case 173: return RequestSavePrivateEntry.load(deserializer);
+      case 174: return RequestClearCheckIn.load(deserializer);
+      case 175: return RequestCardioWeeks.load(deserializer);
+      case 176: return RequestSetClips.load(deserializer);
+      case 177: return RequestSaveSetClip.load(deserializer);
+      case 178: return RequestDeleteSetClip.load(deserializer);
+      case 179: return RequestLooseClips.load(deserializer);
+      case 180: return RequestClipAngle.load(deserializer);
+      case 181: return RequestClipHeads.load(deserializer);
+      case 182: return RequestFindClips.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -11067,6 +11068,85 @@ class RequestCheckWeight extends Request {
 }
 
 @immutable
+class RequestSaveSetup extends Request {
+  const RequestSaveSetup({
+    required this.workout,
+    required this.entry,
+    required this.text,
+  }) : super();
+
+  static RequestSaveSetup load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSaveSetup(
+      workout: deserializer.deserializeString(),
+      entry: deserializer.deserializeString(),
+      text: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String workout;
+  final String entry;
+  final String text;
+
+  RequestSaveSetup copyWith({
+    String? workout,
+    String? entry,
+    String? text,
+  }) {
+    return RequestSaveSetup(
+      workout: workout ?? this.workout,
+      entry: entry ?? this.entry,
+      text: text ?? this.text,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(169);
+    serializer.serializeString(workout);
+    serializer.serializeString(entry);
+    serializer.serializeString(text);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSaveSetup
+      && workout == other.workout
+      && entry == other.entry
+      && text == other.text;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        workout,
+        entry,
+        text,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'workout: $workout, '
+        'entry: $entry, '
+        'text: $text'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSaveSetup';
+  }
+}
+
+@immutable
 class RequestCheckIn extends Request {
   const RequestCheckIn({
     this.day,
@@ -11098,7 +11178,7 @@ class RequestCheckIn extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(169);
+    serializer.serializeVariantIndex(170);
     TraitHelpers.serializeOptionDate(day, serializer);
     serializer.serializeInt32(offsetMinutes);
     serializer.decreaseContainerDepth();
@@ -11173,7 +11253,7 @@ class RequestSaveCheckIn extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(170);
+    serializer.serializeVariantIndex(171);
     day.serialize(serializer);
     form.serialize(serializer);
     serializer.serializeInt32(offsetMinutes);
@@ -11247,7 +11327,7 @@ class RequestPrivateEntry extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(171);
+    serializer.serializeVariantIndex(172);
     day.serialize(serializer);
     kind.serialize(serializer);
     serializer.decreaseContainerDepth();
@@ -11332,7 +11412,7 @@ class RequestSavePrivateEntry extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(172);
+    serializer.serializeVariantIndex(173);
     day.serialize(serializer);
     kind.serialize(serializer);
     serializer.serializeString(text);
@@ -11414,7 +11494,7 @@ class RequestClearCheckIn extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(173);
+    serializer.serializeVariantIndex(174);
     day.serialize(serializer);
     serializer.serializeInt32(offsetMinutes);
     serializer.decreaseContainerDepth();
@@ -11479,7 +11559,7 @@ class RequestCardioWeeks extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(174);
+    serializer.serializeVariantIndex(175);
     serializer.serializeInt32(offsetMinutes);
     serializer.decreaseContainerDepth();
   }
@@ -11538,7 +11618,7 @@ class RequestSetClips extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(175);
+    serializer.serializeVariantIndex(176);
     serializer.serializeString(workout);
     serializer.decreaseContainerDepth();
   }
@@ -11597,7 +11677,7 @@ class RequestSaveSetClip extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(176);
+    serializer.serializeVariantIndex(177);
     clip.serialize(serializer);
     serializer.decreaseContainerDepth();
   }
@@ -11656,7 +11736,7 @@ class RequestDeleteSetClip extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(177);
+    serializer.serializeVariantIndex(178);
     serializer.serializeString(id);
     serializer.decreaseContainerDepth();
   }
@@ -11703,7 +11783,7 @@ class RequestLooseClips extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(178);
+    serializer.serializeVariantIndex(179);
     serializer.decreaseContainerDepth();
   }
 
@@ -11764,7 +11844,7 @@ class RequestClipAngle extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(179);
+    serializer.serializeVariantIndex(180);
     serializer.serializeFloat64(aspect);
     TraitHelpers.serializeVectorClipPoint(points, serializer);
     serializer.decreaseContainerDepth();
@@ -11829,7 +11909,7 @@ class RequestClipHeads extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(180);
+    serializer.serializeVariantIndex(181);
     TraitHelpers.serializeOptionStr(id, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -11898,7 +11978,7 @@ class RequestFindClips extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(181);
+    serializer.serializeVariantIndex(182);
     TraitHelpers.serializeVectorStr(heads, serializer);
     TraitHelpers.serializeOptionClipPlace(into, serializer);
     serializer.serializeString(id);

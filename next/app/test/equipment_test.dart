@@ -27,6 +27,7 @@ Plates _plates(double bar, List<(double, int)> plates, {bool lb = false, bool bo
           count: count,
         ),
     ],
+    overSleeve: false,
   );
 }
 

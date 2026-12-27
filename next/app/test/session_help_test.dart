@@ -352,6 +352,68 @@ void main() {
     expect(find.textContaining('goes on from 85% of it'), findsOneWidget, reason: screenText());
   });
 
+  testWidgets('the setup of an exercise is noted once and stands under its name', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    final entry = app.session.view!.entries.first;
+    Finder line() => find.text('Rack 14, seat 4');
+    expect(line(), findsNothing);
+    await app.key('dock-more');
+    await app.tapText(app.state.s.ss('setup'));
+    await tester.enterText(find.byType(TextField), ' Rack 14, seat 4 ');
+    await app.tapText(app.state.s.ss('setupSave'));
+    expect(line(), findsOneWidget);
+    // The next workout knows it.
+    app.session.send((_) => [const ChangeDiscard()]).ignore();
+    await app.settle();
+    final next = await tester.runAsync(() => app.core.startWorkout(id: 'next', day: 0));
+    final same = next!.entries.firstWhere((one) => one.exercise.id == entry.exercise.id);
+    expect(same.setup, 'Rack 14, seat 4');
+  });
+
+  for (final phone in ['320x640', '390x844']) {
+    testWidgets('too many plates for the bar are marked on the card and explained: $phone', (
+      tester,
+    ) async {
+      final small = phone == '320x640';
+      if (small) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      }
+      final app = await Harness.start(tester, size: phones[phone]!);
+      await app.openDay();
+      // More pairs than any bar holds.
+      await tester.runAsync(() async {
+        final gym = (await app.core.gyms()).first;
+        final form = gym.form;
+        await app.core.saveGym(
+          gym.id,
+          GymForm(
+            name: form.name,
+            collarEach: form.collarEach,
+            bars: form.bars,
+            mainBar: form.mainBar,
+            plates: const [PlatePairs(plate: Weight(value: 20, unit: WeightUnitKg()), pairs: 30)],
+            dumbbells: form.dumbbells,
+            kettlebells: form.kettlebells,
+          ),
+        );
+      });
+      await app.toWork();
+      final mark = find.byKey(const Key('too-many-plates'));
+      await app.key('weight-row');
+      await app.pad('820');
+      expect(mark, findsNothing);
+      await app.key('weight-row');
+      await app.pad('860');
+      expect(mark, findsOneWidget);
+      // There the bar has no room, so the warning is said in words.
+      if (small) return expect(find.byKey(const Key('drawing')), findsNothing);
+      await app.key('drawing');
+      expect(find.byKey(const Key('plates-too-many')), findsOneWidget);
+    });
+  }
+
   for (final language in ['en', 'zh']) {
     testWidgets('all of it fits at 320×640 with text at 1.3: $language', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;

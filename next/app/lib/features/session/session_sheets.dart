@@ -353,11 +353,28 @@ Future<String?> askNote(BuildContext context, {required String title, required S
       builder: (_) => _Note(text: text),
     );
 
+/// How the lifter sets up for an exercise in their gym, on one line.
+Future<String?> askSetup(BuildContext context, {required String name, required String text}) {
+  final s = context.appRead.s;
+  return showFittinSheet<String>(
+    context,
+    title: s.ss('setup'),
+    eyebrow: name,
+    builder: (_) =>
+        _Note(text: text, short: true, hint: s.ss('setupHint'), about: s.ss('setupWhere')),
+  );
+}
+
 /// Owns its text, so it lives as long as the sheet, closing animation included.
 class _Note extends StatefulWidget {
-  const _Note({required this.text});
+  const _Note({required this.text, this.short = false, this.hint, this.about});
 
   final String text;
+
+  /// One line of at most 80 characters, not a text.
+  final bool short;
+  final String? hint;
+  final String? about;
 
   @override
   State<_Note> createState() => _NoteState();
@@ -382,15 +399,19 @@ class _NoteState extends State<_Note> {
           TextField(
             controller: controller,
             autofocus: true,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: 400,
+            minLines: widget.short ? 1 : 3,
+            maxLines: widget.short ? 1 : 6,
+            maxLength: widget.short ? 80 : 400,
             style: context.type.body,
-            decoration: InputDecoration(hintText: s.t('notePh')),
+            decoration: InputDecoration(
+              hintText: widget.hint ?? s.t('notePh'),
+              helperText: widget.about,
+              helperMaxLines: 3,
+            ),
           ),
           const SizedBox(height: Space.x2),
           PrimaryButton(
-            label: s.t('saveNote'),
+            label: widget.short ? s.ss('setupSave') : s.t('saveNote'),
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
           ),
         ],

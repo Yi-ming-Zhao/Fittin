@@ -83,9 +83,12 @@ void main() {
     await s.picture('rest-paused');
     await app.tap(find.byKey(const Key('rest-pause')));
     await s.close();
-    await app.tap(find.byKey(const Key('drawing')));
-    await s.picture('plates');
-    await s.close();
+    // A small phone has no room for the bar on a work set.
+    if (find.byKey(const Key('drawing')).evaluate().isNotEmpty) {
+      await app.tap(find.byKey(const Key('drawing')));
+      await s.picture('plates');
+      await s.close();
+    }
     await app.tap(find.byKey(const Key('weight-row')));
     await app.pad('1025');
     await s.picture('pad-unusual');
@@ -168,5 +171,36 @@ void main() {
     await s.picture('rate-first');
     await app.rate(8);
     await s.picture('rate-first-rated');
+  });
+
+  // How the lifter sets up here, and more plates than a bar holds.
+  shots('session', demo: Demo.empty, (s) async {
+    final app = s.app;
+    await app.startProgram(max: 100);
+    await app.tap(find.byKey(const Key('start-day')));
+    await s.line(app.state.s.ss('setup'));
+    await s.picture('setup');
+    await s.tester.enterText(find.byType(TextField), 'Rack 14, safeties 6');
+    await app.tapText(app.state.s.ss('setupSave'));
+    await s.tester.runAsync(() async {
+      final gym = (await app.core.gyms()).first;
+      await app.core.saveGym(
+        gym.id,
+        GymForm(
+          name: gym.form.name,
+          collarEach: gym.form.collarEach,
+          bars: gym.form.bars,
+          mainBar: gym.form.mainBar,
+          plates: const [PlatePairs(plate: Weight(value: 20, unit: WeightUnitKg()), pairs: 30)],
+          dumbbells: gym.form.dumbbells,
+          kettlebells: gym.form.kettlebells,
+        ),
+      );
+    });
+    await app.tap(find.byKey(const Key('weight-row')));
+    await app.pad('860');
+    await s.picture('too-many-plates');
+    await app.tap(find.byKey(const Key('drawing')));
+    await s.picture('too-many-plates-sheet');
   });
 }

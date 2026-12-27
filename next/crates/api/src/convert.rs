@@ -256,6 +256,7 @@ pub(crate) fn plates(equipment: Option<&Equipment>, loaded: &Loaded) -> Option<P
             .iter()
             .map(|&(plate, count)| PlateCount { plate: weight(plate), count })
             .collect(),
+        over_sleeve: rack.over_sleeve(loaded),
     })
 }
 

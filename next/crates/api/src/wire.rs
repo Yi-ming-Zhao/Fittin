@@ -982,6 +982,14 @@ pub enum Request {
         set: String,
         typed: Weight,
     },
+    /// How the lifter sets up for the exercise of an entry, at most 80 characters: "Seat 4".
+    /// It is kept for the gym they are in now, whatever the workout. An empty `text` takes it
+    /// away. Answered with [`Response::Workout`]; the workout has to be open.
+    SaveSetup {
+        workout: String,
+        entry: String,
+        text: String,
+    },
 
     // The private check-in.
     /// How the lifter slept and feels on a day; without a day, today. Answered with
@@ -1843,6 +1851,8 @@ pub struct Plates {
     pub both_sides: bool,
     /// For one side, heaviest first.
     pub per_side: Vec<PlateCount>,
+    /// They are too many for the sleeve of the bar, even as thin steel plates.
+    pub over_sleeve: bool,
 }
 
 /// Plates to put on one side, or with a count below 0 to take off.
@@ -1967,6 +1977,9 @@ pub struct EntryView {
     /// The program goes on from this share of what is lifted here, and gives no weight for
     /// today: a new five-rep max with 0.85, a new start with 1.
     pub sets_next: Option<f64>,
+    /// How the lifter sets up for it in this gym: "Rack 14, seat 4". Empty: nothing noted.
+    /// See [`Request::SaveSetup`].
+    pub setup: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

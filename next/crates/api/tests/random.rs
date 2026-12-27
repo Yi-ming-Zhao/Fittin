@@ -488,6 +488,14 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let recording = mostly(random, "rec1", &["rec2", "rec3", ""]).to_string();
     let own = random.pick(&["user-cardio:1", "user-cardio:1", "cardio:running"]).to_string();
     let record = mostly(random, "r1", &["r2", "rec1", ""]).to_string();
+    // What is done with a route needs one, and only a file brings it.
+    if world.imported.is_empty() && random.one_in(4) {
+        let records = world.found.clone();
+        return match world.routes && random.one_in(2) {
+            true => Request::ImportRecords { file: "file".into(), records },
+            false => import_file(random),
+        };
+    }
     // Those of a file have a route.
     let imported = match &world.imported[..] {
         [] => String::new(),
@@ -1010,6 +1018,11 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             let set = one_of(random, &sets.unwrap_or_default());
             Request::CheckWeight { workout, set, typed: weight(random) }
         }
+        23 if random.one_in(2) => {
+            let workout = world.workout(random);
+            let text = random.pick(&["", " Rack 14 ", "seat 4"]).into();
+            Request::SaveSetup { workout, entry: random.pick(&["e1", "e2", "e9"]).into(), text }
+        }
         23 => Request::PreviewRelease { workout: world.workout(random) },
         25 => Request::SetWarmUps {
             exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
@@ -1435,6 +1448,7 @@ fn name(request: &Request) -> &'static str {
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
         Request::CheckWeight { .. } => "CheckWeight",
+        Request::SaveSetup { .. } => "SaveSetup",
         Request::CheckIn { .. } => "CheckIn",
         Request::SaveCheckIn { .. } => "SaveCheckIn",
         Request::PrivateEntry { .. } => "PrivateEntry",
@@ -1637,7 +1651,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 161;
+const REQUESTS: usize = 162;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.
@@ -1700,6 +1714,7 @@ fn random_requests_never_break_the_core() {
                 | Request::DeleteExercise { .. }
                 | Request::SetMilestones { .. }
                 | Request::SetRest { .. }
+                | Request::SaveSetup { .. }
                 | Request::SetPalette { .. }
                 | Request::SetGlass { .. }
                 | Request::SavePalette { .. }
@@ -1755,6 +1770,9 @@ fn random_requests_never_break_the_core() {
             // What was not saved is not there to be changed or deleted: it is tried again.
             _ if not_saved(&request, &response) => count.1 += 1,
             _ => count.0 += 1,
+        }
+        if let (Request::DeleteRoute { id }, Response::CardioRecord(_)) = (&request, &response) {
+            world.imported.retain(|known| known != id);
         }
         if let (Some(before), Response::Failed(_)) = (before, &response) {
             assert_eq!(snapshot(&mut core, touched.as_deref()), before, "{request:?}");

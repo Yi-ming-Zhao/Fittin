@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Converted, ExerciseName, GymForm, GymProblem, GymSample, GymView, Loaded, Pick,
-    PlateCount, PlatePairs, Request, Response, Target, Weight, WeightRow, WeightUnit, Why,
+    BarForm, Change, Converted, ExerciseName, GymForm, GymProblem, GymSample, GymView, Loaded,
+    Pick, PlateCount, PlatePairs, Request, Response, Target, Weight, WeightRow, WeightUnit, Why,
 };
 
 fn views(response: Response) -> Vec<GymView> {
@@ -416,4 +416,66 @@ fn a_weight_in_the_other_unit_and_what_a_usual_bar_makes_of_it() {
     assert_eq!((kilos.weight, kilos.loaded, kilos.back), (kg(142.9), kg(142.5), lbs(314.2)));
     assert_eq!(convert(kg(60.0), WeightUnit::Kg).weight, kg(60.0));
     refused(core.answer(Request::Convert { weight: kg(-1.0), to: WeightUnit::Lbs }));
+}
+
+#[test]
+fn a_setup_belongs_to_an_exercise_in_a_gym() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    start_workout(&mut core, "w", Some(0));
+    let setups = |response: Response| match response {
+        Response::Workout(view) => {
+            view.entries.iter().map(|entry| entry.setup.clone()).collect::<Vec<_>>()
+        }
+        other => panic!("{other:?}"),
+    };
+    let ask = |entry: &str, text: &str| Request::SaveSetup {
+        workout: "w".into(),
+        entry: entry.into(),
+        text: text.into(),
+    };
+    let see = |id: &str| Request::Workout { id: id.into() };
+
+    // The usual gym is saved with it, and stays the one in use.
+    assert_eq!(setups(core.answer(ask("e1", " Rack 14 ")))[..2], ["Rack 14", ""]);
+    let here = gyms(&mut core);
+    assert_eq!((here.len(), here[0].active, here[0].saved), (1, true, true));
+    // It outlives a change of the plates, and is there in the next workout.
+    let GymView { id, form, .. } = here[0].clone();
+    save(&mut core, &id, form);
+    assert_eq!(setups(core.answer(see("w")))[0], "Rack 14");
+
+    // Another gym has other racks.
+    save(&mut core, "gym:garage", garage());
+    take(&mut core, "gym:garage");
+    assert_eq!(setups(core.answer(see("w")))[0], "");
+    assert_eq!(setups(core.answer(ask("e1", "Safeties 6")))[0], "Safeties 6");
+    take(&mut core, &id);
+    assert_eq!(setups(core.answer(see("w")))[0], "Rack 14");
+
+    assert_eq!(setups(core.answer(ask("e1", " ")))[0], "");
+    refused(core.answer(ask("e1", &"x".repeat(81))));
+    refused(core.answer(ask("e99", "Seat 4")));
+    send(&mut core, "w", "end", vec![Change::Finish]);
+    refused(core.answer(ask("e1", "Seat 4")));
+}
+
+#[test]
+fn more_plates_than_the_sleeve_holds_are_said() {
+    let mut core = core();
+    let form = GymForm { plates: vec![PlatePairs { plate: kg(20.0), pairs: 30 }], ..garage() };
+    let mut over = |wanted: f64| {
+        let request = Request::GymSample {
+            form: form.clone(),
+            bar: None,
+            wanted: kg(wanted),
+            pick: Pick::Nearest,
+        };
+        match core.answer(request) {
+            Response::GymSample(GymSample { plates: Some(plates), .. }) => plates.over_sleeve,
+            other => panic!("{other:?}"),
+        }
+    };
+    // 20 and 21 plates of 20 mm on 415 mm.
+    assert_eq!((over(820.0), over(860.0)), (false, true));
 }

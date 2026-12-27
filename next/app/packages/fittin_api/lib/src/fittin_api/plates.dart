@@ -8,6 +8,7 @@ class Plates {
     required this.collarEach,
     required this.bothSides,
     required this.perSide,
+    required this.overSleeve,
   });
 
   static Plates deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +18,7 @@ class Plates {
       collarEach: Weight.deserialize(deserializer),
       bothSides: deserializer.deserializeBool(),
       perSide: TraitHelpers.deserializeVectorPlateCount(deserializer),
+      overSleeve: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +37,21 @@ class Plates {
   final Weight collarEach;
   final bool bothSides;
   final List<PlateCount> perSide;
+  final bool overSleeve;
 
   Plates copyWith({
     Weight? bar,
     Weight? collarEach,
     bool? bothSides,
     List<PlateCount>? perSide,
+    bool? overSleeve,
   }) {
     return Plates(
       bar: bar ?? this.bar,
       collarEach: collarEach ?? this.collarEach,
       bothSides: bothSides ?? this.bothSides,
       perSide: perSide ?? this.perSide,
+      overSleeve: overSleeve ?? this.overSleeve,
     );
   }
 
@@ -56,6 +61,7 @@ class Plates {
     collarEach.serialize(serializer);
     serializer.serializeBool(bothSides);
     TraitHelpers.serializeVectorPlateCount(perSide, serializer);
+    serializer.serializeBool(overSleeve);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +80,8 @@ class Plates {
       && bar == other.bar
       && collarEach == other.collarEach
       && bothSides == other.bothSides
-      && listEquals(perSide, other.perSide);
+      && listEquals(perSide, other.perSide)
+      && overSleeve == other.overSleeve;
   }
 
   @override
@@ -83,6 +90,7 @@ class Plates {
         collarEach,
         bothSides,
         perSide,
+        overSleeve,
       );
 
   @override
@@ -94,7 +102,8 @@ class Plates {
         'bar: $bar, '
         'collarEach: $collarEach, '
         'bothSides: $bothSides, '
-        'perSide: $perSide'
+        'perSide: $perSide, '
+        'overSleeve: $overSleeve'
         ')';
       return true;
     }());

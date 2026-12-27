@@ -50,6 +50,18 @@ class LoadedPlates extends StatelessWidget {
         textAlign: TextAlign.center,
         style: context.type.label.copyWith(color: context.tokens.fgMuted),
       ),
+      if (plates.overSleeve) ...[
+        const SizedBox(height: Space.x3),
+        Row(
+          key: const Key('plates-too-many'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, size: 20, color: context.tokens.warning),
+            const SizedBox(width: Space.x2),
+            Expanded(child: Text(context.s.ss('platesTooMany'), style: context.type.body)),
+          ],
+        ),
+      ],
     ],
   );
 

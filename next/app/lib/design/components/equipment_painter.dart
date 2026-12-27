@@ -302,7 +302,8 @@ class StagePainter extends _EquipmentPainter {
     final from = (size.width - shown) / 2;
     final to = from + math.min(shown * 0.24, 90);
     canvas.drawRect(
-      Offset.zero & size,
+      // Wider than the layer: at the soft edge of the rectangle a line of the shaft stays.
+      (Offset.zero & size).inflate(2),
       Paint()
         ..blendMode = BlendMode.dstIn
         ..shader = ui.Gradient.linear(Offset(from, 0), Offset(to, 0), [
