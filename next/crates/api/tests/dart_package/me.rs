@@ -221,7 +221,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             "export",
             Response::Export(ExportFile {
                 name: "fittin-sets-2026-12-27.csv".into(),
-                text: "\u{feff}date\r\n".into(),
+                text: "date\r\n".into(),
             }),
         ),
     ]

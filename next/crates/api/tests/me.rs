@@ -331,7 +331,7 @@ fn the_table_has_a_line_for_every_set_that_was_done_in_local_time() {
     let file = export(&mut core, ExportFormat::Csv, 540);
     // 2025-12-17 19:33 UTC and three days later, in Tokyo.
     assert_eq!(file.name, "fittin-sets-2025-12-21.csv");
-    let text = file.text.strip_prefix('\u{feff}').expect("the mark for spreadsheets");
+    let text = file.text.as_str();
     let lines: Vec<&str> = text.split_terminator("\r\n").collect();
     assert_eq!(
         lines[0],
