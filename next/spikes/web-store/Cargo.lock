@@ -169,6 +169,7 @@ dependencies = [
  "csv",
  "roxmltree",
  "serde",
+ "serde_json",
  "sha2",
  "thiserror",
 ]

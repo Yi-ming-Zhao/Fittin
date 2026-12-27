@@ -585,7 +585,17 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
         26 => Request::ExportRoute { id: route },
         // Mostly one that has no route: the others are needed for a map and a file.
         27 => Request::DeleteRoute { id: if random.one_in(6) { route } else { recording } },
-        28 => Request::Routes,
+        28 => match random.below(4) {
+            0 => Request::RoutesHere,
+            1 => Request::RouteToSend { record: route },
+            // Never whole by chance; it changes nothing then.
+            2 => Request::TakeRoute {
+                id: route,
+                manifest: random.pick(&["", "{}", "{\"chunks\":[\"a\"]}"]).into(),
+                parts: vec![text(random)],
+            },
+            _ => Request::Routes,
+        },
         29..=31 => import_file(random),
         32 => Request::ImportColumns {
             file: mostly(random, "file", &["nope"]).into(),
@@ -1464,6 +1474,9 @@ fn name(request: &Request) -> &'static str {
         Request::ClipAngle { .. } => "ClipAngle",
         Request::ClipHeads { .. } => "ClipHeads",
         Request::FindClips { .. } => "FindClips",
+        Request::RoutesHere => "RoutesHere",
+        Request::RouteToSend { .. } => "RouteToSend",
+        Request::TakeRoute { .. } => "TakeRoute",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1587,13 +1600,15 @@ type Counts = BTreeMap<&'static str, (u32, u32)>;
 
 /// Nothing can be deleted or shared before it was saved: one is asked for as long as the
 /// other was not answered.
-const NEEDED: [(&str, &str); 17] = [
+const NEEDED: [(&str, &str); 19] = [
     ("ImportFile", "ExportRoute"),
+    ("ImportFile", "RouteToSend"),
     ("ImportRecords", "ExportRoute"),
     ("ImportFile", "Route"),
     ("ImportRecords", "Route"),
     ("ImportFile", "RouteMap"),
     ("ImportRecords", "RouteMap"),
+    ("ImportRecords", "RouteToSend"),
     ("SaveMeasurement", "DeleteMeasurement"),
     ("SavePhoto", "DeletePhoto"),
     ("StartRecording", "Recording"),
@@ -1663,7 +1678,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 162;
+const REQUESTS: usize = 165;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.

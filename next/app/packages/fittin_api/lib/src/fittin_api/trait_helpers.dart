@@ -701,6 +701,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionRouteToSend(RouteToSend? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static RouteToSend? deserializeOptionRouteToSend(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return RouteToSend.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionRunView(RunView? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -2351,6 +2369,18 @@ class TraitHelpers {
     return List.generate(length, (_) => RouteCard.deserialize(deserializer));
   }
 
+  static void serializeVectorRouteHere(List<RouteHere> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<RouteHere> deserializeVectorRouteHere(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => RouteHere.deserialize(deserializer));
+  }
+
   static void serializeVectorRouteMark(List<RouteMark> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -2361,6 +2391,18 @@ class TraitHelpers {
   static List<RouteMark> deserializeVectorRouteMark(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => RouteMark.deserialize(deserializer));
+  }
+
+  static void serializeVectorRoutePart(List<RoutePart> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<RoutePart> deserializeVectorRoutePart(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => RoutePart.deserialize(deserializer));
   }
 
   static void serializeVectorRoutePlace(List<RoutePlace> value, BinarySerializer serializer) {

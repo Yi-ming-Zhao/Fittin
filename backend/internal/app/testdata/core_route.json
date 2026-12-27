@@ -1,0 +1,10 @@
+{
+  "id": "cardio-record:b5055d2f2fdf52435d8b6b6c42cfefab",
+  "session": "{\"id\":\"cardio-record:b5055d2f2fdf52435d8b6b6c42cfefab\",\"sport\":\"running\",\"startedAt\":\"2025-12-01T06:00:00Z\",\"activityTypeId\":\"cardio:running\",\"activityName\":\"Running\",\"phase\":\"finished\",\"elapsedMilliseconds\":840000,\"activeMilliseconds\":720000,\"distanceMeters\":1804.0045585788043,\"segment\":1,\"laps\":[],\"pauses\":[],\"autoPauseEnabled\":false,\"autoPaused\":false,\"lapStartMeters\":0.0,\"lapStartMilliseconds\":0,\"nextSplitMeters\":1000.0}",
+  "parts": [
+    {
+      "hash": "1d85bf28899e37ae0adbdd5664229572ee43e147fafb1bda0d056bb9fd1d4281",
+      "body": "{\"points\":[{\"latitude\":51.5,\"longitude\":-0.16,\"timestamp\":\"2025-12-01T06:00:00Z\",\"altitudeMeters\":20.5,\"segment\":0,\"coordinateSystem\":\"WGS84\"},{\"latitude\":51.51,\"longitude\":-0.16,\"timestamp\":\"2025-12-01T06:06:00Z\",\"segment\":0,\"coordinateSystem\":\"WGS84\"},{\"latitude\":51.51,\"longitude\":-0.15,\"timestamp\":\"2025-12-01T06:08:00Z\",\"segment\":1,\"coordinateSystem\":\"WGS84\"},{\"latitude\":51.51,\"longitude\":-0.14,\"timestamp\":\"2025-12-01T06:14:00Z\",\"segment\":1,\"coordinateSystem\":\"WGS84\"}]}"
+    }
+  ]
+}

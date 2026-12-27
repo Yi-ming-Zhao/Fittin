@@ -3,7 +3,8 @@
 use fittin_api::wire::{
     AccountDevice, AccountOwner, AccountView, CardioCard, CardioIcon, CardioSource, Conflict,
     ConflictAbout, ConflictShows, ConflictVersion, ConflictWorkout, DoneSet, LengthUnit,
-    OtherAccount, Request, Response, ServerCall, Synced, Tempo, UnusualWeight, WeightUnit,
+    OtherAccount, Request, Response, RouteHere, RoutePart, RouteToSend, ServerCall, Synced,
+    TakenRoute, Tempo, UnusualWeight, WeightUnit,
 };
 use serde_reflection::Tracer;
 
@@ -13,6 +14,7 @@ use super::{kg, lbs};
 pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<ConflictAbout>().unwrap();
     tracer.trace_simple_type::<ConflictShows>().unwrap();
+    tracer.trace_simple_type::<TakenRoute>().unwrap();
 }
 
 fn owner() -> AccountOwner {
@@ -35,6 +37,16 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ("switch-account", Request::SwitchAccount { account, device, device_name }),
         ("leave-account", Request::LeaveAccount),
         ("sync-call", Request::SyncCall),
+        ("routes-here", Request::RoutesHere),
+        ("route-to-send", Request::RouteToSend { record: "r1".into() }),
+        (
+            "take-route",
+            Request::TakeRoute {
+                id: "cardio-record:1".into(),
+                manifest: "{\"version\":1}".into(),
+                parts: vec!["{\"points\":[]}".into()],
+            },
+        ),
         ("sync-answer", Request::SyncAnswer { status: 200, body: "{\"after\":0}".into() }),
         ("conflicts", Request::Conflicts),
         (
@@ -196,6 +208,11 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         waiting_changes: 0,
     };
     let call = ServerCall { path: "/v2/sync".into(), body: "{}".into() };
+    let to_send = RouteToSend {
+        id: "cardio-record:1".into(),
+        session: "{\"phase\":\"finished\"}".into(),
+        parts: vec![RoutePart { hash: "ab12".into(), body: "{\"points\":[]}".into() }],
+    };
     let unusual = UnusualWeight { last: kg(100.0), times: 2.3, instead: Some(lbs(225.0)) };
     vec![
         ("account-of-nobody", Response::Account(nobody)),
@@ -206,5 +223,18 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         ("conflicts", Response::Conflicts(conflicts())),
         ("weight-check", Response::WeightCheck(Some(unusual))),
         ("weight-check-none", Response::WeightCheck(None)),
+        (
+            "routes-here",
+            Response::RoutesHere(vec![RouteHere {
+                record: "r1".into(),
+                id: "cardio-record:1".into(),
+            }]),
+        ),
+        ("route-to-send", Response::RouteToSend(Some(to_send))),
+        ("route-too-long", Response::RouteToSend(None)),
+        ("route-added", Response::RouteTaken(TakenRoute::Added { record: "r1".into() })),
+        ("route-made", Response::RouteTaken(TakenRoute::Made { record: "r1".into() })),
+        ("route-here", Response::RouteTaken(TakenRoute::Here { record: "r1".into() })),
+        ("route-damaged", Response::RouteTaken(TakenRoute::Damaged)),
     ]
 }

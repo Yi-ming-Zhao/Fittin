@@ -4,6 +4,7 @@
 //! [`Core::handle`]. The shells around this crate only move those bytes: `fittin-ffi` on
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
+mod account_routes;
 mod agent;
 mod all_data;
 mod backups;
@@ -617,6 +618,13 @@ impl Core {
             Request::ClipHeads { id } => Response::ClipHeads(self.clip_heads(id.as_deref())?),
             Request::FindClips { heads, into, id } => {
                 Response::FoundClips(self.find_clips(&heads, into.as_ref(), &id)?)
+            }
+
+            // Routes in the account.
+            Request::RoutesHere => Response::RoutesHere(self.routes_here()?),
+            Request::RouteToSend { record } => Response::RouteToSend(self.route_to_send(&record)?),
+            Request::TakeRoute { id, manifest, parts } => {
+                Response::RouteTaken(self.take_route(&id, &manifest, &parts)?)
             }
         })
     }

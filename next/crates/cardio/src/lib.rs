@@ -4,10 +4,12 @@
 //! * [`Record`]: a finished one, with its [`Metrics`] in metres and seconds.
 //! * [`Recorder`]: one that goes on now, from positions and a clock.
 //! * [`Route`]: where it went, kept on the device, drawn by [`drawing`] or over a [`map`].
+//! * [`account`]: a route on its way to the account of the lifter and back.
 //! * [`import`] reads the files of watches and other apps; [`gpx`] writes one.
 //!
 //! Nothing here is made up: what was not measured is not there.
 
+pub mod account;
 mod activity;
 mod drawing;
 mod export;

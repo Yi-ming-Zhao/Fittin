@@ -34,7 +34,7 @@ class CardioStrings {
   String get import => _('Import a file', '导入文件');
   String get importSub => _('GPX, TCX, FIT or CSV', 'GPX、TCX、FIT 或 CSV');
   String get routes => _('Routes on this device', '本机路线');
-  String get routesSub => _('Fittin does not upload your routes', 'Fittin 不会上传你的路线');
+  String get routesSub => _('Fittin uploads a route only when you say so', '只有你点了上传，路线才会上传');
   String never() => _('Not yet', '还没做过');
   String ago(double ms) {
     final days = _days(ms);

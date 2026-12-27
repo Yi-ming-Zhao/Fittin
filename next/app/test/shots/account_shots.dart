@@ -1,7 +1,15 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:fittin/app/demo_account.dart';
 import 'package:fittin/app/preview.dart';
+import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/cardio/cardio_api.dart';
+import 'package:fittin/features/cardio/cardio_record_screen.dart';
+import 'package:fittin/features/me/cloud_routes_screen.dart';
 import 'package:fittin/platform/transport.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'shots.dart';
@@ -51,6 +59,7 @@ void main() {
           await tap('sign-in');
           await s.picture('create');
         case AccountPreview.signedIn:
+          await _aRoute(s, link);
           await tap('cloud-routes');
           await s.picture('routes');
           server.broken = const ServerAnswer(500, '');
@@ -93,4 +102,70 @@ void main() {
       account.close();
     });
   }
+}
+
+/// A route on its record: not in the account, on its way, half there, there; and back.
+Future<void> _aRoute(Shooter s, DemoLink link) async {
+  final app = s.app, server = link.server;
+  final routes = app.state.account.oneRoute;
+  final start = DateTime.utc(2026, 12, 1, 6);
+  final points = [
+    for (var i = 0; i < 1200; i++)
+      '<trkpt lat="${51.5 + 0.004 * sin(i / 190)}" lon="${-0.16 + 0.007 * cos(i / 190)}">'
+          '<time>${start.add(Duration(seconds: i)).toIso8601String()}</time></trkpt>',
+  ];
+  final id = (await s.tester.runAsync(() async {
+    final file = '<gpx><trk><type>running</type><trkseg>${points.join()}</trkseg></trk></gpx>';
+    final answer = await app.core.importFile('file', 'run.gpx', utf8.encode(file));
+    final id = (answer as ResponseImport).value.activities.single.record.id;
+    await app.core.importRecords('file', [id]);
+    return id;
+  }))!;
+  Future<void> settle() => app.settle(frames: const Duration(milliseconds: 800));
+  Future<void> look(String name) => s.picture('route-$name', tall: 1000);
+  final open = app.state.navigator.currentState!;
+
+  open.push(MaterialPageRoute<void>(builder: (_) => CardioRecordScreen(id: id))).ignore();
+  await settle();
+  await look('keep');
+  final hold = server.hold = Completer<void>();
+  routes.keep(id).ignore();
+  await s.tester.pump(const Duration(milliseconds: 300));
+  await look('sending');
+  server.offline = true;
+  hold.complete();
+  server.hold = null;
+  await settle();
+  await look('not-sent');
+  server.offline = false;
+  await s.tester.runAsync(() => routes.keep(id));
+  await settle();
+  await look('there');
+  await s.leave();
+  await settle();
+
+  final cloud = link.server.accounts.values.first.routes.first['id']! as String;
+  Future<void> sheet(String name) async {
+    open.push(MaterialPageRoute<void>(builder: (_) => const CloudRoutesScreen())).ignore();
+    await settle();
+    await app.tap(find.byKey(Key('route-$cloud')));
+    await settle();
+    await s.picture('route-$name');
+  }
+
+  await sheet('here');
+  await s.closeSheet();
+  await s.leave();
+  await settle();
+  await s.tester.runAsync(() => app.core.deleteRoute(id));
+  await sheet('bring');
+  server.offline = true;
+  await app.tap(find.byKey(const Key('route-bring')));
+  await settle();
+  await s.picture('route-bring-failed');
+  server.offline = false;
+  await s.closeSheet();
+  await s.leave();
+  await settle();
+  await s.tester.runAsync(() => routes.remove(id));
 }
