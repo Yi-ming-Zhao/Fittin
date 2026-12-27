@@ -319,7 +319,7 @@ impl Core {
     /// Two runs in a park, the second with a stop, and a ride on the spot by the clock.
     fn cardio_of_the_demo(&mut self, clock: &Pretend, first: i64) -> Result<(), Failure> {
         let evening = |day: i64| first + day * DAY + 18 * 60 * MINUTE;
-        for (day, turns, stop) in [(DAYS - 9, 1.0, None), (DAYS - 2, 1.25, Some(1100))] {
+        for (day, turns, stop) in [(DAYS - 9, 1.0, None), (DAYS - 2, 1.25, Some(420))] {
             let (id, at) = (format!("demo-run-{day}"), evening(day));
             clock.at(at);
             self.done(Request::StartRecording {
@@ -374,11 +374,16 @@ impl Core {
         self.done(Request::SaveRecording { id, form: Some(form) })
     }
 
-    /// Positions along a crooked loop of 5.2 km, one every three seconds: so many turns, with
+    /// Positions along a crooked loop of 5 km, one every three seconds: so many turns, with
     /// a stop of two minutes after so many positions. The milliseconds it took.
     fn run_in_the_park(&mut self, at: i64, turns: f64, stop: Option<i64>) -> Result<i64, Failure> {
         let mut dice = Dice(at as u64);
         let live = self.live.as_mut().ok_or_else(|| bad("nothing is recorded"))?;
+        // In metres from the middle: an egg with two bays.
+        let place = |angle: f64| {
+            let far = 760.0 + 130.0 * (2.0 * angle + 0.6).cos() + 60.0 * (3.0 * angle).sin();
+            (1.12 * far * angle.cos(), 0.82 * far * angle.sin())
+        };
         let (mut angle, mut elapsed) = (0.0_f64, 0);
         for number in 0.. {
             if angle > turns * std::f64::consts::TAU {
@@ -389,9 +394,7 @@ impl Core {
                 elapsed += 120_000;
                 live.happened(elapsed, What::Resume);
             }
-            // In metres from the middle: an egg with two bays.
-            let far = 760.0 + 130.0 * (2.0 * angle + 0.6).cos() + 60.0 * (3.0 * angle).sin();
-            let (east, north) = (1.12 * far * angle.cos(), 0.82 * far * angle.sin());
+            let (east, north) = place(angle);
             let wander = |dice: &mut Dice| dice.below(21) as f64 * 0.1 - 1.0;
             let fix = Fix {
                 lat: 51.5073 + (north + wander(&mut dice)) / 111_195.0,
@@ -403,7 +406,9 @@ impl Core {
             live.happened(elapsed, What::Fix(fix));
             // Between 5:20 and 5:50 for a kilometre, slowest in the middle.
             let speed = 3.0 + 0.15 * (angle * 1.7).cos();
-            angle += speed * 3.0 / (0.97 * far);
+            // The metres along the path for a turn here, so that the speed is that over ground.
+            let (ahead_east, ahead_north) = place(angle + 0.001);
+            angle += speed * 3.0 * 0.001 / (ahead_east - east).hypot(ahead_north - north);
             elapsed += 3000;
         }
         Ok(elapsed)
