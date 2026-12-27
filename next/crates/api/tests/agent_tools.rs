@@ -242,7 +242,14 @@ fn the_hard_sets_of_each_muscle_are_read() {
     let quadriceps = each.iter().find(|one| one["muscle"] == "quadriceps").unwrap();
     assert!(sets(quadriceps) > 0.0 && quadriceps["most_from"][0] == "Squat", "{told}");
     let named = |muscle: &Value| each.iter().any(|one| one["muscle"] == *muscle);
-    assert!(!muscles["without_a_set"].as_array().unwrap().iter().any(named), "{told}");
+    let without = muscles["without_a_set"].as_array().unwrap();
+    assert!(!without.is_empty() && !without.iter().any(named), "{told}");
+    // It is the 20th in Tokyo.
+    assert_eq!(
+        (&muscles["from"], &muscles["to"]),
+        (&json!("2025-12-07"), &json!("2025-12-20")),
+        "two weeks to the day"
+    );
     let week = &told["weeks_from_monday"][0];
     assert_eq!((&week["from"], &week["not_over_yet"]), (&json!("2025-12-15"), &json!(true)));
     assert!(week["squat"]["hard_sets"].as_u64().unwrap() > 0, "{told}");
@@ -647,4 +654,98 @@ fn a_change_can_be_undone_after_its_conversation_is_deleted() {
     assert_eq!(changes(&mut core).len(), 1);
     undo(&mut core, &made.id);
     assert_eq!(working(&mut core, &track), "124 kg");
+}
+
+#[test]
+fn as_much_as_the_schema_says_can_be_asked_for_and_no_more() {
+    let mut core = trained();
+    let track = first_track(&mut core);
+    let weighs = |key: &str, of: &str, weight: u32| json!({ key: of, "weight": weight, "why": "" });
+    let corrects = |count: usize| {
+        let sets: Vec<Value> = (0..count).map(|at| json!({ "set": format!("x{at}") })).collect();
+        json!({ "workout": "w1", "sets": sets, "why": "" })
+    };
+    let logs = |exercises: usize, sets: usize| {
+        let one = json!({ "exercise": "squat", "sets": vec![json!({ "reps": 5 }); sets] });
+        json!({ "date": "2025-12-10", "exercises": vec![one; exercises], "why": "" })
+    };
+    let remembers = |length: usize| json!({ "text": "力".repeat(length) });
+    for (tool, arguments, expected) in [
+        ("propose_working_weight", weighs("track", &track, 1500), Some("the nearest is")),
+        ("propose_max", weighs("lift", "squat", 1500), None),
+        ("propose_max", weighs("lift", "squat", 1502), Some("not a max")),
+        ("propose_correction", corrects(40), Some("no set x0")),
+        ("propose_correction", corrects(42), Some("1 to 40 sets")),
+        ("propose_workout", logs(20, 1), None),
+        ("propose_workout", logs(22, 1), Some("1 to 20 exercises")),
+        ("propose_workout", logs(1, 40), None),
+        ("propose_workout", logs(1, 42), Some("1 to 40 sets")),
+        ("propose_workout", logs(1, 0), Some("1 to 40 sets")),
+        ("propose_preference", remembers(200), None),
+        ("propose_preference", remembers(202), Some("1 to 200 characters")),
+    ] {
+        let Some(expected) = expected else {
+            propose(&mut core, &format!("{tool}-{}", arguments.to_string().len()), tool, arguments);
+            continue;
+        };
+        let (answer, _) = read(&mut core, tool, arguments);
+        let words = answer["error"].as_str().unwrap_or_else(|| panic!("{tool}: {answer}"));
+        assert!(words.contains(expected), "{tool}: {words}");
+    }
+}
+
+#[test]
+fn a_workout_of_today_without_a_name_goes_by_its_exercises() {
+    let mut core = trained();
+    let sets = |count: usize| vec![json!({ "weight": 100, "reps": 5 }); count];
+    let exercises = json!([{ "exercise": "squat", "sets": sets(2) },
+                           { "exercise": "bench press", "sets": sets(1) }]);
+    // It is the 20th in Tokyo.
+    let arguments = json!({ "date": "2025-12-20", "exercises": exercises, "why": "" });
+    let added = propose(&mut core, "q1", "propose_workout", arguments);
+    decide(&mut core, &added.id, true);
+    let logged = workout(&mut core, &added.id);
+    let sets = logged.entries.iter().flat_map(|entry| &entry.sets);
+    let sets: Vec<Value> = sets.map(|set| json!({ "set": set.id, "reps": 4 })).collect();
+    let arguments = json!({ "workout": added.id, "sets": sets, "why": "" });
+    let corrected = propose(&mut core, "q2", "propose_correction", arguments);
+    assert_eq!(corrected.subject, "Squat, Bench Press");
+}
+
+#[test]
+fn a_program_with_a_hold_and_a_dumbbell_is_changed_in_its_own_terms() {
+    let mut core = core();
+    connect(&mut core);
+    let day =
+        json!({ "name": "A", "text": "Squat: 3x5 w\nDumbbell Bench Press: 3x8 w\nPlank: 1x30s" });
+    let working = json!([{ "exercise": "Squat", "start": 100, "add": 2.5 },
+                         { "exercise": "Dumbbell Bench Press", "start": 20, "add": 2 }]);
+    let arguments =
+        json!({ "name": "Mine", "weeks": [{ "days": [day] }], "working": working, "why": "" });
+    let made = propose(&mut core, "q1", "propose_new_program", arguments);
+    decide(&mut core, &made.id, true);
+    start_with(&mut core, "r1", &format!("user-program:{}", made.id), &[]);
+
+    // A barbell can weigh this, no dumbbell can.
+    let (training, _) = read(&mut core, "get_training", json!({}));
+    let track = |at: usize| training["working_weights"][at]["track"].clone();
+    let heavy = |at: usize| json!({ "track": track(at), "weight": 102.5, "why": "" });
+    let proposal = propose(&mut core, "q2", "propose_working_weight", heavy(0));
+    assert_eq!(proposal.rows[0].after, weight(102.5));
+    let (answer, _) = read(&mut core, "propose_working_weight", heavy(1));
+    assert!(answer["error"].as_str().unwrap().contains("cannot be loaded"), "{answer}");
+
+    let logged = train(&mut core, "w1", 0);
+    let held = &logged.entries[2].sets[0].id;
+    let sets = json!([{ "set": held, "reps": 20 }]);
+    let arguments = json!({ "workout": "w1", "sets": sets, "why": "" });
+    let proposal = propose(&mut core, "q3", "propose_correction", arguments);
+    let seconds = |reps| {
+        Some(ChangeValue::Set {
+            done: DoneSet { weight: Some(kg(40.0)), reps, rpe: None },
+            timed: true,
+        })
+    };
+    let rows = &proposal.rows[0];
+    assert_eq!((&rows.before, &rows.after), (&seconds(30), &seconds(20)));
 }

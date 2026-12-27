@@ -182,3 +182,13 @@ fn muscles_steps_and_shares_make_sense() {
     ];
     assert_eq!(meet, expected);
 }
+
+#[test]
+fn a_choice_of_one_kind_of_equipment_says_which() {
+    let of: Vec<_> = choices().iter().filter(|one| one.equipment.is_some()).collect();
+    let mut of: Vec<_> = of.iter().map(|one| (one.id.as_str(), one.equipment)).collect();
+    of.sort();
+    let barbell = Some(Kind::Barbell);
+    let expected = [("auxiliary_squat_slot", barbell), ("secondary_bench_press_slot", barbell)];
+    assert_eq!(of, expected);
+}

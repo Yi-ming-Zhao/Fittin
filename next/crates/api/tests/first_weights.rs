@@ -10,7 +10,8 @@ use fittin_api::wire::{
     TrackWeight, Weight,
 };
 use fittin_core::Ratio;
-use fittin_plan::program::{AtEnd, Program, Slot, Stage, Start, Track, sets};
+use fittin_plan::program::{AtEnd, MaxKind, MaxSource, Program, Slot, Stage, Start, Track, sets};
+use fittin_store::Store;
 
 fn pct(percent: f64) -> Ratio {
     Ratio::percent(percent).unwrap()
@@ -53,6 +54,21 @@ fn core_of(dir: &TempDir, program: &Program) -> Core {
     let mut core = core_with(dir, program, &[]);
     core.answer(Request::EndRun { run: "r".into() });
     core
+}
+
+#[test]
+fn only_a_max_of_the_same_kind_is_taken_over_from_the_last_run() {
+    let dir = TempDir::new("other-kind");
+    let bench = slot("bench_press", "Bench Press", "bench", "3x5 80%", vec![]);
+    let days = vec![vec![slot("squat", "Squat", "squat", "3x5 80%", vec![]), bench]];
+    let mut program = program("p", vec![block("b", vec![days], &[])], AtEnd::Repeat);
+    let mut core = core_with(&dir, &program, &[("squat", 140.0), ("bench", 100.0)]);
+    let maxes = |core: &mut Core| setup(core, "p").maxes.into_iter().map(|max| max.max);
+    assert_eq!(maxes(&mut core).collect::<Vec<_>>(), [Some(kg(140.0)), Some(kg(100.0))]);
+    program.lifts[0].max = MaxSource::Own(MaxKind::OneRepMax);
+    let mut store = Store::open(dir.file("fittin.db")).unwrap();
+    store.save_program(&program, START as i64 + 1).unwrap();
+    assert_eq!(maxes(&mut core).collect::<Vec<_>>(), [None, Some(kg(100.0))]);
 }
 
 fn review(core: &mut Core, maxes: Vec<LiftMax>, weights: Vec<TrackWeight>) -> Vec<FirstWeight> {

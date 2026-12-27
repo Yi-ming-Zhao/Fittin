@@ -9,6 +9,7 @@ use fittin_api::wire::{
     CardioRecordView, CardioSource, MetricValue, RecordingEvent, RecordingPhase, RecordingView,
     Request, Response, RouteView,
 };
+use fittin_store::Store;
 
 /// Metres to the east of a point on the equator, in degrees.
 fn east(metres: f64) -> f64 {
@@ -215,7 +216,11 @@ fn a_ride_by_the_clock_goes_on_while_the_app_is_closed() {
     assert_eq!((started.gps, started.card.km), (false, None));
     wait(600_000.0);
     assert_eq!(app.send("ride", vec![]).card.seconds, 600.0);
+    assert_eq!(app.hub().open[0].seconds, 600.0);
     drop(app);
+    // Its clock is right without a line in the database for every look at it.
+    let (_, written) = Store::open(&path).unwrap().recording("ride").unwrap().unwrap();
+    assert_eq!(written, []);
     wait(600_000.0);
     let mut app = App { core: Core::open(path, clock).unwrap(), booted: clock() };
     let open = &app.hub().open[0];
