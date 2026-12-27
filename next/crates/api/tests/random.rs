@@ -77,6 +77,8 @@ struct World {
     found: Vec<String>,
     routes: bool,
     imported: Vec<String>,
+    /// The recording that was started last.
+    recording: Option<String>,
     next: usize,
 }
 
@@ -485,7 +487,8 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let offset_minutes = mostly(random, 0, &[540, -300, i32::MIN]);
     let deleted = random.one_in(2);
     let measurement = mostly(random, "m1", &["m2", "m3", ""]).to_string();
-    let recording = mostly(random, "rec1", &["rec2", "rec3", ""]).to_string();
+    let last = world.recording.as_deref().unwrap_or("rec1");
+    let recording = mostly(random, last, &["rec1", "rec2", "rec3", ""]).to_string();
     let own = random.pick(&["user-cardio:1", "user-cardio:1", "cardio:running"]).to_string();
     let record = mostly(random, "r1", &["r2", "rec1", ""]).to_string();
     // What is done with a route needs one, and only a file brings it.
@@ -1597,13 +1600,21 @@ type Counts = BTreeMap<&'static str, (u32, u32)>;
 
 /// Nothing can be deleted or shared before it was saved: one is asked for as long as the
 /// other was not answered.
-const NEEDED: [(&str, &str); 11] = [
+const NEEDED: [(&str, &str); 19] = [
     ("ImportFile", "ExportRoute"),
     ("ImportFile", "RouteToSend"),
     ("ImportRecords", "ExportRoute"),
     ("ImportRecords", "RouteToSend"),
+    ("ImportFile", "Route"),
+    ("ImportRecords", "Route"),
+    ("ImportFile", "RouteMap"),
+    ("ImportRecords", "RouteMap"),
     ("SaveMeasurement", "DeleteMeasurement"),
     ("SavePhoto", "DeletePhoto"),
+    ("StartRecording", "Recording"),
+    ("StartRecording", "DiscardRecording"),
+    ("StartRecording", "SaveRecording"),
+    ("SaveSetClip", "DeleteSetClip"),
     ("SaveCardioActivity", "DeleteCardioActivity"),
     ("SaveCardioRecord", "DeleteCardioRecord"),
     ("SavePalette", "DeletePalette"),
@@ -1625,7 +1636,8 @@ fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Co
                 let name = name(other);
                 let needed =
                     NEEDED.iter().any(|(save, delete)| *save == name && never(requests, delete));
-                !NEVER.contains(&name) && (never(requests, name) || needed)
+                !requests.contains_key(name)
+                    || !NEVER.contains(&name) && (never(requests, name) || needed)
             }
         };
         if is_new {
@@ -1822,6 +1834,11 @@ fn random_requests_never_break_the_core() {
                 world.released = run
                     .map(|run| run.released.iter().map(|day| day.at).collect())
                     .unwrap_or_default();
+            }
+            Response::Recording(_) => {
+                if let Request::StartRecording { id, .. } = &request {
+                    world.recording = Some(id.clone());
+                }
             }
             // It has no route any more.
             Response::CardioRecord(_) => {

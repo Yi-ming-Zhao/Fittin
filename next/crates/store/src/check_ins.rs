@@ -24,12 +24,6 @@ pub(crate) fn leave_out(copy: &Connection) -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_family = "wasm"))]
-fn account(conn: &Connection) -> Result<Option<String>> {
-    let sql = "SELECT value FROM sync_state WHERE key = 'account'";
-    Ok(conn.query_row(sql, [], |r| r.get(0)).optional()?)
-}
-
 /// Brings those of the database in use to the one that takes its place.
 pub(crate) fn carry(from: &Connection, to: &Connection) -> Result<()> {
     let mut select =
@@ -51,19 +45,10 @@ pub(crate) fn carry(from: &Connection, to: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Like [`carry`], to a backup, which can be from when somebody else was signed in.
-#[cfg(not(target_family = "wasm"))]
-pub(crate) fn carry_to_backup(from: &Connection, to: &Connection) -> Result<()> {
-    carry(from, to)?;
-    match (account(from)?, account(to)?) {
-        (Some(owner), Some(next)) if owner != next => change_owner(to, &owner, &next),
-        _ => Ok(()),
-    }
-}
-
-/// Puts those that are here away as `owner`'s, and takes out `next`'s.
+/// Puts those that are here away as `owner`'s, and takes out `next`'s. There are
+/// none of `owner` yet.
 pub(crate) fn change_owner(conn: &Connection, owner: &str, next: &str) -> Result<()> {
-    let give = "UPDATE OR REPLACE check_ins SET account = ?2 WHERE account = ?1";
+    let give = "UPDATE check_ins SET account = ?2 WHERE account = ?1";
     conn.execute(give, ["", owner])?;
     conn.execute(give, [next, ""])?;
     Ok(())

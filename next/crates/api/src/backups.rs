@@ -83,12 +83,12 @@ mod files {
             Ok(())
         }
 
-        /// Before a file is read in, so that what is here now can be had back.
-        pub(crate) fn backup_before_taking(&self) -> Result<(), Failure> {
-            if let Some(files) = &self.files {
-                files.backups.make(&self.store, self.now_ms(), Why::BeforeRestore)?;
-            }
-            Ok(())
+        /// Before something else takes the place of what is here now, so that it can be had
+        /// back. `false` where no backups are kept.
+        pub(crate) fn backup_before_taking(&self) -> Result<bool, Failure> {
+            let Some(files) = &self.files else { return Ok(false) };
+            files.backups.make(&self.store, self.now_ms(), Why::BeforeRestore)?;
+            Ok(true)
         }
 
         fn backup_named(&self, name: &str) -> Result<(Files, Backup), Failure> {
@@ -156,8 +156,8 @@ mod browser {
         }
 
         /// The app offers to save a file first.
-        pub(crate) fn backup_before_taking(&self) -> Result<(), Failure> {
-            Ok(())
+        pub(crate) fn backup_before_taking(&self) -> Result<bool, Failure> {
+            Ok(false)
         }
 
         pub(crate) fn restore_backup(&mut self, _name: &str) -> Result<(), Failure> {

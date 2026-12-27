@@ -200,7 +200,7 @@ void main() {
     await app.key('weight-row');
     await app.pad('875');
     expect(
-      find.textContaining(RegExp(r'^875\s*kg is 10\.3 times your last 85\s*kg\.$')),
+      find.textContaining(RegExp(r'^10\.3 times your last 85\s*kg\.$')),
       findsOneWidget,
       reason: screenText(),
     );

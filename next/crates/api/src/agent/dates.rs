@@ -69,11 +69,12 @@ pub(super) fn utc(at: i64) -> String {
 /// The time of `2026-12-31` and `18:30` where the lifter is.
 pub(super) fn at(date: &str, time: Option<&str>, offset_ms: i64) -> Result<i64, No> {
     let numbers = |text: &str, sign: char| -> Option<Vec<i64>> {
-        text.trim().split(sign).map(|part| part.parse().ok()).collect()
+        // As small numbers: no date is so far away that counting its days overflows.
+        text.trim().split(sign).map(|part| part.parse::<i16>().ok().map(i64::from)).collect()
     };
     let day = match numbers(date, '-').as_deref() {
-        // The day exists when it can be written back: there is no 30 February.
-        Some(&[year, month, day]) if (1..=12).contains(&month) => {
+        // The day exists when it can be written back: there is no month 13 and no 30 February.
+        Some(&[year, month, day]) => {
             Some(days(year, month, day)).filter(|days| civil(*days) == (year, month, day))
         }
         _ => None,
@@ -139,8 +140,17 @@ mod tests {
 
     #[test]
     fn what_is_no_day_or_time_is_refused() {
-        for date in ["", "2026-02-30", "2026-13-01", "2026-00-10", "27 Dec", "2026-12", "2026-1-0"]
-        {
+        for date in [
+            "",
+            "2026-02-30",
+            "2026-13-01",
+            "2026-00-10",
+            "27 Dec",
+            "2026-12",
+            "2026-1-0",
+            "9000000000000000000-1-1",
+            "2026-9000000000000000000-1",
+        ] {
             assert!(at(date, None, 0).is_err(), "{date}");
         }
         for time in ["", "24:00", "12:60", "noon", "12", "-1:00", "12:00:00"] {

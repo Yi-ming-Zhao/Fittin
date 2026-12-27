@@ -9,6 +9,7 @@
 
 use std::collections::BTreeSet;
 
+use fittin_store::aside::{NOBODY, nobody_since};
 use fittin_store::sync::{Added, Beside, DOCUMENTS, Syncing, is_deleted};
 use fittin_store::{Store, StoreError};
 pub use fittin_sync_protocol::Kind;
@@ -156,6 +157,7 @@ pub fn open(store: &mut Store, account: &Account, device: &Device) -> Result<Opt
     if s.state(DEVICE)?.is_none() {
         s.set_state(DEVICE, &device.id)?;
     }
+    s.clear_state(NOBODY)?;
     // Perhaps this app can read, or its server take, what the last one could not.
     s.clear_state(UPDATE)?;
     s.send_refused_again()?;
@@ -163,13 +165,14 @@ pub fn open(store: &mut Store, account: &Account, device: &Device) -> Result<Opt
     Ok(None)
 }
 
-/// The account is no more. What is here stays, and belongs to nobody.
-pub fn leave(store: &mut Store) -> Result<()> {
+/// The account is no more since `now_ms`. What is here stays, and belongs to nobody.
+pub fn leave(store: &mut Store, now_ms: i64) -> Result<()> {
     let s = store.syncing()?;
     s.forget_account()?;
     for key in [ACCOUNT, EMAIL, DEVICE, DEVICE_NAME, CURSOR, COUNTER, PUSHED, SYNCED_AT, UPDATE] {
         s.clear_state(key)?;
     }
+    s.set_state(NOBODY, &nobody_since(now_ms))?;
     Ok(s.commit(false)?)
 }
 

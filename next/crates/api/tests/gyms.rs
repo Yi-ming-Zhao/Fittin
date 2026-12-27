@@ -8,6 +8,8 @@ use fittin_api::wire::{
     BarForm, Change, Converted, ExerciseName, GymForm, GymProblem, GymSample, GymView, Loaded,
     Pick, PlateCount, PlatePairs, Request, Response, Target, Weight, WeightRow, WeightUnit, Why,
 };
+use fittin_core::{Gym, How, Item, Steps};
+use fittin_store::Store;
 
 fn views(response: Response) -> Vec<GymView> {
     match response {
@@ -478,4 +480,41 @@ fn more_plates_than_the_sleeve_holds_are_said() {
     };
     // 20 and 21 plates of 20 mm on 415 mm.
     assert_eq!((over(820.0), over(860.0)), (false, true));
+}
+
+#[test]
+fn the_id_of_a_gym_has_at_most_64_characters() {
+    let mut core = core();
+    let id = |length: usize| format!("gym:{}", "g".repeat(length - 4));
+    let long = Request::SaveGym { id: id(65), form: garage() };
+    assert!(refused(core.answer(long)).contains("not the id of a gym"));
+    assert!(save(&mut core, &id(64), garage()).iter().any(|gym| gym.id == id(64)));
+}
+
+#[test]
+fn what_the_form_does_not_show_stays_when_a_gym_is_saved() {
+    let dir = TempDir::new("gym-rest");
+    let path = dir.file("fittin.db");
+    set_clock(START);
+    let mut core = Core::open(&path, clock).unwrap();
+    save(&mut core, "gym:garage", GymForm { kettlebells: vec![row(8.0, 32.0, 8.0)], ..garage() });
+    drop(core);
+
+    // A leg press in steps of 20 kg, as another version of the app may have saved it.
+    let mut store = Store::open(&path).unwrap();
+    let mut doc = store.gyms().unwrap()[0].gym.doc().clone();
+    let how = How::Steps { step: Steps::new(fittin_core::Weight::kg(20.0).unwrap()).unwrap() };
+    doc.items.insert("press".into(), Item { name: "Press".into(), how });
+    doc.exercises.insert("leg_press".into(), Some("press".into()));
+    store.save_gym("gym:garage", &Gym::new(doc).unwrap(), 1).unwrap();
+    drop(store);
+
+    let mut core = Core::open(&path, clock).unwrap();
+    take(&mut core, "gym:garage");
+    assert_eq!(load(&mut core, "leg_press", kg(111.0)), kg(120.0));
+    let form = GymForm { dumbbells: vec![], kettlebells: vec![], ..garage() };
+    let saved = save(&mut core, "gym:garage", form);
+    assert_eq!(load(&mut core, "leg_press", kg(111.0)), kg(120.0));
+    // What the form shows is as the form says: gone.
+    assert_eq!((&saved[0].form.dumbbells, &saved[0].form.kettlebells), (&vec![], &vec![]));
 }

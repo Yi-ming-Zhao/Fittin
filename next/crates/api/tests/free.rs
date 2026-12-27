@@ -132,3 +132,14 @@ fn numbers_no_workout_has_are_refused() {
     ask(work("squat", 3, 5, Some(kg(-1.0))));
     assert!(home(&mut core).open.is_empty());
 }
+
+#[test]
+fn a_workout_has_at_most_100_exercises() {
+    let mut core = core();
+    let many = |count: usize| vec![work("squat", 1, 5, None); count];
+    for count in [101, 102] {
+        let request = Request::StartFree { id: "w".into(), exercises: many(count) };
+        assert!(refused(core.answer(request)).contains("at most 100 exercises"));
+    }
+    assert_eq!(start(&mut core, "w", many(100)).entries.len(), 100);
+}
