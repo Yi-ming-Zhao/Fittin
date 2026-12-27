@@ -6,8 +6,9 @@ use common::forms::*;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    CodePreview, CodeProblem, EquipmentKind, ImportNote, LoadForm, ProgramCode, ProgramFault,
-    ProgramPlace, Request, Response, SlotForm,
+    ActionForm, CodePreview, CodeProblem, Condition, EquipmentKind, GroupForm, ImportNote,
+    LoadForm, ProgramCode, ProgramFault, ProgramPlace, Request, Response, Role, RuleForm, SlotForm,
+    StageForm, StartForm, TrackForm,
 };
 use fittin_plan::program::share::{Shared, code_of_built_in, code_of_template, read};
 use fittin_store::Store;
@@ -400,4 +401,61 @@ fn what_a_1x_plan_had_and_2_0_has_not_is_told_once() {
     }
     let notes = preview(&mut core, &code_of_template(&gzclp).unwrap()).notes;
     assert_eq!(notes, [ImportNote::NumbersMoved]);
+}
+
+/// As the app copies a phase: with tracks of its own.
+#[test]
+fn a_change_in_a_copied_phase_leaves_the_first_phase_alone() {
+    let mut core = core();
+    let add = |weight| RuleForm {
+        when: vec![Condition::AllSetsDone],
+        then: vec![ActionForm::Add { weight: kg(weight) }],
+    };
+    let track = |id: &str, start| TrackForm {
+        id: id.into(),
+        start,
+        stages: vec![StageForm {
+            id: "only".into(),
+            name: typed(""),
+            groups: vec![GroupForm { load: LoadForm::OfWorking { percent: 100.0 }, ..working() }],
+            rules: vec![add(2.5)],
+        }],
+    };
+    let mut plan = small(&mut core, "Two phases");
+    let on = |track: &str| SlotForm {
+        track: Some(track.into()),
+        groups: vec![],
+        ..new_slot("squat", "Squat")
+    };
+    plan.blocks[0].weeks[0].days[0].slots = vec![on("first")];
+    let mut copy = plan.blocks[0].clone();
+    copy.weeks[0].days[0].slots = vec![on("copy")];
+    plan.blocks.push(copy);
+    let start = StartForm::Weight { weight: kg(100.0) };
+    plan.tracks = vec![track("first", start.clone()), track("copy", start)];
+    saved(save(&mut core, &plan, MINE));
+    let before = page(&mut core, MINE);
+
+    let mut changed = form(&mut core, Some(MINE));
+    changed.tracks[1].stages[0].groups[0].sets = 5;
+    changed.tracks[1].stages[0].rules = vec![add(10.0)];
+    saved(save(&mut core, &changed, "user-program:unused"));
+    let after = page(&mut core, MINE);
+    assert_eq!((&after.blocks[0], &after.tracks[0]), (&before.blocks[0], &before.tracks[0]));
+    assert_ne!((&after.blocks[1], &after.tracks[1]), (&before.blocks[1], &before.tracks[1]));
+
+    // Trained too: what the first phase added is not in the weight of the second.
+    start_run(&mut core, "r", MINE, None);
+    let asked = |core: &mut Core| {
+        let mut sets = day(core, 0).slots[0].sets.clone();
+        sets.retain(|set| set.role == Role::Work);
+        (sets.len(), weight_for(&sets[0]))
+    };
+    assert_eq!(asked(&mut core), (3, kg(100.0)));
+    for (workout, next) in [("w1", (5, kg(100.0))), ("w2", (3, kg(102.5))), ("w3", (5, kg(110.0)))]
+    {
+        wait(DAY);
+        train(&mut core, workout, 0);
+        assert_eq!(asked(&mut core), next, "after {workout}");
+    }
 }
