@@ -49,6 +49,7 @@ class TableWords {
   String row(int n) => _of('Row $n', '第 $n 行');
   String more(int n) => _of('And $n more', '还有 $n 处');
   String count(int n) => _of(n == 1 ? '1 problem' : '$n problems', '$n 处问题');
+  String get answerFirst => _of('Answer the question first', '请先回答问题');
   String get fixInFile => _of(
     'Correct these rows in the file, then choose it again. Until then nothing is imported.',
     '请在文件里改好这些行，再重新选择。在此之前不会导入任何内容。',
