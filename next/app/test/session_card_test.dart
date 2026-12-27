@@ -514,7 +514,7 @@ void main() {
       const none = EditText(text: '', saved: {});
       final slot = SlotForm(
         exercise: 'squat',
-        name: none,
+        name: const EditText(text: 'Squat', saved: {}),
         groups: groups,
         note: none,
         rules: const [],

@@ -59,6 +59,10 @@ void main() {
             set: work[0].id,
             done: DoneSet(weight: kg(100), reps: 5, rpe: 8.5),
           ),
+          ChangeDrops(
+            set: work[0].id,
+            done: [DropSet(weight: kg(80), reps: 8)],
+          ),
           ChangeRecord(
             set: work[1].id,
             done: DoneSet(weight: kg(90), reps: 5),
