@@ -268,6 +268,19 @@ fn without_such_a_set_the_one_rep_max_is_used() {
 }
 
 #[test]
+fn an_estimate_for_ten_reps_is_as_sure_as_one_for_five() {
+    let dir = TempDir::new("review-ten");
+    // Three to spare: ten and eleven in all.
+    let program = tracks(vec![("barbell_row", ASK, "3x7 w"), ("barbell_curl", ASK, "3x8 w")]);
+    let mut core = core_of(&dir, &program);
+    for (id, exercise) in [("w1", "barbell_row"), ("w2", "barbell_curl")] {
+        lift(&mut core, id, exercise, &[(kg(60.0), 5, None)]);
+    }
+    let sure: Vec<_> = asked(&mut core).iter().map(|found| suggested(&found.2).sure).collect();
+    assert_eq!(sure, [Sureness::Medium, Sureness::Low]);
+}
+
+#[test]
 fn many_reps_are_less_sure_and_too_many_have_no_answer() {
     let dir = TempDir::new("review-many");
     let program = tracks(vec![("barbell_row", ASK, "3x12 w"), ("barbell_curl", ASK, "3x13 w")]);

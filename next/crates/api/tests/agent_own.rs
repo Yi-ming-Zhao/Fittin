@@ -96,6 +96,23 @@ fn an_exercise_is_made_like_another_one_and_taken_back() {
 }
 
 #[test]
+fn an_exercise_goes_by_its_name_in_the_language_of_the_app() {
+    let mut core = ready();
+    let mut subject = |id: &str, language: &str, names: Value| {
+        core.answer(Request::SetLanguage { language: language.into() });
+        let mut arguments = json!({ "like": "squat", "why": "" });
+        arguments.as_object_mut().unwrap().extend(names.as_object().unwrap().clone());
+        propose(&mut core, id, "propose_exercise", arguments).subject
+    };
+    let both = json!({ "name": "Chair Squat", "name_zh": "椅上深蹲" });
+    assert_eq!(subject("q1", "zh", both.clone()), "椅上深蹲");
+    assert_eq!(subject("q2", "en", both), "Chair Squat");
+    // The other one when there is only that.
+    assert_eq!(subject("q3", "zh", json!({ "name": "Chair Squat" })), "Chair Squat");
+    assert_eq!(subject("q4", "en", json!({ "name_zh": "椅上深蹲" })), "椅上深蹲");
+}
+
+#[test]
 fn an_own_exercise_is_changed_and_deleted_and_comes_back() {
     let mut core = ready();
     let made = propose(&mut core, "q1", "propose_exercise", belt_squat());
@@ -156,6 +173,7 @@ fn a_palette_is_put_on_when_it_is_confirmed_and_off_when_it_is_undone() {
     assert_eq!((proposal.kind, proposal.subject.as_str()), (AgentChange::NewPalette, "Night"));
     // The name, light or dark, and every colour.
     assert_eq!(proposal.rows.len(), 13);
+    assert_eq!(proposal.rows[1].after, Some(ChangeValue::Dark(true)));
     let background = &proposal.rows[2];
     assert_eq!(background.label, ChangeLabel::Color { part: PalettePart::Background });
     assert_eq!(background.after, Some(ChangeValue::Color("#101014".into())));
