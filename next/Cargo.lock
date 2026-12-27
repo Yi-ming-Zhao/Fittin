@@ -122,6 +122,7 @@ name = "fittin-api"
 version = "0.1.0"
 dependencies = [
  "bincode",
+ "fittin-analytics",
  "fittin-core",
  "fittin-engine",
  "fittin-library",

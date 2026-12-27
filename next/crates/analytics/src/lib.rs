@@ -27,7 +27,7 @@ pub use days::{Date, Day};
 pub use estimate::{Estimate, How, MAX_REPS, estimate, rep_max, shown};
 pub use muscles::{MuscleLoad, MusclePart, Muscles, muscles};
 pub use records::{
-    Lifted, MAX_RECORD_REPS, NewRecord, RepRecord, heaviest, new_records, rep_records,
+    Lifted, MAX_RECORD_REPS, NewRecord, RepRecord, heaviest, new_records, rep_records, singles,
 };
 pub use stall::{AWAY_DAYS, STALL_DAYS, STALL_SESSIONS, Stall, stall};
 pub use strength::{Current, Point, WINDOW_DAYS, bests, current, points};

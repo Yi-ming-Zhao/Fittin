@@ -2,7 +2,7 @@
 
 use fittin_analytics::{
     Amount, Day, Done, Group, How, Lift, Period, Point, Session, Stall, bests, current, heaviest,
-    muscles, new_records, period, points, rep_records, stall,
+    muscles, new_records, period, points, rep_records, singles, stall,
 };
 use fittin_core::OneRepMaxFormula::Epley;
 use fittin_core::{Rpe, Weight, WeightUnit};
@@ -46,7 +46,7 @@ fn squats(done: &[(i64, f64, u32)]) -> Vec<Session<'static>> {
 }
 
 /// Singles, so that the estimate is the weight itself.
-fn singles(done: &[(i64, f64)]) -> Vec<Session<'static>> {
+fn only_singles(done: &[(i64, f64)]) -> Vec<Session<'static>> {
     let done: Vec<_> = done.iter().map(|&(day, weight)| (day, weight, 1)).collect();
     squats(&done)
 }
@@ -80,8 +80,14 @@ fn a_workout_gives_one_point_from_its_best_set() {
 
 #[test]
 fn the_current_estimate_is_the_best_of_30_days_against_the_30_before() {
-    let sessions =
-        singles(&[(39, 200.0), (40, 101.0), (69, 100.0), (70, 104.0), (75, 106.0), (80, 105.0)]);
+    let sessions = only_singles(&[
+        (39, 200.0),
+        (40, 101.0),
+        (69, 100.0),
+        (70, 104.0),
+        (75, 106.0),
+        (80, 105.0),
+    ]);
     let points = points(&sessions, SQUAT, Epley);
     // Day 100 at noon: day 70 at noon is just 30 days ago, and day 40 just 60.
     let now = 100 * DAY + DAY / 2;
@@ -92,12 +98,12 @@ fn the_current_estimate_is_the_best_of_30_days_against_the_30_before() {
     let found = current(&points, now + 1).unwrap();
     assert_eq!((found.sessions, found.before.unwrap().day.0), (2, 70));
     // An hour before the workout of day 80 is entered, it still counts.
-    assert_eq!(current(&points, 80 * DAY).unwrap().sessions, 3);
+    assert_eq!(current(&points, 80 * DAY).unwrap().sessions, 4);
 }
 
 #[test]
 fn after_30_days_without_the_exercise_the_last_estimate_is_shown_as_old() {
-    let sessions = singles(&[(1, 120.0), (31, 110.0), (32, 100.0)]);
+    let sessions = only_singles(&[(1, 120.0), (31, 110.0), (32, 100.0)]);
     let points = points(&sessions, SQUAT, Epley);
     let last = 32 * DAY + DAY / 2;
     let fresh = current(&points, last + 30 * DAY).unwrap();
@@ -122,7 +128,7 @@ fn a_new_best_is_better_by_half_a_kilogram_than_the_best_that_counted() {
         (6, 101.0),
         (7, 101.0),
     ];
-    let sessions = singles(&done);
+    let sessions = only_singles(&done);
     let found = bests(&points(&sessions, SQUAT, Epley));
     assert_eq!(seen(&found), [(1, 100.0), (4, 100.5), (6, 101.0)]);
     assert_eq!(bests(&[]), []);
@@ -177,6 +183,18 @@ fn the_heaviest_set_is_the_one_with_the_most_reps_and_then_the_first() {
     assert_eq!((found.day.0, found.weight, found.set.reps), (2, kg(120.0).unwrap(), 2));
 }
 
+#[test]
+fn the_singles_are_the_heaviest_one_of_each_workout() {
+    let sessions = [
+        on(1, vec![lift(SQUAT, &[set(100.0, 1), set(110.0, 1), set(120.0, 2)])]),
+        on(2, vec![lift(SQUAT, &[set(120.0, 3)])]),
+        on(3, vec![lift(SQUAT, &[set(105.0, 1)]), lift(SQUAT, &[set(100.0, 1)])]),
+    ];
+    let found = singles(&sessions, SQUAT);
+    let found: Vec<_> = found.iter().map(|one| (one.day.0, one.weight.value())).collect();
+    assert_eq!(found, [(1, 110.0), (3, 105.0)]);
+}
+
 /// The day, the set, and the set it beat.
 fn records(sessions: &[Session]) -> Vec<(i64, (f64, u32), (f64, u32))> {
     let text = |set: &fittin_analytics::Lifted| (set.weight.value(), set.set.reps);
@@ -199,17 +217,19 @@ fn a_new_record_beats_every_earlier_set_with_as_many_reps() {
         (6, 120.0, 1),
         (7, 120.0, 1),
         (8, 92.5, 8),
-        // 12 reps count for the ones of fewer reps, and are none themselves.
+        // 12 reps count for the ones of fewer reps too.
         (9, 95.0, 12),
         (10, 95.0, 10),
         (11, 97.5, 10),
+        (12, 97.5, 12),
     ]);
     let expected = [
         (2, (102.5, 5), (100.0, 5)),
         (5, (110.0, 3), (102.5, 5)),
         (6, (120.0, 1), (110.0, 3)),
         (8, (92.5, 8), (90.0, 8)),
-        (11, (97.5, 10), (95.0, 12)),
+        (11, (97.5, 10), (95.0, 10)),
+        (12, (97.5, 12), (95.0, 12)),
     ];
     assert_eq!(records(&sessions), expected);
 }
@@ -219,10 +239,12 @@ fn a_workout_does_not_beat_itself_and_says_a_record_once() {
     let day = |day, sets: &[Done<'static>]| on(day, vec![lift(SQUAT, sets)]);
     let sessions = [
         day(1, &[set(100.0, 5), set(105.0, 3)]),
-        // Better sets of one workout: those that no other one makes needless.
-        day(2, &[set(110.0, 3), set(110.0, 5), set(110.0, 5), set(112.5, 3), set(112.5, 2)]),
+        // The heaviest of those that beat something, and the first of equal ones.
+        day(2, &[set(110.0, 5), set(112.5, 3), set(112.5, 2), set(100.0, 6)]),
+        // The heaviest set beats nothing, a lighter one does.
+        day(3, &[set(112.5, 1), set(102.5, 6)]),
     ];
-    let expected = [(2, (110.0, 5), (100.0, 5)), (2, (112.5, 3), (105.0, 3))];
+    let expected = [(2, (112.5, 3), (105.0, 3)), (3, (102.5, 6), (100.0, 6))];
     assert_eq!(records(&sessions), expected);
 }
 
@@ -239,7 +261,7 @@ fn stuck(sessions: &[Session], today: i64) -> Option<(i64, i64, u32, i64)> {
 
 #[test]
 fn an_exercise_is_stuck_after_four_workouts_in_three_weeks_without_a_new_best() {
-    let all = singles(&[
+    let all = only_singles(&[
         (1, 100.0),
         (5, 110.0),
         (12, 105.0),
@@ -251,20 +273,20 @@ fn an_exercise_is_stuck_after_four_workouts_in_three_weeks_without_a_new_best() 
     // Four workouts after the best, and 21 days: day 26 is 21 days after day 5.
     assert_eq!(stuck(&all[..6], 26), Some((5, 26, 4, 21)));
     // Four of them within 20 days are not enough, and nor are three in three weeks.
-    let early = singles(&[(5, 110.0), (12, 105.0), (19, 107.0), (24, 107.0), (25, 100.0)]);
+    let early = only_singles(&[(5, 110.0), (12, 105.0), (19, 107.0), (24, 107.0), (25, 100.0)]);
     assert_eq!(stuck(&early, 25), None);
-    let few = singles(&[(5, 110.0), (12, 105.0), (19, 107.0), (26, 107.0)]);
+    let few = only_singles(&[(5, 110.0), (12, 105.0), (19, 107.0), (26, 107.0)]);
     assert_eq!(stuck(&few, 26), None);
     // Half a kilogram more is a new best.
     assert_eq!(stuck(&all, 33), None);
     // The best since then is the first of equal ones.
-    let same = singles(&[(1, 110.0), (8, 100.0), (15, 107.0), (22, 107.0), (29, 105.0)]);
+    let same = only_singles(&[(1, 110.0), (8, 100.0), (15, 107.0), (22, 107.0), (29, 105.0)]);
     assert_eq!(stuck(&same, 29), Some((1, 15, 4, 28)));
 }
 
 #[test]
 fn an_exercise_not_done_for_six_weeks_is_left_and_not_stuck() {
-    let all = singles(&[(1, 110.0), (8, 100.0), (15, 100.0), (22, 100.0), (29, 100.0)]);
+    let all = only_singles(&[(1, 110.0), (8, 100.0), (15, 100.0), (22, 100.0), (29, 100.0)]);
     assert_eq!(stuck(&all, 29 + 41), Some((1, 8, 4, 28)));
     assert_eq!(stuck(&all, 29 + 42), Some((29, 29, 0, 42)));
     assert_eq!(stuck(&[], 5), None);

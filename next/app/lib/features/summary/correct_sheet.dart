@@ -278,7 +278,7 @@ class _CorrectSetState extends State<CorrectSet> {
         else if (differences == null)
           Text(s.t('checking'), style: quiet)
         else ...[
-          _Preview(
+          WouldChange(
             key: differences.isEmpty ? null : const Key('would-change'),
             text: differences.isEmpty ? s.t('changesNoLoads') : '${s.t('wouldChange')}:',
             lines: [for (final difference in differences) differenceText(s, difference)],
@@ -305,9 +305,9 @@ class _CorrectSetState extends State<CorrectSet> {
   }
 }
 
-/// What the correction would change in the program.
-class _Preview extends StatelessWidget {
-  const _Preview({super.key, required this.text, this.lines = const []});
+/// What a correction would change in the program.
+class WouldChange extends StatelessWidget {
+  const WouldChange({super.key, required this.text, this.lines = const []});
 
   final String text;
   final List<String> lines;

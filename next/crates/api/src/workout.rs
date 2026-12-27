@@ -620,7 +620,7 @@ pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: 
     stage_of.map_or(stage, |stage| stage.title(language)).to_string()
 }
 
-fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
+pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
     let day = workout
         .source
         .as_ref()

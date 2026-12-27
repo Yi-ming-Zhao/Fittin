@@ -72,6 +72,15 @@ impl Dice {
 const MAXES: [(&str, f64); 4] =
     [("squat", 140.0), ("bench", 95.0), ("deadlift", 170.0), ("overhead_press", 60.0)];
 
+/// Days off on which the lifter tries singles instead, and what goes up: squat, bench press
+/// and deadlift, in kilograms.
+const SINGLES: [(i64, [f64; 3]); 3] =
+    [(13, [152.5, 102.5, 185.0]), (34, [160.0, 105.0, 195.0]), (55, [165.0, 110.0, 200.0])];
+const SINGLE_LIFTS: [(&str, &str); 3] =
+    [("squat", "Squat"), ("bench_press", "Bench Press"), ("deadlift", "Deadlift")];
+/// The lifter last looked at the milestones when this day began.
+const LOOKED: i64 = 58;
+
 /// What the lifter can lift once at the start, and chooses to begin with where the program
 /// leaves the weight open.
 fn strength(exercise: &str) -> (f64, f64) {
@@ -119,8 +128,10 @@ fn lift(
         return DoneSet { weight, reps: set.aim_reps.unwrap_or(5), rpe: None };
     }
     let weight = set.aim_weight.unwrap_or(Weight { value: first, unit: WeightUnit::Kg });
-    // Stronger by 0.8 % a week; good and bad days; tired by the sets before.
-    let max = max * (1.0 + 0.008 * day as f64 / 7.0);
+    // Stronger by 0.8 % a week, but for the press, which is stuck; good and bad days; tired
+    // by the sets before.
+    let stuck = entry.exercise.id == "overhead_press";
+    let max = if stuck { max } else { max * (1.0 + 0.008 * day as f64 / 7.0) };
     let form = dice.below(5) as f64 * 0.5 - 1.0;
     let able = 30.0 * (max / weight.value - 1.0) + form - 0.5 * f64::from(before);
     let whole = able.max(1.0) as u32;
@@ -163,6 +174,14 @@ impl Core {
         self.try_answer(run)?;
 
         for day in 0..DAYS {
+            if day == LOOKED {
+                clock.at(first + day * DAY);
+                self.try_answer(Request::MilestonesSeen { offset_minutes })?;
+            }
+            if let Some((_, weights)) = SINGLES.iter().find(|(at, _)| *at == day) {
+                let afternoon = first + day * DAY + 16 * 60 * MINUTE;
+                self.lift_singles(&clock, &format!("demo-{day}"), afternoon, weights)?;
+            }
             // Three days a week, now and then a fourth, and one workout that came to nothing.
             let put_away = day == 48;
             let trains = match day % 7 {
@@ -191,6 +210,52 @@ impl Core {
         self.train(&clock, &mut dice, "demo-today", DAYS, today, Some(7))?;
         clock.at(now);
         self.home()
+    }
+
+    /// A workout without the program: a single of each of the three lifts after a warm-up.
+    fn lift_singles(
+        &mut self,
+        clock: &Pretend,
+        id: &str,
+        start: i64,
+        weights: &[f64; 3],
+    ) -> Result<(), Failure> {
+        clock.at(start);
+        self.try_answer(Request::StartWorkout { id: id.into(), day: None })?;
+        let mut after = None;
+        for (number, ((exercise, name), weight)) in SINGLE_LIFTS.iter().zip(weights).enumerate() {
+            clock.at(start + (number as i64 + 1) * 22 * MINUTE);
+            let entry = format!("x{number}");
+            let mut changes = vec![Change::AddEntry {
+                entry: entry.clone(),
+                after: after.replace(entry.clone()),
+                exercise: ExerciseName { id: (*exercise).into(), name: (*name).into() },
+            }];
+            let sets = [
+                (Role::Warmup, 0.6, 5, None),
+                (Role::Warmup, 0.8, 3, None),
+                (Role::Work, 1.0, 1, Some(9.0)),
+            ];
+            let mut last = None;
+            for (at, (role, share, reps, rpe)) in sets.into_iter().enumerate() {
+                let set = format!("{entry}s{at}");
+                let value = (weight * share / 2.5).round() * 2.5;
+                changes.push(Change::AddSet {
+                    entry: entry.clone(),
+                    set: set.clone(),
+                    after: last.replace(set.clone()),
+                    role,
+                    weight: None,
+                    reps: None,
+                });
+                let weight = Some(Weight { value, unit: WeightUnit::Kg });
+                changes.push(Change::Record { set, done: DoneSet { weight, reps, rpe } });
+            }
+            self.save_command(id, &format!("lift-{number}"), &changes)?;
+        }
+        clock.at(start + 70 * MINUTE);
+        self.save_command(id, "finish", &[Change::Finish])?;
+        Ok(())
     }
 
     /// Whether no program was ever started and no workout made. Every start of a program
@@ -274,6 +339,7 @@ fn workout_in(response: Response) -> Result<WorkoutView, Failure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::wire::Stall;
 
     /// 2026-12-20 04:33:20 UTC, 13:33 in Tokyo.
     const TODAY: f64 = 1_797_741_200_000.0;
@@ -315,7 +381,7 @@ mod tests {
         assert!(up.count() >= 3, "{:?}", home.trends);
 
         let cards = history(&mut core);
-        assert!((28..=34).contains(&cards.len()), "{}", cards.len());
+        assert!((31..=37).contains(&cards.len()), "{}", cards.len());
         let mut skipped = 0;
         let mut missed = 0;
         let (mut with_rpe, mut without) = (0, 0);
@@ -348,7 +414,9 @@ mod tests {
                 } else {
                     without += 1
                 }
-                let min = match set.planned.as_ref().unwrap().reps {
+                // The singles are the lifter's own.
+                let Some(planned) = &set.planned else { continue };
+                let min = match planned.reps {
                     Reps::Fixed { reps } | Reps::Amrap { min: reps, .. } => reps,
                     _ => 0,
                 };
@@ -370,6 +438,17 @@ mod tests {
         assert_eq!((done.len(), done[6]), (7, TODAY - MINUTE as f64));
         let Response::History(away) = core.answer(Request::Discarded) else { panic!() };
         assert_eq!(away.len(), 1);
+
+        // Every progress page has something to show: a total of singles that were lifted, a
+        // press that is stuck, two milestones to look at.
+        let ask = Request::Progress { offset_minutes: TOKYO };
+        let Response::Progress(progress) = core.answer(ask) else { panic!() };
+        assert_eq!(progress.lifted_total.unwrap().total.value, 475.0);
+        let stuck =
+            |lift: &&crate::wire::LiftProgress| matches!(lift.stall, Some(Stall::Stuck { .. }));
+        let stuck: Vec<_> =
+            progress.lifts.iter().filter(stuck).map(|lift| lift.exercise.id.as_str()).collect();
+        assert_eq!((stuck, progress.unread), (vec!["overhead_press"], 2));
 
         // The clock is the core's own again, and there is no second lifter on top.
         assert_eq!((now(), core.now_ms()), (None, TODAY as i64 + 5_000));

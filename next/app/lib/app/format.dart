@@ -67,11 +67,28 @@ bool sameWeight(Weight a, Weight b) => a.unit == b.unit && (a.value - b.value).a
 const _enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _zhDays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 const _enMonths = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec', //
 ];
 
 const _enLongDays = [
-  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', //
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday', //
 ];
 const _enLongMonths = [
   'January', 'February', 'March', 'April', 'May', 'June', //

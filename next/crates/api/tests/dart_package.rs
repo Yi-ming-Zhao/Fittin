@@ -22,6 +22,8 @@ use serde_reflection::{
 
 #[path = "dart_package/owned.rs"]
 mod owned;
+#[path = "dart_package/progress.rs"]
+mod progress;
 #[path = "dart_package/start.rs"]
 mod start;
 
@@ -62,6 +64,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Technique>().unwrap();
     owned::trace(&mut tracer);
     start::trace(&mut tracer);
+    progress::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -894,6 +897,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     };
     requests.extend(owned::requests());
     requests.extend(start::requests());
+    requests.extend(progress::requests());
     let mut responses = vec![
         (
             "about",
@@ -1029,6 +1033,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     ];
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
+    responses.extend(progress::responses());
     (requests, responses)
 }
 

@@ -402,7 +402,12 @@ impl Workout {
                 };
                 note.clone_from(text);
             }
-            Change::StartedAt { at } => self.started_at = *at,
+            // A finished workout is moved as a whole: it took as long as it took.
+            Change::StartedAt { at } => {
+                let moved = at.saturating_sub(self.started_at);
+                self.finished_at = self.finished_at.map(|end| end.saturating_add(moved));
+                self.started_at = *at;
+            }
             Change::Finish => {
                 if self.finished_at.is_some() {
                     return Err(Why::AlreadyFinished);
