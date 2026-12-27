@@ -9,6 +9,7 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../platform/scanner.dart';
+import 'editor/editor_api.dart';
 import 'plan_detail_screen.dart';
 import 'plan_editor_screen.dart';
 import 'plan_import_screen.dart';
@@ -32,6 +33,9 @@ class _PlansScreenState extends State<PlansScreen> {
 
   /// The program of the current run: its week is counted over all its blocks.
   ProgramView? _active;
+
+  /// A new plan that was begun and not saved.
+  DraftCard? _begun;
   Failure? _failure;
   int _version = -1;
 
@@ -54,18 +58,21 @@ class _PlansScreenState extends State<PlansScreen> {
       try {
         final programs = await app.core.programs();
         final active = programs.where((program) => program.active).firstOrNull;
-        return (programs, active == null ? null : await app.core.program(active.id), null);
+        final view = active == null ? null : await app.core.program(active.id);
+        final begun = (await app.core.drafts()).where((draft) => draft.id.isEmpty).firstOrNull;
+        return (programs, view, begun, null);
       } on CoreFailed catch (error) {
-        return (null, null, error.failure);
+        return (null, null, null, error.failure);
       }
     });
     if (loaded == null || !mounted || version != _version) return;
     setState(() {
-      final (programs, active, failure) = loaded;
+      final (programs, active, begun, failure) = loaded;
       _failure = failure;
       if (programs == null) return;
       _programs = programs;
       _active = active;
+      _begun = begun;
     });
   }
 
@@ -74,7 +81,11 @@ class _PlansScreenState extends State<PlansScreen> {
 
   void _open(ProgramCard program) => _push(PlanDetailScreen(id: program.id));
 
-  Future<void> _new() => openPlanEditor(context);
+  Future<void> _new() async {
+    await openPlanEditor(context);
+    // It may have been left before it was saved.
+    if (mounted) await _load();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +189,22 @@ class _PlansScreenState extends State<PlansScreen> {
     }
     final run = app.home?.run;
     final active = _active;
+    final begun = _begun;
     return [
+      if (begun != null && _filter != PlanFilter.builtin) ...[
+        RowGroup(
+          children: [
+            SettingsRow(
+              key: const Key('plan-begun'),
+              icon: Icons.edit_note_rounded,
+              label: begun.name.trim().isEmpty ? s.ps('newPlan') : begun.name,
+              sub: s.ps('begun'),
+              onTap: _new,
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.cardGap),
+      ],
       for (final (i, program) in ordered.indexed) ...[
         if (i > 0) const SizedBox(height: Space.cardGap),
         if (program.active && run != null && active != null && active.program.id == program.id)

@@ -58,6 +58,7 @@ abstract class Response {
       case 46: return ResponsePattern.load(deserializer);
       case 47: return ResponsePatterned.load(deserializer);
       case 48: return ResponseQrCode.load(deserializer);
+      case 49: return ResponseFreeSuggestions.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -2967,5 +2968,64 @@ class ResponseQrCode extends Response {
     }());
 
     return fullString ?? 'ResponseQrCode';
+  }
+}
+
+@immutable
+class ResponseFreeSuggestions extends Response {
+  const ResponseFreeSuggestions({
+    required this.value,
+  }) : super();
+
+  static ResponseFreeSuggestions load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseFreeSuggestions(
+      value: TraitHelpers.deserializeVectorFreeSuggestion(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<FreeSuggestion> value;
+
+  ResponseFreeSuggestions copyWith({
+    List<FreeSuggestion>? value,
+  }) {
+    return ResponseFreeSuggestions(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(49);
+    TraitHelpers.serializeVectorFreeSuggestion(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseFreeSuggestions
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseFreeSuggestions';
   }
 }

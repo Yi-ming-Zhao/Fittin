@@ -55,6 +55,8 @@ part 'first_weight.dart';
 part 'first_weight_source.dart';
 part 'form_view.dart';
 part 'formula.dart';
+part 'free_exercise.dart';
+part 'free_suggestion.dart';
 part 'grip.dart';
 part 'group_form.dart';
 part 'group_view.dart';

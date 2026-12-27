@@ -629,6 +629,7 @@ fn the_view_of_everything() -> ProgramView {
                 needed: false,
             },
         ],
+        stopped: None,
     }
 }
 

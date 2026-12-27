@@ -101,6 +101,18 @@ class Core {
   Future<Home> endRun(String run) async =>
       (await _expect<ResponseHome>(RequestEndRun(run: run))).value;
 
+  /// Leaves out a day of the current week: no workout, and no weight changes.
+  Future<Home> skipDay({required String id, required int day}) async =>
+      (await _expect<ResponseHome>(RequestSkipDay(id: id, day: day))).value;
+
+  /// Starts the workout of a day that was given back.
+  Future<WorkoutView> startReleased({required String id, required DayPlace at}) async =>
+      (await _expect<ResponseWorkout>(RequestStartReleased(id: id, at: at))).value;
+
+  /// Leaves out a day that was given back, for good.
+  Future<Home> skipReleased({required String id, required DayPlace at}) async =>
+      (await _expect<ResponseHome>(RequestSkipReleased(id: id, at: at))).value;
+
   Future<PlannedDay> day(int day) async => (await _expect<ResponseDay>(RequestDay(day: day))).value;
 
   /// A day of the current week, or an empty workout when [day] is null.
@@ -177,8 +189,7 @@ class Core {
   /// The rest the lifter always takes with [exercise], in seconds; null for what the
   /// program says. For workouts started from now on.
   Future<Settings> setRest(String exercise, int? seconds) async =>
-      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds)))
-          .value;
+      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds))).value;
 
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;

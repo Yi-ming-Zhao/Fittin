@@ -88,7 +88,7 @@ class _PlanScanScreenState extends State<PlanScanScreen> {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  problem == null ? s.ps('scanHow') : codeProblemText(s, problem),
+                  problem == null ? s.ps('scanHow') : codeProblemText(s, problem, _seen ?? ''),
                   textAlign: TextAlign.center,
                   style: context.type.body.copyWith(color: problem == null ? t.fg : t.warning),
                 ),

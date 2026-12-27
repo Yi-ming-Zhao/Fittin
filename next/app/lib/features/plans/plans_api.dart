@@ -43,6 +43,15 @@ extension PlansCore on Core {
 
   Future<void> deleteProgram(String id) => ask(RequestDeleteProgram(id: id));
 
+  // ---- Without a plan ----
+
+  /// What to start with on each exercise: the sets of last time.
+  Future<List<FreeSuggestion>> freeSuggestions(List<ExerciseName> exercises) async =>
+      (await ask(RequestFreeSuggestions(exercises: exercises)) as ResponseFreeSuggestions).value;
+
+  Future<WorkoutView> startFree(String id, List<FreeExercise> exercises) async =>
+      (await ask(RequestStartFree(id: id, exercises: exercises)) as ResponseWorkout).value;
+
   // ---- Codes ----
 
   /// The code of a saved program; null when it is too large for one.

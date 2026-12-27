@@ -713,6 +713,30 @@ class TraitHelpers {
     return List.generate(length, (_) => FirstWeight.deserialize(deserializer));
   }
 
+  static void serializeVectorFreeExercise(List<FreeExercise> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<FreeExercise> deserializeVectorFreeExercise(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => FreeExercise.deserialize(deserializer));
+  }
+
+  static void serializeVectorFreeSuggestion(List<FreeSuggestion> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<FreeSuggestion> deserializeVectorFreeSuggestion(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => FreeSuggestion.deserialize(deserializer));
+  }
+
   static void serializeVectorGroupForm(List<GroupForm> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {

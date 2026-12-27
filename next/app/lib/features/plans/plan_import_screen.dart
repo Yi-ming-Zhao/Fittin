@@ -155,7 +155,7 @@ class _PlanImportScreenState extends State<PlanImportScreen> {
                   const SizedBox(width: Space.x2),
                   Expanded(
                     child: Text(
-                      codeProblemText(s, problem),
+                      codeProblemText(s, problem, _text.text),
                       key: const Key('import-problem'),
                       style: type.label.copyWith(color: t.fg),
                     ),
@@ -256,7 +256,9 @@ class _Preview extends StatelessWidget {
   }
 }
 
-String codeProblemText(Strings s, CodeProblem problem) => s.ps(switch (problem) {
+/// Why [code] is no plan. One that begins like a code was cut off when it was copied.
+String codeProblemText(Strings s, CodeProblem problem, String code) => s.ps(switch (problem) {
+  CodeProblemNotACode() when code.trim().startsWith('fittin-plan:') => 'codeBroken',
   CodeProblemNotACode() => 'codeNot',
   CodeProblemTooLarge() => 'codeLarge',
   CodeProblemNewer() => 'codeNewer',

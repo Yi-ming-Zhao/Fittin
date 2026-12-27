@@ -187,7 +187,7 @@ class _PlanTextState<T> extends State<PlanText<T>> {
     final problem = _text.problem;
     final read = _read;
     final lines = [
-      if (widget.day) ('codeDay', s.es('codeDaySays')),
+      if (widget.day) ...[('codeDay', s.es('codeDaySays')), ('codeName', s.es('codeNameSays'))],
       ('code1', s.es('code1Says')),
       ('code2', s.es('code2Says')),
       ('code3', s.es('code3Says')),

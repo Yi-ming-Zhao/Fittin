@@ -3,17 +3,18 @@
 @TestOn('vm')
 library;
 
-import 'dart:typed_data';
-
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/plans/plan_editor_screen.dart';
+import 'package:fittin/features/plans/plan_import_screen.dart';
 import 'package:fittin/features/plans/plan_start.dart';
 import 'package:fittin/features/plans/plan_words.dart';
 import 'package:fittin/features/plans/plans_api.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/plans/plans_strings.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,13 +61,40 @@ void main() {
     expect(find.text(app.p('emptyCustomTitle')), findsOneWidget);
     await app.tapText(app.p('builtin'));
     expect(find.byType(PlanCard), findsWidgets);
-    // The buttons of later steps open a sheet that says so.
-    for (final key in ['plan-new', 'plan-paste', 'plan-scan']) {
+    for (final (key, page) in [('plan-new', PlanEditorScreen), ('plan-paste', PlanImportScreen)]) {
       await app.tap(find.byKey(Key(key)));
-      expect(find.textContaining(RegExp(app.p('laterTag'), caseSensitive: false)), findsOneWidget);
-      await app.tapText(app.p('laterClose'));
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(page), findsOneWidget, reason: key);
+      app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+      await app.settle(frames: const Duration(milliseconds: 800));
     }
+    // The camera is not allowed: the page says what to do, and a code can be pasted.
+    const channel = 'dev.steenbakker.mobile_scanner/scanner';
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('$channel/method'),
+      (call) async => switch (call.method) {
+        'state' => 2,
+        'request' => false,
+        _ => null,
+      },
+    );
+    for (final events in ['event', 'deviceOrientation']) {
+      messenger.setMockStreamHandler(
+        EventChannel('$channel/$events'),
+        MockStreamHandler.inline(onListen: (_, _) {}),
+      );
+    }
+    await app.tap(find.byKey(const Key('plan-scan')));
+    expect(find.text(app.p('scanDenied')), findsOneWidget, reason: screenText());
+    await app.tap(find.widgetWithText(Pressable, app.p('pastePlan')).last);
+    expect(find.byType(PlanImportScreen), findsOneWidget);
+    app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await app.settle(frames: const Duration(milliseconds: 800));
+    // A browser has no camera here: a code is pasted.
+    app.device.system = 'web';
+    await tester.runAsync(app.state.refreshHome);
+    await app.settle();
+    expect(find.byKey(const Key('plan-scan')), findsNothing);
   });
 
   testWidgets('the active plan comes first, with its week and its next day', (tester) async {

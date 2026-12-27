@@ -96,6 +96,8 @@ abstract class Request {
       case 84: return RequestPattern.load(deserializer);
       case 85: return RequestApplyPattern.load(deserializer);
       case 86: return RequestQrCode.load(deserializer);
+      case 87: return RequestFreeSuggestions.load(deserializer);
+      case 88: return RequestStartFree.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -5572,5 +5574,134 @@ class RequestQrCode extends Request {
     }());
 
     return fullString ?? 'RequestQrCode';
+  }
+}
+
+@immutable
+class RequestFreeSuggestions extends Request {
+  const RequestFreeSuggestions({
+    required this.exercises,
+  }) : super();
+
+  static RequestFreeSuggestions load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFreeSuggestions(
+      exercises: TraitHelpers.deserializeVectorExerciseName(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ExerciseName> exercises;
+
+  RequestFreeSuggestions copyWith({
+    List<ExerciseName>? exercises,
+  }) {
+    return RequestFreeSuggestions(
+      exercises: exercises ?? this.exercises,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(87);
+    TraitHelpers.serializeVectorExerciseName(exercises, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFreeSuggestions
+      && listEquals(exercises, other.exercises);
+  }
+
+  @override
+  int get hashCode => exercises.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercises: $exercises'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFreeSuggestions';
+  }
+}
+
+@immutable
+class RequestStartFree extends Request {
+  const RequestStartFree({
+    required this.id,
+    required this.exercises,
+  }) : super();
+
+  static RequestStartFree load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestStartFree(
+      id: deserializer.deserializeString(),
+      exercises: TraitHelpers.deserializeVectorFreeExercise(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+  final List<FreeExercise> exercises;
+
+  RequestStartFree copyWith({
+    String? id,
+    List<FreeExercise>? exercises,
+  }) {
+    return RequestStartFree(
+      id: id ?? this.id,
+      exercises: exercises ?? this.exercises,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(88);
+    serializer.serializeString(id);
+    TraitHelpers.serializeVectorFreeExercise(exercises, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestStartFree
+      && id == other.id
+      && listEquals(exercises, other.exercises);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        exercises,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id, '
+        'exercises: $exercises'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestStartFree';
   }
 }

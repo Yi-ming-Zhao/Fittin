@@ -12,10 +12,41 @@ import '../../widgets/common.dart' show PadKind, showPad;
 import '../../widgets/plan_view.dart';
 import 'today_strings.dart';
 
-/// 1.6's "Choose today's workout": the days of this week. Answers the one chosen.
-Future<int?> chooseDay(BuildContext context, {required RunView run, required int? shown}) {
+/// What was chosen on the sheet of days.
+sealed class DayChoice {
+  const DayChoice();
+}
+
+/// Shows this day of the week on Today.
+class ShowDay extends DayChoice {
+  const ShowDay(this.day);
+
+  final int day;
+}
+
+/// Leaves out this day of the week.
+class SkipThisDay extends DayChoice {
+  const SkipThisDay(this.day);
+
+  final DayCard day;
+}
+
+/// Something with a day of an earlier week that was given back.
+class ReleasedChoice extends DayChoice {
+  const ReleasedChoice(this.day, {required this.train});
+
+  final ReleasedDay day;
+
+  /// Train it now, or else leave it out for good.
+  final bool train;
+}
+
+/// 1.6's "Choose today's workout": the days of this week, those of earlier weeks that wait,
+/// and leaving out the one that is shown.
+Future<DayChoice?> chooseDay(BuildContext context, {required RunView run, required int? shown}) {
   final w = TodayStrings(context.appRead.s);
-  return showFittinSheet<int>(
+  final skip = run.days.where((day) => day.day == shown && !day.done).firstOrNull;
+  return showFittinSheet<DayChoice>(
     context,
     title: w.chooseDay,
     builder: (sheet) {
@@ -28,6 +59,15 @@ Future<int?> chooseDay(BuildContext context, {required RunView run, required int
           children: [
             Text(w.chooseDaySub, style: type.body.copyWith(color: t.fgDim)),
             const SizedBox(height: Space.x5),
+            for (final released in run.released)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.x2),
+                child: _ReleasedRow(
+                  released: released,
+                  onChosen: (train) =>
+                      Navigator.of(sheet).pop(ReleasedChoice(released, train: train)),
+                ),
+              ),
             for (final day in run.days)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.x2),
@@ -36,7 +76,16 @@ Future<int?> chooseDay(BuildContext context, {required RunView run, required int
                   day: day,
                   next: day.day == run.nextDay,
                   selected: day.day == shown,
-                  onTap: () => Navigator.of(sheet).pop(day.day),
+                  onTap: () => Navigator.of(sheet).pop(ShowDay(day.day)),
+                ),
+              ),
+            if (skip != null)
+              Align(
+                child: TextAction(
+                  key: const Key('skip-day'),
+                  icon: Icons.skip_next_rounded,
+                  label: w.skipDay(skip.name.isEmpty ? w.day(skip.day + 1) : skip.name),
+                  onPressed: () => Navigator.of(sheet).pop(SkipThisDay(skip)),
                 ),
               ),
           ],
@@ -44,6 +93,61 @@ Future<int?> chooseDay(BuildContext context, {required RunView run, required int
       );
     },
   );
+}
+
+/// A day of an earlier week whose workout was deleted: it can be done now, or left out.
+class _ReleasedRow extends StatelessWidget {
+  const _ReleasedRow({required this.released, required this.onChosen});
+
+  final ReleasedDay released;
+  final ValueChanged<bool> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = TodayStrings(context.s);
+    final t = context.tokens;
+    final type = context.type;
+    final day = released.card;
+    final place = released.at;
+    return FittinCard(
+      key: Key('released-${place.week}-${place.day}'),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, Space.x1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            w.fromWeek(place.week + 1),
+            style: type.label.copyWith(color: t.accent, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text(day.name.isEmpty ? w.day(day.day + 1) : day.name, style: type.heading),
+          const SizedBox(height: 2),
+          Text(
+            day.exercises.join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: type.label.copyWith(color: t.fgMuted),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextAction(
+                key: Key('released-leave-${place.week}-${place.day}'),
+                label: w.leaveOut,
+                onPressed: () => onChosen(false),
+              ),
+              TextAction(
+                key: Key('released-start-${place.week}-${place.day}'),
+                icon: Icons.play_arrow_rounded,
+                label: w.trainNow,
+                onPressed: () => onChosen(true),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DayRow extends StatelessWidget {
