@@ -120,7 +120,7 @@ fn day() -> DayForm {
     DayForm { name: both("Day 1", "第 1 天"), minutes: Some(60), slots: vec![slot, bare] }
 }
 
-fn form() -> ProgramForm {
+pub fn form() -> ProgramForm {
     let starts = [
         StartForm::Ask,
         StartForm::Weight { weight: kg(60.0) },
@@ -164,9 +164,12 @@ fn form() -> ProgramForm {
     }
 }
 
+fn code() -> String {
+    "fittin-plan:H4sI".to_string()
+}
+
 pub fn requests() -> Vec<(&'static str, Request)> {
     let (id, new_id) = (|| "gzclp".to_string(), || "user-program:2".to_string());
-    let code = || "fittin-plan:H4sI".to_string();
     vec![
         ("program-form", Request::ProgramForm { id: Some(id()) }),
         ("program-form-new", Request::ProgramForm { id: None }),
@@ -255,7 +258,7 @@ pub fn responses(view: ProgramView) -> Vec<(&'static str, Response)> {
     let text = |name: &'static str, fault| {
         (name, Response::TextProblem(TextProblem { line: 2, column: 12, fault }))
     };
-    let code = |name: &'static str, problem| (name, Response::CodeProblem(problem));
+    let refused = |name: &'static str, problem| (name, Response::CodeProblem(problem));
     let notes = vec![
         ImportNote::EmptyParts,
         ImportNote::DropSetsLeftOut,
@@ -283,12 +286,16 @@ pub fn responses(view: ProgramView) -> Vec<(&'static str, Response)> {
         ("day-form", Response::DayForm(day())),
         (
             "program-code",
-            Response::ProgramCode(ProgramCode { code: "fittin-plan:H4sI".into(), fits_qr: true }),
+            Response::ProgramCode(ProgramCode {
+                text: code(),
+                qr: "fittin-plan:@gzclp".into(),
+                fits_qr: true,
+            }),
         ),
         ("code-preview", Response::CodePreview(CodePreview { program: view, notes })),
-        code("code-problem", CodeProblem::NotACode),
-        code("code-problem-large", CodeProblem::TooLarge),
-        code("code-problem-newer", CodeProblem::Newer),
-        code("code-problem-program", CodeProblem::BadProgram),
+        refused("code-problem", CodeProblem::NotACode),
+        refused("code-problem-large", CodeProblem::TooLarge),
+        refused("code-problem-newer", CodeProblem::Newer),
+        refused("code-problem-program", CodeProblem::BadProgram),
     ]
 }

@@ -3,12 +3,14 @@
 use std::collections::BTreeSet;
 
 use fittin_core::Rpe;
-use fittin_engine::run::State;
+use fittin_engine::run::{State, working_weight};
 use fittin_plan::program::{
-    Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
+    Day, Load, MaxSource, Pattern, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track,
+    When,
 };
 
 use crate::convert::{bad, reps, role, share, weight};
+use crate::editor::pattern_form;
 use crate::home::{card, maxes};
 use crate::numbers::minutes;
 use crate::place::Place;
@@ -26,8 +28,19 @@ impl Core {
         };
         let card = self.card(&program, &self.language()?)?;
         let running = self.current()?.filter(|running| running.run.program_id == id);
-        let state = running.map_or_else(State::default, |running| running.state().clone());
-        self.view(&program, card, &state)
+        let Some(running) = running else {
+            let stopped = self.stopped_run(id)?;
+            return Ok(ProgramView { stopped, ..self.view(&program, card, &State::default())? });
+        };
+        let state = running.state();
+        let mut view = self.view(&program, card, state)?;
+        // The program may have been changed since the run started: what the run does not
+        // have has no weight yet.
+        for track in &mut view.tracks {
+            track.weight = working_weight(&running.program, state, &track.id).map(weight);
+            track.stage = state.tracks.get(&track.id).map(|track| track.stage.clone());
+        }
+        Ok(view)
     }
 
     /// The page of a program that is not saved yet.
@@ -69,13 +82,17 @@ impl Core {
                 .collect(),
             tracks: program.tracks.iter().map(|track| track_view(program, track, &shown)).collect(),
             maxes: maxes(program, state, lang),
+            stopped: None,
         })
     }
 }
 
 /// The groups of a slot at the start of a run: its own, or those of the first stage of
 /// its track, with that stage.
-fn groups_of<'p>(program: &'p Program, slot: &'p Slot) -> (&'p [SetGroup], Option<&'p Stage>) {
+pub(crate) fn groups_of<'p>(
+    program: &'p Program,
+    slot: &'p Slot,
+) -> (&'p [SetGroup], Option<&'p Stage>) {
     if !slot.sets.is_empty() {
         return (&slot.sets, None);
     }
@@ -123,7 +140,7 @@ fn slot_view(program: &Program, slot: &Slot, shown: &Shown, place: &Place) -> Sl
         superset: slot.superset.clone(),
         tier: slot.tier.clone(),
         track: slot.track.clone(),
-        stage: stage.map(|stage| stage.title(language).to_string()),
+        stage: stage.map(|stage| stage.title(language)),
         groups: groups.iter().map(|group| group_view(program, lift, group, language)).collect(),
         rules: slot.rules.iter().map(|rule| rule_view(program, track, rule, language)).collect(),
     }
@@ -189,7 +206,9 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
     let on_it = slots.find(|slot| slot.track.as_deref() == Some(track.id.as_str()));
     let lift = on_it.and_then(|slot| slot.lift.as_deref());
     let id = Some(track.id.as_str());
+    let own_sets = on_it.is_some_and(|slot| !slot.sets.is_empty());
     TrackView {
+        pattern: Pattern::of_track(track, own_sets).map(pattern_form),
         id: track.id.clone(),
         name: track_name(program, &track.id, shown),
         start: match &track.start {
@@ -203,12 +222,14 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
                 TrackStart::OfTrack { share: share(*of), track: track_name(program, track, shown) }
             }
         },
+        weight: None,
+        stage: None,
         stages: track
             .stages
             .iter()
             .map(|stage| StageView {
                 id: stage.id.clone(),
-                name: stage.title(language).to_string(),
+                name: stage.title(language),
                 groups: stage
                     .groups
                     .iter()

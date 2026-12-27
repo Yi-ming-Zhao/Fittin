@@ -9,6 +9,7 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'plan_detail_screen.dart';
+import 'plan_editor_screen.dart';
 import 'plan_words.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
@@ -69,15 +70,7 @@ class _PlansScreenState extends State<PlansScreen> {
       Navigator.of(context)
           .push(MaterialPageRoute<void>(builder: (_) => PlanDetailScreen(id: program.id)));
 
-  void _new() {
-    final s = context.appRead.s;
-    showLater(
-      context,
-      title: s.ps('newPlan'),
-      body: s.ps('laterNewBody'),
-      icon: Icons.edit_note_rounded,
-    );
-  }
+  Future<void> _new() => openPlanEditor(context);
 
   @override
   Widget build(BuildContext context) {

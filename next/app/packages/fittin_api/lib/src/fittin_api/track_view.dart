@@ -7,7 +7,10 @@ class TrackView {
     required this.id,
     required this.name,
     required this.start,
+    this.weight,
+    this.stage,
     required this.stages,
+    this.pattern,
   });
 
   static TrackView deserialize(BinaryDeserializer deserializer) {
@@ -16,7 +19,10 @@ class TrackView {
       id: deserializer.deserializeString(),
       name: deserializer.deserializeString(),
       start: TrackStart.deserialize(deserializer),
+      weight: TraitHelpers.deserializeOptionWeight(deserializer),
+      stage: TraitHelpers.deserializeOptionStr(deserializer),
       stages: TraitHelpers.deserializeVectorStageView(deserializer),
+      pattern: TraitHelpers.deserializeOptionPatternForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -34,19 +40,28 @@ class TrackView {
   final String id;
   final String name;
   final TrackStart start;
+  final Weight? weight;
+  final String? stage;
   final List<StageView> stages;
+  final PatternForm? pattern;
 
   TrackView copyWith({
     String? id,
     String? name,
     TrackStart? start,
+    Weight? Function()? weight,
+    String? Function()? stage,
     List<StageView>? stages,
+    PatternForm? Function()? pattern,
   }) {
     return TrackView(
       id: id ?? this.id,
       name: name ?? this.name,
       start: start ?? this.start,
+      weight: weight == null ? this.weight : weight(),
+      stage: stage == null ? this.stage : stage(),
       stages: stages ?? this.stages,
+      pattern: pattern == null ? this.pattern : pattern(),
     );
   }
 
@@ -55,7 +70,10 @@ class TrackView {
     serializer.serializeString(id);
     serializer.serializeString(name);
     start.serialize(serializer);
+    TraitHelpers.serializeOptionWeight(weight, serializer);
+    TraitHelpers.serializeOptionStr(stage, serializer);
     TraitHelpers.serializeVectorStageView(stages, serializer);
+    TraitHelpers.serializeOptionPatternForm(pattern, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +92,10 @@ class TrackView {
       && id == other.id
       && name == other.name
       && start == other.start
-      && listEquals(stages, other.stages);
+      && weight == other.weight
+      && stage == other.stage
+      && listEquals(stages, other.stages)
+      && pattern == other.pattern;
   }
 
   @override
@@ -82,7 +103,10 @@ class TrackView {
         id,
         name,
         start,
+        weight,
+        stage,
         stages,
+        pattern,
       );
 
   @override
@@ -94,7 +118,10 @@ class TrackView {
         'id: $id, '
         'name: $name, '
         'start: $start, '
-        'stages: $stages'
+        'weight: $weight, '
+        'stage: $stage, '
+        'stages: $stages, '
+        'pattern: $pattern'
         ')';
       return true;
     }());

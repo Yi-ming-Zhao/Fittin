@@ -132,7 +132,8 @@ pub fn start_run(core: &mut Core, id: &str, program: &str, max: Option<f64>) -> 
             .collect(),
         None => Vec::new(),
     };
-    let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+    let request =
+        Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
     match core.answer(request) {
         Response::Home(home) => home.run.expect("a run"),
         other => panic!("{other:?}"),
@@ -143,7 +144,8 @@ pub fn start_run(core: &mut Core, id: &str, program: &str, max: Option<f64>) -> 
 pub fn start_with(core: &mut Core, id: &str, program: &str, maxes: &[(&str, f64)]) -> RunView {
     let maxes =
         maxes.iter().map(|(lift, max)| LiftMax { lift: lift.to_string(), max: kg(*max) }).collect();
-    let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+    let request =
+        Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
     match core.answer(request) {
         Response::Home(home) => home.run.expect("a run"),
         other => panic!("{other:?}"),

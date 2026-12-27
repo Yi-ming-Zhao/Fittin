@@ -4,14 +4,16 @@ part of 'fittin_api.dart';
 @immutable
 class ProgramCode {
   const ProgramCode({
-    required this.code,
+    required this.text,
+    required this.qr,
     required this.fitsQr,
   });
 
   static ProgramCode deserialize(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
     final instance = ProgramCode(
-      code: deserializer.deserializeString(),
+      text: deserializer.deserializeString(),
+      qr: deserializer.deserializeString(),
       fitsQr: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
@@ -27,22 +29,26 @@ class ProgramCode {
     return value;
   }
 
-  final String code;
+  final String text;
+  final String qr;
   final bool fitsQr;
 
   ProgramCode copyWith({
-    String? code,
+    String? text,
+    String? qr,
     bool? fitsQr,
   }) {
     return ProgramCode(
-      code: code ?? this.code,
+      text: text ?? this.text,
+      qr: qr ?? this.qr,
       fitsQr: fitsQr ?? this.fitsQr,
     );
   }
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeString(code);
+    serializer.serializeString(text);
+    serializer.serializeString(qr);
     serializer.serializeBool(fitsQr);
     serializer.decreaseContainerDepth();
   }
@@ -59,13 +65,15 @@ class ProgramCode {
     if (other.runtimeType != runtimeType) return false;
 
     return other is ProgramCode
-      && code == other.code
+      && text == other.text
+      && qr == other.qr
       && fitsQr == other.fitsQr;
   }
 
   @override
   int get hashCode => Object.hash(
-        code,
+        text,
+        qr,
         fitsQr,
       );
 
@@ -75,7 +83,8 @@ class ProgramCode {
 
     assert(() {
       fullString = '$runtimeType('
-        'code: $code, '
+        'text: $text, '
+        'qr: $qr, '
         'fitsQr: $fitsQr'
         ')';
       return true;

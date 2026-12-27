@@ -155,6 +155,18 @@ impl SetGroup {
     }
 }
 
+impl fmt::Display for Reps {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Fixed(reps) => write!(f, "{reps}"),
+            Self::Range { min, max } => write!(f, "{min}-{max}"),
+            Self::Amrap { min, cap: None } => write!(f, "{min}+"),
+            Self::Amrap { min, cap: Some(cap) } => write!(f, "{min}-{cap}+"),
+            Self::Seconds(seconds) => write!(f, "{seconds}s"),
+        }
+    }
+}
+
 impl fmt::Display for SetGroup {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.role == Role::Warmup {
@@ -164,13 +176,7 @@ impl fmt::Display for SetGroup {
             Sets::Count(sets) => write!(f, "{sets}x")?,
             Sets::UpTo(sets) => write!(f, "<={sets}x")?,
         }
-        match self.reps {
-            Reps::Fixed(reps) => write!(f, "{reps}")?,
-            Reps::Range { min, max } => write!(f, "{min}-{max}")?,
-            Reps::Amrap { min, cap: None } => write!(f, "{min}+")?,
-            Reps::Amrap { min, cap: Some(cap) } => write!(f, "{min}-{cap}+")?,
-            Reps::Seconds(seconds) => write!(f, "{seconds}s")?,
-        }
+        write!(f, "{}", self.reps)?;
         match self.load {
             Load::Open => {}
             Load::Fixed(weight) => write!(f, " {}", weight.to_string().replace(' ', ""))?,

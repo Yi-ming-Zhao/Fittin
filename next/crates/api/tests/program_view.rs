@@ -6,8 +6,8 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     Action, BlockView, Change, Condition, DayView, DoneSet, EquipmentKind, ExerciseName, GroupView,
-    MaxKind, MaxView, PlanLoad, ProgramCard, ProgramView, Reps, Request, Response, Role, RuleView,
-    SlotView, StageView, TrackStart, TrackView, WeekKind, WeekView,
+    MaxKind, MaxView, PatternForm, PlanLoad, ProgramCard, ProgramView, Reps, Request, Response,
+    Role, RuleView, SlotView, StageView, TrackStart, TrackView, WeekKind, WeekView,
 };
 use fittin_core::Ratio;
 use fittin_plan::program::{
@@ -514,6 +514,9 @@ fn the_view_of_everything() -> ProgramView {
         id: id.into(),
         name: name.into(),
         start,
+        weight: None,
+        stage: None,
+        pattern: (id != "row").then_some(PatternForm::Stay),
         stages,
     };
     ProgramView {

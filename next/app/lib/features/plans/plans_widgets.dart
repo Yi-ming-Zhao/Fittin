@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import 'plan_words.dart';
 import 'plans_strings.dart';
 
 /// A small outlined word that is not a button: a day's name on a plan card (1.6).
@@ -128,4 +129,41 @@ class PlanDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Container(height: hairline(context), color: context.tokens.borderSubtle);
+}
+
+/// One sentence of how a weight moves, with a mark for its direction.
+class MoveLine extends StatelessWidget {
+  const MoveLine(this.move, {super.key});
+
+  final Move move;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.x1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Icon(
+              switch (move.kind) {
+                MoveKind.up => Icons.north_east_rounded,
+                MoveKind.step => Icons.east_rounded,
+                MoveKind.reset => Icons.replay_rounded,
+                MoveKind.note => Icons.remove_rounded,
+              },
+              size: 16,
+              color: t.fgMuted,
+            ),
+          ),
+          const SizedBox(width: Space.x2),
+          Expanded(
+            child: Text(move.text, style: context.type.body.copyWith(color: t.fgDim)),
+          ),
+        ],
+      ),
+    );
+  }
 }

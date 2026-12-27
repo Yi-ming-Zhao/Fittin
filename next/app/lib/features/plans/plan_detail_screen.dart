@@ -10,6 +10,7 @@ import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'plan_day_screen.dart';
+import 'plan_editor_screen.dart';
 import 'plan_start.dart';
 import 'plan_words.dart';
 import 'plans_strings.dart';
@@ -245,6 +246,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
             child: _BottomBar(
               active: run != null,
               busy: _stopping,
+              onEdit: () => openPlanEditor(context, program: program.program),
               onStart: () => startPlan(context, program),
               onManage: run == null ? null : () => _manage(program, run),
             ),
@@ -496,23 +498,7 @@ class _Progression extends StatelessWidget {
             _GroupTitle(group),
             if (group.steps.isNotEmpty) ...[const SizedBox(height: Space.x2), _Ladder(group.steps)],
             const SizedBox(height: Space.x2),
-            for (final move in group.moves)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.x1),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Icon(_icon(move.kind), size: 16, color: t.fgMuted),
-                    ),
-                    const SizedBox(width: Space.x2),
-                    Expanded(
-                      child: Text(move.text, style: type.body.copyWith(color: t.fgDim)),
-                    ),
-                  ],
-                ),
-              ),
+            for (final move in group.moves) MoveLine(move),
           ],
           const SizedBox(height: Space.x4),
           const PlanDivider(),
@@ -522,13 +508,6 @@ class _Progression extends StatelessWidget {
       ),
     );
   }
-
-  static IconData _icon(MoveKind kind) => switch (kind) {
-    MoveKind.up => Icons.north_east_rounded,
-    MoveKind.step => Icons.east_rounded,
-    MoveKind.reset => Icons.replay_rounded,
-    MoveKind.note => Icons.remove_rounded,
-  };
 }
 
 /// Who moves this way. A long list opens on a tap, in place.
@@ -710,12 +689,14 @@ class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.active,
     required this.busy,
+    required this.onEdit,
     required this.onStart,
     required this.onManage,
   });
 
   final bool active;
   final bool busy;
+  final VoidCallback onEdit;
   final VoidCallback onStart;
   final VoidCallback? onManage;
 
@@ -733,12 +714,7 @@ class _BottomBar extends StatelessWidget {
             key: const Key('plan-edit'),
             icon: Icons.edit_rounded,
             tooltip: s.ps('edit'),
-            onPressed: () => showLater(
-              context,
-              title: s.ps('edit'),
-              body: s.ps('laterEditBody'),
-              icon: Icons.edit_rounded,
-            ),
+            onPressed: onEdit,
           ),
           const SizedBox(width: Space.x1),
           GlassIconButton(
