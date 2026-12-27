@@ -9,7 +9,6 @@ import '../../../bridge/core.dart';
 import '../../../design/design.dart';
 import '../../../widgets/set_sheets.dart' show showRepsPad, showWeightPad;
 import '../plan_words.dart';
-import '../plans_strings.dart';
 import '../plans_widgets.dart';
 import 'editor_strings.dart';
 import 'editor_words.dart';

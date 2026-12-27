@@ -16,6 +16,7 @@ import 'editor/editor_frame.dart';
 import 'pick_exercises_screen.dart';
 import 'plans_api.dart';
 import 'plans_strings.dart';
+import 'plans_widgets.dart';
 
 /// Goes on with the free workout that is open, or lets the lifter put a new one together.
 Future<void> openFreeTraining(BuildContext context) {

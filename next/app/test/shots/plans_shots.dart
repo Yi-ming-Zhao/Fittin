@@ -1,3 +1,4 @@
+import 'package:fittin/app/preview.dart';
 import 'package:fittin/features/plans/editor/editor_strings.dart';
 import 'package:fittin/features/plans/plan_editor_screen.dart';
 import 'package:fittin/features/plans/plans_api.dart';
