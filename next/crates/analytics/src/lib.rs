@@ -66,12 +66,24 @@ pub struct Done<'a> {
     /// Only what the lifter entered.
     pub rpe: Option<Rpe>,
     pub timed: bool,
+    /// How many more reps there would have been, when the lifter said so.
+    pub left: Option<u32>,
+    /// Whether it says how strong the lifter is. One that failed, had help or was not done
+    /// as it should be adds to the work, and is no record and no estimate.
+    pub comparable: bool,
+    /// Weight times reps of what followed it without a rest, in nanograms.
+    pub drops: i128,
 }
 
 impl Done<'_> {
     /// The weight, when it is one that was lifted for reps.
     fn load(&self) -> Option<Weight> {
         self.weight.filter(|weight| !self.timed && !weight.is_zero() && self.reps > 0)
+    }
+
+    /// The weight, when it says how strong the lifter is.
+    fn proof(&self) -> Option<Weight> {
+        self.load().filter(|_| self.comparable)
     }
 }
 

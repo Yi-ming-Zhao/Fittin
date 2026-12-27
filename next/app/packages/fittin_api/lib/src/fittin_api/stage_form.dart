@@ -60,9 +60,9 @@ class StageForm {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class StageForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StageForm &&
-        id == other.id &&
-        name == other.name &&
-        listEquals(groups, other.groups) &&
-        listEquals(rules, other.rules);
+    return other is StageForm
+      && id == other.id
+      && name == other.name
+      && listEquals(groups, other.groups)
+      && listEquals(rules, other.rules);
   }
 
   @override
@@ -91,11 +91,11 @@ class StageForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name, '
-          'groups: $groups, '
-          'rules: $rules'
-          ')';
+        'id: $id, '
+        'name: $name, '
+        'groups: $groups, '
+        'rules: $rules'
+        ')';
       return true;
     }());
 

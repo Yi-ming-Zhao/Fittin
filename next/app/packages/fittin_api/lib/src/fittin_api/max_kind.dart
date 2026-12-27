@@ -9,21 +9,17 @@ abstract class MaxKind {
   static MaxKind deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return MaxKindTrainingMax.load(deserializer);
-      case 1:
-        return MaxKindOneRepMax.load(deserializer);
-      case 2:
-        return MaxKindFiveRepMax.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for MaxKind: ' + index.toString());
+      case 0: return MaxKindTrainingMax.load(deserializer);
+      case 1: return MaxKindOneRepMax.load(deserializer);
+      case 2: return MaxKindFiveRepMax.load(deserializer);
+      default: throw Exception('Unknown variant index for MaxKind: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static MaxKind bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class MaxKind {
   }
 }
 
+
 @immutable
 class MaxKindTrainingMax extends MaxKind {
-  const MaxKindTrainingMax() : super();
+  const MaxKindTrainingMax(
+  ) : super();
 
   static MaxKindTrainingMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MaxKindTrainingMax();
+    final instance = MaxKindTrainingMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class MaxKindTrainingMax extends MaxKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -80,11 +79,13 @@ class MaxKindTrainingMax extends MaxKind {
 
 @immutable
 class MaxKindOneRepMax extends MaxKind {
-  const MaxKindOneRepMax() : super();
+  const MaxKindOneRepMax(
+  ) : super();
 
   static MaxKindOneRepMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MaxKindOneRepMax();
+    final instance = MaxKindOneRepMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +113,7 @@ class MaxKindOneRepMax extends MaxKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -122,11 +123,13 @@ class MaxKindOneRepMax extends MaxKind {
 
 @immutable
 class MaxKindFiveRepMax extends MaxKind {
-  const MaxKindFiveRepMax() : super();
+  const MaxKindFiveRepMax(
+  ) : super();
 
   static MaxKindFiveRepMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MaxKindFiveRepMax();
+    final instance = MaxKindFiveRepMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -154,7 +157,7 @@ class MaxKindFiveRepMax extends MaxKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

@@ -78,9 +78,9 @@ class ExerciseProgress {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -88,14 +88,14 @@ class ExerciseProgress {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseProgress &&
-        lift == other.lift &&
-        best == other.best &&
-        listEquals(records, other.records) &&
-        listEquals(repMaxes, other.repMaxes) &&
-        listEquals(formulas, other.formulas) &&
-        listEquals(milestones, other.milestones) &&
-        listEquals(history, other.history);
+    return other is ExerciseProgress
+      && lift == other.lift
+      && best == other.best
+      && listEquals(records, other.records)
+      && listEquals(repMaxes, other.repMaxes)
+      && listEquals(formulas, other.formulas)
+      && listEquals(milestones, other.milestones)
+      && listEquals(history, other.history);
   }
 
   @override
@@ -115,14 +115,14 @@ class ExerciseProgress {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'best: $best, '
-          'records: $records, '
-          'repMaxes: $repMaxes, '
-          'formulas: $formulas, '
-          'milestones: $milestones, '
-          'history: $history'
-          ')';
+        'lift: $lift, '
+        'best: $best, '
+        'records: $records, '
+        'repMaxes: $repMaxes, '
+        'formulas: $formulas, '
+        'milestones: $milestones, '
+        'history: $history'
+        ')';
       return true;
     }());
 

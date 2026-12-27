@@ -48,9 +48,9 @@ class Total {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class Total {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Total && total == other.total && change30d == other.change30d;
+    return other is Total
+      && total == other.total
+      && change30d == other.change30d;
   }
 
   @override
@@ -73,9 +75,9 @@ class Total {
 
     assert(() {
       fullString = '$runtimeType('
-          'total: $total, '
-          'change30d: $change30d'
-          ')';
+        'total: $total, '
+        'change30d: $change30d'
+        ')';
       return true;
     }());
 

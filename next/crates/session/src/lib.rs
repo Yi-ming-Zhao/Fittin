@@ -33,7 +33,8 @@ mod workout;
 pub use record::{Change, Command, On, Record, Source, Start};
 pub use start::from_day;
 pub use workout::{
-    Aim, Entry, Ignored, REST_AFTER_WARMUP, Removed, Replay, Rest, Set, Status, Why, Workout,
+    Aim, Dropped, Entry, Ignored, Observed, Outcome, REST_AFTER_WARMUP, Removed, Replay, Rest, Set,
+    Status, Why, Workout, added,
 };
 
 /// The most exercises in a workout.
@@ -44,3 +45,5 @@ pub const MAX_SETS: usize = fittin_plan::program::check::MAX_SLOT_SETS;
 pub const MAX_NOTE: usize = 4000;
 /// The most characters in the label of a superset.
 pub const MAX_LABEL: usize = 40;
+/// The most characters about the machine or setup of a set.
+pub const MAX_SETUP: usize = 80;

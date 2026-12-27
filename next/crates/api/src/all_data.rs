@@ -15,7 +15,7 @@ const DAY_MS: i64 = 86_400_000;
 const MINUTE_MS: i64 = 60_000;
 /// The version of the file with everything. It grows when an older app could no longer read
 /// the file.
-const FILE_VERSION: u32 = 1;
+pub(crate) const FILE_VERSION: u32 = 1;
 
 /// `2026-12-27` and `18:05`, of a local time.
 fn date_and_time(local_ms: i64) -> (String, String) {

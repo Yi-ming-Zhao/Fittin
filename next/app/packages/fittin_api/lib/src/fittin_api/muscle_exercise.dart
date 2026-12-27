@@ -60,9 +60,9 @@ class MuscleExercise {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class MuscleExercise {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is MuscleExercise &&
-        exercise == other.exercise &&
-        main == other.main &&
-        hardSets == other.hardSets &&
-        sets == other.sets;
+    return other is MuscleExercise
+      && exercise == other.exercise
+      && main == other.main
+      && hardSets == other.hardSets
+      && sets == other.sets;
   }
 
   @override
@@ -91,11 +91,11 @@ class MuscleExercise {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'main: $main, '
-          'hardSets: $hardSets, '
-          'sets: $sets'
-          ')';
+        'exercise: $exercise, '
+        'main: $main, '
+        'hardSets: $hardSets, '
+        'sets: $sets'
+        ')';
       return true;
     }());
 

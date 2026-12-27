@@ -72,9 +72,9 @@ class StoppedRun {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class StoppedRun {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StoppedRun &&
-        run == other.run &&
-        startedAt == other.startedAt &&
-        endedAt == other.endedAt &&
-        workouts == other.workouts &&
-        place == other.place &&
-        weeks == other.weeks;
+    return other is StoppedRun
+      && run == other.run
+      && startedAt == other.startedAt
+      && endedAt == other.endedAt
+      && workouts == other.workouts
+      && place == other.place
+      && weeks == other.weeks;
   }
 
   @override
@@ -107,13 +107,13 @@ class StoppedRun {
 
     assert(() {
       fullString = '$runtimeType('
-          'run: $run, '
-          'startedAt: $startedAt, '
-          'endedAt: $endedAt, '
-          'workouts: $workouts, '
-          'place: $place, '
-          'weeks: $weeks'
-          ')';
+        'run: $run, '
+        'startedAt: $startedAt, '
+        'endedAt: $endedAt, '
+        'workouts: $workouts, '
+        'place: $place, '
+        'weeks: $weeks'
+        ')';
       return true;
     }());
 

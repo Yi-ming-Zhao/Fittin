@@ -9,33 +9,23 @@ abstract class Why {
   static Why deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return WhyFixed.load(deserializer);
-      case 1:
-        return WhyPercentOfOneRepMax.load(deserializer);
-      case 2:
-        return WhyPercentOfTrainingMax.load(deserializer);
-      case 3:
-        return WhyRpe.load(deserializer);
-      case 4:
-        return WhyPercentOfTopSet.load(deserializer);
-      case 5:
-        return WhyStep.load(deserializer);
-      case 6:
-        return WhyPercentOfWorking.load(deserializer);
-      case 7:
-        return WhyEmptyBar.load(deserializer);
-      case 8:
-        return WhyWarmUp.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Why: ' + index.toString());
+      case 0: return WhyFixed.load(deserializer);
+      case 1: return WhyPercentOfOneRepMax.load(deserializer);
+      case 2: return WhyPercentOfTrainingMax.load(deserializer);
+      case 3: return WhyRpe.load(deserializer);
+      case 4: return WhyPercentOfTopSet.load(deserializer);
+      case 5: return WhyStep.load(deserializer);
+      case 6: return WhyPercentOfWorking.load(deserializer);
+      case 7: return WhyEmptyBar.load(deserializer);
+      case 8: return WhyWarmUp.load(deserializer);
+      default: throw Exception('Unknown variant index for Why: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Why bincodeDeserialize(Uint8List input) {
@@ -48,13 +38,16 @@ abstract class Why {
   }
 }
 
+
 @immutable
 class WhyFixed extends Why {
-  const WhyFixed() : super();
+  const WhyFixed(
+  ) : super();
 
   static WhyFixed load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WhyFixed();
+    final instance = WhyFixed(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -82,7 +75,7 @@ class WhyFixed extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -133,7 +126,9 @@ class WhyPercentOfOneRepMax extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyPercentOfOneRepMax && share == other.share && max == other.max;
+    return other is WhyPercentOfOneRepMax
+      && share == other.share
+      && max == other.max;
   }
 
   @override
@@ -148,9 +143,9 @@ class WhyPercentOfOneRepMax extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'max: $max'
-          ')';
+        'share: $share, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -201,7 +196,9 @@ class WhyPercentOfTrainingMax extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyPercentOfTrainingMax && share == other.share && max == other.max;
+    return other is WhyPercentOfTrainingMax
+      && share == other.share
+      && max == other.max;
   }
 
   @override
@@ -216,9 +213,9 @@ class WhyPercentOfTrainingMax extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'max: $max'
-          ')';
+        'share: $share, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -281,11 +278,11 @@ class WhyRpe extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyRpe &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        share == other.share &&
-        max == other.max;
+    return other is WhyRpe
+      && reps == other.reps
+      && rpe == other.rpe
+      && share == other.share
+      && max == other.max;
   }
 
   @override
@@ -302,11 +299,11 @@ class WhyRpe extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'share: $share, '
-          'max: $max'
-          ')';
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'share: $share, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -357,7 +354,9 @@ class WhyPercentOfTopSet extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyPercentOfTopSet && share == other.share && topSet == other.topSet;
+    return other is WhyPercentOfTopSet
+      && share == other.share
+      && topSet == other.topSet;
   }
 
   @override
@@ -372,9 +371,9 @@ class WhyPercentOfTopSet extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'topSet: $topSet'
-          ')';
+        'share: $share, '
+        'topSet: $topSet'
+        ')';
       return true;
     }());
 
@@ -431,7 +430,10 @@ class WhyStep extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyStep && last == other.last && by == other.by && heavier == other.heavier;
+    return other is WhyStep
+      && last == other.last
+      && by == other.by
+      && heavier == other.heavier;
   }
 
   @override
@@ -447,10 +449,10 @@ class WhyStep extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'last: $last, '
-          'by: $by, '
-          'heavier: $heavier'
-          ')';
+        'last: $last, '
+        'by: $by, '
+        'heavier: $heavier'
+        ')';
       return true;
     }());
 
@@ -501,7 +503,9 @@ class WhyPercentOfWorking extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyPercentOfWorking && share == other.share && working == other.working;
+    return other is WhyPercentOfWorking
+      && share == other.share
+      && working == other.working;
   }
 
   @override
@@ -516,9 +520,9 @@ class WhyPercentOfWorking extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'working: $working'
-          ')';
+        'share: $share, '
+        'working: $working'
+        ')';
       return true;
     }());
 
@@ -528,11 +532,13 @@ class WhyPercentOfWorking extends Why {
 
 @immutable
 class WhyEmptyBar extends Why {
-  const WhyEmptyBar() : super();
+  const WhyEmptyBar(
+  ) : super();
 
   static WhyEmptyBar load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WhyEmptyBar();
+    final instance = WhyEmptyBar(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -560,7 +566,7 @@ class WhyEmptyBar extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -611,7 +617,9 @@ class WhyWarmUp extends Why {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WhyWarmUp && share == other.share && work == other.work;
+    return other is WhyWarmUp
+      && share == other.share
+      && work == other.work;
   }
 
   @override
@@ -626,9 +634,9 @@ class WhyWarmUp extends Why {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'work: $work'
-          ')';
+        'share: $share, '
+        'work: $work'
+        ')';
       return true;
     }());
 

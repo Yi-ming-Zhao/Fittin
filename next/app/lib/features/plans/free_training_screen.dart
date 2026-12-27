@@ -363,7 +363,7 @@ class _WorkCard extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 3,
-                  child: _Cell(
+                  child: NumberCell(
                     key: Key('free-sets-$number'),
                     value: '${work.sets}',
                     unit: s.pn('freeSetsUnit', work.sets),
@@ -374,7 +374,7 @@ class _WorkCard extends StatelessWidget {
                 const SizedBox(width: Space.x2),
                 Expanded(
                   flex: 3,
-                  child: _Cell(
+                  child: NumberCell(
                     key: Key('free-reps-$number'),
                     value: '${work.reps}',
                     unit: s.ps(one.from.timed ? 'freeSec' : 'freeRepsUnit'),
@@ -385,7 +385,7 @@ class _WorkCard extends StatelessWidget {
                 const SizedBox(width: Space.x2),
                 Expanded(
                   flex: 4,
-                  child: _Cell(
+                  child: NumberCell(
                     key: Key('free-weight-$number'),
                     value: weight == null ? null : weightNumber(weight),
                     unit: unit,
@@ -404,54 +404,3 @@ class _WorkCard extends StatelessWidget {
 }
 
 String weightNumber(Weight weight) => number(weight.value);
-
-/// A number that opens a pad.
-class _Cell extends StatelessWidget {
-  const _Cell({
-    super.key,
-    required this.value,
-    this.unit,
-    this.empty = '',
-    required this.label,
-    required this.onTap,
-  });
-
-  final String? value;
-  final String? unit;
-
-  /// What stands there without a value.
-  final String empty;
-
-  /// What it is, for screen readers.
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final type = context.type;
-    final value = this.value;
-    return Pressable(
-      onTap: onTap,
-      haptic: Haptic.selection,
-      borderRadius: BorderRadius.circular(Radii.inner),
-      semanticLabel: '$label, ${value == null ? empty : [value, ?unit].join(' ')}',
-      excludeChildSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: Targets.min),
-        padding: const EdgeInsets.symmetric(horizontal: Space.x2),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Radii.inner),
-          border: Border.all(color: t.border, width: hairline(context)),
-        ),
-        child: value == null
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(empty, style: type.label.copyWith(color: t.fgMuted)),
-              )
-            : BigNum(value, unit: unit, size: NumSize.inline, align: Alignment.center),
-      ),
-    );
-  }
-}

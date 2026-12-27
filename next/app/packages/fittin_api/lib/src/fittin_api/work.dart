@@ -48,9 +48,9 @@ class Work {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class Work {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Work && volume == other.volume && hardSets == other.hardSets;
+    return other is Work
+      && volume == other.volume
+      && hardSets == other.hardSets;
   }
 
   @override
@@ -73,9 +75,9 @@ class Work {
 
     assert(() {
       fullString = '$runtimeType('
-          'volume: $volume, '
-          'hardSets: $hardSets'
-          ')';
+        'volume: $volume, '
+        'hardSets: $hardSets'
+        ')';
       return true;
     }());
 

@@ -250,6 +250,7 @@ SlotForm newSlot(ExerciseCard exercise) => SlotForm(
       untilRpe: false,
       reps: RepsFixed(reps: 8),
       load: LoadFormOpen(),
+      drops: [],
     ),
   ],
   note: typedText(''),

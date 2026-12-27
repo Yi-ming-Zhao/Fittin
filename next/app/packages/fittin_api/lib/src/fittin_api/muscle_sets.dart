@@ -66,9 +66,9 @@ class MuscleSets {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class MuscleSets {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is MuscleSets &&
-        muscle == other.muscle &&
-        sets == other.sets &&
-        setsAWeek == other.setsAWeek &&
-        share == other.share &&
-        listEquals(exercises, other.exercises);
+    return other is MuscleSets
+      && muscle == other.muscle
+      && sets == other.sets
+      && setsAWeek == other.setsAWeek
+      && share == other.share
+      && listEquals(exercises, other.exercises);
   }
 
   @override
@@ -99,12 +99,12 @@ class MuscleSets {
 
     assert(() {
       fullString = '$runtimeType('
-          'muscle: $muscle, '
-          'sets: $sets, '
-          'setsAWeek: $setsAWeek, '
-          'share: $share, '
-          'exercises: $exercises'
-          ')';
+        'muscle: $muscle, '
+        'sets: $sets, '
+        'setsAWeek: $setsAWeek, '
+        'share: $share, '
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 

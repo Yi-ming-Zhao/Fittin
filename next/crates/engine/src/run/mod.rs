@@ -32,7 +32,8 @@ mod state;
 mod timeline;
 
 pub use day::{
-    Gym, Missing, NoRack, PlannedDay, PlannedSet, PlannedSlot, Target, next_weight, plan_day,
+    Gym, Missing, NoRack, PlannedDay, PlannedSet, PlannedSlot, Target, drop_weights, next_weight,
+    plan_day,
 };
 pub use diff::{Correction, Difference, correction, differences, keep};
 pub use import::{Imported, import};

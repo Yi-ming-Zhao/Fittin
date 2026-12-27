@@ -19,4 +19,6 @@ pub use model::{
     Start, Text, Then, Track, Week, WeekKind, When,
 };
 pub use pattern::{Pattern, StepBack};
-pub use sets::{GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem};
+pub use sets::{
+    Drop, DropLoad, GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
+};

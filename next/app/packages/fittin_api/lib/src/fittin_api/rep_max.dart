@@ -48,9 +48,9 @@ class RepMax {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class RepMax {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepMax && reps == other.reps && weight == other.weight;
+    return other is RepMax
+      && reps == other.reps
+      && weight == other.weight;
   }
 
   @override
@@ -73,9 +75,9 @@ class RepMax {
 
     assert(() {
       fullString = '$runtimeType('
-          'reps: $reps, '
-          'weight: $weight'
-          ')';
+        'reps: $reps, '
+        'weight: $weight'
+        ')';
       return true;
     }());
 

@@ -9,12 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Change, Date, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
-    ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm, Laterality, LiftMax, LoadForm,
-    LoadMeaning, LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart,
-    PatternForm, Pick, PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm,
-    Status, StepBackForm, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView,
-    decode, encode,
+    BarForm, Change, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
+    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm,
+    HistoryTable, Laterality, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, Movement,
+    Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, Pick,
+    PlatePairs, Position, ProgramForm, QueueFilter, Request, Response, ReviewedOnly, Role,
+    StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow,
+    WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -62,7 +63,7 @@ struct World {
     form: Option<ProgramForm>,
     code: String,
     released: Vec<DayPlace>,
-    /// Every run that was asked for, also those that were refused.
+    /// Every run that was started.
     runs: Vec<String>,
     next: usize,
 }
@@ -168,7 +169,25 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
         if random.one_in(10) { random.pick(&[0, 200, 100_000]) } else { random.pick(&[1, 3, 5, 8]) }
     };
     let rpe = |random: &mut Random| random.pick(&[None, Some(8.0), Some(10.0), Some(11.0)]);
-    match random.below(31) {
+    match random.below(35) {
+        31 | 32 => Change::Drops {
+            set: one_of(random, &sets),
+            done: (0..random.pick(&[0, 1, 2, 2, 30]))
+                .map(|_| DropSet {
+                    weight: random.one_in(2).then(|| weight(random)),
+                    reps: reps(random),
+                })
+                .collect(),
+        },
+        33 | 34 => Change::Observe {
+            set: one_of(random, &sets),
+            observed: Observed {
+                left: random.pick(&[None, Some(0), Some(3), Some(u32::MAX)]),
+                outcome: random.pick(&[None, Some(Outcome::Failed), Some(Outcome::Missed)]),
+                standard_met: random.pick(&[None, Some(true), Some(false)]),
+                setup: text(random),
+            },
+        },
         0..=11 => {
             let weight = if random.one_in(10) { None } else { Some(weight(random)) };
             let done = DoneSet { weight, reps: reps(random), rpe: rpe(random) };
@@ -253,6 +272,29 @@ fn command_id(random: &mut Random, world: &mut World, workout: &str) -> String {
     }
 }
 
+fn of_progress(random: &mut Random, world: &World) -> Request {
+    let offset_minutes = random.pick(&[0, 0, 540, -300, i32::MIN]);
+    let exercise = random.pick(&["squat", "bench_press", "nope"]).to_string();
+    match random.below(9) {
+        0 => Request::Progress { offset_minutes },
+        1 => Request::ExerciseProgress { exercise, offset_minutes },
+        2 => Request::MilestoneFeed { offset_minutes },
+        3 => Request::MilestonesSeen { offset_minutes },
+        4 => Request::Volume {
+            by: random.pick(&[VolumeBy::Week, VolumeBy::PlanWeek]),
+            offset_minutes,
+        },
+        5 => Request::MuscleLoad { days: random.pick(&[0, 1, 30, 366, 367]), offset_minutes },
+        6 => Request::WorkSets { exercise, workouts: vec![world.workout(random)] },
+        7 => Request::TrainingDays { offset_minutes },
+        _ => Request::WorkoutsBetween {
+            first: Date { year: 2025, month: 12, day: random.pick(&[1, 20, 32]) },
+            last: Date { year: 2026, month: random.pick(&[1, 5]), day: 9 },
+            offset_minutes,
+        },
+    }
+}
+
 fn request(random: &mut Random, world: &mut World) -> Request {
     // Open workouts are put away now and then, as lifters do.
     if world.open.len() > 3 && random.one_in(3) {
@@ -274,7 +316,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let which = random.pick(&[24, 26]);
         return run_request(random, world, which);
     }
-    match random.below(135) {
+    match random.below(149) {
         at @ 108.. => run_request(random, world, at - 108),
         0..=29 => {
             let workout = world.workout(random);
@@ -396,7 +438,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
 /// would be gone.
 fn of_me(random: &mut Random) -> Request {
     const GYMS: [&str; 5] = ["gym:kg", "gym:lb", "gym:1", "gym:2", "bar"];
-    match random.below(20) {
+    match random.below(21) {
         0 => Request::SetLogging { mode: random.pick(&[LoggingMode::Cards, LoggingMode::List]) },
         1 => Request::SetRestSignal { sound: random.one_in(2), vibration: random.one_in(2) },
         2 => {
@@ -422,6 +464,7 @@ fn of_me(random: &mut Random) -> Request {
         },
         15 => Request::ExerciseUse { id: exercise(random).id },
         16 => Request::Data,
+        18 => Request::FileContents { text: random.pick(&["", "{}", "{\"fittin\":1}"]).into() },
         17 => Request::BackupContents { name: "fittin-0000000000000001-v1-asked.db".into() },
         _ => Request::Export {
             format: random.pick(&[ExportFormat::Json, ExportFormat::Csv]),
@@ -542,30 +585,6 @@ fn of_editor(random: &mut Random, world: &mut World) -> Request {
     }
 }
 
-/// A request of the pages of progress.
-fn of_progress(random: &mut Random, world: &World) -> Request {
-    let offset_minutes = random.pick(&[0, 540, 1081]);
-    let exercise = random.pick(&["squat", "squat", "bench_press", "nope"]).to_string();
-    match random.below(10) {
-        0 => Request::Progress { offset_minutes },
-        1 | 2 => Request::ExerciseProgress { exercise, offset_minutes },
-        3 => Request::MilestoneFeed { offset_minutes },
-        4 => Request::MilestonesSeen { offset_minutes },
-        5 => Request::Volume {
-            by: random.pick(&[VolumeBy::Week, VolumeBy::PlanWeek]),
-            offset_minutes,
-        },
-        6 => Request::MuscleLoad { days: random.pick(&[7, 28, 366, 0, 400]), offset_minutes },
-        7 => Request::WorkSets { exercise, workouts: vec![world.workout(random)] },
-        8 => Request::TrainingDays { offset_minutes },
-        _ => {
-            let day = |year| Date { year, month: 1, day: 1 };
-            let (first, last) = random.pick(&[(2020, 2040), (2040, 2020)]);
-            Request::WorkoutsBetween { first: day(first), last: day(last), offset_minutes }
-        }
-    }
-}
-
 /// Requests about programs of the lifter, the start of a run and days given back.
 fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request {
     let ids = ["user-program:1", "user-program:2", GZCLP, SHENSHI, "nope", ""];
@@ -639,7 +658,81 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             on: random.one_in(2),
         },
         24 => Request::StartReleased { id: world.fresh("w"), at: released(random, world) },
-        _ => Request::SkipReleased { id: world.fresh("s"), at: released(random, world) },
+        26 => Request::SkipReleased { id: world.fresh("s"), at: released(random, world) },
+        27 => Request::PreviewHistory {
+            tables: vec![table(random)],
+            offset_minutes: random.pick(&[0, 540, i32::MAX]),
+        },
+        28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
+        30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
+        31 => Request::PreviewYear { change: year_change(random), offset_minutes: 0 },
+        32 => Request::ChangeYear { change: year_change(random), offset_minutes: 0 },
+        33 | 34 => review(random),
+        35 | 36 => Request::ReviewQueue { show: random.pick(&FILTERS) },
+        _ => {
+            let keys = random.pick(&[None, Some(vec!["nope".to_string()])]);
+            Request::MarkReviewed { keys, show: random.pick(&FILTERS) }
+        }
+    }
+}
+
+/// A table of one to three sets, some of which cannot be read.
+fn table(random: &mut Random) -> HistoryTable {
+    let mut text = "date,workout,exercise,weight,reps\n".to_string();
+    for _ in 0..1 + random.below(3) {
+        let day = random.pick(&["2026-01-05", "2026-01-05", "2026-02-11", "5/6/2026"]);
+        let exercise = random.pick(&["Squat", "深蹲", "Sled push", ""]);
+        let weight = random.pick(&["100", "142.5 lb", "", "heavy"]);
+        text += &format!("{day},Legs,{exercise},{weight},{}\n", random.below(9));
+    }
+    HistoryTable {
+        name: "old.csv".into(),
+        content: TableContent::Text { text },
+        order: random.pick(&[DateOrder::Clear, DateOrder::DayFirst]),
+        unit: random.pick(&[None, Some(WeightUnit::Kg)]),
+        columns: vec![],
+    }
+}
+
+const FILTERS: [QueueFilter; 3] = [QueueFilter::All, QueueFilter::Deviations, QueueFilter::Notes];
+
+/// Of the first months, when most workouts are done, or of days that are no period.
+fn review(random: &mut Random) -> Request {
+    let first = Date { year: 2025, month: 12, day: random.pick(&[1, 20, 32]) };
+    let last = Date { year: 2026, month: random.pick(&[1, 5, 12]), day: 9 };
+    let setup = random.pick(&[None, Some(String::new())]);
+    let only = ReviewedOnly { exercise: random.pick(&["squat", "nope"]).into(), setup };
+    let offset_minutes = random.pick(&[0, 540, 9_999]);
+    if random.one_in(2) {
+        let only = random.one_in(2).then_some(only);
+        return Request::ReviewPeriod { first, last, only, offset_minutes };
+    }
+    let at_least = random.pick(&[80.0, 80.0, 101.0, f64::NAN]);
+    Request::RelativeIntensity { first, last, only, max: weight(random), at_least, offset_minutes }
+}
+
+/// The clock of this test goes through some years from the end of 2025.
+fn year_change(random: &mut Random) -> YearChange {
+    let days = [
+        Date { year: 2026, month: 3, day: 1 },
+        Date { year: 2027, month: 2, day: 29 },
+        Date { year: 2030, month: 6, day: 15 },
+        Date { year: 2031, month: 1, day: 1 },
+    ];
+    let day = random.pick(&days);
+    let phase = random.pick(&["p1", "p2", "nope"]).to_string();
+    let content = random.pick(&[
+        PhaseContent::Days { days: 7 },
+        PhaseContent::Program { program: GZCLP.into(), weeks: 1, every_days: 2 },
+        PhaseContent::Program { program: "nope".into(), weeks: 0, every_days: 0 },
+    ]);
+    match random.below(8) {
+        0..=2 => YearChange::AddPhase { id: phase, name: "Base".into(), first: day, content },
+        3 => YearChange::AddRecovery { id: phase, name: text(random), first: day, days: 7 },
+        4 => YearChange::MoveStart { phase, to: day },
+        5 => YearChange::MoveEnd { phase, to: day },
+        6 => YearChange::Rename { phase, name: text(random) },
+        _ => YearChange::Remove { phase },
     }
 }
 
@@ -736,9 +829,36 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     let maxes = (0..random.below(5))
         .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
         .collect();
-    let id = world.fresh("r");
-    world.runs.push(id.clone());
-    Request::StartRun { id, program, maxes, weights: weights(random) }
+    Request::StartRun { id: world.fresh("r"), program, maxes, weights: weights(random) }
+}
+
+/// How every random run begins: a week and a day of GZCLP, then days of that week given
+/// back, one lifted again, one skipped and one left. Random requests hardly ever get there.
+fn days_given_back() -> Vec<Request> {
+    let start = |lift: &str| LiftMax { lift: lift.into(), max: kg(100.0) };
+    let mut requests = vec![Request::StartRun {
+        id: "first".into(),
+        program: GZCLP.into(),
+        maxes: ["squat", "bench", "deadlift", "overhead_press"].map(start).into(),
+        weights: vec![],
+    }];
+    for (at, day) in [0, 1, 2, 3, 0].into_iter().enumerate() {
+        let workout = format!("first{at}");
+        requests.push(Request::StartWorkout { id: workout.clone(), day: Some(day) });
+        requests.push(Request::Command {
+            workout,
+            id: "done".into(),
+            changes: vec![Change::Finish],
+        });
+    }
+    for at in 0..3 {
+        requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
+    }
+    let place = |day| DayPlace { round: 0, block: 0, week: 0, day };
+    requests.push(Request::StartReleased { id: "again".into(), at: place(0) });
+    requests.push(Request::SkipReleased { id: "never".into(), at: place(1) });
+    requests.push(Request::Home);
+    requests
 }
 
 fn name(request: &Request) -> &'static str {
@@ -799,6 +919,8 @@ fn name(request: &Request) -> &'static str {
         Request::BackupContents { .. } => "BackupContents",
         Request::Export { .. } => "Export",
         Request::DeleteEverything => "DeleteEverything",
+        Request::FileContents { .. } => "FileContents",
+        Request::TakeFile { .. } => "TakeFile",
         Request::ProgramForm { .. } => "ProgramForm",
         Request::CheckProgram { .. } => "CheckProgram",
         Request::SaveProgram { .. } => "SaveProgram",
@@ -832,6 +954,15 @@ fn name(request: &Request) -> &'static str {
         Request::WorkSets { .. } => "WorkSets",
         Request::TrainingDays { .. } => "TrainingDays",
         Request::WorkoutsBetween { .. } => "WorkoutsBetween",
+        Request::PreviewHistory { .. } => "PreviewHistory",
+        Request::ImportHistory { .. } => "ImportHistory",
+        Request::YearPlan { .. } => "YearPlan",
+        Request::PreviewYear { .. } => "PreviewYear",
+        Request::ChangeYear { .. } => "ChangeYear",
+        Request::ReviewPeriod { .. } => "ReviewPeriod",
+        Request::RelativeIntensity { .. } => "RelativeIntensity",
+        Request::ReviewQueue { .. } => "ReviewQueue",
+        Request::MarkReviewed { .. } => "MarkReviewed",
         Request::FormView { .. } => "FormView",
         Request::KeepDraft { .. } => "KeepDraft",
         Request::Draft { .. } => "Draft",
@@ -868,6 +999,8 @@ fn change_name(change: &Change) -> &'static str {
         Change::Restore => "Restore",
         Change::Undo { .. } => "Undo",
         Change::SkipSet { .. } => "SkipSet",
+        Change::Drops { .. } => "Drops",
+        Change::Observe { .. } => "Observe",
         Change::Rest { .. } => "Rest",
         Change::Role { .. } => "Role",
     }
@@ -909,11 +1042,12 @@ fn random_requests_never_break_the_core() {
     let mut changes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
     let mut finished = BTreeSet::new();
     let mut checked = 0;
-    let start = start_run(&mut random, &mut world);
-    ask(&mut core, &start);
+    let mut first = days_given_back().into_iter();
     for step in 0..2_000 {
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
-        let request = if step % 200 == 199 {
+        let request = if let Some(request) = first.next() {
+            request
+        } else if step % 200 == 199 {
             // A new run now and then keeps the runs short and the test fast.
             start_run(&mut random, &mut world)
         } else {
@@ -961,6 +1095,10 @@ fn random_requests_never_break_the_core() {
                 | Request::StartReleased { .. }
                 | Request::SkipReleased { .. }
                 | Request::SetWarmUps { .. }
+                | Request::ImportHistory { .. }
+                | Request::ChangeYear { .. }
+                | Request::MarkReviewed { .. }
+                | Request::MilestonesSeen { .. }
                 | Request::KeepDraft { .. }
                 | Request::StartFree { .. }
         );
@@ -992,6 +1130,9 @@ fn random_requests_never_break_the_core() {
                 }
             }
             Response::Home(home) => {
+                if let Request::StartRun { id, .. } = &request {
+                    world.runs.push(id.clone());
+                }
                 let run = home.run.as_ref();
                 world.proposals = run
                     .map(|run| run.proposals.iter().map(|p| p.key.clone()).collect())
@@ -1022,9 +1163,9 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 98, "{requests:?}");
+    assert_eq!(requests.len(), 107, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 23, "{changes:?}");
+    assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

@@ -48,9 +48,9 @@ class EditText {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class EditText {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EditText && text == other.text && mapEquals(saved, other.saved);
+    return other is EditText
+      && text == other.text
+      && mapEquals(saved, other.saved);
   }
 
   @override
@@ -73,9 +75,9 @@ class EditText {
 
     assert(() {
       fullString = '$runtimeType('
-          'text: $text, '
-          'saved: $saved'
-          ')';
+        'text: $text, '
+        'saved: $saved'
+        ')';
       return true;
     }());
 

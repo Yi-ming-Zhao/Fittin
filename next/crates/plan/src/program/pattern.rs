@@ -260,7 +260,7 @@ fn on_track(sets: &[SetGroup], lift: Option<&str>) -> (Start, Vec<SetGroup>) {
                 None => load,
             },
         };
-        SetGroup { load, ..*group }
+        SetGroup { load, ..group.clone() }
     });
     (start, sets.collect())
 }
@@ -351,7 +351,7 @@ fn fewer(group: &SetGroup) -> SetGroup {
         reps => reps,
     };
     if group.role != Role::Work || reps == group.reps {
-        return *group;
+        return group.clone();
     }
     let heavy =
         matches!(group.reps, Reps::Fixed(reps) | Reps::Amrap { min: reps, .. } if reps <= 6);
@@ -360,5 +360,5 @@ fn fewer(group: &SetGroup) -> SetGroup {
         Sets::Count(sets) if heavy && !alone => Sets::Count(sets + 1),
         sets => sets,
     };
-    SetGroup { reps, sets, ..*group }
+    SetGroup { reps, sets, ..group.clone() }
 }

@@ -9,35 +9,24 @@ abstract class Variation {
   static Variation deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return VariationTrapBar.load(deserializer);
-      case 1:
-        return VariationSmithMachine.load(deserializer);
-      case 2:
-        return VariationEzBar.load(deserializer);
-      case 3:
-        return VariationSafetyBar.load(deserializer);
-      case 4:
-        return VariationLandmine.load(deserializer);
-      case 5:
-        return VariationRings.load(deserializer);
-      case 6:
-        return VariationSuspension.load(deserializer);
-      case 7:
-        return VariationMedicineBall.load(deserializer);
-      case 8:
-        return VariationSled.load(deserializer);
-      case 9:
-        return VariationResistanceBand.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Variation: ' + index.toString());
+      case 0: return VariationTrapBar.load(deserializer);
+      case 1: return VariationSmithMachine.load(deserializer);
+      case 2: return VariationEzBar.load(deserializer);
+      case 3: return VariationSafetyBar.load(deserializer);
+      case 4: return VariationLandmine.load(deserializer);
+      case 5: return VariationRings.load(deserializer);
+      case 6: return VariationSuspension.load(deserializer);
+      case 7: return VariationMedicineBall.load(deserializer);
+      case 8: return VariationSled.load(deserializer);
+      case 9: return VariationResistanceBand.load(deserializer);
+      default: throw Exception('Unknown variant index for Variation: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Variation bincodeDeserialize(Uint8List input) {
@@ -50,13 +39,16 @@ abstract class Variation {
   }
 }
 
+
 @immutable
 class VariationTrapBar extends Variation {
-  const VariationTrapBar() : super();
+  const VariationTrapBar(
+  ) : super();
 
   static VariationTrapBar load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationTrapBar();
+    final instance = VariationTrapBar(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -84,7 +76,7 @@ class VariationTrapBar extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -94,11 +86,13 @@ class VariationTrapBar extends Variation {
 
 @immutable
 class VariationSmithMachine extends Variation {
-  const VariationSmithMachine() : super();
+  const VariationSmithMachine(
+  ) : super();
 
   static VariationSmithMachine load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationSmithMachine();
+    final instance = VariationSmithMachine(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -126,7 +120,7 @@ class VariationSmithMachine extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -136,11 +130,13 @@ class VariationSmithMachine extends Variation {
 
 @immutable
 class VariationEzBar extends Variation {
-  const VariationEzBar() : super();
+  const VariationEzBar(
+  ) : super();
 
   static VariationEzBar load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationEzBar();
+    final instance = VariationEzBar(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -168,7 +164,7 @@ class VariationEzBar extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -178,11 +174,13 @@ class VariationEzBar extends Variation {
 
 @immutable
 class VariationSafetyBar extends Variation {
-  const VariationSafetyBar() : super();
+  const VariationSafetyBar(
+  ) : super();
 
   static VariationSafetyBar load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationSafetyBar();
+    final instance = VariationSafetyBar(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -210,7 +208,7 @@ class VariationSafetyBar extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -220,11 +218,13 @@ class VariationSafetyBar extends Variation {
 
 @immutable
 class VariationLandmine extends Variation {
-  const VariationLandmine() : super();
+  const VariationLandmine(
+  ) : super();
 
   static VariationLandmine load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationLandmine();
+    final instance = VariationLandmine(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -252,7 +252,7 @@ class VariationLandmine extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -262,11 +262,13 @@ class VariationLandmine extends Variation {
 
 @immutable
 class VariationRings extends Variation {
-  const VariationRings() : super();
+  const VariationRings(
+  ) : super();
 
   static VariationRings load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationRings();
+    final instance = VariationRings(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -294,7 +296,7 @@ class VariationRings extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -304,11 +306,13 @@ class VariationRings extends Variation {
 
 @immutable
 class VariationSuspension extends Variation {
-  const VariationSuspension() : super();
+  const VariationSuspension(
+  ) : super();
 
   static VariationSuspension load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationSuspension();
+    final instance = VariationSuspension(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -336,7 +340,7 @@ class VariationSuspension extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -346,11 +350,13 @@ class VariationSuspension extends Variation {
 
 @immutable
 class VariationMedicineBall extends Variation {
-  const VariationMedicineBall() : super();
+  const VariationMedicineBall(
+  ) : super();
 
   static VariationMedicineBall load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationMedicineBall();
+    final instance = VariationMedicineBall(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -378,7 +384,7 @@ class VariationMedicineBall extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -388,11 +394,13 @@ class VariationMedicineBall extends Variation {
 
 @immutable
 class VariationSled extends Variation {
-  const VariationSled() : super();
+  const VariationSled(
+  ) : super();
 
   static VariationSled load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationSled();
+    final instance = VariationSled(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -420,7 +428,7 @@ class VariationSled extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -430,11 +438,13 @@ class VariationSled extends Variation {
 
 @immutable
 class VariationResistanceBand extends Variation {
-  const VariationResistanceBand() : super();
+  const VariationResistanceBand(
+  ) : super();
 
   static VariationResistanceBand load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = VariationResistanceBand();
+    final instance = VariationResistanceBand(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -462,7 +472,7 @@ class VariationResistanceBand extends Variation {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

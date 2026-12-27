@@ -199,6 +199,7 @@ List<GroupForm> withMoreSets(List<GroupForm> groups) => [
         untilRpe: false,
         reps: RepsFixed(reps: 5),
         load: LoadFormOpen(),
+        drops: [],
       ),
 ];
 
@@ -219,6 +220,7 @@ List<GroupForm> withWarmup(List<GroupForm> groups) {
             LoadFormOfWorking() => const LoadFormOfWorking(percent: 50),
             _ => const LoadFormOpen(),
           },
+          drops: const [],
         ),
   ]);
 }

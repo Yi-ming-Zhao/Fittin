@@ -277,8 +277,9 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   canvas of its palette with "Aa" in its display font, "142.5" in its number font and four
   swatches; the chosen one has an `accent` border and a check. The glass goes from 0.35 to
   1.0, default 0.72 (1.6's default 0.3 made text over content hard to read).
-- `PlateDisc` — a plate from the front, in the colours of `PlateBar`, sized by its weight; a
-  size the gym does not have is a hairline ring. `EquipmentGlyph` — one line drawing for each
+- `PlatePicture` — one rendered plate (the parts of `PlateBar`) standing on the floor, its
+  weight in numbers under it; a size the gym does not have is there as a shade (20%). Small
+  plates are drawn larger than they are, so a 0.25 can still be seen. `EquipmentGlyph` — one line drawing for each
   kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
@@ -423,7 +424,8 @@ or the one that is running). Every change is kept on the device at once; coming 
   Replace and Delete. Delete has no question, only Undo.
 - **Sets** are a table (sets × reps, weight, RPE) with number keys docked under it, or text
   ("wu 1x5 50%, 1x1 @8, 4x3 -10%"). The text is checked while typing: a line under it says what
-  is wrong and the place is underlined; what was typed stays.
+  is wrong and the place is underlined; what was typed stays. What follows a set without a rest
+  is a line under its row ("then 8 at −25%"); it is set in the options of the row.
 - **How the weight moves** is one sentence and a choice of patterns (stays, add when done, reps
   first, steps as in GZCLP, by RPE, with the max). "Own rules" opens the full rules, a page
   further in.
@@ -433,8 +435,7 @@ or the one that is running). Every change is kept on the device at once; coming 
 ### 4.2c Free training
 From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
 first); then a card per exercise: name, last time, and sets × reps and weight already filled
-in from it. Sets have − and +, reps and weight open the pads. One primary button, "Start
-training". The list is kept until it is started. A free workout that is open is gone on with
+in from it; each is a cell that opens its pad. One primary button, "Start training". The list is kept until it is started. A free workout that is open is gone on with
 instead. The plan does not move.
 
 ### 4.3 Session
@@ -655,19 +656,22 @@ has its current value at the right. "Account and sync" has no chevron until it c
 **Gyms and plates.** The first card tries a weight: the bar as it is loaded, the weight with
 − and + to the next one that can be loaded, "next step +2.5 kg · heaviest 775 kg". It changes
 with every plate that is changed below, so the page explains itself. Bars are rows (one of
-them can be for some lifts), plates hang on a wall of `PlateDisc`s, dumbbells and kettlebells
+them can be for some lifts), plates stand in a grid of `PlatePicture`s, dumbbells and kettlebells
 are rows "from, to, every". Of two ways with as many plates the heavier plates go on: 25 + 25 +
 10, not 20 + 20 + 20.
 **Exercise library.** Search and three filter chips stay on top; the groups are "Done lately"
 and "All by name", a search has one list. An exercise's page starts with what it trains, then
 two facts in a row, the last time, and the plans that use it. Any exercise can be copied; the
-editor asks for the name, the equipment, the movement and the muscles (one tap: trains it, two
-taps: also works it), and keeps the rest behind "More details".
+editor asks for the name, the equipment, the movement and the muscles (one tap: main muscle, two
+taps: helps), and keeps the rest behind "More details".
 **Appearance.** Every palette side by side, the lifter's own under them, the glass over a piece
 of the app with real glass on it. The palette editor wears the palette that is being made. What
 cannot be read is named in a sentence with the nearest colour that can and a Fix button; Save
 waits until nothing is wrong.
 **Data.** A restore says first which workouts would be gone, and is itself undone with one tap.
+A file read back in shows what is in it and what of that is new, before anything changes.
+Adding is the main button; replacing asks once more, and in a browser it offers to save a file
+first. In an empty app there is one button only.
 "Delete everything" asks twice, in numbers.
 **The start.** The web page draws the bare bar, the app draws the same bar in the same place and
 slides the plates on. The app never waits for the drawing; "Opening your training" is there only

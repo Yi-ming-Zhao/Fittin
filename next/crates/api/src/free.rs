@@ -69,9 +69,12 @@ fn entry(number: usize, exercise: Exercise, work: &FreeExercise, timed: bool, ai
         role: Role::Work,
         planned: Some(PlannedCopy { weight: aim.weight, reps, rpe: None, optional: false }),
         back_off: None,
+        drops: Vec::new(),
         aim,
         done: None,
         done_at: None,
+        dropped: Vec::new(),
+        observed: Default::default(),
         note: String::new(),
         skipped: false,
     });

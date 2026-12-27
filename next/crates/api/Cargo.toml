@@ -16,6 +16,7 @@ fittin-look.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 fittin-store.workspace = true
+fittin-tables.workspace = true
 bincode.workspace = true
 qrcodegen.workspace = true
 serde.workspace = true
@@ -25,6 +26,10 @@ serde_json.workspace = true
 # `Request::Demo`: a made-up lifter for screenshots and previews. Off in the app; the
 # unit tests of this crate always have it.
 demo = []
+
+[[example]]
+name = "demo_db"
+required-features = ["demo"]
 
 [dev-dependencies]
 rqrr = { version = "0.10", default-features = false }

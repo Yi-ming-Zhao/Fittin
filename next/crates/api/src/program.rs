@@ -11,6 +11,7 @@ use fittin_plan::program::{
 
 use crate::convert::{bad, reps, role, share, weight};
 use crate::editor::pattern_form;
+use crate::form::drop_form;
 use crate::home::{card, maxes};
 use crate::numbers::minutes;
 use crate::place::Place;
@@ -168,6 +169,7 @@ fn group_view(
             Load::OfTopSet(of) => PlanLoad::OfTopSet { share: share(of) },
             Load::OfWorking(of) => PlanLoad::OfWorking { share: share(of) },
         },
+        drops: group.drops.iter().map(drop_form).collect(),
     }
 }
 

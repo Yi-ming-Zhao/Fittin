@@ -26,12 +26,17 @@ pub const MIGRATIONS: &[Migration] = &[
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
+    migrate_to(conn, LATEST)
+}
+
+/// Brings a database to an older schema than today's, to read data that was written with it.
+pub(crate) fn migrate_to(conn: &mut Connection, version: i64) -> Result<()> {
     let tx = conn.transaction()?;
     let found: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if found > LATEST {
         return Err(StoreError::NewerSchema { found, supported: LATEST });
     }
-    for m in MIGRATIONS.iter().filter(|m| m.version > found) {
+    for m in MIGRATIONS.iter().filter(|m| m.version > found && m.version <= version) {
         (m.apply)(&tx)?;
         tx.pragma_update(None, "user_version", m.version)?;
     }

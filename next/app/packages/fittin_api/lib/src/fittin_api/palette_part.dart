@@ -9,37 +9,25 @@ abstract class PalettePart {
   static PalettePart deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return PalettePartBackground.load(deserializer);
-      case 1:
-        return PalettePartSurface.load(deserializer);
-      case 2:
-        return PalettePartForeground.load(deserializer);
-      case 3:
-        return PalettePartMutedForeground.load(deserializer);
-      case 4:
-        return PalettePartAccent.load(deserializer);
-      case 5:
-        return PalettePartAccentInk.load(deserializer);
-      case 6:
-        return PalettePartStrength.load(deserializer);
-      case 7:
-        return PalettePartCardio.load(deserializer);
-      case 8:
-        return PalettePartSuccess.load(deserializer);
-      case 9:
-        return PalettePartWarning.load(deserializer);
-      case 10:
-        return PalettePartDanger.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for PalettePart: ' + index.toString());
+      case 0: return PalettePartBackground.load(deserializer);
+      case 1: return PalettePartSurface.load(deserializer);
+      case 2: return PalettePartForeground.load(deserializer);
+      case 3: return PalettePartMutedForeground.load(deserializer);
+      case 4: return PalettePartAccent.load(deserializer);
+      case 5: return PalettePartAccentInk.load(deserializer);
+      case 6: return PalettePartStrength.load(deserializer);
+      case 7: return PalettePartCardio.load(deserializer);
+      case 8: return PalettePartSuccess.load(deserializer);
+      case 9: return PalettePartWarning.load(deserializer);
+      case 10: return PalettePartDanger.load(deserializer);
+      default: throw Exception('Unknown variant index for PalettePart: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static PalettePart bincodeDeserialize(Uint8List input) {
@@ -52,13 +40,16 @@ abstract class PalettePart {
   }
 }
 
+
 @immutable
 class PalettePartBackground extends PalettePart {
-  const PalettePartBackground() : super();
+  const PalettePartBackground(
+  ) : super();
 
   static PalettePartBackground load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartBackground();
+    final instance = PalettePartBackground(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -86,7 +77,7 @@ class PalettePartBackground extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -96,11 +87,13 @@ class PalettePartBackground extends PalettePart {
 
 @immutable
 class PalettePartSurface extends PalettePart {
-  const PalettePartSurface() : super();
+  const PalettePartSurface(
+  ) : super();
 
   static PalettePartSurface load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartSurface();
+    final instance = PalettePartSurface(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -128,7 +121,7 @@ class PalettePartSurface extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -138,11 +131,13 @@ class PalettePartSurface extends PalettePart {
 
 @immutable
 class PalettePartForeground extends PalettePart {
-  const PalettePartForeground() : super();
+  const PalettePartForeground(
+  ) : super();
 
   static PalettePartForeground load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartForeground();
+    final instance = PalettePartForeground(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -170,7 +165,7 @@ class PalettePartForeground extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -180,11 +175,13 @@ class PalettePartForeground extends PalettePart {
 
 @immutable
 class PalettePartMutedForeground extends PalettePart {
-  const PalettePartMutedForeground() : super();
+  const PalettePartMutedForeground(
+  ) : super();
 
   static PalettePartMutedForeground load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartMutedForeground();
+    final instance = PalettePartMutedForeground(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -212,7 +209,7 @@ class PalettePartMutedForeground extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -222,11 +219,13 @@ class PalettePartMutedForeground extends PalettePart {
 
 @immutable
 class PalettePartAccent extends PalettePart {
-  const PalettePartAccent() : super();
+  const PalettePartAccent(
+  ) : super();
 
   static PalettePartAccent load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartAccent();
+    final instance = PalettePartAccent(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -254,7 +253,7 @@ class PalettePartAccent extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -264,11 +263,13 @@ class PalettePartAccent extends PalettePart {
 
 @immutable
 class PalettePartAccentInk extends PalettePart {
-  const PalettePartAccentInk() : super();
+  const PalettePartAccentInk(
+  ) : super();
 
   static PalettePartAccentInk load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartAccentInk();
+    final instance = PalettePartAccentInk(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -296,7 +297,7 @@ class PalettePartAccentInk extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -306,11 +307,13 @@ class PalettePartAccentInk extends PalettePart {
 
 @immutable
 class PalettePartStrength extends PalettePart {
-  const PalettePartStrength() : super();
+  const PalettePartStrength(
+  ) : super();
 
   static PalettePartStrength load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartStrength();
+    final instance = PalettePartStrength(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -338,7 +341,7 @@ class PalettePartStrength extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -348,11 +351,13 @@ class PalettePartStrength extends PalettePart {
 
 @immutable
 class PalettePartCardio extends PalettePart {
-  const PalettePartCardio() : super();
+  const PalettePartCardio(
+  ) : super();
 
   static PalettePartCardio load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartCardio();
+    final instance = PalettePartCardio(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -380,7 +385,7 @@ class PalettePartCardio extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -390,11 +395,13 @@ class PalettePartCardio extends PalettePart {
 
 @immutable
 class PalettePartSuccess extends PalettePart {
-  const PalettePartSuccess() : super();
+  const PalettePartSuccess(
+  ) : super();
 
   static PalettePartSuccess load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartSuccess();
+    final instance = PalettePartSuccess(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -422,7 +429,7 @@ class PalettePartSuccess extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -432,11 +439,13 @@ class PalettePartSuccess extends PalettePart {
 
 @immutable
 class PalettePartWarning extends PalettePart {
-  const PalettePartWarning() : super();
+  const PalettePartWarning(
+  ) : super();
 
   static PalettePartWarning load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartWarning();
+    final instance = PalettePartWarning(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -464,7 +473,7 @@ class PalettePartWarning extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -474,11 +483,13 @@ class PalettePartWarning extends PalettePart {
 
 @immutable
 class PalettePartDanger extends PalettePart {
-  const PalettePartDanger() : super();
+  const PalettePartDanger(
+  ) : super();
 
   static PalettePartDanger load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PalettePartDanger();
+    final instance = PalettePartDanger(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -506,7 +517,7 @@ class PalettePartDanger extends PalettePart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
