@@ -17,6 +17,7 @@ import '../history/history_screen.dart';
 import '../history/put_away_screen.dart';
 import '../plans/free_training_screen.dart';
 import '../plans/plan_share_sheet.dart';
+import '../progress/new_milestones_sheet.dart';
 import '../summary/summary_screen.dart';
 import 'hero_card.dart';
 import 'open_workout_banner.dart';
@@ -54,6 +55,9 @@ class _TodayScreenState extends State<TodayScreen> {
   /// Nothing is finished, but discarded workouts wait: they must stay within reach.
   bool _onlyPutAway = false;
 
+  /// The milestones, for the trophy that shows only while some are new.
+  List<Milestone> _milestones = const [];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -64,6 +68,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final open = app.home?.open.firstOrNull;
     if (open != null) _loadOpen(open.id);
     if (app.home?.recent.isEmpty ?? false) _loadPutAway();
+    _loadMilestones();
     final run = app.home?.run;
     if (run != null) {
       final open = run.days.any((day) => day.day == _shown && !day.done);
@@ -109,6 +114,22 @@ class _TodayScreenState extends State<TodayScreen> {
       any = false;
     }
     if (mounted && any != _onlyPutAway) setState(() => _onlyPutAway = any);
+  }
+
+  /// Asked quietly: when it fails there is just no trophy.
+  Future<void> _loadMilestones() async {
+    final version = _version;
+    try {
+      final milestones = await context.appRead.core.milestoneFeed();
+      if (mounted && version == _version) setState(() => _milestones = milestones);
+    } on Exception {
+      // The PR tab says it when they cannot be read.
+    }
+  }
+
+  Future<void> _showMilestones() async {
+    await showNewMilestones(context, _milestones);
+    if (mounted) await _loadMilestones();
   }
 
   Future<void> _loadProgram(String run) async {
@@ -263,6 +284,14 @@ class _TodayScreenState extends State<TodayScreen> {
           eyebrow: longDateText(s, now),
           title: w.greeting(now, home.settings.displayName),
           trailing: [
+            if (_milestones.any((one) => one.unread))
+              GlassIconButton(
+                key: const Key('new-milestones'),
+                icon: Icons.emoji_events_outlined,
+                tooltip: w.newMilestones,
+                dot: true,
+                onPressed: _showMilestones,
+              ),
             if (run != null)
               GlassIconButton(
                 key: const Key('today-share'),

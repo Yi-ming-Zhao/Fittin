@@ -54,9 +54,9 @@ class About {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class About {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is About
-      && version == other.version
-      && schema == other.schema
-      && listEquals(plans, other.plans);
+    return other is About &&
+        version == other.version &&
+        schema == other.schema &&
+        listEquals(plans, other.plans);
   }
 
   @override
@@ -83,10 +83,10 @@ class About {
 
     assert(() {
       fullString = '$runtimeType('
-        'version: $version, '
-        'schema: $schema, '
-        'plans: $plans'
-        ')';
+          'version: $version, '
+          'schema: $schema, '
+          'plans: $plans'
+          ')';
       return true;
     }());
 

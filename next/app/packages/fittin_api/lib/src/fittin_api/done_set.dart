@@ -54,9 +54,9 @@ class DoneSet {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,7 @@ class DoneSet {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DoneSet
-      && weight == other.weight
-      && reps == other.reps
-      && rpe == other.rpe;
+    return other is DoneSet && weight == other.weight && reps == other.reps && rpe == other.rpe;
   }
 
   @override
@@ -83,10 +80,10 @@ class DoneSet {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight, '
-        'reps: $reps, '
-        'rpe: $rpe'
-        ')';
+          'weight: $weight, '
+          'reps: $reps, '
+          'rpe: $rpe'
+          ')';
       return true;
     }());
 

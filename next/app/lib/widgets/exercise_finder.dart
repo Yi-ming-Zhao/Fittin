@@ -21,6 +21,7 @@ class ExerciseFinder extends StatefulWidget {
     required this.onTap,
     this.chosen,
     this.equipment,
+    this.insteadOf,
     this.onNew,
     this.version = 0,
   });
@@ -36,7 +37,11 @@ class ExerciseFinder extends StatefulWidget {
   /// The filter it opens with.
   final EquipmentKind? equipment;
 
-  /// Makes an exercise with the name that was not found.
+  /// The exercise that is replaced: it is not listed, and those like it stand first while
+  /// nothing is searched.
+  final String? insteadOf;
+
+  /// Makes an exercise with a name that no exercise has.
   final ValueChanged<String>? onNew;
 
   /// Another number reads the list again: something in it was changed.
@@ -54,6 +59,12 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
   late final _chosenBefore = {for (final one in widget.chosen ?? const <ExerciseName>[]) one.id};
   List<ExerciseCard>? _found;
   Failure? _failure;
+
+  /// The words [_found] is the answer to.
+  String _answered = '';
+
+  /// Like [ExerciseFinder.insteadOf], the nearest first.
+  List<ExerciseCard> _similar = const [];
 
   /// Whether the lifter has any of their own: the filter for them is only there then.
   bool _hasOwn = false;
@@ -88,14 +99,20 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
   Future<void> _find() async {
     final app = context.appRead;
     final asked = ++_asked;
+    final text = _search.text.trim();
+    final instead = widget.insteadOf;
+    var similar = _similar;
     final read = await app.attempt<(List<ExerciseCard>?, Failure?)>(() async {
       try {
-        final found = await app.core.exercises(
-          _search.text.trim(),
-          equipment: _equipment,
-          muscle: _muscle,
-        );
-        return (found, null);
+        if (instead != null && similar.isEmpty) {
+          final groups = await app.core.choices(insteadOf: instead);
+          similar = [
+            for (final Choices(:group, :exercises) in groups)
+              if (group is ChoiceGroupSimilar) ...exercises,
+          ];
+        }
+        final found = await app.core.exercises(text, equipment: _equipment, muscle: _muscle);
+        return ([...found.where((card) => card.id != instead)], null);
       } on CoreFailed catch (error) {
         return (null, error.failure);
       }
@@ -106,6 +123,8 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
       _failure = failure;
       if (found == null) return;
       _found = found;
+      _answered = text;
+      _similar = similar;
       _hasOwn = _hasOwn || found.any((card) => card.own);
     });
   }
@@ -140,6 +159,13 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
     final typed = _search.text.trim();
     final failure = _failure;
     final found = _own ? _found?.where((card) => card.own).toList() : _found;
+    // Offered once the answer to these very words is there and no exercise is called so.
+    final onNew = widget.onNew;
+    final unknown =
+        onNew != null &&
+        typed.isNotEmpty &&
+        typed == _answered &&
+        (found ?? const []).every((card) => card.name.toLowerCase() != typed.toLowerCase());
     final Widget list;
     if (failure != null) {
       list = _one(
@@ -160,13 +186,28 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
             icon: Icons.search_off_rounded,
             title: typed.isEmpty ? s.fs('noneHere') : s.fs('noneCalled', {'name': typed}),
             body: s.fs('noneBody'),
-            action: widget.onNew == null || typed.isEmpty ? null : s.fs('addIt'),
-            onAction: widget.onNew == null ? null : () => widget.onNew!(typed),
+            action: unknown ? s.fs('addIt') : null,
+            onAction: unknown ? () => onNew(typed) : null,
           ),
         ),
       );
     } else {
-      list = _groups(s, found, typed: typed.isNotEmpty);
+      list = _groups(
+        s,
+        found,
+        typed: typed.isNotEmpty,
+        end: unknown
+            ? Padding(
+                padding: const EdgeInsets.only(top: Space.x4),
+                child: SecondaryButton(
+                  key: const Key('add-own'),
+                  icon: Icons.add_rounded,
+                  label: s.fs('addNamed', {'name': typed}),
+                  onPressed: () => onNew(typed),
+                ),
+              )
+            : null,
+      );
     }
     return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -245,10 +286,18 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
     ),
   );
 
-  /// While nothing is searched: the chosen ones, those done lately, then all others by
-  /// name. A search has one list, the best first.
-  Widget _groups(Strings s, List<ExerciseCard> found, {required bool typed}) {
+  /// While nothing is searched: the chosen ones or those like the one replaced, those done
+  /// lately, then all others by name. A search has one list, the best first. [end] stands
+  /// under it.
+  Widget _groups(Strings s, List<ExerciseCard> found, {required bool typed, Widget? end}) {
     final chosen = widget.chosen;
+    final listed = {for (final card in found) card.id};
+    final similar = [
+      if (!typed)
+        for (final card in _similar)
+          if (listed.contains(card.id)) card,
+    ];
+    final like = {for (final card in similar) card.id};
     final marked = {for (final one in chosen ?? const <ExerciseName>[]) one.id};
     final first = [
       if (!typed)
@@ -258,16 +307,20 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
     final lately = [
       if (!typed)
         for (final card in found)
-          if (card.lastAt != null && !_chosenBefore.contains(card.id)) card,
+          if (card.lastAt != null && !_chosenBefore.contains(card.id) && !like.contains(card.id))
+            card,
     ];
     final others = [
       for (final card in found)
-        if (typed || !_chosenBefore.contains(card.id) && card.lastAt == null) card,
+        if (typed ||
+            !(_chosenBefore.contains(card.id) || like.contains(card.id) || card.lastAt != null))
+          card,
     ];
     return SliverMainAxisGroup(
       slivers: [
         for (final (title, cards) in [
           (s.fs('chosen'), first),
+          (s.fs('similar'), similar),
           (s.fs('lately'), lately),
           (typed ? s.fs('found') : s.fs('allByName'), others),
         ])
@@ -277,6 +330,7 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
             ),
             _Group(cards: cards, marked: chosen == null ? null : marked, onTap: widget.onTap),
           ],
+        if (end != null) SliverToBoxAdapter(child: end),
       ],
     );
   }

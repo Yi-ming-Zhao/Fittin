@@ -49,7 +49,7 @@ Each crate has one job. The arrows show the only allowed dependencies; `tools/ch
 | `fittin-engine` | Program engines (linear, periodized, workbook schedule, retest weeks, top-set back-off), building a session, evaluating progression, `ProgramProgress`, the schedule token | core, plan |
 | `fittin-session` | The active-session state machine: commands (complete, skip, substitute, edit, reorder, conclude) and draft snapshots | core, plan, engine |
 | `fittin-history` | Workout logs, editing recorded sets with a bounded progression rewrite, free training, the history table import | core, plan, engine |
-| `fittin-analytics` | PRs, e1RM trends, volume, muscle and anatomy load, heatmaps, strength levels, milestones: pure functions over history rows | core, plan |
+| `fittin-analytics` | PRs, e1RM trends, volume, muscle and anatomy load, heatmaps, strength levels, milestones: pure functions over history rows | core, library |
 | `fittin-library` | Exercise catalog and aliases, custom exercises, performance profiles, theme palettes and their safety validation | core |
 | `fittin-body` | Body metrics validation and trends, progress-photo metadata | core |
 | `fittin-cardio` | Activity catalog, live track filtering, distance, splits, pace, GPX/TCX/FIT import, deduplication, route privacy | core |

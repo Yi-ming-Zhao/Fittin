@@ -54,9 +54,9 @@ class TextProblem {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class TextProblem {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextProblem
-      && line == other.line
-      && column == other.column
-      && fault == other.fault;
+    return other is TextProblem &&
+        line == other.line &&
+        column == other.column &&
+        fault == other.fault;
   }
 
   @override
@@ -83,10 +83,10 @@ class TextProblem {
 
     assert(() {
       fullString = '$runtimeType('
-        'line: $line, '
-        'column: $column, '
-        'fault: $fault'
-        ')';
+          'line: $line, '
+          'column: $column, '
+          'fault: $fault'
+          ')';
       return true;
     }());
 

@@ -9,20 +9,27 @@ abstract class ActionForm {
   static ActionForm deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ActionFormAdd.load(deserializer);
-      case 1: return ActionFormSubtract.load(deserializer);
-      case 2: return ActionFormScale.load(deserializer);
-      case 3: return ActionFormTakeLifted.load(deserializer);
-      case 4: return ActionFormGoToStage.load(deserializer);
-      case 5: return ActionFormRaiseMax.load(deserializer);
-      default: throw Exception('Unknown variant index for ActionForm: ' + index.toString());
+      case 0:
+        return ActionFormAdd.load(deserializer);
+      case 1:
+        return ActionFormSubtract.load(deserializer);
+      case 2:
+        return ActionFormScale.load(deserializer);
+      case 3:
+        return ActionFormTakeLifted.load(deserializer);
+      case 4:
+        return ActionFormGoToStage.load(deserializer);
+      case 5:
+        return ActionFormRaiseMax.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for ActionForm: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static ActionForm bincodeDeserialize(Uint8List input) {
@@ -34,7 +41,6 @@ abstract class ActionForm {
     return value;
   }
 }
-
 
 @immutable
 class ActionFormAdd extends ActionForm {
@@ -73,8 +79,7 @@ class ActionFormAdd extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormAdd
-      && weight == other.weight;
+    return other is ActionFormAdd && weight == other.weight;
   }
 
   @override
@@ -86,8 +91,8 @@ class ActionFormAdd extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight'
-        ')';
+          'weight: $weight'
+          ')';
       return true;
     }());
 
@@ -132,8 +137,7 @@ class ActionFormSubtract extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormSubtract
-      && weight == other.weight;
+    return other is ActionFormSubtract && weight == other.weight;
   }
 
   @override
@@ -145,8 +149,8 @@ class ActionFormSubtract extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight'
-        ')';
+          'weight: $weight'
+          ')';
       return true;
     }());
 
@@ -191,8 +195,7 @@ class ActionFormScale extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormScale
-      && percent == other.percent;
+    return other is ActionFormScale && percent == other.percent;
   }
 
   @override
@@ -204,8 +207,8 @@ class ActionFormScale extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'percent: $percent'
-        ')';
+          'percent: $percent'
+          ')';
       return true;
     }());
 
@@ -250,8 +253,7 @@ class ActionFormTakeLifted extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormTakeLifted
-      && percent == other.percent;
+    return other is ActionFormTakeLifted && percent == other.percent;
   }
 
   @override
@@ -263,8 +265,8 @@ class ActionFormTakeLifted extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'percent: $percent'
-        ')';
+          'percent: $percent'
+          ')';
       return true;
     }());
 
@@ -309,8 +311,7 @@ class ActionFormGoToStage extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormGoToStage
-      && stage == other.stage;
+    return other is ActionFormGoToStage && stage == other.stage;
   }
 
   @override
@@ -322,8 +323,8 @@ class ActionFormGoToStage extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'stage: $stage'
-        ')';
+          'stage: $stage'
+          ')';
       return true;
     }());
 
@@ -374,9 +375,7 @@ class ActionFormRaiseMax extends ActionForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ActionFormRaiseMax
-      && lift == other.lift
-      && by == other.by;
+    return other is ActionFormRaiseMax && lift == other.lift && by == other.by;
   }
 
   @override
@@ -391,9 +390,9 @@ class ActionFormRaiseMax extends ActionForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'lift: $lift, '
-        'by: $by'
-        ')';
+          'lift: $lift, '
+          'by: $by'
+          ')';
       return true;
     }());
 

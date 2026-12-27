@@ -60,9 +60,9 @@ class MonthView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class MonthView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is MonthView
-      && year == other.year
-      && month == other.month
-      && sessions == other.sessions
-      && volume == other.volume;
+    return other is MonthView &&
+        year == other.year &&
+        month == other.month &&
+        sessions == other.sessions &&
+        volume == other.volume;
   }
 
   @override
@@ -91,11 +91,11 @@ class MonthView {
 
     assert(() {
       fullString = '$runtimeType('
-        'year: $year, '
-        'month: $month, '
-        'sessions: $sessions, '
-        'volume: $volume'
-        ')';
+          'year: $year, '
+          'month: $month, '
+          'sessions: $sessions, '
+          'volume: $volume'
+          ')';
       return true;
     }());
 

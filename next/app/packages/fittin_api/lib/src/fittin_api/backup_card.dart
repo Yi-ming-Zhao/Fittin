@@ -66,9 +66,9 @@ class BackupCard {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class BackupCard {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BackupCard
-      && name == other.name
-      && at == other.at
-      && why == other.why
-      && schema == other.schema
-      && bytes == other.bytes;
+    return other is BackupCard &&
+        name == other.name &&
+        at == other.at &&
+        why == other.why &&
+        schema == other.schema &&
+        bytes == other.bytes;
   }
 
   @override
@@ -99,12 +99,12 @@ class BackupCard {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'at: $at, '
-        'why: $why, '
-        'schema: $schema, '
-        'bytes: $bytes'
-        ')';
+          'name: $name, '
+          'at: $at, '
+          'why: $why, '
+          'schema: $schema, '
+          'bytes: $bytes'
+          ')';
       return true;
     }());
 

@@ -102,9 +102,9 @@ class SlotForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -112,18 +112,18 @@ class SlotForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SlotForm
-      && exercise == other.exercise
-      && name == other.name
-      && equipment == other.equipment
-      && lift == other.lift
-      && track == other.track
-      && listEquals(groups, other.groups)
-      && restSeconds == other.restSeconds
-      && note == other.note
-      && listEquals(rules, other.rules)
-      && superset == other.superset
-      && tier == other.tier;
+    return other is SlotForm &&
+        exercise == other.exercise &&
+        name == other.name &&
+        equipment == other.equipment &&
+        lift == other.lift &&
+        track == other.track &&
+        listEquals(groups, other.groups) &&
+        restSeconds == other.restSeconds &&
+        note == other.note &&
+        listEquals(rules, other.rules) &&
+        superset == other.superset &&
+        tier == other.tier;
   }
 
   @override
@@ -147,18 +147,18 @@ class SlotForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'exercise: $exercise, '
-        'name: $name, '
-        'equipment: $equipment, '
-        'lift: $lift, '
-        'track: $track, '
-        'groups: $groups, '
-        'restSeconds: $restSeconds, '
-        'note: $note, '
-        'rules: $rules, '
-        'superset: $superset, '
-        'tier: $tier'
-        ')';
+          'exercise: $exercise, '
+          'name: $name, '
+          'equipment: $equipment, '
+          'lift: $lift, '
+          'track: $track, '
+          'groups: $groups, '
+          'restSeconds: $restSeconds, '
+          'note: $note, '
+          'rules: $rules, '
+          'superset: $superset, '
+          'tier: $tier'
+          ')';
       return true;
     }());
 

@@ -9,16 +9,19 @@ abstract class LiftMaxForm {
   static LiftMaxForm deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return LiftMaxFormOwn.load(deserializer);
-      case 1: return LiftMaxFormOfLift.load(deserializer);
-      default: throw Exception('Unknown variant index for LiftMaxForm: ' + index.toString());
+      case 0:
+        return LiftMaxFormOwn.load(deserializer);
+      case 1:
+        return LiftMaxFormOfLift.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for LiftMaxForm: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static LiftMaxForm bincodeDeserialize(Uint8List input) {
@@ -30,7 +33,6 @@ abstract class LiftMaxForm {
     return value;
   }
 }
-
 
 @immutable
 class LiftMaxFormOwn extends LiftMaxForm {
@@ -69,8 +71,7 @@ class LiftMaxFormOwn extends LiftMaxForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftMaxFormOwn
-      && kind == other.kind;
+    return other is LiftMaxFormOwn && kind == other.kind;
   }
 
   @override
@@ -82,8 +83,8 @@ class LiftMaxFormOwn extends LiftMaxForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'kind: $kind'
-        ')';
+          'kind: $kind'
+          ')';
       return true;
     }());
 
@@ -134,9 +135,7 @@ class LiftMaxFormOfLift extends LiftMaxForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftMaxFormOfLift
-      && lift == other.lift
-      && percent == other.percent;
+    return other is LiftMaxFormOfLift && lift == other.lift && percent == other.percent;
   }
 
   @override
@@ -151,9 +150,9 @@ class LiftMaxFormOfLift extends LiftMaxForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'lift: $lift, '
-        'percent: $percent'
-        ')';
+          'lift: $lift, '
+          'percent: $percent'
+          ')';
       return true;
     }());
 

@@ -84,9 +84,9 @@ class FirstWeight {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -94,15 +94,15 @@ class FirstWeight {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is FirstWeight
-      && track == other.track
-      && exercise == other.exercise
-      && equipment == other.equipment
-      && perHand == other.perHand
-      && tier == other.tier
-      && reps == other.reps
-      && weight == other.weight
-      && source == other.source;
+    return other is FirstWeight &&
+        track == other.track &&
+        exercise == other.exercise &&
+        equipment == other.equipment &&
+        perHand == other.perHand &&
+        tier == other.tier &&
+        reps == other.reps &&
+        weight == other.weight &&
+        source == other.source;
   }
 
   @override
@@ -123,15 +123,15 @@ class FirstWeight {
 
     assert(() {
       fullString = '$runtimeType('
-        'track: $track, '
-        'exercise: $exercise, '
-        'equipment: $equipment, '
-        'perHand: $perHand, '
-        'tier: $tier, '
-        'reps: $reps, '
-        'weight: $weight, '
-        'source: $source'
-        ')';
+          'track: $track, '
+          'exercise: $exercise, '
+          'equipment: $equipment, '
+          'perHand: $perHand, '
+          'tier: $tier, '
+          'reps: $reps, '
+          'weight: $weight, '
+          'source: $source'
+          ')';
       return true;
     }());
 

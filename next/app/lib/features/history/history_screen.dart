@@ -7,6 +7,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../progress/calendar_screen.dart';
 import '../summary/summary_screen.dart';
 import 'history_strings.dart';
 import 'put_away_screen.dart';
@@ -82,6 +83,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (mounted) await _load(reset: true);
   }
 
+  Future<void> _calendar() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const CalendarScreen()));
+    if (mounted) await _load(reset: true);
+  }
+
   Future<void> _menu() async {
     final s = context.appRead.s;
     final w = HistoryStrings(s);
@@ -117,6 +124,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         back: true,
         bottom: Space.x2,
         trailing: [
+          GlassIconButton(
+            key: const Key('history-calendar'),
+            icon: Icons.calendar_month_rounded,
+            tooltip: w.calendar,
+            onPressed: _calendar,
+          ),
           GlassIconButton(
             key: const Key('history-menu'),
             icon: Icons.more_horiz_rounded,

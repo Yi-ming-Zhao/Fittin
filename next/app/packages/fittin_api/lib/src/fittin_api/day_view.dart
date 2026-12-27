@@ -54,9 +54,9 @@ class DayView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class DayView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DayView
-      && name == other.name
-      && minutes == other.minutes
-      && listEquals(slots, other.slots);
+    return other is DayView &&
+        name == other.name &&
+        minutes == other.minutes &&
+        listEquals(slots, other.slots);
   }
 
   @override
@@ -83,10 +83,10 @@ class DayView {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'minutes: $minutes, '
-        'slots: $slots'
-        ')';
+          'name: $name, '
+          'minutes: $minutes, '
+          'slots: $slots'
+          ')';
       return true;
     }());
 

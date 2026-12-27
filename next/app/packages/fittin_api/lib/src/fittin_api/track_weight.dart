@@ -48,9 +48,9 @@ class TrackWeight {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class TrackWeight {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrackWeight
-      && track == other.track
-      && weight == other.weight;
+    return other is TrackWeight && track == other.track && weight == other.weight;
   }
 
   @override
@@ -75,9 +73,9 @@ class TrackWeight {
 
     assert(() {
       fullString = '$runtimeType('
-        'track: $track, '
-        'weight: $weight'
-        ')';
+          'track: $track, '
+          'weight: $weight'
+          ')';
       return true;
     }());
 

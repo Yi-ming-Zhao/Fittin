@@ -139,6 +139,19 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Before a start** (`StartPreview { program, maxes }`): the days of the first week exactly as a run with these maxes would suggest them. Nothing is saved.
 - **Demo data** (`Demo { now, offset_minutes }`, cargo feature `demo`, off in every build of the app): fills an empty database with a made-up lifter nine weeks into GZCLP, for the design page and previews. Only what the lifter enters is made up; it goes through the ordinary requests with a pretended clock, so every number shown is the core's own. The dice are seeded. A build without the feature refuses the request, so the wire is the same for both.
 
+### Progress (P, 2026-12-27)
+
+`fittin-analytics` (no IO, no clock) does the counting over plain sessions; `fittin-api` (`progress.rs`, `training.rs`) reads the finished workouts, asks it, and names what the numbers come from. Every number on the wire has its sets or workouts beside it (`SetRef`, `workouts`), and `WorkSets { exercise, workouts }` answers the sets behind a sum.
+
+- **The estimate now** is the best of the last 30 days, compared with the best of the 30 days before. Without one in the last 30 days it is the best of the 30 days up to the last workout that has one, said so (`recent: false`) and without a change. A change is the difference of the two numbers as they are shown (0.5 kg or 1 lb), also in `LiftTrend`, so a screen always adds up.
+- **Estimated and lifted stay apart.** Lifted one-rep maxes are singles only. The total is squat, bench press and deadlift (else high-bar squat, sumo deadlift), and there is none when one is missing.
+- **Milestones** are kept for the milestone lifts. A new best estimate counts from 0.5 kg over the last one that counted; a weight record is a weight heavier than every earlier set with as many reps or more, at most the heaviest one per exercise and workout. The first workout with an exercise is where the lifter starts. The summary's `records` use the same function. They are not stored: they are found again from the workouts, so a corrected set corrects them. Only when the lifter last looked is stored (`milestones_seen`); before the first look, those of the last 14 days are new.
+- **Stuck** is an exercise with at least 4 workouts since its best estimate, over at least 21 days, none better by 0.5 kg. **Away** is one not done for 42 days (as in 1.6). Both carry their reason.
+- **Rep records** are the heaviest weight for exactly 1 to 10 reps. One is `covered` when as much was lifted for more reps.
+- **Volume** is weight × reps of the work sets; a hard set is one at RPE 6 or more, or without an RPE. Weeks go from Monday where the lifter is; weeks of the program have the workouts of that week however long it took. An exercise belongs to squat, bench or deadlift by its movement (squat, horizontal press, hinge).
+- **Muscles** get 1 for a hard set of an exercise that trains them first and ½ for one that trains them too, from the library; sets of an exercise without muscles are counted apart and said.
+- **A finished workout that is moved** (`StartedAt`) keeps its length: its finish moves with its start.
+
 ### Exercises (T1, 2026-12-25)
 
 - **The library** (`crates/library`, no IO) has the exercises of `assets/exercises/exercise_library.v1.json` (216, and 6 choices such as "Vertical Pull (Choose One)") and the lifter's own ones, which the store keeps in its table `exercises`. The file is checked by tests, not when the app starts.
@@ -148,6 +161,36 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **The lifter's own exercises** need a name in one language, a muscle and a step from 0 to 25. Their ids start with `user-exercise:`, as in 1.x. A renamed one keeps its old name as an alias; a deleted one is gone from the search and still names its workouts; saving it again brings it back.
 - **Search**: names that start with the words, names that contain them, then everything else the library says (muscles, equipment, movement, execution, tags); each in the order "done last first, then by name". It also has the exercises only the current program or a finished workout knows.
 - **Milestone lifts** are those the lifter chose; without a choice the main lifts of the program, else the big three.
+
+### Programs the lifter owns (T2, 2026-12-27)
+
+- **A form, not the program.** The editor gets `ProgramForm`: the program in one language, percentages as typed (85, not 0.85), positions counted from 0. Saving turns it back. What the lifter did not touch stays as it was: a text that is unchanged keeps its translations, one that was changed has none left, because a translation of an old text would be wrong. A form that was not changed gives exactly the same program (test).
+- **Where it is saved.** The lifter's own program: a new version in its place; runs keep the version they started with. A built-in program and the program of the current run: a copy. When the name is taken, the copy is "GZCLP (2)". A form that was read before somebody else saved the program is not written over it: the core answers with the newer version.
+- **Deleting** takes a program out of the list. Its runs and workouts stay, and so do its versions in the database.
+- **Share codes.** Built-in programs are shared as codes of 1.6, so 1.6 can read them; the lifter's own ones use the same envelope with the program of 2.0 inside, which 1.6 cannot read. No built-in program fits in a QR picture (3,300 to 7,300 characters, a QR code holds 2,953), so the picture of a built-in one only names it: `fittin-plan:@<id>`. The lifter's own exercises that a program uses are part of its code, with their names.
+- **What cannot be kept is said.** An imported code answers with the notes of what 1.x had and 2.0 has not.
+
+### The run, and editing the past (T3 and T4, 2026-12-27)
+
+- **One run goes on.** Starting or resuming a run ends the other one; it can be resumed later, where it was. `ProgramView.stopped` is the last run of a program that got as far as a workout and did not reach the end.
+- **First weights.** Every track is listed once with its first weight and where it comes from: the program, a max, the lifter's own sets, or nothing. A suggestion rests on one set, which it names. It is 5 % lighter than what the set says when the set had at least the reps that are wanted (three more than the program asks for, or as many as its RPE leaves) or was a single; 10 % lighter when it goes by a one-rep max estimated from two to five reps; 15 % when it goes by one from more reps, by the main lift of the family, by a machine, or by a set older than 90 days. More than 15 reps give no weight from a one-rep max. A suggestion becomes a weight only when the lifter confirms it.
+- **Leaving out a day** makes no record and moves no weight.
+- **Giving a day back.** Deleting a workout and giving its day back keeps the week the run is in. A day of this week is open again; the last workout of the last week takes the run back to that week when nothing was trained since; an older day waits in `RunView.released`, to be trained or left out on its own, and the run does not move.
+- **Records of a workout** compare with every earlier workout, not with the ones after it.
+
+### Warm-ups (T6, 2026-12-27)
+
+- **Who gets them**: a lift with a bar whose work sets have a weight, when the program has no warm-up of its own for it. Only the first lift of a movement: after squats nobody needs an empty bar for front squats. The lifter can turn them off for an exercise.
+- **The steps**: the empty bar x10, then 40 % x5, 60 % x3, 80 % x2 of the first work set, and 90 % x1 when it has three reps or fewer. A lift from the floor has no empty bar. A step less than 9 kg over the one before it, or less than 4.5 kg under the work set, is left out. Every step is a weight the plates can make.
+- **They belong to the plan of the day**, optional and with their own explanation ("60 % of 80 kg"). They do not count as sets of the program, take no part in its rules, and stay with the workout as they were when it started.
+### Gyms, palettes and the lifter's choices (2026-12-27)
+
+- **Gyms** (`store/src/gyms.rs`, `api/src/gyms.rs`). Until one is saved there is the usual gym of the unit, made on the fly (`gym:kg`, `gym:lb`); the first change saves it under that id. One gym is in use. A gym has the unit of its collars; changing the unit of the app moves to a gym of that unit. A workout keeps the gym it was started in, so a finished one is always explained with the plates it was done with, also when the gym is deleted. Going to another gym in the middle of a workout aims the sets that are not done again, as one command that one undo takes back.
+- **Of two ways to load a weight** the one with fewer plates is used, then the one with the heavier plates: 25 + 25 + 10, not 20 + 20 + 20.
+- **Palettes** (`crates/look`, no IO). The contrast rules of 1.6 live only here: 4.5 for text on the background and on cards and for the text on the accent, 3 for quiet text and colours of data, no cyan or teal, strength and cardio far enough apart. A colour that fails comes back with the nearest one that passes. The app asks while a palette is edited; saving asks again.
+- **Settings** (logging mode, signals of a rest, palette, glass) are in the database, so they are part of a backup. What the alpha kept on the device goes there once.
+- **Export**: a table of every set that was done, in local time, and one JSON file with every table as it is stored. The JSON file cannot be read back yet (3.4b).
+- **Delete everything** empties every table and the file itself (`VACUUM`) and deletes the backups on the device.
 
 ## D6. Sync (A1, A2, A5, A11)
 

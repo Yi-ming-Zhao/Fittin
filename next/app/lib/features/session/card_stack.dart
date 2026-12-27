@@ -203,33 +203,32 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
 
   /// The rest as it was drawn last: a card flies off as it was.
   RestTimer? _rest;
-  bool _over = false;
+  RestPhase _phase = RestPhase.open;
 
   Widget _card(Found now, {bool frozen = false}) => SetCardBody(
     key: frozen ? null : const Key('set-panel'),
     state: widget.state,
     view: widget.view,
     found: now,
-    rpe: widget.state.rpeOf(now.set),
     rest: _rest,
-    restOver: _over,
-    last: _rest == null
-        ? null
-        : findSet(widget.view, _rest!.set) ?? doneBefore(widget.view, now.set.id),
-    onDone: () => commit(SwipeDirection.up),
-    onSkip: () => commit(SwipeDirection.down),
+    phase: _phase,
   );
 
   @override
   Widget build(BuildContext context) => RestWatch(workout: widget.view.id, builder: _stack);
 
-  Widget _stack(BuildContext context, RestTimer? rest, bool over) {
+  Widget _stack(BuildContext context, RestTimer? rest, RestPhase phase) {
     final s = context.s;
     final t = context.tokens;
     final now = widget.current;
     _rest = rest;
-    _over = over;
-    if (now == null) return NoSetCard(state: widget.state, view: widget.view);
+    _phase = phase;
+    if (now == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 2 * _peek),
+        child: NoSetCard(state: widget.state, view: widget.view),
+      );
+    }
     final way = _way(_drag);
     final allowed = way != null && _can(way, now);
     final progress = allowed ? (_drag.distance / _commitDistance).clamp(0.0, 1.0) : 0.0;
@@ -301,11 +300,11 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
                   onPanCancel: _back,
                   child: _moved(
                     _drag,
-                    _Frame(
+                    SetFrame(
                       tint: way == null
                           ? null
                           : Color.lerp(t.borderHi, _gestureColor(t, way), progress),
-                      ring: rest == null ? null : RestRing(rest: rest, over: over),
+                      rest: rest,
                       stamp: way == null || !allowed ? null : _Stamp(way: way, progress: progress),
                       child: _card(now),
                     ),
@@ -332,7 +331,7 @@ class SetCardStackState extends State<SetCardStack> with TickerProviderStateMixi
                       };
                       return _moved(Offset.lerp(_flyFrom, end, x)!, child!);
                     },
-                    child: _Frame(
+                    child: SetFrame(
                       tint: _gestureColor(t, _flyTo),
                       stamp: _Stamp(way: _flyTo, progress: 1),
                       child: _flying!,
@@ -378,51 +377,6 @@ Color _gestureColor(FittinTheme t, SwipeDirection way) => switch (way) {
   SwipeDirection.down => t.gestureSkip,
   _ => t.gestureNavigate,
 };
-
-/// The glass of the card with 1.6's warm slope of light, its hairline (which takes the
-/// colour of a gesture), the rest's ring and a gesture's stamp.
-class _Frame extends StatelessWidget {
-  const _Frame({required this.child, this.tint, this.ring, this.stamp});
-
-  final Widget child;
-  final Color? tint;
-  final Widget? ring;
-  final Widget? stamp;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    const shape = BorderRadius.all(Radius.circular(Radii.setCard));
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GlassSurface(
-          floating: true,
-          frosted: false,
-          borderRadius: shape,
-          tint: tint ?? t.borderHi,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  t.surfaceHi.withValues(alpha: 0.5),
-                  t.surfaceSolid.withValues(alpha: 0.3),
-                  t.bgDeep.withValues(alpha: 0.5),
-                ],
-                stops: const [0, 0.5, 1],
-              ),
-            ),
-            child: child,
-          ),
-        ),
-        if (ring != null) Positioned.fill(child: ring!),
-        if (stamp != null) Positioned.fill(child: IgnorePointer(child: stamp!)),
-      ],
-    );
-  }
-}
 
 /// LOG, SKIP, NEXT or PREVIOUS on the card, fading in as it is dragged: over the
 /// drawing, clear of the numbers that are being logged and of the thumb.

@@ -165,14 +165,32 @@ impl Core {
     pub(crate) fn home(&self) -> Result<Home, Failure> {
         let shown = self.shown()?;
         let running = self.current()?;
-        let run = running.as_ref().map(|running| run_view(running, &shown));
+        let run = match &running {
+            Some(running) => Some(RunView {
+                program: self.name_now(&running.program, &shown.language)?,
+                ..run_view(running, &shown)
+            }),
+            None => None,
+        };
         let mut open = Vec::new();
         for row in self.store.open_workouts()?.into_iter().rev() {
             open.extend(self.workout_card(&row.id, &shown)?);
         }
         let recent = self.history_shown(None, RECENT, &shown)?;
-        let trends = self.trends(running.as_ref(), &shown)?;
+        let program = running.as_ref().map(|running| running.program.as_ref());
+        let trends = self.trends(&self.milestone_ids(program, &shown)?, &shown)?;
         Ok(Home { settings: self.settings()?, run, open, recent, trends })
+    }
+
+    /// What the lifter calls a program now. A run keeps the version it started with, and a
+    /// new name makes a new version.
+    fn name_now(&self, program: &Program, language: &str) -> Result<String, Failure> {
+        let newest = match self.store.newest_program_version(&program.id)? {
+            Some(version) => self.store.program(&program.id, version)?,
+            None => None,
+        };
+        let name = newest.as_deref().unwrap_or(program).name.in_language(language);
+        Ok(name.to_string())
     }
 
     pub(crate) fn day(&self, day: u32) -> Result<PlannedDay, Failure> {
@@ -193,7 +211,7 @@ impl Core {
         let language = &shown.language;
         let place = self.place()?;
         let at = DayRef { week: state.week, day };
-        let planned = plan_day(program, state, at, &place);
+        let planned = self.planner(&place, &shown)?.plan(program, state, at);
         let (Some(planned), Some(of_program)) = (planned, day_of(program, at)) else {
             return Err(bad(format!("this week has no day {day}")));
         };
@@ -212,7 +230,12 @@ impl Core {
                 per_hand: loading.per_hand,
                 tier: slot.tier.clone(),
                 hint: slot.note.in_language(language).to_string(),
-                sets: planned.sets.iter().map(|set| planned_set(equipment, set)).collect(),
+                sets: planned
+                    .warm_ups
+                    .iter()
+                    .chain(&planned.sets)
+                    .map(|set| planned_set(equipment, set))
+                    .collect(),
                 last_time: last.sets,
                 last_time_at: last.at,
                 last_time_other_day: last.other_day,

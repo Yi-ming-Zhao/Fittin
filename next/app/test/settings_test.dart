@@ -20,6 +20,7 @@ import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/me/backups_screen.dart';
 import 'package:fittin/features/me/me_strings.dart';
+import 'package:fittin/features/me/palette_editor_screen.dart';
 import 'package:fittin/features/me/updates.dart';
 import 'package:fittin/widgets/exercise_finder.dart';
 import 'package:fittin/widgets/exercise_words.dart';
@@ -61,17 +62,19 @@ extension on Harness {
   Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
 }
 
-/// The core, as slow as a test wants.
-class _SlowChannel implements CoreChannel {
-  _SlowChannel(this.real, this.open);
+/// The core, as slow as a test wants, or refusing everything.
+class _BadChannel implements CoreChannel {
+  _BadChannel(this.real, {this.open});
 
   final CoreChannel real;
-  final Future<void> open;
+  final Future<void>? open;
+  bool failing = false;
 
   @override
   Future<Uint8List> send(Uint8List request) async {
     await open;
-    return real.send(request);
+    if (!failing) return real.send(request);
+    return const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize();
   }
 
   @override
@@ -88,7 +91,7 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final real = openCoreChannel(databasePath: '${folder.path}/fittin.db');
       final state = AppState(
-        core: Core(_SlowChannel(real, open.future)),
+        core: Core(_BadChannel(real, open: open.future)),
         device: TestDevice(),
         deviceLanguage: 'en',
       );
@@ -348,7 +351,7 @@ void main() {
       expect(form.primary, const [MuscleQuadriceps()]);
       expect(form.secondary, const [MuscleGlutes()], reason: 'the second tap');
       expect(form.techniques, const [TechniquePaused()]);
-      expect(form.tags, ['pit', 'legs']);
+      expect(form.tags, unorderedEquals(['pit', 'legs']));
       // Its page is open.
       await app.tapKey('exercise-edit');
       await app.type('name-en', 'Hip Pit Squat');
@@ -433,6 +436,15 @@ void main() {
       await app.tapKey('dot-porcelainInk');
       expect(app.state.design.theme.paletteId, FittinPaletteId.porcelainInk);
       expect((await app.ask(app.core.settings)).palette, 'porcelainInk');
+    });
+
+    testWidgets('a copy of each palette of the app passes the checks', (tester) async {
+      final app = await Harness.start(tester);
+      for (final theme in FittinPaletteRegistry.entries.values) {
+        final copy = await app.ask(() => startFrom(app.core, app.state.s, theme, 'x'));
+        final checks = await app.ask(() => app.core.checkPalette(copy));
+        expect(checks.where((check) => !check.passes), isEmpty, reason: '${theme.paletteId}');
+      }
     });
 
     testWidgets('the glass is kept when the slider is let go', (tester) async {
@@ -535,6 +547,7 @@ void main() {
       await app.tapKey('export-json');
       final [csv, json] = app.device.files.values.toList();
       expect(app.device.files.keys.first, endsWith('.csv'));
+      expect(csv, startsWith('\u{feff}date,time,'), reason: 'spreadsheets need the mark');
       expect(const LineSplitter().convert(csv), hasLength(greaterThan(5)));
       expect((jsonDecode(json) as Map)['data'], isA<Map<String, Object?>>());
     });
@@ -635,6 +648,30 @@ void main() {
     });
   });
 
+  testWidgets('a page that could not be read says so in its place, and can try again', (
+    tester,
+  ) async {
+    late final _BadChannel channel;
+    final app = await Harness.start(tester, wrap: (real) => channel = _BadChannel(real));
+    for (final (page, title) in [
+      ('me-gym', 'errGyms'),
+      ('me-milestones', 'errMilestones'),
+      ('me-backups', 'errBackups'),
+      ('me-data', 'errData'),
+    ]) {
+      await app.openTab('me');
+      await app.show(find.byKey(Key(page)));
+      channel.failing = true;
+      await app.tapKey(page);
+      await app.settle(frames: const Duration(milliseconds: 800));
+      expect(find.text(app.m(title)), findsOneWidget, reason: '$page: ${screenText()}');
+      channel.failing = false;
+      await app.tapText(app.t('retry'));
+      expect(find.text(app.m(title)), findsNothing, reason: page);
+      await app.back();
+    }
+  });
+
   test('both languages have every string of Me and the finder', () {
     expect(meEn.keys.toSet(), meZh.keys.toSet());
     expect(finderEn.keys.toSet(), finderZh.keys.toSet());
@@ -652,6 +689,13 @@ void main() {
         () async => app.core.saveExercise(
           'user-exercise:${newId()}',
           (await app.core.exercise('squat')).form.copyWith(nameEn: 'Pit Squat'),
+        ),
+      );
+      final gym = (await app.ask(app.core.gyms)).first;
+      await app.ask(
+        () => app.core.saveGym(
+          'gym:${newId()}',
+          gym.form.copyWith(name: 'Kraftraum der Universität Heidelberg, 2. Stock'),
         ),
       );
       await app.settle();

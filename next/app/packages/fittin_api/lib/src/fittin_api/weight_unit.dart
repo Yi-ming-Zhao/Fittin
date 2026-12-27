@@ -9,16 +9,19 @@ abstract class WeightUnit {
   static WeightUnit deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return WeightUnitKg.load(deserializer);
-      case 1: return WeightUnitLbs.load(deserializer);
-      default: throw Exception('Unknown variant index for WeightUnit: ' + index.toString());
+      case 0:
+        return WeightUnitKg.load(deserializer);
+      case 1:
+        return WeightUnitLbs.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for WeightUnit: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static WeightUnit bincodeDeserialize(Uint8List input) {
@@ -31,16 +34,13 @@ abstract class WeightUnit {
   }
 }
 
-
 @immutable
 class WeightUnitKg extends WeightUnit {
-  const WeightUnitKg(
-  ) : super();
+  const WeightUnitKg() : super();
 
   static WeightUnitKg load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeightUnitKg(
-    );
+    final instance = WeightUnitKg();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -68,7 +68,7 @@ class WeightUnitKg extends WeightUnit {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -78,13 +78,11 @@ class WeightUnitKg extends WeightUnit {
 
 @immutable
 class WeightUnitLbs extends WeightUnit {
-  const WeightUnitLbs(
-  ) : super();
+  const WeightUnitLbs() : super();
 
   static WeightUnitLbs load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = WeightUnitLbs(
-    );
+    final instance = WeightUnitLbs();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +110,7 @@ class WeightUnitLbs extends WeightUnit {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

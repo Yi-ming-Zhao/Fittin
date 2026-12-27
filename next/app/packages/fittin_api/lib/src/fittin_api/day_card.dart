@@ -66,9 +66,9 @@ class DayCard {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class DayCard {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DayCard
-      && day == other.day
-      && name == other.name
-      && done == other.done
-      && listEquals(exercises, other.exercises)
-      && minutes == other.minutes;
+    return other is DayCard &&
+        day == other.day &&
+        name == other.name &&
+        done == other.done &&
+        listEquals(exercises, other.exercises) &&
+        minutes == other.minutes;
   }
 
   @override
@@ -99,12 +99,12 @@ class DayCard {
 
     assert(() {
       fullString = '$runtimeType('
-        'day: $day, '
-        'name: $name, '
-        'done: $done, '
-        'exercises: $exercises, '
-        'minutes: $minutes'
-        ')';
+          'day: $day, '
+          'name: $name, '
+          'done: $done, '
+          'exercises: $exercises, '
+          'minutes: $minutes'
+          ')';
       return true;
     }());
 

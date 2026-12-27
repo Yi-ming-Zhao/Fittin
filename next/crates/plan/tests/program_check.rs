@@ -176,6 +176,10 @@ fn names_and_ids_must_be_there_and_ids_must_differ() {
     assert_eq!(broken(|p| p.name.text.clear()), at("program", What::Empty));
     assert_eq!(broken(|p| p.lifts[1].name.text.clear()), at("lift 2", What::Empty));
     assert_eq!(
+        broken(|p| p.blocks[0].weeks[1].days[0].name.text.clear()),
+        at("block 1, week 2, day 1", What::Empty)
+    );
+    assert_eq!(
         broken(|p| p.lifts[1].id = "squat".into()),
         [
             ("lift 2".to_string(), What::Duplicate("squat".into())),

@@ -10,12 +10,14 @@ mod editor;
 mod form;
 mod free;
 mod me;
+mod progress;
 mod start;
 
 pub use editor::*;
 pub use form::*;
 pub use free::*;
 pub use me::*;
+pub use progress::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
@@ -454,6 +456,63 @@ pub enum Request {
     /// Deletes everything the lifter ever entered, and every backup on this device. This
     /// cannot be taken back. Answered with [`Response::Home`].
     DeleteEverything,
+
+    // Step T6: warm-ups.
+    /// Whether an exercise gets warm-up sets where the program has none. A workout that is
+    /// going on stays as it is. Answered with [`Response::Exercise`].
+    SetWarmUps {
+        exercise: String,
+        on: bool,
+    },
+
+    // ---- Progress (wire/progress.rs). `offset_minutes` is as in `Months`. ----
+    /// The first page of the progress: the milestone lifts, the other exercises, the newest
+    /// milestones and what was done lately.
+    Progress {
+        offset_minutes: i32,
+    },
+    /// Everything about how one exercise goes. Refused for one that was never done.
+    ExerciseProgress {
+        exercise: String,
+        offset_minutes: i32,
+    },
+    /// Every step forward of the milestone lifts, the newest first. Which lifts these are
+    /// is asked with [`Request::Milestones`].
+    MilestoneFeed {
+        offset_minutes: i32,
+    },
+    /// The lifter has looked at the milestones: none is new any more. Answered with
+    /// [`Response::MilestoneFeed`].
+    MilestonesSeen {
+        offset_minutes: i32,
+    },
+    /// The work of each week.
+    Volume {
+        by: VolumeBy,
+        offset_minutes: i32,
+    },
+    /// The hard sets each muscle got in the last `days` days, with today: 1 to 366.
+    MuscleLoad {
+        days: u32,
+        offset_minutes: i32,
+    },
+    /// The work sets of an exercise in these workouts, the newest first: what a number of
+    /// [`Response::Volume`] or [`Response::MuscleLoad`] is made of.
+    WorkSets {
+        exercise: String,
+        workouts: Vec<String>,
+    },
+    /// On which days the lifter trained.
+    TrainingDays {
+        offset_minutes: i32,
+    },
+    /// The finished workouts from one day to another, the newest first. Answered with
+    /// [`Response::History`].
+    WorkoutsBetween {
+        first: Date,
+        last: Date,
+        offset_minutes: i32,
+    },
     // The plan editor.
     /// A form as the page of the program will show it, and what is wrong with it. Nothing is
     /// saved. Answered with [`Response::FormView`].
@@ -566,6 +625,15 @@ pub enum Response {
     Data(DataView),
     BackupContents(BackupContents),
     Export(ExportFile),
+
+    // ---- Progress ----
+    Progress(Progress),
+    ExerciseProgress(ExerciseProgress),
+    MilestoneFeed(Vec<Milestone>),
+    Volume(Vec<VolumeWeek>),
+    MuscleLoad(MuscleLoad),
+    WorkSets(Vec<ExerciseDay>),
+    TrainingDays(TrainingDays),
     // The plan editor.
     FormView(FormView),
     Draft(Draft),
@@ -689,8 +757,9 @@ pub struct LiftTrend {
     pub exercise: ExerciseName,
     /// The best estimate of the last 30 days, in the unit of the settings.
     pub e1rm: Weight,
-    /// How much more that is than the best of the 30 days before. `None` when those days
-    /// have no estimate. Negative when it is less.
+    /// How much more that is than the best of the 30 days before, both to the nearest half
+    /// kilogram or pound as they are shown. `None` when those days have no estimate.
+    /// Negative when it is less.
     pub change_30d: Option<Weight>,
     /// Workouts of the last 30 days with an estimate for it.
     pub sessions: u32,
@@ -1129,12 +1198,40 @@ pub struct Load {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum Why {
     Fixed,
-    PercentOfOneRepMax { share: f64, max: Weight },
-    PercentOfTrainingMax { share: f64, max: Weight },
-    Rpe { reps: u32, rpe: f64, share: f64, max: Weight },
-    PercentOfTopSet { share: f64, top_set: Weight },
-    Step { last: Weight, by: Weight, heavier: bool },
-    PercentOfWorking { share: f64, working: Weight },
+    PercentOfOneRepMax {
+        share: f64,
+        max: Weight,
+    },
+    PercentOfTrainingMax {
+        share: f64,
+        max: Weight,
+    },
+    Rpe {
+        reps: u32,
+        rpe: f64,
+        share: f64,
+        max: Weight,
+    },
+    PercentOfTopSet {
+        share: f64,
+        top_set: Weight,
+    },
+    Step {
+        last: Weight,
+        by: Weight,
+        heavier: bool,
+    },
+    PercentOfWorking {
+        share: f64,
+        working: Weight,
+    },
+    /// A warm-up that the program does not have ([`Request::SetWarmUps`]): the bar alone.
+    EmptyBar,
+    /// The same, on the way to `work`, the first work set.
+    WarmUp {
+        share: f64,
+        work: Weight,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1316,6 +1413,8 @@ pub enum IgnoredWhy {
     NothingLeft,
     /// A set that is done is not skipped: it is cleared first.
     AlreadyDone,
+    /// A set of the program keeps its role.
+    Planned,
 }
 
 /// One thing a finished workout did to the program.
@@ -1442,6 +1541,12 @@ pub enum Change {
     Rest {
         entry: String,
         seconds: Option<u32>,
+    },
+    /// A set the lifter added is a warm-up, or a work set after all. A set of the program
+    /// keeps its role ([`IgnoredWhy::Planned`]).
+    Role {
+        set: String,
+        role: Role,
     },
 }
 
@@ -1650,6 +1755,9 @@ pub struct ExerciseView {
     pub copied_from: Option<ExerciseName>,
     /// The lifter deleted it.
     pub deleted: bool,
+    /// Whether a workout begins it with warm-up sets when the program has none. `None` for an
+    /// exercise that is not loaded with plates: it never gets any.
+    pub warm_ups: Option<bool>,
 }
 
 /// What the lifter fills in about an exercise.

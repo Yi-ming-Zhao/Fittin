@@ -239,5 +239,6 @@ pub enum ExportFormat {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct ExportFile {
     pub name: String,
+    /// As UTF-8, without a byte order mark: Dart drops one when it reads a string.
     pub text: String,
 }

@@ -1,6 +1,7 @@
-/// The rest between sets as the session shows it: the ring around the set card, the
-/// countdown in the card's head, the chips under the thumb, and the pill above the tab bar
-/// when the session is left. The rest itself (its end, the beep) is [AppState]'s.
+/// The rest between sets as it is shown: counted up from the set done last, in one colour
+/// until the planned rest is over and in another after it. In the card's head, as the ring
+/// around the card, and as a pill above the tab bar when the session is left. The rest
+/// itself (its start, the sound at its end) is [AppState]'s.
 library;
 
 import 'dart:async';
@@ -10,70 +11,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../design/design.dart';
+import '../../widgets/seconds.dart';
 import '../../widgets/set_strings.dart';
-import 'slot_button.dart';
 
-/// Seconds left of [rest]; negative once it is over.
-double restLeft(RestTimer rest) => (rest.end - DateTime.now().millisecondsSinceEpoch) / 1000;
+/// Where a rest is: nothing is planned, before the planned end, or after it.
+enum RestPhase { open, within, over }
 
-/// Builds again on each whole second of the rest with the seconds left, in a layer of its
-/// own: the glass around it is not drawn again.
-class RestClock extends StatefulWidget {
-  const RestClock({super.key, required this.rest, required this.builder});
+RestPhase restPhase(RestTimer rest, double now) => rest.planned == null
+    ? RestPhase.open
+    : rest.overAt(now)
+    ? RestPhase.over
+    : RestPhase.within;
 
-  final RestTimer rest;
-  final Widget Function(BuildContext context, double left) builder;
+Color restColor(FittinTheme t, RestPhase phase) => switch (phase) {
+  RestPhase.open => t.fgDim,
+  RestPhase.within => t.restWithin,
+  RestPhase.over => t.restOver,
+};
 
-  @override
-  State<RestClock> createState() => _RestClockState();
-}
+/// "of 3:00" while it is planned, "+0:25" after that. Not only the colour says it.
+String? restNote(Strings s, RestTimer rest, double now) => switch (restPhase(rest, now)) {
+  RestPhase.open => null,
+  RestPhase.within => s.ss('restOf', {'time': clock(rest.planned!)}),
+  RestPhase.over => '+${clock(rest.secondsAt(now) - rest.planned!)}',
+};
 
-class _RestClockState extends State<RestClock> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _start();
-  }
-
-  @override
-  void didUpdateWidget(RestClock old) {
-    super.didUpdateWidget(old);
-    if (old.rest.end != widget.rest.end) _start();
-  }
-
-  /// First to the next whole second (and a little past it: a timer may come a moment
-  /// early), then every second.
-  void _start() {
-    _timer?.cancel();
-    final left = restLeft(widget.rest);
-    final first = ((left - left.floor()) * 1000).ceil() + 20;
-    _timer = Timer(Duration(milliseconds: first), () {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-      setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      RepaintBoundary(child: widget.builder(context, restLeft(widget.rest)));
-}
-
-/// Follows the rest of [workout]: which one runs, if any, and whether it is over. Its end
-/// has a timer of its own here, so what shows changes the moment it comes.
+/// The rest of [workout], if there is one, and where it is. Builds again when another set
+/// is done and at the moment the planned rest is over, not every second.
 class RestWatch extends StatefulWidget {
   const RestWatch({super.key, required this.workout, required this.builder});
 
   final String workout;
-  final Widget Function(BuildContext context, RestTimer? rest, bool over) builder;
+  final Widget Function(BuildContext context, RestTimer? rest, RestPhase phase) builder;
 
   @override
   State<RestWatch> createState() => _RestWatchState();
@@ -81,7 +52,6 @@ class RestWatch extends StatefulWidget {
 
 class _RestWatchState extends State<RestWatch> {
   double? _watched;
-  double? _over;
   Timer? _timer;
 
   @override
@@ -94,43 +64,47 @@ class _RestWatchState extends State<RestWatch> {
   Widget build(BuildContext context) {
     final app = context.app;
     final rest = app.rest?.workout == widget.workout ? app.rest : null;
-    if (rest?.end != _watched) {
+    final end = rest?.end;
+    if (end != _watched) {
       _timer?.cancel();
-      _watched = rest?.end;
-      final left = rest == null ? 0.0 : restLeft(rest);
-      if (rest != null && left > 0) {
-        _timer = Timer(Duration(milliseconds: (left * 1000).ceil()), () {
-          if (mounted) setState(() => _over = rest.end);
-        });
+      _watched = end;
+      final left = end == null ? 0.0 : end - app.nowMs();
+      if (left > 0) {
+        _timer = Timer(Duration(milliseconds: left.ceil()), () => setState(() {}));
       }
     }
-    final over = rest != null && (_over == rest.end || restLeft(rest) <= 0);
-    return widget.builder(context, rest, over);
+    return widget.builder(
+      context,
+      rest,
+      rest == null ? RestPhase.open : restPhase(rest, app.nowMs()),
+    );
   }
 }
 
-/// The line around the card that runs down to the middle of its top edge; whole and in
-/// `success` once the rest is over.
+/// The line around the card: it grows from the middle of the top edge down both sides and
+/// closes at the bottom when the planned rest is over, a little wider then: it is seen from
+/// the bar.
 class RestRing extends StatelessWidget {
-  const RestRing({super.key, required this.rest, required this.over});
+  const RestRing({super.key, required this.rest});
 
   final RestTimer rest;
-  final bool over;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final app = context.appRead;
+    final planned = rest.planned;
+    if (planned == null) return const SizedBox.shrink();
     return IgnorePointer(
-      child: RestClock(
-        rest: rest,
-        builder: (context, left) {
-          final done = over || left <= 0;
-          final share = rest.seconds <= 0 ? 0.0 : (left / rest.seconds).clamp(0.0, 1.0);
+      child: EverySecond(
+        builder: (context) {
+          final now = app.nowMs();
+          final phase = restPhase(rest, now);
           return CustomPaint(
             painter: _RingPainter(
-              share: done ? 1 : share,
-              color: done ? t.success : t.accent,
-              track: t.borderSubtle,
+              share: (rest.secondsAt(now) / planned).clamp(0.0, 1.0),
+              color: restColor(t, phase),
+              width: phase == RestPhase.over ? 3 : 2,
             ),
           );
         },
@@ -140,16 +114,15 @@ class RestRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter({required this.share, required this.color, required this.track});
+  const _RingPainter({required this.share, required this.color, required this.width});
 
-  final double share;
-  final Color color, track;
+  final double share, width;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const width = 2.0;
     final w = size.width - width, h = size.height - width;
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0 || share <= 0) return;
     final r = math.min(Radii.setCard - width / 2, math.min(w, h) / 2);
     // Half the outline, from the middle of the top edge clockwise to the middle of the
     // bottom; the other half is its mirror image.
@@ -178,70 +151,52 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.share != share || old.color != color || old.track != track;
+      old.share != share || old.color != color || old.width != width;
 }
 
-/// "Rest 2:45" in the head of the card.
-class RestHead extends StatelessWidget {
-  const RestHead({super.key, required this.rest, required this.over});
+/// "Rest 1:32 of 3:00", then "Rest 3:25 +0:25", on one line. The time is the largest thing
+/// of the card's head: it is read from the bar.
+class RestClock extends StatelessWidget {
+  const RestClock({super.key, required this.rest, this.size = NumSize.stat});
 
   final RestTimer rest;
-  final bool over;
+  final NumSize size;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final t = context.tokens;
-    return RestClock(
-      rest: rest,
-      builder: (context, left) {
-        final done = over || left <= 0;
-        final time = done ? '+${clock((-left).floor())}' : clock(left.ceil());
+    final type = context.type;
+    final app = context.appRead;
+    return EverySecond(
+      builder: (context) {
+        final now = app.nowMs();
+        final phase = restPhase(rest, now);
+        final color = restColor(t, phase);
+        final note = restNote(s, rest, now);
+        final over = phase == RestPhase.over;
         return Row(
-          key: const Key('rest'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Expanded(
-              child: Eyebrow(
-                s.ss(done ? 'restOverLabel' : 'restLabel'),
-                color: done ? t.success : t.accent,
+            Text(s.ss('restLabel'), style: type.label.copyWith(color: t.fgDim)),
+            const SizedBox(width: Space.x2),
+            BigNum(clock(rest.secondsAt(now)), size: size, color: color, roll: true, fit: false),
+            if (note != null) ...[
+              const SizedBox(width: Space.x2),
+              Text(
+                note,
+                style: type.label.copyWith(
+                  color: over ? color : t.fgMuted,
+                  fontWeight: over ? FontWeight.w600 : FontWeight.w500,
+                  fontFeatures: type.numInline.fontFeatures,
+                ),
               ),
-            ),
-            BigNum(time, roll: !done, color: done ? t.success : null, align: Alignment.centerRight),
+            ],
           ],
         );
       },
-    );
-  }
-}
-
-/// "+30 s" and "Skip rest" (or "Close" once it is over), 56 px tall, where the thumb is.
-class RestActions extends StatelessWidget {
-  const RestActions({super.key, required this.over});
-
-  final bool over;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = context.appRead;
-    final s = context.s;
-    return Row(
-      children: [
-        Expanded(
-          child: SlotButton(
-            key: const Key('rest-plus'),
-            label: s.ss('restPlus'),
-            onPressed: () => app.addRest(30),
-          ),
-        ),
-        const SizedBox(width: Space.x2),
-        Expanded(
-          child: SlotButton(
-            key: Key(over ? 'rest-close' : 'rest-skip'),
-            label: s.ss(over ? 'restDismiss' : 'restSkip'),
-            onPressed: app.stopRest,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -255,27 +210,20 @@ class RestPill extends StatelessWidget {
   /// The room it takes above the tab bar.
   static const height = Targets.min + Space.x2;
 
-  /// A rest of an open workout runs, or is over and not closed yet.
-  static bool shows(AppState app) {
-    final rest = app.rest;
-    return rest != null && (app.home?.open.any((card) => card.id == rest.workout) ?? false);
-  }
+  static bool shows(AppState app) => app.rest != null;
 
   @override
   Widget build(BuildContext context) {
     final app = context.app;
     final rest = app.rest;
-    if (rest == null || !shows(app)) {
-      return const SizedBox.shrink();
-    }
-    final s = app.s;
+    if (rest == null) return const SizedBox.shrink();
     final t = context.tokens;
-    final type = context.type;
+    final planned = rest.planned;
     return Pressable(
       key: const Key('rest-pill'),
       onTap: () => onOpen(rest.workout),
       borderRadius: BorderRadius.circular(Radii.pill),
-      semanticLabel: s.ss('restBackTo'),
+      semanticLabel: app.s.ss('restBackTo'),
       excludeChildSemantics: true,
       child: GlassSurface(
         floating: true,
@@ -284,36 +232,28 @@ class RestPill extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Targets.min),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.x5),
-            child: RestClock(
-              rest: rest,
-              builder: (context, left) {
-                final over = left <= 0;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        value: over || rest.seconds <= 0
-                            ? 1
-                            : (left / rest.seconds).clamp(0.0, 1.0),
-                        strokeWidth: 2,
-                        color: over ? t.success : t.accent,
-                        backgroundColor: t.borderSubtle,
-                      ),
-                    ),
-                    const SizedBox(width: Space.x3),
-                    Text(
-                      s.ss(over ? 'restOverLabel' : 'restLabel'),
-                      style: type.label.copyWith(color: t.fgDim),
-                    ),
-                    if (!over) ...[
-                      const SizedBox(width: Space.x2),
-                      Text(clock(left.ceil()), style: type.numInline),
-                    ],
-                  ],
-                );
-              },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (planned != null) ...[
+                  EverySecond(
+                    builder: (context) {
+                      final now = app.nowMs();
+                      return SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          value: (rest.secondsAt(now) / planned).clamp(0.0, 1.0),
+                          strokeWidth: 2,
+                          color: restColor(t, restPhase(rest, now)),
+                          backgroundColor: t.borderSubtle,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: Space.x3),
+                ],
+                RestClock(rest: rest, size: NumSize.inline),
+              ],
             ),
           ),
         ),

@@ -90,9 +90,9 @@ class WorkoutCard {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class WorkoutCard {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WorkoutCard
-      && id == other.id
-      && status == other.status
-      && startedAt == other.startedAt
-      && finishedAt == other.finishedAt
-      && discardedAt == other.discardedAt
-      && title == other.title
-      && listEquals(lines, other.lines)
-      && totals == other.totals
-      && rest == other.rest;
+    return other is WorkoutCard &&
+        id == other.id &&
+        status == other.status &&
+        startedAt == other.startedAt &&
+        finishedAt == other.finishedAt &&
+        discardedAt == other.discardedAt &&
+        title == other.title &&
+        listEquals(lines, other.lines) &&
+        totals == other.totals &&
+        rest == other.rest;
   }
 
   @override
@@ -131,16 +131,16 @@ class WorkoutCard {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'status: $status, '
-        'startedAt: $startedAt, '
-        'finishedAt: $finishedAt, '
-        'discardedAt: $discardedAt, '
-        'title: $title, '
-        'lines: $lines, '
-        'totals: $totals, '
-        'rest: $rest'
-        ')';
+          'id: $id, '
+          'status: $status, '
+          'startedAt: $startedAt, '
+          'finishedAt: $finishedAt, '
+          'discardedAt: $discardedAt, '
+          'title: $title, '
+          'lines: $lines, '
+          'totals: $totals, '
+          'rest: $rest'
+          ')';
       return true;
     }());
 

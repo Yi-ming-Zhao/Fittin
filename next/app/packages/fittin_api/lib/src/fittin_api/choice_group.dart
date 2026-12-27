@@ -9,17 +9,21 @@ abstract class ChoiceGroup {
   static ChoiceGroup deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ChoiceGroupSimilar.load(deserializer);
-      case 1: return ChoiceGroupRecent.load(deserializer);
-      case 2: return ChoiceGroupOthers.load(deserializer);
-      default: throw Exception('Unknown variant index for ChoiceGroup: ' + index.toString());
+      case 0:
+        return ChoiceGroupSimilar.load(deserializer);
+      case 1:
+        return ChoiceGroupRecent.load(deserializer);
+      case 2:
+        return ChoiceGroupOthers.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for ChoiceGroup: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static ChoiceGroup bincodeDeserialize(Uint8List input) {
@@ -32,16 +36,13 @@ abstract class ChoiceGroup {
   }
 }
 
-
 @immutable
 class ChoiceGroupSimilar extends ChoiceGroup {
-  const ChoiceGroupSimilar(
-  ) : super();
+  const ChoiceGroupSimilar() : super();
 
   static ChoiceGroupSimilar load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChoiceGroupSimilar(
-    );
+    final instance = ChoiceGroupSimilar();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -69,7 +70,7 @@ class ChoiceGroupSimilar extends ChoiceGroup {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -79,13 +80,11 @@ class ChoiceGroupSimilar extends ChoiceGroup {
 
 @immutable
 class ChoiceGroupRecent extends ChoiceGroup {
-  const ChoiceGroupRecent(
-  ) : super();
+  const ChoiceGroupRecent() : super();
 
   static ChoiceGroupRecent load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChoiceGroupRecent(
-    );
+    final instance = ChoiceGroupRecent();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -113,7 +112,7 @@ class ChoiceGroupRecent extends ChoiceGroup {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -123,13 +122,11 @@ class ChoiceGroupRecent extends ChoiceGroup {
 
 @immutable
 class ChoiceGroupOthers extends ChoiceGroup {
-  const ChoiceGroupOthers(
-  ) : super();
+  const ChoiceGroupOthers() : super();
 
   static ChoiceGroupOthers load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ChoiceGroupOthers(
-    );
+    final instance = ChoiceGroupOthers();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -157,7 +154,7 @@ class ChoiceGroupOthers extends ChoiceGroup {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

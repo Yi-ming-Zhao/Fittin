@@ -9,16 +9,19 @@ abstract class ExportFormat {
   static ExportFormat deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ExportFormatJson.load(deserializer);
-      case 1: return ExportFormatCsv.load(deserializer);
-      default: throw Exception('Unknown variant index for ExportFormat: ' + index.toString());
+      case 0:
+        return ExportFormatJson.load(deserializer);
+      case 1:
+        return ExportFormatCsv.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for ExportFormat: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static ExportFormat bincodeDeserialize(Uint8List input) {
@@ -31,16 +34,13 @@ abstract class ExportFormat {
   }
 }
 
-
 @immutable
 class ExportFormatJson extends ExportFormat {
-  const ExportFormatJson(
-  ) : super();
+  const ExportFormatJson() : super();
 
   static ExportFormatJson load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExportFormatJson(
-    );
+    final instance = ExportFormatJson();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -68,7 +68,7 @@ class ExportFormatJson extends ExportFormat {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -78,13 +78,11 @@ class ExportFormatJson extends ExportFormat {
 
 @immutable
 class ExportFormatCsv extends ExportFormat {
-  const ExportFormatCsv(
-  ) : super();
+  const ExportFormatCsv() : super();
 
   static ExportFormatCsv load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExportFormatCsv(
-    );
+    final instance = ExportFormatCsv();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +110,7 @@ class ExportFormatCsv extends ExportFormat {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

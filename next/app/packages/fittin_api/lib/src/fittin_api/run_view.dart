@@ -138,9 +138,9 @@ class RunView {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -148,24 +148,24 @@ class RunView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RunView
-      && id == other.id
-      && programId == other.programId
-      && program == other.program
-      && round == other.round
-      && block == other.block
-      && week == other.week
-      && blockName == other.blockName
-      && weekName == other.weekName
-      && weekKind == other.weekKind
-      && blocks == other.blocks
-      && weeks == other.weeks
-      && finished == other.finished
-      && listEquals(days, other.days)
-      && nextDay == other.nextDay
-      && listEquals(maxes, other.maxes)
-      && listEquals(proposals, other.proposals)
-      && listEquals(released, other.released);
+    return other is RunView &&
+        id == other.id &&
+        programId == other.programId &&
+        program == other.program &&
+        round == other.round &&
+        block == other.block &&
+        week == other.week &&
+        blockName == other.blockName &&
+        weekName == other.weekName &&
+        weekKind == other.weekKind &&
+        blocks == other.blocks &&
+        weeks == other.weeks &&
+        finished == other.finished &&
+        listEquals(days, other.days) &&
+        nextDay == other.nextDay &&
+        listEquals(maxes, other.maxes) &&
+        listEquals(proposals, other.proposals) &&
+        listEquals(released, other.released);
   }
 
   @override
@@ -195,24 +195,24 @@ class RunView {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'programId: $programId, '
-        'program: $program, '
-        'round: $round, '
-        'block: $block, '
-        'week: $week, '
-        'blockName: $blockName, '
-        'weekName: $weekName, '
-        'weekKind: $weekKind, '
-        'blocks: $blocks, '
-        'weeks: $weeks, '
-        'finished: $finished, '
-        'days: $days, '
-        'nextDay: $nextDay, '
-        'maxes: $maxes, '
-        'proposals: $proposals, '
-        'released: $released'
-        ')';
+          'id: $id, '
+          'programId: $programId, '
+          'program: $program, '
+          'round: $round, '
+          'block: $block, '
+          'week: $week, '
+          'blockName: $blockName, '
+          'weekName: $weekName, '
+          'weekKind: $weekKind, '
+          'blocks: $blocks, '
+          'weeks: $weeks, '
+          'finished: $finished, '
+          'days: $days, '
+          'nextDay: $nextDay, '
+          'maxes: $maxes, '
+          'proposals: $proposals, '
+          'released: $released'
+          ')';
       return true;
     }());
 

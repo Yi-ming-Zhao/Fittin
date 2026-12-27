@@ -9,21 +9,29 @@ abstract class LoadMeaning {
   static LoadMeaning deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return LoadMeaningTotalExternal.load(deserializer);
-      case 1: return LoadMeaningPerDumbbell.load(deserializer);
-      case 2: return LoadMeaningCableStack.load(deserializer);
-      case 3: return LoadMeaningMachineStack.load(deserializer);
-      case 4: return LoadMeaningBodyweight.load(deserializer);
-      case 5: return LoadMeaningBodyweightPlusExternal.load(deserializer);
-      case 6: return LoadMeaningBandResistance.load(deserializer);
-      default: throw Exception('Unknown variant index for LoadMeaning: ' + index.toString());
+      case 0:
+        return LoadMeaningTotalExternal.load(deserializer);
+      case 1:
+        return LoadMeaningPerDumbbell.load(deserializer);
+      case 2:
+        return LoadMeaningCableStack.load(deserializer);
+      case 3:
+        return LoadMeaningMachineStack.load(deserializer);
+      case 4:
+        return LoadMeaningBodyweight.load(deserializer);
+      case 5:
+        return LoadMeaningBodyweightPlusExternal.load(deserializer);
+      case 6:
+        return LoadMeaningBandResistance.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for LoadMeaning: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static LoadMeaning bincodeDeserialize(Uint8List input) {
@@ -36,16 +44,13 @@ abstract class LoadMeaning {
   }
 }
 
-
 @immutable
 class LoadMeaningTotalExternal extends LoadMeaning {
-  const LoadMeaningTotalExternal(
-  ) : super();
+  const LoadMeaningTotalExternal() : super();
 
   static LoadMeaningTotalExternal load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningTotalExternal(
-    );
+    final instance = LoadMeaningTotalExternal();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -73,7 +78,7 @@ class LoadMeaningTotalExternal extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -83,13 +88,11 @@ class LoadMeaningTotalExternal extends LoadMeaning {
 
 @immutable
 class LoadMeaningPerDumbbell extends LoadMeaning {
-  const LoadMeaningPerDumbbell(
-  ) : super();
+  const LoadMeaningPerDumbbell() : super();
 
   static LoadMeaningPerDumbbell load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningPerDumbbell(
-    );
+    final instance = LoadMeaningPerDumbbell();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -117,7 +120,7 @@ class LoadMeaningPerDumbbell extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -127,13 +130,11 @@ class LoadMeaningPerDumbbell extends LoadMeaning {
 
 @immutable
 class LoadMeaningCableStack extends LoadMeaning {
-  const LoadMeaningCableStack(
-  ) : super();
+  const LoadMeaningCableStack() : super();
 
   static LoadMeaningCableStack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningCableStack(
-    );
+    final instance = LoadMeaningCableStack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -161,7 +162,7 @@ class LoadMeaningCableStack extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -171,13 +172,11 @@ class LoadMeaningCableStack extends LoadMeaning {
 
 @immutable
 class LoadMeaningMachineStack extends LoadMeaning {
-  const LoadMeaningMachineStack(
-  ) : super();
+  const LoadMeaningMachineStack() : super();
 
   static LoadMeaningMachineStack load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningMachineStack(
-    );
+    final instance = LoadMeaningMachineStack();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -205,7 +204,7 @@ class LoadMeaningMachineStack extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -215,13 +214,11 @@ class LoadMeaningMachineStack extends LoadMeaning {
 
 @immutable
 class LoadMeaningBodyweight extends LoadMeaning {
-  const LoadMeaningBodyweight(
-  ) : super();
+  const LoadMeaningBodyweight() : super();
 
   static LoadMeaningBodyweight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningBodyweight(
-    );
+    final instance = LoadMeaningBodyweight();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -249,7 +246,7 @@ class LoadMeaningBodyweight extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -259,13 +256,11 @@ class LoadMeaningBodyweight extends LoadMeaning {
 
 @immutable
 class LoadMeaningBodyweightPlusExternal extends LoadMeaning {
-  const LoadMeaningBodyweightPlusExternal(
-  ) : super();
+  const LoadMeaningBodyweightPlusExternal() : super();
 
   static LoadMeaningBodyweightPlusExternal load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningBodyweightPlusExternal(
-    );
+    final instance = LoadMeaningBodyweightPlusExternal();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -293,7 +288,7 @@ class LoadMeaningBodyweightPlusExternal extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -303,13 +298,11 @@ class LoadMeaningBodyweightPlusExternal extends LoadMeaning {
 
 @immutable
 class LoadMeaningBandResistance extends LoadMeaning {
-  const LoadMeaningBandResistance(
-  ) : super();
+  const LoadMeaningBandResistance() : super();
 
   static LoadMeaningBandResistance load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = LoadMeaningBandResistance(
-    );
+    final instance = LoadMeaningBandResistance();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -337,7 +330,7 @@ class LoadMeaningBandResistance extends LoadMeaning {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 

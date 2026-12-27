@@ -42,7 +42,7 @@ void main() {
     expect(find.byKey(const Key('rest')), findsOneWidget, reason: 'the rest starts');
 
     // Undo takes it back.
-    await app.tap(find.byTooltip(app.t('undo')));
+    await app.tap(find.byKey(const Key('dock-undo')));
     view = (await tester.runAsync(() => app.core.workout(workout.id)))!;
     expect(view.entries.expand((entry) => entry.sets).first.done, isNull);
     expect(find.byKey(const Key('rest')), findsNothing, reason: 'the rest goes with the set');
@@ -53,7 +53,7 @@ void main() {
     for (var i = 0; i < sets.indexOf(work); i++) {
       await app.swipe(SwipeDirection.left);
     }
-    await app.tap(find.text('8').last);
+    await app.rate(8);
     await app.tap(find.byKey(const Key('done')));
     view = (await tester.runAsync(() => app.core.workout(workout.id)))!;
     expect(view.entries.first.sets.firstWhere((set) => set.id == work.id).done!.rpe, 8);

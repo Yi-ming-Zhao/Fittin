@@ -54,9 +54,9 @@ class ExerciseUse {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class ExerciseUse {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseUse
-      && workouts == other.workouts
-      && last == other.last
-      && listEquals(programs, other.programs);
+    return other is ExerciseUse &&
+        workouts == other.workouts &&
+        last == other.last &&
+        listEquals(programs, other.programs);
   }
 
   @override
@@ -83,10 +83,10 @@ class ExerciseUse {
 
     assert(() {
       fullString = '$runtimeType('
-        'workouts: $workouts, '
-        'last: $last, '
-        'programs: $programs'
-        ')';
+          'workouts: $workouts, '
+          'last: $last, '
+          'programs: $programs'
+          ')';
       return true;
     }());
 

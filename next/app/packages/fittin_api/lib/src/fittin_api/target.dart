@@ -9,17 +9,21 @@ abstract class Target {
   static Target deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return TargetOpen.load(deserializer);
-      case 1: return TargetMissing.load(deserializer);
-      case 2: return TargetLoad.load(deserializer);
-      default: throw Exception('Unknown variant index for Target: ' + index.toString());
+      case 0:
+        return TargetOpen.load(deserializer);
+      case 1:
+        return TargetMissing.load(deserializer);
+      case 2:
+        return TargetLoad.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for Target: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static Target bincodeDeserialize(Uint8List input) {
@@ -32,16 +36,13 @@ abstract class Target {
   }
 }
 
-
 @immutable
 class TargetOpen extends Target {
-  const TargetOpen(
-  ) : super();
+  const TargetOpen() : super();
 
   static TargetOpen load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TargetOpen(
-    );
+    final instance = TargetOpen();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -69,7 +70,7 @@ class TargetOpen extends Target {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -114,8 +115,7 @@ class TargetMissing extends Target {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TargetMissing
-      && what == other.what;
+    return other is TargetMissing && what == other.what;
   }
 
   @override
@@ -127,8 +127,8 @@ class TargetMissing extends Target {
 
     assert(() {
       fullString = '$runtimeType('
-        'what: $what'
-        ')';
+          'what: $what'
+          ')';
       return true;
     }());
 
@@ -173,8 +173,7 @@ class TargetLoad extends Target {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TargetLoad
-      && value == other.value;
+    return other is TargetLoad && value == other.value;
   }
 
   @override
@@ -186,8 +185,8 @@ class TargetLoad extends Target {
 
     assert(() {
       fullString = '$runtimeType('
-        'value: $value'
-        ')';
+          'value: $value'
+          ')';
       return true;
     }());
 

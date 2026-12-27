@@ -96,9 +96,9 @@ class Settings {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -106,17 +106,17 @@ class Settings {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Settings
-      && unit == other.unit
-      && language == other.language
-      && formula == other.formula
-      && displayName == other.displayName
-      && logging == other.logging
-      && restSound == other.restSound
-      && restVibration == other.restVibration
-      && palette == other.palette
-      && glass == other.glass
-      && listEquals(palettes, other.palettes);
+    return other is Settings &&
+        unit == other.unit &&
+        language == other.language &&
+        formula == other.formula &&
+        displayName == other.displayName &&
+        logging == other.logging &&
+        restSound == other.restSound &&
+        restVibration == other.restVibration &&
+        palette == other.palette &&
+        glass == other.glass &&
+        listEquals(palettes, other.palettes);
   }
 
   @override
@@ -139,17 +139,17 @@ class Settings {
 
     assert(() {
       fullString = '$runtimeType('
-        'unit: $unit, '
-        'language: $language, '
-        'formula: $formula, '
-        'displayName: $displayName, '
-        'logging: $logging, '
-        'restSound: $restSound, '
-        'restVibration: $restVibration, '
-        'palette: $palette, '
-        'glass: $glass, '
-        'palettes: $palettes'
-        ')';
+          'unit: $unit, '
+          'language: $language, '
+          'formula: $formula, '
+          'displayName: $displayName, '
+          'logging: $logging, '
+          'restSound: $restSound, '
+          'restVibration: $restVibration, '
+          'palette: $palette, '
+          'glass: $glass, '
+          'palettes: $palettes'
+          ')';
       return true;
     }());
 
