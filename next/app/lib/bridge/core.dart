@@ -258,6 +258,37 @@ class Core {
         RequestWorkoutsBetween(first: first, last: last, offsetMinutes: _offset),
       )).value;
 
+  /// Some days next to as many days before them.
+  Future<PeriodReview> reviewPeriod(Date first, Date last, ReviewedOnly? only) async =>
+      (await _expect<ResponsePeriodReview>(
+        RequestReviewPeriod(first: first, last: last, only: only, offsetMinutes: _offset),
+      )).value;
+
+  /// The sets of an exercise against a measured [max], which is used for this answer only.
+  Future<IntensityReview> relativeIntensity(
+    Date first,
+    Date last,
+    ReviewedOnly only,
+    Weight max,
+    double atLeast,
+  ) async => (await _expect<ResponseIntensityReview>(
+    RequestRelativeIntensity(
+      first: first,
+      last: last,
+      only: only,
+      max: max,
+      atLeast: atLeast,
+      offsetMinutes: _offset,
+    ),
+  )).value;
+
+  Future<ReviewQueue> reviewQueue(QueueFilter show) async =>
+      (await _expect<ResponseReviewQueue>(RequestReviewQueue(show: show))).value;
+
+  /// Marks sets as looked at; without [keys] all that [show] has.
+  Future<ReviewQueue> markReviewed(List<String>? keys, QueueFilter show) async =>
+      (await _expect<ResponseReviewQueue>(RequestMarkReviewed(keys: keys, show: show))).value;
+
   Future<Settings> setFormula(Formula formula) async =>
       (await _expect<ResponseSettings>(RequestSetFormula(formula: formula))).value;
 
