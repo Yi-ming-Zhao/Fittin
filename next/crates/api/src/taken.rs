@@ -84,6 +84,11 @@ impl Core {
         for record in self.store.cardio_records()? {
             self.store.cardio_route(&record.doc.id)?;
         }
+        self.store.agent_changes()?;
+        self.store.agent_preferences()?;
+        for conversation in self.store.agent_conversations(None, u32::MAX)? {
+            self.store.agent_messages(&conversation.id)?;
+        }
         Ok(())
     }
 

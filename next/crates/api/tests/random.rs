@@ -545,7 +545,10 @@ fn palette(random: &mut Random) -> Palette {
         (Background, "#10130F"),
         (Surface, "#191E18"),
         (Foreground, "#EEF1EA"),
-        (MutedForeground, random.pick(&["#9DA597", "#9DA597", "#222222", "teal"])),
+        (
+            MutedForeground,
+            random.pick(&["#9DA597", "#9DA597", "#9DA597", "#9DA597", "#222222", "teal"]),
+        ),
         (Accent, "#C9A85C"),
         (AccentInk, "#16120A"),
         (Strength, "#E0915F"),
@@ -555,9 +558,9 @@ fn palette(random: &mut Random) -> Palette {
         (Danger, "#E57373"),
     ];
     Palette {
-        id: random.pick(&["user-palette:1", "user-palette:2", "forest"]).into(),
-        name: random.pick(&["Forest", "墨绿", ""]).into(),
-        base: random.pick(&["obsidianBrass", "obsidianBrass", "neon"]).into(),
+        id: random.pick(&["user-palette:1", "user-palette:1", "forest"]).into(),
+        name: random.pick(&["Forest", "墨绿", "Forest", ""]).into(),
+        base: random.pick(&["obsidianBrass", "obsidianBrass", "obsidianBrass", "neon"]).into(),
         dark: true,
         colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
     }

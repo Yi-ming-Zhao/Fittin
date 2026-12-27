@@ -107,7 +107,7 @@ void main() {
         await app.back();
 
         // An empty workout, put away, and Discarded.
-        await app.tap(find.byKey(const Key('free-training')));
+        await app.startEmpty();
         await app.tap(find.byTooltip(app.t('menu')));
         await app.tapText(app.t('discardWorkout'));
         expect(find.text(app.t('discardQ')), findsOneWidget, reason: screenText());

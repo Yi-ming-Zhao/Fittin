@@ -119,7 +119,7 @@ fn filled() -> Core {
         Request::SaveCardioRecord {
             id: "c1".into(),
             form: CardioForm {
-                activity: "cardio:running".into(),
+                activity: "cardio:boxing".into(),
                 at: clock(),
                 metrics: vec![MetricValue { metric: CardioMetric::Duration, value: 1800.0 }],
                 elapsed: None,
