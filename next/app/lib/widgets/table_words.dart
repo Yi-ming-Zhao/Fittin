@@ -1,8 +1,8 @@
-/// The words of "Workouts from a table", in English and Simplified Chinese.
+/// The words of workouts and plans from a table, in English and Simplified Chinese.
 library;
 
-import '../../app/strings.dart';
-import '../../bridge/core.dart';
+import '../app/strings.dart';
+import '../bridge/core.dart';
 import 'table_files.dart';
 
 class TableWords {
@@ -104,7 +104,9 @@ class TableWords {
     TableFieldNote() => _of('Note', '备注'),
     TableFieldStatus() => _of('Done or not', '是否完成'),
     TableFieldRole() => _of('Warm-up or work set', '热身组或正式组'),
-    _ => _of('Setup', '器械设置'),
+    TableFieldSetup() => _of('Setup', '器械设置'),
+    TableFieldRest() => _of('Rest', '休息'),
+    _ => _of('Something else', '其他'),
   };
 
   String problem(TableProblem problem) => switch (problem) {
@@ -142,4 +144,19 @@ const tableFields = <TableField>[
   TableFieldStatus(),
   TableFieldNote(),
   TableFieldSetup(),
+];
+
+/// The same for a plan.
+const planFields = <TableField>[
+  TableFieldExercise(),
+  TableFieldSets(),
+  TableFieldReps(),
+  TableFieldWeight(),
+  TableFieldWorkout(),
+  TableFieldUnit(),
+  TableFieldSeconds(),
+  TableFieldRest(),
+  TableFieldRpe(),
+  TableFieldRole(),
+  TableFieldNote(),
 ];

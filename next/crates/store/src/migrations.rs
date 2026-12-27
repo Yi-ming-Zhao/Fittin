@@ -14,8 +14,7 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. A number may be missing while branches are being merged: 9 is the
-/// one with the videos of sets.
+/// All migrations, in order.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
@@ -25,6 +24,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 6, name: "body and cardio", apply: v6 },
     Migration { version: 7, name: "the assistant", apply: v7 },
     Migration { version: 8, name: "sync", apply: v8 },
+    Migration { version: 9, name: "videos of sets", apply: v9 },
     Migration { version: 10, name: "private check-ins", apply: v10 },
 ];
 
@@ -415,6 +415,29 @@ fn v8(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             on_what    TEXT NOT NULL,               -- fittin_session::On
             wrote      TEXT NOT NULL,               -- fittin_session::merge::Wrote
             PRIMARY KEY (workout_id, name, device)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v9(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- The videos are files of the app. No reference to the workouts: those change with
+        -- the account, the files stay on this device.
+        CREATE TABLE set_clips (
+            id         TEXT PRIMARY KEY,
+            workout_id TEXT NOT NULL,
+            set_id     TEXT NOT NULL,
+            at_ms      INTEGER NOT NULL,
+            file       TEXT NOT NULL,
+            bytes      INTEGER NOT NULL,
+            seconds    REAL NOT NULL,
+            aspect     REAL NOT NULL,               -- width by height
+            notes      TEXT NOT NULL,               -- JSON: a list of ClipNote
+            from_s     REAL,                        -- the part to play; NULL: all of it
+            to_s       REAL,
+            UNIQUE (workout_id, set_id)
         ) STRICT;
         ",
     )

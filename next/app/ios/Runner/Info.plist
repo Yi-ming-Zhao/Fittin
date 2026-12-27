@@ -27,13 +27,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Fittin uses the camera when you take a progress photo. It stays on this device.</string>
+	<string>Fittin uses the camera when you take a progress photo, record a set, or scan the code of a plan. Photos and videos stay on this device.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Fittin keeps recording the activity you started while the screen is locked, and stops when you finish.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Fittin uses your location only during an activity you start, to record its route, distance and pace.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Fittin records sound only while you record a video of a set. It stays on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Fittin opens your photos only when you choose a progress photo.</string>
+	<string>Fittin opens your photos and videos only when you choose a progress photo or a video of a set.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -55,8 +57,6 @@
 			</array>
 		</dict>
 	</dict>
-	<key>NSCameraUsageDescription</key>
-	<string>To scan the code of a plan on another phone.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>

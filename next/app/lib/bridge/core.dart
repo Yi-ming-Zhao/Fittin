@@ -262,6 +262,15 @@ class Core {
   Future<TrainingDays> trainingDays() async =>
       (await _expect<ResponseTrainingDays>(RequestTrainingDays(offsetMinutes: _offset))).value;
 
+  /// The weeks of cardio that belong to [volume] by week, the oldest first.
+  Future<List<CardioWeekView>> cardioWeeks() async =>
+      (await _expect<ResponseCardioWeeks>(RequestCardioWeeks(offsetMinutes: _offset))).value;
+
+  /// The newest first, begun before [before].
+  Future<List<CardioCard>> cardioRecords({double? before, int limit = 30}) async =>
+      (await _expect<ResponseCardioRecords>(RequestCardioRecords(before: before, limit: limit)))
+          .value;
+
   Future<List<WorkoutCard>> workoutsBetween(Date first, Date last) async =>
       (await _expect<ResponseHistory>(
         RequestWorkoutsBetween(first: first, last: last, offsetMinutes: _offset),

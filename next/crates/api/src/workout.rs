@@ -25,7 +25,7 @@ use crate::warm_ups::Planner;
 use crate::wire::{
     CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
     PlaceView, PlannedSet, RestView, Role, SetView, Status, Target, UnusualWeight, WorkoutCard,
-    WorkoutView,
+    WorkoutProgram, WorkoutView,
 };
 use crate::{Core, Shown};
 
@@ -612,7 +612,23 @@ impl Core {
             totals: totals(workout, &shown),
             records: self.records(workout, &shown)?,
             rest: rest_view(workout),
+            program: self.program_then(workout, language)?,
         })
+    }
+
+    /// The program of the run with the version it was started with.
+    fn program_then(
+        &self,
+        workout: &Workout,
+        language: &str,
+    ) -> Result<Option<WorkoutProgram>, Failure> {
+        let Some(source) = &workout.source else { return Ok(None) };
+        let Some(run) = self.store.run(&source.run)? else { return Ok(None) };
+        let program = self.store.program(&run.program_id, run.program_version)?;
+        Ok(program.map(|program| WorkoutProgram {
+            name: program.name.in_language(language).to_string(),
+            version: run.program_version as u32,
+        }))
     }
 
     /// The workout as one line of a list. Nothing when it is not there.

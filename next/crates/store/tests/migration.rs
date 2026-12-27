@@ -15,7 +15,7 @@ use serde_json::json;
 
 const OLD_TABLES: [&str; 4] =
     ["plan_templates", "program_instances", "exercise_states", "settings"];
-const NEW_TABLES: [&str; 22] = [
+const NEW_TABLES: [&str; 23] = [
     "programs",
     "runs",
     "run_changes",
@@ -26,6 +26,7 @@ const NEW_TABLES: [&str; 22] = [
     "palettes",
     "measurements",
     "photos",
+    "set_clips",
     "cardio_records",
     "cardio_activities",
     "cardio_routes",

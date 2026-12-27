@@ -248,6 +248,31 @@ fn a_run_stops_where_the_app_was_killed_and_makes_nothing_up() {
     close(app.look("run").card.km, 0.088);
 }
 
+#[test]
+fn the_time_without_a_signal_is_written_too() {
+    let dir = TempDir::new("no-signal");
+    let path = dir.file("fittin.db");
+    set_clock(START);
+    let mut app = App { core: Core::open(path.clone(), clock).unwrap(), booted: START };
+    app.start("run", "cardio:running", false);
+    for _ in 0..4 {
+        wait(2000.0);
+        app.send("run", vec![]);
+    }
+    drop(app);
+    // Six seconds were written at once, the two after them were not yet.
+    let mut app = App { core: Core::open(path.clone(), clock).unwrap(), booted: clock() };
+    let card = app.look("run").card;
+    assert_eq!((card.phase, card.seconds), (RecordingPhase::Interrupted, 6.0));
+    app.send("run", vec![RecordingEvent::Resume]);
+    wait(3000.0);
+    let (at, ticks) = (clock(), app.ticks());
+    app.core.answer(Request::Record { id: "run".into(), at, ticks, events: vec![], save: true });
+    drop(app);
+    let mut app = App { core: Core::open(path, clock).unwrap(), booted: clock() };
+    assert_eq!(app.look("run").card.seconds, 9.0, "leaving the screen writes all of it");
+}
+
 /// Some receivers say "not a number". It once made the recording unreadable afterwards.
 #[test]
 fn a_position_that_is_no_number_does_not_spoil_the_recording() {

@@ -1,4 +1,5 @@
 import 'package:fittin/app/preview.dart';
+import 'package:fittin/features/plans/editor/editor_api.dart';
 import 'package:fittin/features/plans/editor/editor_strings.dart';
 import 'package:fittin/features/plans/plan_editor_screen.dart';
 import 'package:fittin/features/plans/plans_api.dart';
@@ -124,6 +125,7 @@ void main() {
     await s.picture('13-more');
     await s.app.closeSheet();
     await s.app.tapKey('header-back');
+    await s.app.tapKey('plan-import');
     await s.app.tapKey('plan-paste');
     await s.picture('14-paste');
     final code = (await s.tester.runAsync(() => s.app.core.shareProgram(jacked.id)))!;
@@ -131,6 +133,72 @@ void main() {
     await s.picture('15-preview');
     await s.tester.enterText(find.byKey(const Key('import-code')), 'hello');
     await s.picture('16-not-a-code');
+  });
+
+  shots('plan-table', (s) async {
+    await s.app.openTab('plans');
+    await s.app.tapKey('plan-import');
+    await s.picture('1-ways');
+    await s.app.tapKey('plan-table');
+    await s.picture('2-start');
+    s.app.phone.files.choose(
+      'Block one.csv',
+      'Workout,Exercise,Sets,Reps,Weight,Unit,Rest,RPE\n'
+          'Squat day,Squat,1,1,170,kg,240,8\n'
+          'Squat day,Squat,4,3,150,kg,240,\n'
+          'Squat day,Leg Press,3,8-12,200,kg,120,\n'
+          'Bench day,Bench Press,5,5,110,kg,180,\n'
+          'Bench day,Lat Pulldown,3,ten,65,kg,90,\n',
+    );
+    await s.app.tapKey('table-file');
+    await s.app.settle(frames: const Duration(milliseconds: 600));
+    await s.picture('3-problem', tall: 1100);
+    await s.app.tapKey('table-issue-6');
+    await s.picture('4-cell');
+    await s.tester.enterText(find.byKey(const Key('table-value')), '10');
+    await s.app.settle(frames: const Duration(milliseconds: 600));
+    await s.app.tapKey('table-done');
+    await s.app.tapKey('grid-1-2');
+    await s.app.tapKey('table-to');
+    await s.app.tapKey('grid-3-3');
+    await s.picture('5-range');
+    await s.app.tapKey('table-done');
+    await s.picture('6-plan', tall: 1700);
+    await s.app.tapKey('table-make');
+    await s.app.settle(frames: const Duration(milliseconds: 1000));
+    await s.app.tapKey('plan-more');
+    await s.picture('7-more');
+  });
+
+  shots('plan-changes', (s) async {
+    await s.app.openTab('plans');
+    final own = (await s.tester.runAsync(
+      () => s.app.core.copyProgram('gzclp-4day-12week', newId: 'user-program:mine'),
+    ))!;
+    await s.tester.runAsync(s.app.state.refreshHome);
+    await s.app.settle();
+    await s.app.tap(find.byKey(Key('plan-${own.id}')));
+    await s.app.tapKey('plan-edit');
+    await s.tester.enterText(find.byKey(const Key('plan-name')), 'My GZCLP');
+    await s.app.settle(frames: const Duration(seconds: 2));
+    await s.app.tapKey('day-grip-1');
+    await s.app.tapKey('day-copy');
+    await s.app.settle(frames: const Duration(seconds: 2));
+    await s.picture('1-undo');
+    await s.app.tapKey('editor-menu');
+    await s.app.tapKey('editor-history');
+    await s.picture('2-changes');
+    s.app.state.navigator.currentState!.pop();
+    await s.app.settle();
+    await s.tester.runAsync(() async {
+      final form = await s.app.core.programForm(own.id);
+      await s.app.core.saveProgram(
+        form.copyWith(name: form.name.copyWith(text: 'GZCLP for spring')),
+        newId: 'elsewhere',
+      );
+    });
+    await s.app.tapKey('editor-save');
+    await s.picture('3-newer');
   });
 
   shots('year', (s) async {

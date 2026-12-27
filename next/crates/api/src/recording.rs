@@ -258,15 +258,16 @@ impl Core {
             now |= !matches!(what, What::Fix(_));
             live.happened(elapsed, what);
         }
+        let write = now || elapsed - live.saved_at >= WRITE_MS;
         if elapsed > live.recorder.elapsed() {
             // Shown at once, but only written when there was no position for a while: a clock
             // alone is right again after a restart without it.
             live.recorder.apply(&Event { elapsed, what: What::Tick });
-            if live.start.activity.sport.is_some() && elapsed - live.saved_at >= WRITE_MS {
+            if live.start.activity.sport.is_some() && write {
                 live.unsaved.push(Event { elapsed, what: What::Tick });
             }
         }
-        if now || elapsed - live.saved_at >= WRITE_MS {
+        if write {
             self.write_live()?;
         }
         self.recording(id)
@@ -279,7 +280,7 @@ impl Core {
 
     /// The route of a recording that is not saved yet.
     pub(crate) fn recorded_route(&self, id: &str) -> Result<Option<Route>, Failure> {
-        if self.is_live(id) || self.store.recording(id)?.is_some() {
+        if self.store.recording(id)?.is_some() {
             return Ok(Some(self.look(id, |live| live.recorder.route().clone())?));
         }
         Ok(None)
@@ -300,7 +301,7 @@ impl Core {
         form: Option<CardioForm>,
     ) -> Result<Response, Failure> {
         // Asked twice, it is saved once.
-        if self.store.recording(id)?.is_none() && self.store.cardio_record(id)?.is_some() {
+        if self.store.recording(id)?.is_none() {
             return Ok(Response::CardioRecord(self.cardio_record(id)?));
         }
         let activities = self.activities()?;

@@ -62,6 +62,7 @@ void main() {
     await app.tapText(app.p('builtin'));
     expect(find.byType(PlanCard), findsWidgets);
     for (final (key, page) in [('plan-new', PlanEditorScreen), ('plan-paste', PlanImportScreen)]) {
+      if (key == 'plan-paste') await app.tap(find.byKey(const Key('plan-import')));
       await app.tap(find.byKey(Key(key)));
       expect(find.byType(page), findsOneWidget, reason: key);
       app.state.navigator.currentState!.popUntil((route) => route.isFirst);
@@ -84,6 +85,7 @@ void main() {
         MockStreamHandler.inline(onListen: (_, _) {}),
       );
     }
+    await app.tap(find.byKey(const Key('plan-import')));
     await app.tap(find.byKey(const Key('plan-scan')));
     expect(find.text(app.p('scanDenied')), findsOneWidget, reason: screenText());
     await app.tap(find.widgetWithText(Pressable, app.p('pastePlan')).last);
@@ -94,6 +96,8 @@ void main() {
     app.device.system = 'web';
     await tester.runAsync(app.state.refreshHome);
     await app.settle();
+    await app.tap(find.byKey(const Key('plan-import')));
+    expect(find.byKey(const Key('plan-paste')), findsOneWidget);
     expect(find.byKey(const Key('plan-scan')), findsNothing);
   });
 

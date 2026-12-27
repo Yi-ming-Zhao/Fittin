@@ -435,6 +435,19 @@ or the one that is running). Every change is kept on the device at once; coming 
   further in.
 - **Problems** are one quiet line over the dock; a tap goes to the place. They are not shown
   for a plan that was just begun, until Save is pressed.
+- **Undo** is a round button beside ⋯ once something was changed; its toast has Redo. ⋯ has
+  "Changes", every step since the plan was opened, in words; a tap goes to it.
+- **A plan saved elsewhere** never loses to a draft, nor a draft to it: a sheet says both, place
+  by place ("Yours", "Saved"), and the lifter keeps the draft as a copy or uses the saved plan.
+- **A block** is copied whole from the options of a week, with working weights of its own.
+
+**From outside** (Plans › the arrow): scan, paste, or **a table**. The table is on one page: a
+file, pasted cells or an empty one; then the cells, and below them what they become. A tap on a
+cell opens its line at the bottom; "Choose to here" takes a range, which gets one value, is
+filled down or pasted over. What cannot be read is marked in the cell and listed; a tap goes
+there. Nothing is saved before "Make the plan". In a day the same page adds its exercises.
+**To outside**: "Print or save as a page" in ⋯ of a plan; the calendar button of a day asks for
+the date and gives the event to the phone.
 
 ### 4.2c Free training
 From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
@@ -756,6 +769,32 @@ records, then import and the routes on this device as rows.
   point, the middle) and is loaded only after a yes.
 - **Import** shows what is in the file before anything is saved; what is already here is
   marked and not ticked.
+### 4.9 The video of a set (`lib/features/video/`)
+
+- One video for a set. The row "Video" stands with the drops and "How it went": in the sheet of
+  the set just done, and in the correction of a finished workout. Without a video it says that
+  one stays on this device; with one it shows a still (44 px) and its length.
+- The record of a workout shows the still (64 × 48) under the set; nothing without one.
+- The player: the picture as large as it goes, a tap plays or stops. Below it the bar (the part to
+  play thick, its marks in the accent, the rest faint, a dot over it for each note), one picture
+  back, play (64 px), one picture on, the speeds 1×, ½× and ¼×, and one line of tools: Note,
+  Draw, Compare, Trim. Trim puts "Start here" / "End here" / "Whole video" in that line. Marks
+  only: the file is never changed.
+- Note and Draw belong to the moment where the video stands. Two points make a line, three an
+  angle in whole degrees; a point can be dragged. While drawing, only "Remove last point",
+  "Cancel" and "Save drawing" are there, so the picture gets the room. Lines are accent on a dark
+  edge, to be seen on any picture. Notes are chips with their time over the bar: one tap goes
+  there, a second one changes or deletes it. Words stand on the lower edge of the picture.
+- Compare: this set and another video side by side, each with its own bar. Play, the pictures and
+  the speed are for both. The other one is silent and not kept.
+- Share, "Back up this video" and delete are behind ⋯ and ask once more; the first two say that
+  the original and all of it goes with it.
+- Data & privacy has the row "Videos of sets": all of them in one file, and back from it. Each
+  goes to its own set; what is there already is left alone, and a message counts both.
+- The camera is asked for only after "Record a video". Refused: a message that says where to
+  change it. A file that cannot be played is not kept. A file that is gone says so, and can be
+  deleted.
+
 ### 4.10 The assistant (AI tab, `lib/features/agent/`)
 Four states of one tab, with one primary action each:
 - **No model**: eyebrow "Assistant", title "Ask your training log". A glowing card shows a
