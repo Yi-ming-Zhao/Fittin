@@ -44,7 +44,8 @@ ALLOWED: dict[str, set[str]] = {
     "cardio": {"core"},
     "sync-protocol": {"core", "plan", "library", "body", "cardio", "history"},
     "store": DOMAIN | {"sync-protocol"},
-    "sync": {"store", "sync-protocol"},
+    # The domain is only for its tests, which train on several devices.
+    "sync": {"store", "sync-protocol", "core", "plan", "engine", "session", "body", "cardio"},
     "agent": DOMAIN | {"store"},
     "media": {"store", "sync-protocol"},
     "api": CLIENT,
