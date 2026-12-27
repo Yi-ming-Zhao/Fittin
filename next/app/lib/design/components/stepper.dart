@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,6 +113,7 @@ class StepPill extends StatelessWidget {
   const StepPill({
     super.key,
     required this.label,
+    this.short,
     this.onMinus,
     this.onPlus,
     required this.minusLabel,
@@ -119,6 +121,12 @@ class StepPill extends StatelessWidget {
   });
 
   final String label;
+
+  /// Instead of [label] where that would be too small to read: "± 2.5".
+  final String? short;
+
+  /// The smallest text on the pill, in px.
+  static const double smallest = 11;
 
   /// Null when the value cannot go lower (or higher): that end is then disabled.
   final VoidCallback? onMinus;
@@ -129,7 +137,6 @@ class StepPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final type = context.type;
     return Container(
       height: Targets.gym,
       // Over the buttons, so that their touch areas are as high as the pill.
@@ -137,33 +144,62 @@ class StepPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(Radii.pill),
         border: Border.all(color: t.border, width: hairline(context)),
       ),
-      child: Row(
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          StepButton(
-            icon: Icons.remove_rounded,
-            label: minusLabel,
-            onStep: onMinus,
-            outlined: false,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              StepButton(
+                icon: Icons.remove_rounded,
+                label: minusLabel,
+                onStep: onMinus,
+                outlined: false,
+              ),
+              StepButton(
+                icon: Icons.add_rounded,
+                label: plusLabel,
+                onStep: onPlus,
+                outlined: false,
+              ),
+            ],
           ),
-          Expanded(
-            child: ExcludeSemantics(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: type.label.copyWith(
-                    color: t.fgMuted,
-                    fontFeatures: type.numInline.fontFeatures,
+          // Between the two signs, not the two buttons: on a narrow phone these leave 12 px.
+          Positioned.fill(
+            left: 42,
+            right: 42,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: LayoutBuilder(
+                  builder: (context, box) => Center(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: _label(context, box.maxWidth)),
                   ),
                 ),
               ),
             ),
           ),
-          StepButton(icon: Icons.add_rounded, label: plusLabel, onStep: onPlus, outlined: false),
         ],
       ),
     );
+  }
+
+  /// [label], or [short] where the whole of it would shrink below [smallest].
+  Widget _label(BuildContext context, double room) {
+    final type = context.type;
+    final style = type.label.copyWith(
+      color: context.tokens.fgMuted,
+      fontFeatures: type.numInline.fontFeatures,
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final size = scaler.scale(style.fontSize!) * math.min(1, room / painter.width);
+    painter.dispose();
+    return Text(size < smallest ? short ?? label : label, maxLines: 1, style: style);
   }
 }
 

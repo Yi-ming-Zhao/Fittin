@@ -126,7 +126,6 @@ void main() {
     await s.line(app.state.s.ss('convertLine'));
     await s.picture('convert');
     await s.close();
-    await s.close();
     await s.add('dumbbell_row', 'dumbbell row', '22.5');
     await s.picture('dumbbell');
     await s.add('leg_press', 'leg press', '120');

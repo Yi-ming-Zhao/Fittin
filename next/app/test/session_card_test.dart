@@ -537,6 +537,7 @@ void main() {
         ),
         newId: newId(),
       );
+      if (saved is ResponseProgramProblems) fail('${saved.value}');
       final program = (saved as ResponseSavedProgram).value.id;
       await core.startRun(id: newId(), program: program, maxes: const []);
       return core.startWorkout(id: newId(), day: 0);
