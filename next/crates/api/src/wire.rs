@@ -6,6 +6,7 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod agent;
 mod body;
 mod cardio;
 mod editor;
@@ -15,9 +16,11 @@ mod me;
 mod progress;
 mod review;
 mod start;
+mod sync;
 mod tables;
 mod year;
 
+pub use agent::*;
 pub use body::*;
 pub use cardio::*;
 pub use editor::*;
@@ -29,6 +32,7 @@ pub use review::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
+pub use sync::*;
 pub use tables::*;
 pub use year::*;
 
@@ -811,6 +815,149 @@ pub enum Request {
         id: String,
         exercises: Vec<FreeExercise>,
     },
+    // ---- The assistant (wire/agent.rs). `offset_minutes` is as in `Months`. ----
+    /// What the AI tab needs to begin. Answered with [`Response::Agent`].
+    Agent,
+    /// Connects a service, or changes how. A test of an older connection does not count for
+    /// the new one. The key stays with the app. Answered with [`Response::Agent`], or with
+    /// [`Response::AgentSetupProblems`] and nothing is saved.
+    SaveAgentSetup {
+        base_url: String,
+        model: String,
+        context_tokens: u32,
+    },
+    /// Takes the connection away. Conversations and changes stay. Answered with
+    /// [`Response::Agent`].
+    ClearAgentSetup,
+    /// Asks the service for one small answer. Answered with [`Response::AgentTest`].
+    TestAgent,
+    /// The next piece of the answer to a call. A piece of a call that was given up is
+    /// answered like one that changes nothing. Answered with [`Response::ChatTurn`], or for a
+    /// test with [`Response::AgentTest`].
+    AgentPiece {
+        call: String,
+        text: String,
+    },
+    /// The call is over. Answered like [`Request::AgentPiece`], often with the next call.
+    AgentEnded {
+        call: String,
+        end: AgentEnd,
+    },
+    /// Conversations, the one with the newest message first, with a message before `before`.
+    /// Answered with [`Response::Chats`].
+    Chats {
+        before: Option<f64>,
+        limit: u32,
+    },
+    /// The end of a conversation, or the page before `before` ([`ChatView::earlier`]).
+    /// Answered with [`Response::Chat`].
+    Chat {
+        id: String,
+        before: Option<u32>,
+    },
+    /// Changes that were made from it stay, and can still be undone. Answered with
+    /// [`Response::Agent`].
+    DeleteChat {
+        id: String,
+    },
+    /// Asks something, in a new conversation or one that is there. While the assistant is at
+    /// work there, it reads the text before its next step. Proposals that wait are declined.
+    /// The app makes both ids. Answered with [`Response::ChatTurn`].
+    AskAgent {
+        chat: String,
+        id: String,
+        text: String,
+        offset_minutes: i32,
+    },
+    /// Stops the assistant; what it wrote stays. Answered with [`Response::ChatTurn`].
+    StopAgent {
+        chat: String,
+    },
+    /// Goes on after a fault. Answered with [`Response::ChatTurn`].
+    ResumeAgent {
+        chat: String,
+        offset_minutes: i32,
+    },
+    /// The lifter's answer to a proposal. Confirmed, the change is made, unless the data it
+    /// was made from is different by now. Answered with [`Response::ChatTurn`].
+    DecideProposal {
+        id: String,
+        confirm: bool,
+        offset_minutes: i32,
+    },
+    /// Takes back a confirmed change. Answered with [`Response::AgentProposal`].
+    UndoProposal {
+        id: String,
+    },
+    /// Every change made with the assistant, the newest first. Answered with
+    /// [`Response::AgentChanges`].
+    AgentChanges,
+    /// Whether the assistant is told the preferences and may propose new ones. Answered
+    /// with [`Response::Agent`].
+    SetAgentRemembers {
+        on: bool,
+    },
+    /// Saves a preference, or changes the one with this id. The app makes the id. Answered
+    /// with [`Response::Agent`].
+    SaveAgentPreference {
+        id: String,
+        text: String,
+    },
+    /// Deletes a preference, or all of them. Answered with [`Response::Agent`].
+    DeleteAgentPreference {
+        id: Option<String>,
+    },
+    /// What happened lately, as JSON for a report of a fault: times, sizes and names of
+    /// tools. No words, no numbers of the lifter, no address and no key. Answered with
+    /// [`Response::Text`].
+    AgentDiagnostics,
+
+    // Account and sync.
+    /// Whose data this is, and how far it is in the account. Answered with
+    /// [`Response::Account`], like [`Request::LeaveAccount`].
+    Account,
+    /// The lifter signed in, or the app starts while they are. The data here becomes part of
+    /// the account with the next sync. `device` is a new unique id; it is only used when this
+    /// data has none. Answered with [`Response::Account`], or with
+    /// [`Response::OtherAccount`] when the data here is somebody else's, and nothing is
+    /// changed.
+    OpenAccount {
+        account: AccountOwner,
+        device: String,
+        device_name: String,
+    },
+    /// Like [`Request::OpenAccount`], but data of somebody else is put aside until they sign
+    /// in again. Answered with [`Response::Account`].
+    SwitchAccount {
+        account: AccountOwner,
+        device: String,
+        device_name: String,
+    },
+    /// All data stays on this device and belongs to nobody. Only for after the account was
+    /// deleted: signing out keeps the owner.
+    LeaveAccount,
+    /// What to send to the server now. Answered with [`Response::ServerCall`].
+    SyncCall,
+    /// What the server answered to the last [`Request::SyncCall`]. Answered with
+    /// [`Response::Synced`], or it fails with [`Failure::BadRequest`] when that was not an
+    /// answer of our server; then nothing is changed and the call is made again later.
+    SyncAnswer {
+        status: u32,
+        body: String,
+    },
+    /// What two devices changed without knowing of each other. Answered with
+    /// [`Response::Conflicts`].
+    Conflicts,
+    /// The lifter chose the version `keep` of a [`Conflict`]. With `both` the version that
+    /// counts stays too, and the other one is added under `new_id`, which is new and
+    /// unique, without a kind in front. Answered with the [`Response::Conflicts`] that are
+    /// left.
+    Settle {
+        conflict: String,
+        keep: String,
+        both: bool,
+        new_id: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -933,6 +1080,22 @@ pub enum Response {
     QrCode(QrCode),
     /// In the order they were asked for.
     FreeSuggestions(Vec<FreeSuggestion>),
+    // ---- The assistant ----
+    Agent(AgentView),
+    AgentSetupProblems(Vec<AgentSetupProblem>),
+    AgentTest(AgentTest),
+    Chats(Vec<ChatCard>),
+    Chat(ChatView),
+    ChatTurn(ChatTurn),
+    AgentProposal(AgentProposal),
+    AgentChanges(Vec<AgentProposal>),
+
+    // Account and sync.
+    Account(AccountView),
+    OtherAccount(OtherAccount),
+    ServerCall(ServerCall),
+    Synced(Synced),
+    Conflicts(Vec<Conflict>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

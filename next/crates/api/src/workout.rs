@@ -63,7 +63,7 @@ fn new_id(id: &str) -> Result<String, Failure> {
     Ok(id.to_string())
 }
 
-fn change(change: &Change, library: &Library) -> Result<session::Change, Failure> {
+pub(crate) fn change(change: &Change, library: &Library) -> Result<session::Change, Failure> {
     use session::Change as To;
     Ok(match change {
         Change::Record { set, done } => To::Record { set: set.clone(), done: performed(*done)? },
@@ -395,7 +395,7 @@ impl Core {
     }
 
     /// After everything that happened, whatever the clock of this device says.
-    fn after_all(&self, running: &Running) -> i64 {
+    pub(crate) fn after_all(&self, running: &Running) -> i64 {
         let last = running.timeline.events().last().map_or(0, |timed| timed.at);
         self.now_ms().max(last.saturating_add(1))
     }
@@ -642,7 +642,7 @@ impl Core {
 }
 
 /// The differences of a correction, with the names the lifter knows.
-fn differences(
+pub(crate) fn differences(
     running: &Running,
     correction: &Correction,
     gym: &Place,

@@ -1,5 +1,5 @@
 /// The six tabs of the app (1.6): Today, Plans, AI, PR, Body, Me. Each tab keeps its
-/// state while another is shown. Tabs that are not built yet say so.
+/// state while another is shown.
 library;
 
 import 'dart:math' as math;
@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/agent/agent_screen.dart';
 import '../features/body/body_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/plans/plans_screen.dart';
@@ -60,7 +61,7 @@ class _AppShellState extends State<AppShell> {
                 for (final (i, tab) in <Widget>[
                   const TodayScreen(),
                   const PlansScreen(),
-                  const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
+                  const AgentScreen(),
                   const ProgressScreen(),
                   const BodyScreen(),
                   const MeScreen(),
@@ -87,33 +88,6 @@ class _AppShellState extends State<AppShell> {
             items: items,
             index: index,
             onChanged: (next) => setState(() => app.tab = shellTabs[next]),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// A tab that is not built yet: its header and a designed empty state.
-class ComingTab extends StatelessWidget {
-  const ComingTab({super.key, required this.tab, required this.icon});
-
-  final String tab;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final key = '${tab[0].toUpperCase()}${tab.substring(1)}';
-    return PageScaffold(
-      children: [
-        ScreenHeader(eyebrow: s.t('eyebrow$key'), title: s.t('title$key')),
-        FittinCard(
-          child: EmptyState(
-            icon: icon,
-            tag: s.t('comingTag'),
-            title: s.t('coming${key}Title'),
-            body: s.t('coming${key}Body'),
           ),
         ),
       ],

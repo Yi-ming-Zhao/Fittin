@@ -36,14 +36,15 @@ fn row(r: &rusqlite::Row<'_>) -> rusqlite::Result<WorkoutRow> {
     })
 }
 
-fn load(tx: &rusqlite::Connection, id: &str) -> Result<Option<Record>> {
+pub(crate) fn load(tx: &rusqlite::Connection, id: &str) -> Result<Option<Record>> {
     let start: Option<String> = tx
         .query_row("SELECT start FROM workouts WHERE id = ?1 AND deleted = 0", [id], |r| r.get(0))
         .optional()?;
     let Some(start) = start else { return Ok(None) };
     let start: Start = serde_json::from_str(&start)?;
     let mut select = tx.prepare_cached(
-        "SELECT id, at_ms, changes FROM workout_commands WHERE workout_id = ?1 ORDER BY position",
+        "SELECT id, at_ms, changes FROM workout_commands WHERE workout_id = ?1 AND held = 0
+         ORDER BY position",
     )?;
     let rows = select.query_map([id], |r| {
         Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, String>(2)?))
@@ -56,23 +57,29 @@ fn load(tx: &rusqlite::Connection, id: &str) -> Result<Option<Record>> {
     Ok(Some(Record { id: id.to_owned(), start, commands }))
 }
 
-fn add_command(tx: &Transaction<'_>, workout: &str, at: usize, command: &Command) -> Result<()> {
+/// Whether the command is there, but kept out of the record ([`fittin_session::merge::held`]).
+fn is_held(tx: &Transaction<'_>, workout: &str, command: &str) -> Result<bool> {
+    Ok(tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM workout_commands
+                        WHERE workout_id = ?1 AND id = ?2 AND held = 1)",
+        [workout, command],
+        |r| r.get(0),
+    )?)
+}
+
+/// Adds a command after all others.
+pub(crate) fn add_command(tx: &Transaction<'_>, workout: &str, command: &Command) -> Result<()> {
     tx.execute(
         "INSERT INTO workout_commands (workout_id, position, id, at_ms, changes)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            workout,
-            at as i64,
-            command.id,
-            command.at,
-            serde_json::to_string(&command.changes)?
-        ],
+         VALUES (?1, (SELECT coalesce(max(position) + 1, 0) FROM workout_commands
+                      WHERE workout_id = ?1), ?2, ?3, ?4)",
+        params![workout, command.id, command.at, serde_json::to_string(&command.changes)?],
     )?;
     Ok(())
 }
 
 /// Writes the copies of what the record amounts to.
-fn write_summary(tx: &Transaction<'_>, workout: &Workout) -> Result<()> {
+pub(crate) fn write_summary(tx: &Transaction<'_>, workout: &Workout) -> Result<()> {
     tx.execute(
         "UPDATE workouts SET run_id = ?2, started_at_ms = ?3, finished_at_ms = ?4,
              discarded_at_ms = ?5 WHERE id = ?1",
@@ -135,10 +142,10 @@ impl Store {
         self.known.forget(workout);
         let tx = self.conn.transaction()?;
         let Some(mut record) = load(&tx, workout)? else { return Ok(Pushed::NoSuchWorkout) };
-        if !record.push(command.clone()) {
+        if !record.push(command.clone()) || is_held(&tx, workout, &command.id)? {
             return Ok(Pushed::Known);
         }
-        add_command(&tx, workout, record.commands.len() - 1, command)?;
+        add_command(&tx, workout, command)?;
         write_summary(&tx, &record.workout())?;
         for (id, at_ms, change) in keep {
             tx.execute(
@@ -183,18 +190,19 @@ impl Store {
     }
 
     /// Removes for good the workouts that were put away before `before_ms`, and says how
-    /// many. Their rows stay as empty markers until sync has passed the removal on.
+    /// many. Their rows stay as empty markers. A workout that is in the account stays: another
+    /// device may still have a set for it that is not sent.
     pub fn purge_discarded(&mut self, before_ms: i64) -> Result<usize> {
         self.known.forget_all();
         let tx = self.conn.transaction()?;
         tx.execute(
             "DELETE FROM workout_commands WHERE workout_id IN (SELECT id FROM workouts
-                 WHERE deleted = 0 AND discarded_at_ms < ?1)",
+                 WHERE deleted = 0 AND rev IS NULL AND discarded_at_ms < ?1)",
             [before_ms],
         )?;
         let purged = tx.execute(
             "UPDATE workouts SET deleted = 1, start = '{\"at\":0}', run_id = NULL
-             WHERE deleted = 0 AND discarded_at_ms < ?1",
+             WHERE deleted = 0 AND rev IS NULL AND discarded_at_ms < ?1",
             [before_ms],
         )?;
         tx.commit()?;
@@ -213,7 +221,7 @@ fn add(tx: &rusqlite::Transaction<'_>, record: &Record) -> Result<bool> {
         let mut kept = Record::new(record.id.clone(), record.start.clone());
         for command in &record.commands {
             if kept.push(command.clone()) {
-                add_command(tx, &record.id, kept.commands.len() - 1, command)?;
+                add_command(tx, &record.id, command)?;
             }
         }
         write_summary(tx, &kept.workout())?;

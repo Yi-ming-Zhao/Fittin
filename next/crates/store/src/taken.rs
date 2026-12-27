@@ -62,6 +62,11 @@ impl Store {
             let rows = rows.as_array().ok_or_else(|| damaged(format!("{table} is no list")))?;
             for row in rows {
                 let row = row.as_object().ok_or_else(|| damaged(format!("a row of {table}")))?;
+                // A command that is held is not in its workout, and only the account can say
+                // whether it will be.
+                if row.get("held").and_then(Value::as_i64) == Some(1) {
+                    continue;
+                }
                 let mut fields = BTreeMap::new();
                 for (column, value) in row {
                     let Some(kind) = types.get(column) else {
@@ -282,9 +287,14 @@ fn rows(conn: &Connection, table: &str) -> Result<Vec<Row>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Inserts a row. `rev` says what a server knows of it, which is nothing yet.
+/// What the account knows of a row, which is nothing yet.
+const OF_THE_ACCOUNT: [&str; 4] = ["rev", "event", "device", "base"];
+
+/// Inserts a row, as something new.
 fn insert(tx: &Transaction<'_>, table: &str, mut row: Row, or: &str) -> Result<usize> {
-    row.remove("rev");
+    for column in OF_THE_ACCOUNT {
+        row.remove(column);
+    }
     let columns: Vec<String> = row.keys().map(|column| format!("\"{column}\"")).collect();
     let places = vec!["?"; row.len()].join(", ");
     let columns = columns.join(", ");

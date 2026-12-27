@@ -418,7 +418,7 @@ fn the_view_of_everything() -> ProgramView {
     let row_a = vec![group(Role::Work, 3, Reps::Range { min: 8, max: 12 }, working(1.0))];
     let goes_on = vec![rule(
         vec![Condition::TotalRepsDone],
-        vec![Action::GoToStage { stage: "only".into() }],
+        vec![Action::GoToStage { stage: "3×10".into() }],
     )];
     let front = vec![group(Role::Work, 3, fixed(5), of_max(0.7, "Pause Squat", OneRepMax))];
     let day = DayView {
@@ -454,7 +454,7 @@ fn the_view_of_everything() -> ProgramView {
             SlotView {
                 rest_seconds: Some(90),
                 superset: Some("A".into()),
-                ..slot(name("barbell_row", "Row"), Some("row"), Some("a"), row_a.clone())
+                ..slot(name("barbell_row", "Row"), Some("row"), Some("3×8-12"), row_a.clone())
             },
             SlotView {
                 superset: Some("A".into()),
@@ -462,7 +462,7 @@ fn the_view_of_everything() -> ProgramView {
                 ..slot(
                     name("barbell_curl", "Curl"),
                     Some("curl"),
-                    Some("only"),
+                    Some("3×10"),
                     vec![group(Role::Work, 3, fixed(10), working(1.0))],
                 )
             },
@@ -471,7 +471,7 @@ fn the_view_of_everything() -> ProgramView {
                 ..slot(
                     name("pull_up", "Pull-Up"),
                     Some("pull"),
-                    Some("only"),
+                    Some("3×5"),
                     vec![group(Role::Work, 3, fixed(5), working(1.0))],
                 )
             },
@@ -490,11 +490,11 @@ fn the_view_of_everything() -> ProgramView {
                 ..slot(
                     name("dip", "Dip"),
                     Some("dip"),
-                    Some("only"),
+                    Some("3×8"),
                     vec![group(Role::Work, 3, fixed(8), working(1.0))],
                 )
             },
-            slot(name("front_squat", "Front Squat"), Some("front"), Some("only"), front.clone()),
+            slot(name("front_squat", "Front Squat"), Some("front"), Some("3×5"), front.clone()),
         ],
     };
     let light = DayView {
@@ -508,8 +508,10 @@ fn the_view_of_everything() -> ProgramView {
             vec![group(Role::Work, 3, fixed(5), of_max(0.7, "Squat", OneRepMax))],
         )],
     };
-    let only =
-        |groups| vec![StageView { id: "only".into(), name: "only".into(), groups, rules: vec![] }];
+    // A stage without a name is called by its sets.
+    let only = |name: &str, groups| {
+        vec![StageView { id: "only".into(), name: name.into(), groups, rules: vec![] }]
+    };
     let track = |id: &str, name: &str, start, stages: Vec<StageView>| TrackView {
         id: id.into(),
         name: name.into(),
@@ -550,7 +552,7 @@ fn the_view_of_everything() -> ProgramView {
                     vec![
                         StageView {
                             id: "a".into(),
-                            name: "a".into(),
+                            name: "3×8-12".into(),
                             groups: row_a,
                             rules: vec![
                                 rule(
@@ -580,7 +582,7 @@ fn the_view_of_everything() -> ProgramView {
                                     vec![Condition::LastSetReps { at_least: 8 }],
                                     vec![
                                         Action::TakeLifted { share: 0.9 },
-                                        Action::GoToStage { stage: "a".into() },
+                                        Action::GoToStage { stage: "3×8-12".into() },
                                     ],
                                 ),
                                 rule(vec![Condition::RpeAsPlanned], vec![]),
@@ -595,24 +597,24 @@ fn the_view_of_everything() -> ProgramView {
                     "curl",
                     "Curl",
                     TrackStart::OfTrack { share: 0.5, track: "Row".into() },
-                    only(vec![group(Role::Work, 3, fixed(10), working(1.0))]),
+                    only("3×10", vec![group(Role::Work, 3, fixed(10), working(1.0))]),
                 )
             },
             track(
                 "pull",
                 "Pull-Up",
                 TrackStart::OfMax { share: 0.5, lift: "Bench".into(), kind: FiveRepMax },
-                only(vec![group(Role::Work, 3, fixed(5), working(1.0))]),
+                only("3×5", vec![group(Role::Work, 3, fixed(5), working(1.0))]),
             ),
             track(
                 "dip",
                 "Dip",
                 TrackStart::Ask,
-                only(vec![group(Role::Work, 3, fixed(8), working(1.0))]),
+                only("3×8", vec![group(Role::Work, 3, fixed(8), working(1.0))]),
             ),
             // A share of a max in a stage is of the lift of the slot on the track, not of
             // the first slot.
-            track("front", "Front Squat", TrackStart::Ask, only(front)),
+            track("front", "Front Squat", TrackStart::Ask, only("3×5", front)),
         ],
         maxes: vec![
             MaxView {

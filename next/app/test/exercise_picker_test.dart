@@ -51,7 +51,9 @@ void main() {
       wrap: (real) =>
           slow = SlowChannel(real, (request) => request is RequestExercises && request.query == ''),
     );
-    await app.tap(find.byKey(const Key('free-training')));
+    slow.held = null;
+    await app.startEmpty();
+    slow.held = Completer();
     await tester.tap(find.byKey(const Key('add-exercise')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -103,7 +105,7 @@ void main() {
 
   testWidgets('a name that is known is found, one that is not can be added', (tester) async {
     final app = await Harness.start(tester, language: 'zh', size: phones['320x640']!);
-    await app.tap(find.byKey(const Key('free-training')));
+    await app.startEmpty();
     await app.tap(find.byKey(const Key('add-exercise')));
     await app.searchExercise('深蹲');
     expect(app.rows, contains('squat'));

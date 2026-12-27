@@ -60,6 +60,8 @@ pub struct ReviewedSet {
     pub volume: Weight,
     pub rated: bool,
     pub hard: bool,
+    /// Its reps are seconds.
+    pub timed: bool,
 }
 
 /// The sets of an exercise against a max the lifter measured.
@@ -136,6 +138,8 @@ pub struct QueuedSet {
     pub observed: Observed,
     pub note: String,
     pub deviates: bool,
+    /// The reps of `done` are seconds.
+    pub timed: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]

@@ -86,6 +86,21 @@ void main() {
   setUpAll(loadFonts);
 
   group('the start', () {
+    testWidgets('data that cannot be opened: Try again opens it when it can be', (tester) async {
+      late _BadChannel bad;
+      final app = await Harness.start(
+        tester,
+        wrap: (real) => bad = _BadChannel(real)..failing = true,
+      );
+      expect(find.byKey(const Key('unavailable')), findsOneWidget, reason: screenText());
+      await app.tapKey('reload');
+      expect(find.byKey(const Key('unavailable')), findsOneWidget, reason: 'it still fails');
+      bad.failing = false;
+      await app.tapKey('reload');
+      expect(find.byKey(const Key('unavailable')), findsNothing);
+      await app.startProgram();
+    });
+
     testWidgets('the bar and the name, words only when it takes long', (tester) async {
       final open = Completer<void>();
       final folder = Directory.systemTemp.createTempSync('fittin-app-');
@@ -856,7 +871,6 @@ void main() {
       await app.tapKey('table-file');
       await look('the questions of a table');
       await app.back();
-      await app.openMe('me-data');
       await app.show(find.byKey(const Key('import-tables')));
       await app.tapKey('import-tables');
       await app.settle(frames: const Duration(milliseconds: 800));

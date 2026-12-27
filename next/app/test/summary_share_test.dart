@@ -97,6 +97,7 @@ void main() {
       expect(card, findsOneWidget, reason: screenText());
       final record = view.records.first;
       expect(find.descendant(of: card, matching: find.text(record.exercise.name)), findsWidgets);
+      await app.show(find.byKey(Key('set-${record.set}')));
       expect(find.bySemanticsLabel(s.su('recordTag')), findsWidgets);
       expect(tester.takeException(), isNull);
     });

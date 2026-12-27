@@ -341,8 +341,6 @@ const enStrings = <String, String>{
   'tabBody': 'Body',
   'tabMe': 'Me',
   'comingTag': 'Coming in 2.0',
-  'comingAiTitle': 'Your training assistant',
-  'comingAiBody': 'Ask about your training, plan a block, or have a workout explained. This tab is being built.',
   'perSideShort': 'Per side',
   'onTheBar': 'On the bar',
   'barLabel': 'bar {w}',
@@ -375,8 +373,6 @@ const enStrings = <String, String>{
   'palette_oliveManuscript': 'Olive Manuscript',
   'eyebrowPlans': 'Programs',
   'titlePlans': 'Training plans',
-  'eyebrowAi': 'Assistant',
-  'titleAi': 'Fittin AI',
   'designGallery': 'Design gallery',
 };
 
@@ -684,8 +680,6 @@ const zhStrings = <String, String>{
   'tabBody': '身体',
   'tabMe': '我的',
   'comingTag': '2.0 即将推出',
-  'comingAiTitle': '你的训练助手',
-  'comingAiBody': '询问你的训练、规划一个周期，或让它讲解一次训练。这一页正在制作中。',
   'perSideShort': '每侧',
   'onTheBar': '杠上',
   'barLabel': '杠 {w}',
@@ -718,7 +712,5 @@ const zhStrings = <String, String>{
   'palette_oliveManuscript': '橄榄手稿',
   'eyebrowPlans': '计划',
   'titlePlans': '训练计划',
-  'eyebrowAi': '助手',
-  'titleAi': 'Fittin AI',
   'designGallery': '设计组件库',
 };

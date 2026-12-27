@@ -73,32 +73,22 @@ class BarChart extends StatelessWidget {
           onChosen(index);
         }
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTapUp: (tap) => choose(tap.localPosition.dx),
-          onHorizontalDragUpdate: (drag) => choose(drag.localPosition.dx),
-          child: SizedBox.fromSize(
-            size: size,
-            child: Stack(
-              children: [
-                Positioned.fill(child: CustomPaint(painter: painter)),
-                // One node per bar for a screen reader, a full column to touch.
-                for (final (i, bar) in bars.indexed)
-                  Positioned(
-                    left: plot.left + plot.width * i / bars.length,
-                    width: plot.width / bars.length,
-                    top: 0,
-                    bottom: 0,
-                    child: Semantics(
-                      button: true,
-                      selected: i == chosen,
-                      label: bar.semanticsLabel,
-                      onTap: () => onChosen(i),
-                    ),
-                  ),
-              ],
-            ),
+        // A bar is narrower than a finger, so the chart is one target: a tap or a drag takes
+        // the nearest column, and a screen reader steps through the bars.
+        final before = math.max(0, chosen - 1), after = math.min(bars.length - 1, chosen + 1);
+        return Semantics(
+          container: true,
+          value: bars[chosen].semanticsLabel,
+          increasedValue: bars[after].semanticsLabel,
+          decreasedValue: bars[before].semanticsLabel,
+          onIncrease: () => onChosen(after),
+          onDecrease: () => onChosen(before),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (tap) => choose(tap.localPosition.dx),
+            onHorizontalDragUpdate: (drag) => choose(drag.localPosition.dx),
+            child: CustomPaint(size: size, painter: painter),
           ),
         );
       },
