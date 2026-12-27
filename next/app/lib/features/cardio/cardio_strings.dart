@@ -34,7 +34,7 @@ class CardioStrings {
   String get import => _('Import a file', '导入文件');
   String get importSub => _('GPX, TCX, FIT or CSV', 'GPX、TCX、FIT 或 CSV');
   String get routes => _('Routes on this device', '本机路线');
-  String get routesSub => _('Where you were stays here', '你的位置只保存在本机');
+  String get routesSub => _('Fittin does not upload your routes', 'Fittin 不会上传你的路线');
   String never() => _('Not yet', '还没做过');
   String ago(double ms) {
     final days = _days(ms);
@@ -157,8 +157,8 @@ class CardioStrings {
   String accuracy(int metres) => _('± $metres m', '± $metres 米');
   String get allowTitle => _('Your position makes the route', '用定位记录路线');
   String get allowBody => _(
-    'It is used only while you record, and the route stays on this device.',
-    '只在记录期间使用，路线只保存在本机。',
+    'It is used only while you record, and Fittin does not upload the route.',
+    '只在记录期间使用，Fittin 不会上传路线。',
   );
   String get allow => _('Use my location', '使用定位');
   String get tryAgain => s.t('retry');
@@ -334,8 +334,8 @@ class CardioStrings {
   String get showMap => _('Show on a map', '在地图上查看');
   String get mapTitle => _('Load a map of this area?', '加载这一区域的地图？');
   String get mapBody => _(
-    'One point, the middle of the route, is sent through Fittin to AMap to get a picture. The route itself stays on this device.',
-    '为获取地图图片，会通过 Fittin 向高德发送路线中心的一个点。路线本身不会离开本机。',
+    'One point, the middle of the route, is sent through Fittin to AMap to get a picture. The route itself is not sent.',
+    '为获取地图图片，会通过 Fittin 向高德发送路线中心的一个点。不会发送路线本身。',
   );
   String get mapLoad => _('Load map', '加载地图');
   String get mapClose => _('Close map', '关闭地图');

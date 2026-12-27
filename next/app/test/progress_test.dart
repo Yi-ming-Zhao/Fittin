@@ -503,6 +503,20 @@ void main() {
     expect(find.byKey(const Key('body-front')), findsOneWidget);
   });
 
+  testWidgets('sets of an exercise without known muscles are counted and said', (tester) async {
+    final app = await Harness.start(tester);
+    await app.did(0, [
+      sq([(100, 5, 8)]),
+      ('mine', 'My machine', [(40, 10, null), (40, 10, null)]),
+    ]);
+    await app.openTab('pr');
+    await app.open(const Key('open-muscles'));
+    final load = (await tester.runAsync(() => app.core.muscleLoad(7)))!;
+    expect(load.unknown, 2);
+    await app.show(find.text(app.w.unknownSets(2)));
+    expect(find.text(app.w.unknownSets(2)), findsOneWidget);
+  });
+
   testWidgets('the calendar shows the workouts of a day and of a week', (tester) async {
     final app = await Harness.start(tester);
     await app.lifter();

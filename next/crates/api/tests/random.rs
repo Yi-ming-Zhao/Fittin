@@ -1267,7 +1267,9 @@ fn days_given_back() -> Vec<Request> {
         requests.push(Request::Command { workout, id: "done".into(), changes });
     }
     for at in 0..3 {
-        requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
+        // Every id is new, as the app makes them: a run keeps one change of each.
+        let (workout, id) = (format!("first{at}"), format!("back{at}"));
+        requests.push(Request::ReleaseWorkout { workout, id });
     }
     let place = |day| DayPlace { round: 0, block: 0, week: 0, day };
     requests.push(Request::StartReleased { id: "again".into(), at: place(0) });
@@ -1566,9 +1568,11 @@ const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo
 
 type Counts = BTreeMap<&'static str, (u32, u32)>;
 
-/// Nothing can be deleted before it was saved: one is asked for as long as the other was not
-/// answered.
-const NEEDED: [(&str, &str); 7] = [
+/// Nothing can be deleted or shared before it was saved: one is asked for as long as the
+/// other was not answered.
+const NEEDED: [(&str, &str); 9] = [
+    ("ImportFile", "ExportRoute"),
+    ("ImportRecords", "ExportRoute"),
     ("SaveMeasurement", "DeleteMeasurement"),
     ("SavePhoto", "DeletePhoto"),
     ("SaveCardioActivity", "DeleteCardioActivity"),
