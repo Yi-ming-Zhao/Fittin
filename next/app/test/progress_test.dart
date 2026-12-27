@@ -627,6 +627,36 @@ void main() {
     expect(find.byType(WorkoutRow), findsOneWidget);
   });
 
+  testWidgets('on a Monday the volume opens on last week, and says so', (tester) async {
+    late _Monday monday;
+    final app = await Harness.start(tester, wrap: (real) => monday = _Monday(real));
+    await app.did(0, [
+      sq([(100, 5, 7)]),
+    ]);
+    await app.openTab('pr');
+    final w = app.w;
+    final span = w.span(_Monday.before.$1, _Monday.before.$2);
+    String chosen() => tester.widget<Text>(find.byKey(const Key('chosen-week'))).data!;
+    monday.on = true;
+    await app.open(const Key('open-volume'));
+    expect(chosen(), span, reason: screenText());
+    expect(inKey('hard-sets', text('12')), findsOneWidget);
+    // This week is one tap away on the bars.
+    tester.widget<BarChart>(find.byType(BarChart)).onChosen(1);
+    await app.settle();
+    expect(chosen(), w.thisWeek);
+    expect(find.text(w.nothingThisWeek), findsOneWidget);
+
+    await app.tapText(w.cardio);
+    expect(chosen(), span, reason: screenText());
+    expect(find.byKey(const Key('cardio-run')), findsOneWidget);
+    await app.tapText(w.allKinds);
+    expect(chosen(), span);
+    expect(inKey('total-cardio', text('30:00')), findsOneWidget, reason: screenText());
+    await app.open(const Key('week-after'));
+    expect(chosen(), w.thisWeek);
+  });
+
   testWidgets('all lifts have a page with the last 30 days', (tester) async {
     final app = await Harness.start(tester);
     await app.lifter();
@@ -745,6 +775,73 @@ class _Failing implements CoreChannel {
   Future<Uint8List> send(Uint8List request) async => on
       ? const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize()
       : real.send(request);
+
+  @override
+  Future<void> close() => real.close();
+}
+
+/// The weeks of the volume as they are on Monday, 28 December 2026: training last week, and
+/// nothing yet in this one.
+class _Monday implements CoreChannel {
+  _Monday(this.real);
+
+  final CoreChannel real;
+  bool on = false;
+
+  static const before = (
+    Date(year: 2026, month: 12, day: 21),
+    Date(year: 2026, month: 12, day: 27),
+  );
+  static const now = (Date(year: 2026, month: 12, day: 28), Date(year: 2027, month: 1, day: 3));
+
+  static VolumeWeek _strength((Date, Date) days, int sets) {
+    final all = Work(volume: kg(500.0 * sets), hardSets: sets);
+    final none = Work(volume: kg(0), hardSets: 0);
+    return VolumeWeek(
+      first: days.$1,
+      last: days.$2,
+      current: days == now,
+      workouts: [if (sets > 0) 'w'],
+      all: all,
+      squat: all,
+      bench: none,
+      deadlift: none,
+      other: none,
+      exercises: const [],
+    );
+  }
+
+  static CardioWeekView _cardio((Date, Date) days, {required bool ran}) => CardioWeekView(
+    first: days.$1,
+    last: days.$2,
+    current: days == now,
+    total: CardioWeek(activities: ran ? 1 : 0, seconds: ran ? 1800 : 0),
+    cards: [
+      if (ran)
+        CardioCard(
+          id: 'run',
+          activity: 'cardio:running',
+          name: 'Running',
+          icon: const CardioIconRun(),
+          tempo: const TempoPerKm(),
+          at: DateTime(2026, 12, 23, 18).millisecondsSinceEpoch.toDouble(),
+          seconds: 1800,
+          source: const CardioSourceManual(),
+        ),
+    ],
+  );
+
+  @override
+  Future<Uint8List> send(Uint8List request) async =>
+      switch (on ? Request.bincodeDeserialize(request) : null) {
+        RequestVolume() => ResponseVolume(
+          value: [_strength(before, 12), _strength(now, 0)],
+        ).bincodeSerialize(),
+        RequestCardioWeeks() => ResponseCardioWeeks(
+          value: [_cardio(before, ran: true), _cardio(now, ran: false)],
+        ).bincodeSerialize(),
+        _ => real.send(request),
+      };
 
   @override
   Future<void> close() => real.close();

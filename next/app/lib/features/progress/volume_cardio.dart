@@ -2,6 +2,8 @@
 /// strength and cardio together, day by day.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/cardio_format.dart';
@@ -30,7 +32,7 @@ class CardioVolume extends StatefulWidget {
 
 class _CardioVolumeState extends State<CardioVolume>
     with Reads<List<CardioWeekView>, CardioVolume> {
-  /// The chosen week; the current one until the lifter chooses.
+  /// The chosen week; the last one with cardio until the lifter chooses.
   int? _week;
 
   @override
@@ -50,7 +52,8 @@ class _CardioVolumeState extends State<CardioVolume>
       );
     }
     String name(CardioWeekView week) => week.current ? w.thisWeek : w.span(week.first, week.last);
-    final chosen = (_week ?? weeks.length - 1).clamp(0, weeks.length - 1);
+    final open = weekToOpen(weeks, (week) => week.cards.isNotEmpty);
+    final chosen = (_week ?? open).clamp(0, weeks.length - 1);
     final week = weeks[chosen];
     final total = week.total;
     return Column(
@@ -146,12 +149,23 @@ class AllVolume extends StatefulWidget {
 }
 
 class _AllVolumeState extends State<AllVolume> with Reads<_Both, AllVolume> {
-  /// How many weeks ago.
-  int _ago = 0;
+  /// How many weeks ago; the last week with anything in it until the lifter chooses.
+  int? _chosen;
 
   @override
   Future<_Both> ask(Core core) async =>
       (strength: await core.volume(const VolumeByWeek()), cardio: await core.cardioWeeks());
+
+  static int _open(_Both both) {
+    int ago<T>(List<T> weeks, bool Function(T week) done) => weeks.any(done)
+        ? weeks.length - 1 - weekToOpen(weeks, done)
+        : math.max(both.strength.length, both.cardio.length);
+    final open = math.min(
+      ago(both.strength, (week) => week.workouts.isNotEmpty),
+      ago(both.cardio, (week) => week.cards.isNotEmpty),
+    );
+    return open < math.max(both.strength.length, both.cardio.length) ? open : 0;
+  }
 
   /// Both lists end with this week; one may begin earlier than the other.
   static T? _weekAgo<T>(List<T> weeks, int ago) =>
@@ -170,9 +184,10 @@ class _AllVolumeState extends State<AllVolume> with Reads<_Both, AllVolume> {
         body: w.bothEmptyBody,
       );
     }
-    final strength = _weekAgo(both.strength, _ago);
-    final cardio = _weekAgo(both.cardio, _ago);
-    final earlier = _ago + 1 < both.strength.length || _ago + 1 < both.cardio.length;
+    final ago = _chosen ?? _open(both);
+    final strength = _weekAgo(both.strength, ago);
+    final cardio = _weekAgo(both.cardio, ago);
+    final earlier = ago + 1 < both.strength.length || ago + 1 < both.cardio.length;
     final (first, last) = strength == null
         ? (cardio!.first, cardio.last)
         : (strength.first, strength.last);
@@ -190,18 +205,18 @@ class _AllVolumeState extends State<AllVolume> with Reads<_Both, AllVolume> {
                     key: const Key('week-before'),
                     icon: Icons.chevron_left_rounded,
                     label: w.earlierWeek,
-                    onTap: earlier ? () => setState(() => _ago++) : null,
+                    onTap: earlier ? () => setState(() => _chosen = ago + 1) : null,
                   ),
                   Expanded(
                     child: Column(
                       children: [
                         Text(
-                          _ago == 0 ? w.thisWeek : span,
+                          ago == 0 ? w.thisWeek : span,
                           key: const Key('chosen-week'),
                           textAlign: TextAlign.center,
                           style: context.type.heading,
                         ),
-                        if (_ago == 0)
+                        if (ago == 0)
                           Text(
                             span,
                             style: context.type.label.copyWith(
@@ -217,7 +232,7 @@ class _AllVolumeState extends State<AllVolume> with Reads<_Both, AllVolume> {
                     key: const Key('week-after'),
                     icon: Icons.chevron_right_rounded,
                     label: w.laterWeek,
-                    onTap: _ago > 0 ? () => setState(() => _ago--) : null,
+                    onTap: ago > 0 ? () => setState(() => _chosen = ago - 1) : null,
                   ),
                 ],
               ),

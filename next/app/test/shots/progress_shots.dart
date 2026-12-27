@@ -49,12 +49,8 @@ void main() {
     await open(const Key('tonnage'));
     await s.picture('volume-plan', tall: 1100);
     await app.tapText(w.cardio);
-    // Last week: on a Monday this one is empty.
-    final chart = s.tester.widget<BarChart>(find.byType(BarChart));
-    chart.onChosen(chart.bars.length - 2);
     await s.picture('volume-cardio', tall: 1000);
     await app.tapText(w.allKinds);
-    await open(const Key('week-before'));
     await s.picture('volume-all', tall: 1100);
     await back();
 
