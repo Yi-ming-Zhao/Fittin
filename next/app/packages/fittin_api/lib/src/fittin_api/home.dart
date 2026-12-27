@@ -66,9 +66,9 @@ class Home {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class Home {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Home &&
-        settings == other.settings &&
-        run == other.run &&
-        listEquals(open, other.open) &&
-        listEquals(recent, other.recent) &&
-        listEquals(trends, other.trends);
+    return other is Home
+      && settings == other.settings
+      && run == other.run
+      && listEquals(open, other.open)
+      && listEquals(recent, other.recent)
+      && listEquals(trends, other.trends);
   }
 
   @override
@@ -99,12 +99,12 @@ class Home {
 
     assert(() {
       fullString = '$runtimeType('
-          'settings: $settings, '
-          'run: $run, '
-          'open: $open, '
-          'recent: $recent, '
-          'trends: $trends'
-          ')';
+        'settings: $settings, '
+        'run: $run, '
+        'open: $open, '
+        'recent: $recent, '
+        'trends: $trends'
+        ')';
       return true;
     }());
 

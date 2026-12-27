@@ -5,8 +5,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fittin/app/app.dart';
+import 'package:fittin/app/demo.dart';
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/ids.dart';
+import 'package:fittin/app/preview.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
@@ -121,15 +123,28 @@ class Harness {
     CoreChannel? channel,
     CoreChannel Function(CoreChannel real)? wrap,
     Map<String, Object?> prefs = const {},
+    Demo demo = Demo.empty,
+    String? palette,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     final folder = Directory.systemTemp.createTempSync('fittin-app-');
+    if (demo != Demo.empty) {
+      // For pictures only (test/shots): the core of the tests has no made-up lifter.
+      File(Platform.environment['FITTIN_DEMO_DB']!).copySync('${folder.path}/fittin.db');
+    }
     final real = channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db');
     final core = Core(wrap == null ? real : wrap(real));
     final device = TestDevice()..prefs.addAll(prefs);
-    final state = AppState(core: core, device: device, deviceLanguage: language);
+    final state = AppState(
+      core: core,
+      device: device,
+      deviceLanguage: language,
+      forcedLanguage: demo == Demo.empty ? null : language,
+      forcedPalette: palette,
+      prepare: demo == Demo.empty ? null : () => dressDemo(demo, core),
+    );
     final harness = Harness._(tester, folder, core, state, device)..setClock();
     addTearDown(harness._close);
     await tester.pumpWidget(FittinApp(state: state));

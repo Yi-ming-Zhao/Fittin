@@ -9,21 +9,17 @@ abstract class Measurement {
   static Measurement deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return MeasurementRepetitions.load(deserializer);
-      case 1:
-        return MeasurementDuration.load(deserializer);
-      case 2:
-        return MeasurementDistance.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Measurement: ' + index.toString());
+      case 0: return MeasurementRepetitions.load(deserializer);
+      case 1: return MeasurementDuration.load(deserializer);
+      case 2: return MeasurementDistance.load(deserializer);
+      default: throw Exception('Unknown variant index for Measurement: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Measurement bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class Measurement {
   }
 }
 
+
 @immutable
 class MeasurementRepetitions extends Measurement {
-  const MeasurementRepetitions() : super();
+  const MeasurementRepetitions(
+  ) : super();
 
   static MeasurementRepetitions load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MeasurementRepetitions();
+    final instance = MeasurementRepetitions(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class MeasurementRepetitions extends Measurement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -80,11 +79,13 @@ class MeasurementRepetitions extends Measurement {
 
 @immutable
 class MeasurementDuration extends Measurement {
-  const MeasurementDuration() : super();
+  const MeasurementDuration(
+  ) : super();
 
   static MeasurementDuration load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MeasurementDuration();
+    final instance = MeasurementDuration(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +113,7 @@ class MeasurementDuration extends Measurement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -122,11 +123,13 @@ class MeasurementDuration extends Measurement {
 
 @immutable
 class MeasurementDistance extends Measurement {
-  const MeasurementDistance() : super();
+  const MeasurementDistance(
+  ) : super();
 
   static MeasurementDistance load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MeasurementDistance();
+    final instance = MeasurementDistance(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -154,7 +157,7 @@ class MeasurementDistance extends Measurement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

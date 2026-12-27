@@ -54,9 +54,9 @@ class Date {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,7 +64,10 @@ class Date {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Date && year == other.year && month == other.month && day == other.day;
+    return other is Date
+      && year == other.year
+      && month == other.month
+      && day == other.day;
   }
 
   @override
@@ -80,10 +83,10 @@ class Date {
 
     assert(() {
       fullString = '$runtimeType('
-          'year: $year, '
-          'month: $month, '
-          'day: $day'
-          ')';
+        'year: $year, '
+        'month: $month, '
+        'day: $day'
+        ')';
       return true;
     }());
 

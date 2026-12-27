@@ -60,9 +60,9 @@ class SetRef {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class SetRef {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SetRef &&
-        workout == other.workout &&
-        set == other.set &&
-        at == other.at &&
-        done == other.done;
+    return other is SetRef
+      && workout == other.workout
+      && set == other.set
+      && at == other.at
+      && done == other.done;
   }
 
   @override
@@ -91,11 +91,11 @@ class SetRef {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'set: $set, '
-          'at: $at, '
-          'done: $done'
-          ')';
+        'workout: $workout, '
+        'set: $set, '
+        'at: $at, '
+        'done: $done'
+        ')';
       return true;
     }());
 

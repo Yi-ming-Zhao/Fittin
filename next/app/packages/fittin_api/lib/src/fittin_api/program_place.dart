@@ -96,9 +96,9 @@ class ProgramPlace {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -106,17 +106,17 @@ class ProgramPlace {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramPlace &&
-        lift == other.lift &&
-        track == other.track &&
-        block == other.block &&
-        week == other.week &&
-        day == other.day &&
-        slot == other.slot &&
-        stage == other.stage &&
-        group == other.group &&
-        rule == other.rule &&
-        review == other.review;
+    return other is ProgramPlace
+      && lift == other.lift
+      && track == other.track
+      && block == other.block
+      && week == other.week
+      && day == other.day
+      && slot == other.slot
+      && stage == other.stage
+      && group == other.group
+      && rule == other.rule
+      && review == other.review;
   }
 
   @override
@@ -139,17 +139,17 @@ class ProgramPlace {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'track: $track, '
-          'block: $block, '
-          'week: $week, '
-          'day: $day, '
-          'slot: $slot, '
-          'stage: $stage, '
-          'group: $group, '
-          'rule: $rule, '
-          'review: $review'
-          ')';
+        'lift: $lift, '
+        'track: $track, '
+        'block: $block, '
+        'week: $week, '
+        'day: $day, '
+        'slot: $slot, '
+        'stage: $stage, '
+        'group: $group, '
+        'rule: $rule, '
+        'review: $review'
+        ')';
       return true;
     }());
 

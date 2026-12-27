@@ -9,21 +9,17 @@ abstract class Sureness {
   static Sureness deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return SurenessHigh.load(deserializer);
-      case 1:
-        return SurenessMedium.load(deserializer);
-      case 2:
-        return SurenessLow.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Sureness: ' + index.toString());
+      case 0: return SurenessHigh.load(deserializer);
+      case 1: return SurenessMedium.load(deserializer);
+      case 2: return SurenessLow.load(deserializer);
+      default: throw Exception('Unknown variant index for Sureness: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Sureness bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class Sureness {
   }
 }
 
+
 @immutable
 class SurenessHigh extends Sureness {
-  const SurenessHigh() : super();
+  const SurenessHigh(
+  ) : super();
 
   static SurenessHigh load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SurenessHigh();
+    final instance = SurenessHigh(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class SurenessHigh extends Sureness {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -80,11 +79,13 @@ class SurenessHigh extends Sureness {
 
 @immutable
 class SurenessMedium extends Sureness {
-  const SurenessMedium() : super();
+  const SurenessMedium(
+  ) : super();
 
   static SurenessMedium load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SurenessMedium();
+    final instance = SurenessMedium(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -112,7 +113,7 @@ class SurenessMedium extends Sureness {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -122,11 +123,13 @@ class SurenessMedium extends Sureness {
 
 @immutable
 class SurenessLow extends Sureness {
-  const SurenessLow() : super();
+  const SurenessLow(
+  ) : super();
 
   static SurenessLow load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SurenessLow();
+    final instance = SurenessLow(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -154,7 +157,7 @@ class SurenessLow extends Sureness {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

@@ -72,9 +72,9 @@ class ProposalView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class ProposalView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProposalView &&
-        key == other.key &&
-        lift == other.lift &&
-        kind == other.kind &&
-        add == other.add &&
-        from == other.from &&
-        to == other.to;
+    return other is ProposalView
+      && key == other.key
+      && lift == other.lift
+      && kind == other.kind
+      && add == other.add
+      && from == other.from
+      && to == other.to;
   }
 
   @override
@@ -107,13 +107,13 @@ class ProposalView {
 
     assert(() {
       fullString = '$runtimeType('
-          'key: $key, '
-          'lift: $lift, '
-          'kind: $kind, '
-          'add: $add, '
-          'from: $from, '
-          'to: $to'
-          ')';
+        'key: $key, '
+        'lift: $lift, '
+        'kind: $kind, '
+        'add: $add, '
+        'from: $from, '
+        'to: $to'
+        ')';
       return true;
     }());
 

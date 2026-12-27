@@ -72,9 +72,9 @@ class GroupView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class GroupView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GroupView &&
-        role == other.role &&
-        sets == other.sets &&
-        untilRpe == other.untilRpe &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        load == other.load;
+    return other is GroupView
+      && role == other.role
+      && sets == other.sets
+      && untilRpe == other.untilRpe
+      && reps == other.reps
+      && rpe == other.rpe
+      && load == other.load;
   }
 
   @override
@@ -107,13 +107,13 @@ class GroupView {
 
     assert(() {
       fullString = '$runtimeType('
-          'role: $role, '
-          'sets: $sets, '
-          'untilRpe: $untilRpe, '
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'load: $load'
-          ')';
+        'role: $role, '
+        'sets: $sets, '
+        'untilRpe: $untilRpe, '
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'load: $load'
+        ')';
       return true;
     }());
 

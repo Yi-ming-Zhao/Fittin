@@ -48,9 +48,9 @@ class LiftMax {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class LiftMax {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftMax && lift == other.lift && max == other.max;
+    return other is LiftMax
+      && lift == other.lift
+      && max == other.max;
   }
 
   @override
@@ -73,9 +75,9 @@ class LiftMax {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'max: $max'
-          ')';
+        'lift: $lift, '
+        'max: $max'
+        ')';
       return true;
     }());
 

@@ -9,23 +9,18 @@ abstract class Reps {
   static Reps deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return RepsFixed.load(deserializer);
-      case 1:
-        return RepsRange.load(deserializer);
-      case 2:
-        return RepsAmrap.load(deserializer);
-      case 3:
-        return RepsSeconds.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Reps: ' + index.toString());
+      case 0: return RepsFixed.load(deserializer);
+      case 1: return RepsRange.load(deserializer);
+      case 2: return RepsAmrap.load(deserializer);
+      case 3: return RepsSeconds.load(deserializer);
+      default: throw Exception('Unknown variant index for Reps: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Reps bincodeDeserialize(Uint8List input) {
@@ -37,6 +32,7 @@ abstract class Reps {
     return value;
   }
 }
+
 
 @immutable
 class RepsFixed extends Reps {
@@ -75,7 +71,8 @@ class RepsFixed extends Reps {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepsFixed && reps == other.reps;
+    return other is RepsFixed
+      && reps == other.reps;
   }
 
   @override
@@ -87,8 +84,8 @@ class RepsFixed extends Reps {
 
     assert(() {
       fullString = '$runtimeType('
-          'reps: $reps'
-          ')';
+        'reps: $reps'
+        ')';
       return true;
     }());
 
@@ -139,7 +136,9 @@ class RepsRange extends Reps {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepsRange && min == other.min && max == other.max;
+    return other is RepsRange
+      && min == other.min
+      && max == other.max;
   }
 
   @override
@@ -154,9 +153,9 @@ class RepsRange extends Reps {
 
     assert(() {
       fullString = '$runtimeType('
-          'min: $min, '
-          'max: $max'
-          ')';
+        'min: $min, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -207,7 +206,9 @@ class RepsAmrap extends Reps {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepsAmrap && min == other.min && cap == other.cap;
+    return other is RepsAmrap
+      && min == other.min
+      && cap == other.cap;
   }
 
   @override
@@ -222,9 +223,9 @@ class RepsAmrap extends Reps {
 
     assert(() {
       fullString = '$runtimeType('
-          'min: $min, '
-          'cap: $cap'
-          ')';
+        'min: $min, '
+        'cap: $cap'
+        ')';
       return true;
     }());
 
@@ -269,7 +270,8 @@ class RepsSeconds extends Reps {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepsSeconds && seconds == other.seconds;
+    return other is RepsSeconds
+      && seconds == other.seconds;
   }
 
   @override
@@ -281,8 +283,8 @@ class RepsSeconds extends Reps {
 
     assert(() {
       fullString = '$runtimeType('
-          'seconds: $seconds'
-          ')';
+        'seconds: $seconds'
+        ')';
       return true;
     }());
 

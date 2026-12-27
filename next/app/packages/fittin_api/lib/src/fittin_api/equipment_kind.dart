@@ -9,31 +9,22 @@ abstract class EquipmentKind {
   static EquipmentKind deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return EquipmentKindBarbell.load(deserializer);
-      case 1:
-        return EquipmentKindDumbbell.load(deserializer);
-      case 2:
-        return EquipmentKindKettlebell.load(deserializer);
-      case 3:
-        return EquipmentKindCable.load(deserializer);
-      case 4:
-        return EquipmentKindMachine.load(deserializer);
-      case 5:
-        return EquipmentKindBodyweight.load(deserializer);
-      case 6:
-        return EquipmentKindBand.load(deserializer);
-      case 7:
-        return EquipmentKindMixed.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for EquipmentKind: ' + index.toString());
+      case 0: return EquipmentKindBarbell.load(deserializer);
+      case 1: return EquipmentKindDumbbell.load(deserializer);
+      case 2: return EquipmentKindKettlebell.load(deserializer);
+      case 3: return EquipmentKindCable.load(deserializer);
+      case 4: return EquipmentKindMachine.load(deserializer);
+      case 5: return EquipmentKindBodyweight.load(deserializer);
+      case 6: return EquipmentKindBand.load(deserializer);
+      case 7: return EquipmentKindMixed.load(deserializer);
+      default: throw Exception('Unknown variant index for EquipmentKind: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static EquipmentKind bincodeDeserialize(Uint8List input) {
@@ -46,13 +37,16 @@ abstract class EquipmentKind {
   }
 }
 
+
 @immutable
 class EquipmentKindBarbell extends EquipmentKind {
-  const EquipmentKindBarbell() : super();
+  const EquipmentKindBarbell(
+  ) : super();
 
   static EquipmentKindBarbell load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindBarbell();
+    final instance = EquipmentKindBarbell(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -80,7 +74,7 @@ class EquipmentKindBarbell extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -90,11 +84,13 @@ class EquipmentKindBarbell extends EquipmentKind {
 
 @immutable
 class EquipmentKindDumbbell extends EquipmentKind {
-  const EquipmentKindDumbbell() : super();
+  const EquipmentKindDumbbell(
+  ) : super();
 
   static EquipmentKindDumbbell load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindDumbbell();
+    final instance = EquipmentKindDumbbell(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -122,7 +118,7 @@ class EquipmentKindDumbbell extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -132,11 +128,13 @@ class EquipmentKindDumbbell extends EquipmentKind {
 
 @immutable
 class EquipmentKindKettlebell extends EquipmentKind {
-  const EquipmentKindKettlebell() : super();
+  const EquipmentKindKettlebell(
+  ) : super();
 
   static EquipmentKindKettlebell load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindKettlebell();
+    final instance = EquipmentKindKettlebell(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -164,7 +162,7 @@ class EquipmentKindKettlebell extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -174,11 +172,13 @@ class EquipmentKindKettlebell extends EquipmentKind {
 
 @immutable
 class EquipmentKindCable extends EquipmentKind {
-  const EquipmentKindCable() : super();
+  const EquipmentKindCable(
+  ) : super();
 
   static EquipmentKindCable load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindCable();
+    final instance = EquipmentKindCable(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -206,7 +206,7 @@ class EquipmentKindCable extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -216,11 +216,13 @@ class EquipmentKindCable extends EquipmentKind {
 
 @immutable
 class EquipmentKindMachine extends EquipmentKind {
-  const EquipmentKindMachine() : super();
+  const EquipmentKindMachine(
+  ) : super();
 
   static EquipmentKindMachine load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindMachine();
+    final instance = EquipmentKindMachine(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -248,7 +250,7 @@ class EquipmentKindMachine extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -258,11 +260,13 @@ class EquipmentKindMachine extends EquipmentKind {
 
 @immutable
 class EquipmentKindBodyweight extends EquipmentKind {
-  const EquipmentKindBodyweight() : super();
+  const EquipmentKindBodyweight(
+  ) : super();
 
   static EquipmentKindBodyweight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindBodyweight();
+    final instance = EquipmentKindBodyweight(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -290,7 +294,7 @@ class EquipmentKindBodyweight extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -300,11 +304,13 @@ class EquipmentKindBodyweight extends EquipmentKind {
 
 @immutable
 class EquipmentKindBand extends EquipmentKind {
-  const EquipmentKindBand() : super();
+  const EquipmentKindBand(
+  ) : super();
 
   static EquipmentKindBand load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindBand();
+    final instance = EquipmentKindBand(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -332,7 +338,7 @@ class EquipmentKindBand extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -342,11 +348,13 @@ class EquipmentKindBand extends EquipmentKind {
 
 @immutable
 class EquipmentKindMixed extends EquipmentKind {
-  const EquipmentKindMixed() : super();
+  const EquipmentKindMixed(
+  ) : super();
 
   static EquipmentKindMixed load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EquipmentKindMixed();
+    final instance = EquipmentKindMixed(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -374,7 +382,7 @@ class EquipmentKindMixed extends EquipmentKind {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

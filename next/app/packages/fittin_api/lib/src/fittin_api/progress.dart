@@ -78,9 +78,9 @@ class Progress {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -88,14 +88,14 @@ class Progress {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Progress &&
-        listEquals(lifts, other.lifts) &&
-        listEquals(others, other.others) &&
-        estimatedTotal == other.estimatedTotal &&
-        liftedTotal == other.liftedTotal &&
-        listEquals(milestones, other.milestones) &&
-        unread == other.unread &&
-        overview == other.overview;
+    return other is Progress
+      && listEquals(lifts, other.lifts)
+      && listEquals(others, other.others)
+      && estimatedTotal == other.estimatedTotal
+      && liftedTotal == other.liftedTotal
+      && listEquals(milestones, other.milestones)
+      && unread == other.unread
+      && overview == other.overview;
   }
 
   @override
@@ -115,14 +115,14 @@ class Progress {
 
     assert(() {
       fullString = '$runtimeType('
-          'lifts: $lifts, '
-          'others: $others, '
-          'estimatedTotal: $estimatedTotal, '
-          'liftedTotal: $liftedTotal, '
-          'milestones: $milestones, '
-          'unread: $unread, '
-          'overview: $overview'
-          ')';
+        'lifts: $lifts, '
+        'others: $others, '
+        'estimatedTotal: $estimatedTotal, '
+        'liftedTotal: $liftedTotal, '
+        'milestones: $milestones, '
+        'unread: $unread, '
+        'overview: $overview'
+        ')';
       return true;
     }());
 

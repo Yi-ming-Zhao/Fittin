@@ -9,19 +9,16 @@ abstract class Role {
   static Role deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return RoleWarmup.load(deserializer);
-      case 1:
-        return RoleWork.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Role: ' + index.toString());
+      case 0: return RoleWarmup.load(deserializer);
+      case 1: return RoleWork.load(deserializer);
+      default: throw Exception('Unknown variant index for Role: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Role bincodeDeserialize(Uint8List input) {
@@ -34,13 +31,16 @@ abstract class Role {
   }
 }
 
+
 @immutable
 class RoleWarmup extends Role {
-  const RoleWarmup() : super();
+  const RoleWarmup(
+  ) : super();
 
   static RoleWarmup load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RoleWarmup();
+    final instance = RoleWarmup(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -68,7 +68,7 @@ class RoleWarmup extends Role {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -78,11 +78,13 @@ class RoleWarmup extends Role {
 
 @immutable
 class RoleWork extends Role {
-  const RoleWork() : super();
+  const RoleWork(
+  ) : super();
 
   static RoleWork load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RoleWork();
+    final instance = RoleWork(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -110,7 +112,7 @@ class RoleWork extends Role {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

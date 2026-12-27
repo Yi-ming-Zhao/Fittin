@@ -130,6 +130,7 @@ dependencies = [
  "fittin-plan",
  "fittin-session",
  "fittin-store",
+ "fittin-tables",
  "serde",
  "serde-generate",
  "serde-reflection",
@@ -217,6 +218,13 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fittin-tables"
+version = "0.1.0"
+dependencies = [
+ "fittin-core",
 ]
 
 [[package]]

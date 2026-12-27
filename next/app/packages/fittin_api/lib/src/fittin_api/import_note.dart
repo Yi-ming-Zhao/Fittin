@@ -9,27 +9,20 @@ abstract class ImportNote {
   static ImportNote deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return ImportNoteEmptyParts.load(deserializer);
-      case 1:
-        return ImportNoteDropSetsLeftOut.load(deserializer);
-      case 2:
-        return ImportNoteNumbersMoved.load(deserializer);
-      case 3:
-        return ImportNoteCableStackInKilograms.load(deserializer);
-      case 4:
-        return ImportNoteRulesLeftOut.load(deserializer);
-      case 5:
-        return ImportNoteOwnMax.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for ImportNote: ' + index.toString());
+      case 0: return ImportNoteEmptyParts.load(deserializer);
+      case 1: return ImportNoteDropSetsLeftOut.load(deserializer);
+      case 2: return ImportNoteNumbersMoved.load(deserializer);
+      case 3: return ImportNoteCableStackInKilograms.load(deserializer);
+      case 4: return ImportNoteRulesLeftOut.load(deserializer);
+      case 5: return ImportNoteOwnMax.load(deserializer);
+      default: throw Exception('Unknown variant index for ImportNote: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static ImportNote bincodeDeserialize(Uint8List input) {
@@ -42,13 +35,16 @@ abstract class ImportNote {
   }
 }
 
+
 @immutable
 class ImportNoteEmptyParts extends ImportNote {
-  const ImportNoteEmptyParts() : super();
+  const ImportNoteEmptyParts(
+  ) : super();
 
   static ImportNoteEmptyParts load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteEmptyParts();
+    final instance = ImportNoteEmptyParts(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -76,7 +72,7 @@ class ImportNoteEmptyParts extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -86,11 +82,13 @@ class ImportNoteEmptyParts extends ImportNote {
 
 @immutable
 class ImportNoteDropSetsLeftOut extends ImportNote {
-  const ImportNoteDropSetsLeftOut() : super();
+  const ImportNoteDropSetsLeftOut(
+  ) : super();
 
   static ImportNoteDropSetsLeftOut load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteDropSetsLeftOut();
+    final instance = ImportNoteDropSetsLeftOut(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -118,7 +116,7 @@ class ImportNoteDropSetsLeftOut extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -128,11 +126,13 @@ class ImportNoteDropSetsLeftOut extends ImportNote {
 
 @immutable
 class ImportNoteNumbersMoved extends ImportNote {
-  const ImportNoteNumbersMoved() : super();
+  const ImportNoteNumbersMoved(
+  ) : super();
 
   static ImportNoteNumbersMoved load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteNumbersMoved();
+    final instance = ImportNoteNumbersMoved(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -160,7 +160,7 @@ class ImportNoteNumbersMoved extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -170,11 +170,13 @@ class ImportNoteNumbersMoved extends ImportNote {
 
 @immutable
 class ImportNoteCableStackInKilograms extends ImportNote {
-  const ImportNoteCableStackInKilograms() : super();
+  const ImportNoteCableStackInKilograms(
+  ) : super();
 
   static ImportNoteCableStackInKilograms load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteCableStackInKilograms();
+    final instance = ImportNoteCableStackInKilograms(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -202,7 +204,7 @@ class ImportNoteCableStackInKilograms extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -212,11 +214,13 @@ class ImportNoteCableStackInKilograms extends ImportNote {
 
 @immutable
 class ImportNoteRulesLeftOut extends ImportNote {
-  const ImportNoteRulesLeftOut() : super();
+  const ImportNoteRulesLeftOut(
+  ) : super();
 
   static ImportNoteRulesLeftOut load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteRulesLeftOut();
+    final instance = ImportNoteRulesLeftOut(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -244,7 +248,7 @@ class ImportNoteRulesLeftOut extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -254,11 +258,13 @@ class ImportNoteRulesLeftOut extends ImportNote {
 
 @immutable
 class ImportNoteOwnMax extends ImportNote {
-  const ImportNoteOwnMax() : super();
+  const ImportNoteOwnMax(
+  ) : super();
 
   static ImportNoteOwnMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteOwnMax();
+    final instance = ImportNoteOwnMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -286,7 +292,7 @@ class ImportNoteOwnMax extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

@@ -9,33 +9,23 @@ abstract class TextFault {
   static TextFault deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return TextFaultEmpty.load(deserializer);
-      case 1:
-        return TextFaultNoExercise.load(deserializer);
-      case 2:
-        return TextFaultUnknownExercise.load(deserializer);
-      case 3:
-        return TextFaultNotSetsByReps.load(deserializer);
-      case 4:
-        return TextFaultNotReps.load(deserializer);
-      case 5:
-        return TextFaultNotALoad.load(deserializer);
-      case 6:
-        return TextFaultNotAnRpe.load(deserializer);
-      case 7:
-        return TextFaultOneTooMany.load(deserializer);
-      case 8:
-        return TextFaultGroup.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for TextFault: ' + index.toString());
+      case 0: return TextFaultEmpty.load(deserializer);
+      case 1: return TextFaultNoExercise.load(deserializer);
+      case 2: return TextFaultUnknownExercise.load(deserializer);
+      case 3: return TextFaultNotSetsByReps.load(deserializer);
+      case 4: return TextFaultNotReps.load(deserializer);
+      case 5: return TextFaultNotALoad.load(deserializer);
+      case 6: return TextFaultNotAnRpe.load(deserializer);
+      case 7: return TextFaultOneTooMany.load(deserializer);
+      case 8: return TextFaultGroup.load(deserializer);
+      default: throw Exception('Unknown variant index for TextFault: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static TextFault bincodeDeserialize(Uint8List input) {
@@ -48,13 +38,16 @@ abstract class TextFault {
   }
 }
 
+
 @immutable
 class TextFaultEmpty extends TextFault {
-  const TextFaultEmpty() : super();
+  const TextFaultEmpty(
+  ) : super();
 
   static TextFaultEmpty load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TextFaultEmpty();
+    final instance = TextFaultEmpty(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -82,7 +75,7 @@ class TextFaultEmpty extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -92,11 +85,13 @@ class TextFaultEmpty extends TextFault {
 
 @immutable
 class TextFaultNoExercise extends TextFault {
-  const TextFaultNoExercise() : super();
+  const TextFaultNoExercise(
+  ) : super();
 
   static TextFaultNoExercise load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TextFaultNoExercise();
+    final instance = TextFaultNoExercise(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -124,7 +119,7 @@ class TextFaultNoExercise extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -169,7 +164,8 @@ class TextFaultUnknownExercise extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultUnknownExercise && name == other.name;
+    return other is TextFaultUnknownExercise
+      && name == other.name;
   }
 
   @override
@@ -181,8 +177,8 @@ class TextFaultUnknownExercise extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name'
-          ')';
+        'name: $name'
+        ')';
       return true;
     }());
 
@@ -227,7 +223,8 @@ class TextFaultNotSetsByReps extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultNotSetsByReps && word == other.word;
+    return other is TextFaultNotSetsByReps
+      && word == other.word;
   }
 
   @override
@@ -239,8 +236,8 @@ class TextFaultNotSetsByReps extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'word: $word'
-          ')';
+        'word: $word'
+        ')';
       return true;
     }());
 
@@ -285,7 +282,8 @@ class TextFaultNotReps extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultNotReps && word == other.word;
+    return other is TextFaultNotReps
+      && word == other.word;
   }
 
   @override
@@ -297,8 +295,8 @@ class TextFaultNotReps extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'word: $word'
-          ')';
+        'word: $word'
+        ')';
       return true;
     }());
 
@@ -343,7 +341,8 @@ class TextFaultNotALoad extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultNotALoad && word == other.word;
+    return other is TextFaultNotALoad
+      && word == other.word;
   }
 
   @override
@@ -355,8 +354,8 @@ class TextFaultNotALoad extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'word: $word'
-          ')';
+        'word: $word'
+        ')';
       return true;
     }());
 
@@ -401,7 +400,8 @@ class TextFaultNotAnRpe extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultNotAnRpe && word == other.word;
+    return other is TextFaultNotAnRpe
+      && word == other.word;
   }
 
   @override
@@ -413,8 +413,8 @@ class TextFaultNotAnRpe extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'word: $word'
-          ')';
+        'word: $word'
+        ')';
       return true;
     }());
 
@@ -459,7 +459,8 @@ class TextFaultOneTooMany extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultOneTooMany && word == other.word;
+    return other is TextFaultOneTooMany
+      && word == other.word;
   }
 
   @override
@@ -471,8 +472,8 @@ class TextFaultOneTooMany extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'word: $word'
-          ')';
+        'word: $word'
+        ')';
       return true;
     }());
 
@@ -517,7 +518,8 @@ class TextFaultGroup extends TextFault {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TextFaultGroup && problem == other.problem;
+    return other is TextFaultGroup
+      && problem == other.problem;
   }
 
   @override
@@ -529,8 +531,8 @@ class TextFaultGroup extends TextFault {
 
     assert(() {
       fullString = '$runtimeType('
-          'problem: $problem'
-          ')';
+        'problem: $problem'
+        ')';
       return true;
     }());
 

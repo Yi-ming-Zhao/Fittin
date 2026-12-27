@@ -5,9 +5,10 @@ use fittin_engine::run::{self, DayRef, Performed, PlannedCopy, WeekRef};
 use fittin_plan::program as plan;
 
 use crate::wire::{
-    DayPlace, DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning,
-    MaxKind, Measurement, Missing, Movement, Muscle, PalettePart, Pick, PlateCount, Plates,
-    Position, Reps, Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
+    DayPlace, DoneSet, DropSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load,
+    LoadMeaning, MaxKind, Measurement, Missing, Movement, Muscle, Observed, Outcome, PalettePart,
+    Pick, PlateCount, Plates, Position, Reps, Role, TableField, Target, Technique, Variation,
+    WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -34,6 +35,8 @@ macro_rules! same_words {
 same_words! {
     plan::MaxKind => MaxKind { TrainingMax, OneRepMax, FiveRepMax }
     plan::WeekKind => WeekKind { Normal, Deload, Taper, Test }
+    fittin_tables::Field => TableField { Date, Time, Workout, WorkoutId, Exercise, ExerciseId, Weight, Unit, Reps, Seconds, Sets, Set, Rpe, Left, Note, Status, Role, Setup }
+    fittin_session::Outcome => Outcome { Missed, Failed, Assisted, Partial }
     fittin_core::Kind => EquipmentKind { Barbell, Dumbbell, Kettlebell, Cable, Machine, Bodyweight, Band, Mixed }
     fittin_library::Movement => Movement { Squat, Hinge, HorizontalPress, VerticalPress, HorizontalPull, VerticalPull, KneeDominant, HipExtension, ElbowFlexion, ElbowExtension, ShoulderAbduction, ShoulderExternalRotation, Locomotion, Core, KneeFlexion, HipAbduction, HipAdduction, HipFlexion, AnklePlantarFlexion, AnkleDorsiflexion, WristFlexion, WristExtension, ShoulderFlexion, HorizontalAdduction, ScapularElevation, OlympicLift }
     fittin_library::Muscle => Muscle { Chest, AnteriorDeltoids, LateralDeltoids, RearDeltoids, Triceps, Biceps, Forearms, Lats, UpperBack, LowerBack, Core, Glutes, Quadriceps, Hamstrings, Calves, Adductors, RotatorCuff, HipFlexors, TibialisAnterior }
@@ -177,6 +180,32 @@ pub(crate) fn performed(done: DoneSet) -> Result<Performed, Failure> {
         Some(rpe) => Some(Rpe::new(rpe).ok_or_else(|| bad(format!("{rpe} is not an RPE")))?),
     };
     Ok(Performed { weight: core_weight_or_none(done.weight)?, reps: done.reps, rpe })
+}
+
+pub(crate) fn dropped(dropped: &fittin_session::Dropped) -> DropSet {
+    DropSet { weight: dropped.weight.map(weight), reps: dropped.reps }
+}
+
+pub(crate) fn core_dropped(drop: &DropSet) -> Result<fittin_session::Dropped, Failure> {
+    Ok(fittin_session::Dropped { weight: core_weight_or_none(drop.weight)?, reps: drop.reps })
+}
+
+pub(crate) fn observed(observed: &fittin_session::Observed) -> Observed {
+    Observed {
+        left: observed.left,
+        outcome: observed.outcome.map(Into::into),
+        standard_met: observed.standard_met,
+        setup: observed.setup.clone(),
+    }
+}
+
+pub(crate) fn core_observed(observed: &Observed) -> fittin_session::Observed {
+    fittin_session::Observed {
+        left: observed.left,
+        outcome: observed.outcome.map(Into::into),
+        standard_met: observed.standard_met,
+        setup: observed.setup.trim().to_string(),
+    }
 }
 
 pub(crate) fn pick(pick: Pick) -> fittin_core::Pick {

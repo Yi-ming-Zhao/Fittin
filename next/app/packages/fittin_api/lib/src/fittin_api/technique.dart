@@ -9,37 +9,25 @@ abstract class Technique {
   static Technique deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return TechniquePaused.load(deserializer);
-      case 1:
-        return TechniqueTempo.load(deserializer);
-      case 2:
-        return TechniqueDropSet.load(deserializer);
-      case 3:
-        return TechniqueTwentyOne.load(deserializer);
-      case 4:
-        return TechniqueAssisted.load(deserializer);
-      case 5:
-        return TechniqueExplosive.load(deserializer);
-      case 6:
-        return TechniqueIsometric.load(deserializer);
-      case 7:
-        return TechniquePartial.load(deserializer);
-      case 8:
-        return TechniqueDeficit.load(deserializer);
-      case 9:
-        return TechniqueElevated.load(deserializer);
-      case 10:
-        return TechniqueConstantTension.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Technique: ' + index.toString());
+      case 0: return TechniquePaused.load(deserializer);
+      case 1: return TechniqueTempo.load(deserializer);
+      case 2: return TechniqueDropSet.load(deserializer);
+      case 3: return TechniqueTwentyOne.load(deserializer);
+      case 4: return TechniqueAssisted.load(deserializer);
+      case 5: return TechniqueExplosive.load(deserializer);
+      case 6: return TechniqueIsometric.load(deserializer);
+      case 7: return TechniquePartial.load(deserializer);
+      case 8: return TechniqueDeficit.load(deserializer);
+      case 9: return TechniqueElevated.load(deserializer);
+      case 10: return TechniqueConstantTension.load(deserializer);
+      default: throw Exception('Unknown variant index for Technique: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Technique bincodeDeserialize(Uint8List input) {
@@ -52,13 +40,16 @@ abstract class Technique {
   }
 }
 
+
 @immutable
 class TechniquePaused extends Technique {
-  const TechniquePaused() : super();
+  const TechniquePaused(
+  ) : super();
 
   static TechniquePaused load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniquePaused();
+    final instance = TechniquePaused(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -86,7 +77,7 @@ class TechniquePaused extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -96,11 +87,13 @@ class TechniquePaused extends Technique {
 
 @immutable
 class TechniqueTempo extends Technique {
-  const TechniqueTempo() : super();
+  const TechniqueTempo(
+  ) : super();
 
   static TechniqueTempo load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueTempo();
+    final instance = TechniqueTempo(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -128,7 +121,7 @@ class TechniqueTempo extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -138,11 +131,13 @@ class TechniqueTempo extends Technique {
 
 @immutable
 class TechniqueDropSet extends Technique {
-  const TechniqueDropSet() : super();
+  const TechniqueDropSet(
+  ) : super();
 
   static TechniqueDropSet load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueDropSet();
+    final instance = TechniqueDropSet(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -170,7 +165,7 @@ class TechniqueDropSet extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -180,11 +175,13 @@ class TechniqueDropSet extends Technique {
 
 @immutable
 class TechniqueTwentyOne extends Technique {
-  const TechniqueTwentyOne() : super();
+  const TechniqueTwentyOne(
+  ) : super();
 
   static TechniqueTwentyOne load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueTwentyOne();
+    final instance = TechniqueTwentyOne(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -212,7 +209,7 @@ class TechniqueTwentyOne extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -222,11 +219,13 @@ class TechniqueTwentyOne extends Technique {
 
 @immutable
 class TechniqueAssisted extends Technique {
-  const TechniqueAssisted() : super();
+  const TechniqueAssisted(
+  ) : super();
 
   static TechniqueAssisted load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueAssisted();
+    final instance = TechniqueAssisted(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -254,7 +253,7 @@ class TechniqueAssisted extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -264,11 +263,13 @@ class TechniqueAssisted extends Technique {
 
 @immutable
 class TechniqueExplosive extends Technique {
-  const TechniqueExplosive() : super();
+  const TechniqueExplosive(
+  ) : super();
 
   static TechniqueExplosive load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueExplosive();
+    final instance = TechniqueExplosive(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -296,7 +297,7 @@ class TechniqueExplosive extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -306,11 +307,13 @@ class TechniqueExplosive extends Technique {
 
 @immutable
 class TechniqueIsometric extends Technique {
-  const TechniqueIsometric() : super();
+  const TechniqueIsometric(
+  ) : super();
 
   static TechniqueIsometric load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueIsometric();
+    final instance = TechniqueIsometric(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -338,7 +341,7 @@ class TechniqueIsometric extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -348,11 +351,13 @@ class TechniqueIsometric extends Technique {
 
 @immutable
 class TechniquePartial extends Technique {
-  const TechniquePartial() : super();
+  const TechniquePartial(
+  ) : super();
 
   static TechniquePartial load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniquePartial();
+    final instance = TechniquePartial(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -380,7 +385,7 @@ class TechniquePartial extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -390,11 +395,13 @@ class TechniquePartial extends Technique {
 
 @immutable
 class TechniqueDeficit extends Technique {
-  const TechniqueDeficit() : super();
+  const TechniqueDeficit(
+  ) : super();
 
   static TechniqueDeficit load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueDeficit();
+    final instance = TechniqueDeficit(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -422,7 +429,7 @@ class TechniqueDeficit extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -432,11 +439,13 @@ class TechniqueDeficit extends Technique {
 
 @immutable
 class TechniqueElevated extends Technique {
-  const TechniqueElevated() : super();
+  const TechniqueElevated(
+  ) : super();
 
   static TechniqueElevated load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueElevated();
+    final instance = TechniqueElevated(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -464,7 +473,7 @@ class TechniqueElevated extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -474,11 +483,13 @@ class TechniqueElevated extends Technique {
 
 @immutable
 class TechniqueConstantTension extends Technique {
-  const TechniqueConstantTension() : super();
+  const TechniqueConstantTension(
+  ) : super();
 
   static TechniqueConstantTension load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TechniqueConstantTension();
+    final instance = TechniqueConstantTension(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -506,7 +517,7 @@ class TechniqueConstantTension extends Technique {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

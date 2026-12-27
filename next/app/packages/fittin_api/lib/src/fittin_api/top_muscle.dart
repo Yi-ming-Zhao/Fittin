@@ -48,9 +48,9 @@ class TopMuscle {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class TopMuscle {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TopMuscle && muscle == other.muscle && sets == other.sets;
+    return other is TopMuscle
+      && muscle == other.muscle
+      && sets == other.sets;
   }
 
   @override
@@ -73,9 +75,9 @@ class TopMuscle {
 
     assert(() {
       fullString = '$runtimeType('
-          'muscle: $muscle, '
-          'sets: $sets'
-          ')';
+        'muscle: $muscle, '
+        'sets: $sets'
+        ')';
       return true;
     }());
 

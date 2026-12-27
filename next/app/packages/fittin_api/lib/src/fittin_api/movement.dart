@@ -9,67 +9,40 @@ abstract class Movement {
   static Movement deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return MovementSquat.load(deserializer);
-      case 1:
-        return MovementHinge.load(deserializer);
-      case 2:
-        return MovementHorizontalPress.load(deserializer);
-      case 3:
-        return MovementVerticalPress.load(deserializer);
-      case 4:
-        return MovementHorizontalPull.load(deserializer);
-      case 5:
-        return MovementVerticalPull.load(deserializer);
-      case 6:
-        return MovementKneeDominant.load(deserializer);
-      case 7:
-        return MovementHipExtension.load(deserializer);
-      case 8:
-        return MovementElbowFlexion.load(deserializer);
-      case 9:
-        return MovementElbowExtension.load(deserializer);
-      case 10:
-        return MovementShoulderAbduction.load(deserializer);
-      case 11:
-        return MovementShoulderExternalRotation.load(deserializer);
-      case 12:
-        return MovementLocomotion.load(deserializer);
-      case 13:
-        return MovementCore.load(deserializer);
-      case 14:
-        return MovementKneeFlexion.load(deserializer);
-      case 15:
-        return MovementHipAbduction.load(deserializer);
-      case 16:
-        return MovementHipAdduction.load(deserializer);
-      case 17:
-        return MovementHipFlexion.load(deserializer);
-      case 18:
-        return MovementAnklePlantarFlexion.load(deserializer);
-      case 19:
-        return MovementAnkleDorsiflexion.load(deserializer);
-      case 20:
-        return MovementWristFlexion.load(deserializer);
-      case 21:
-        return MovementWristExtension.load(deserializer);
-      case 22:
-        return MovementShoulderFlexion.load(deserializer);
-      case 23:
-        return MovementHorizontalAdduction.load(deserializer);
-      case 24:
-        return MovementScapularElevation.load(deserializer);
-      case 25:
-        return MovementOlympicLift.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Movement: ' + index.toString());
+      case 0: return MovementSquat.load(deserializer);
+      case 1: return MovementHinge.load(deserializer);
+      case 2: return MovementHorizontalPress.load(deserializer);
+      case 3: return MovementVerticalPress.load(deserializer);
+      case 4: return MovementHorizontalPull.load(deserializer);
+      case 5: return MovementVerticalPull.load(deserializer);
+      case 6: return MovementKneeDominant.load(deserializer);
+      case 7: return MovementHipExtension.load(deserializer);
+      case 8: return MovementElbowFlexion.load(deserializer);
+      case 9: return MovementElbowExtension.load(deserializer);
+      case 10: return MovementShoulderAbduction.load(deserializer);
+      case 11: return MovementShoulderExternalRotation.load(deserializer);
+      case 12: return MovementLocomotion.load(deserializer);
+      case 13: return MovementCore.load(deserializer);
+      case 14: return MovementKneeFlexion.load(deserializer);
+      case 15: return MovementHipAbduction.load(deserializer);
+      case 16: return MovementHipAdduction.load(deserializer);
+      case 17: return MovementHipFlexion.load(deserializer);
+      case 18: return MovementAnklePlantarFlexion.load(deserializer);
+      case 19: return MovementAnkleDorsiflexion.load(deserializer);
+      case 20: return MovementWristFlexion.load(deserializer);
+      case 21: return MovementWristExtension.load(deserializer);
+      case 22: return MovementShoulderFlexion.load(deserializer);
+      case 23: return MovementHorizontalAdduction.load(deserializer);
+      case 24: return MovementScapularElevation.load(deserializer);
+      case 25: return MovementOlympicLift.load(deserializer);
+      default: throw Exception('Unknown variant index for Movement: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Movement bincodeDeserialize(Uint8List input) {
@@ -82,13 +55,16 @@ abstract class Movement {
   }
 }
 
+
 @immutable
 class MovementSquat extends Movement {
-  const MovementSquat() : super();
+  const MovementSquat(
+  ) : super();
 
   static MovementSquat load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementSquat();
+    final instance = MovementSquat(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -116,7 +92,7 @@ class MovementSquat extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -126,11 +102,13 @@ class MovementSquat extends Movement {
 
 @immutable
 class MovementHinge extends Movement {
-  const MovementHinge() : super();
+  const MovementHinge(
+  ) : super();
 
   static MovementHinge load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHinge();
+    final instance = MovementHinge(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -158,7 +136,7 @@ class MovementHinge extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -168,11 +146,13 @@ class MovementHinge extends Movement {
 
 @immutable
 class MovementHorizontalPress extends Movement {
-  const MovementHorizontalPress() : super();
+  const MovementHorizontalPress(
+  ) : super();
 
   static MovementHorizontalPress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHorizontalPress();
+    final instance = MovementHorizontalPress(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -200,7 +180,7 @@ class MovementHorizontalPress extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -210,11 +190,13 @@ class MovementHorizontalPress extends Movement {
 
 @immutable
 class MovementVerticalPress extends Movement {
-  const MovementVerticalPress() : super();
+  const MovementVerticalPress(
+  ) : super();
 
   static MovementVerticalPress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementVerticalPress();
+    final instance = MovementVerticalPress(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -242,7 +224,7 @@ class MovementVerticalPress extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -252,11 +234,13 @@ class MovementVerticalPress extends Movement {
 
 @immutable
 class MovementHorizontalPull extends Movement {
-  const MovementHorizontalPull() : super();
+  const MovementHorizontalPull(
+  ) : super();
 
   static MovementHorizontalPull load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHorizontalPull();
+    final instance = MovementHorizontalPull(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -284,7 +268,7 @@ class MovementHorizontalPull extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -294,11 +278,13 @@ class MovementHorizontalPull extends Movement {
 
 @immutable
 class MovementVerticalPull extends Movement {
-  const MovementVerticalPull() : super();
+  const MovementVerticalPull(
+  ) : super();
 
   static MovementVerticalPull load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementVerticalPull();
+    final instance = MovementVerticalPull(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -326,7 +312,7 @@ class MovementVerticalPull extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -336,11 +322,13 @@ class MovementVerticalPull extends Movement {
 
 @immutable
 class MovementKneeDominant extends Movement {
-  const MovementKneeDominant() : super();
+  const MovementKneeDominant(
+  ) : super();
 
   static MovementKneeDominant load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementKneeDominant();
+    final instance = MovementKneeDominant(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -368,7 +356,7 @@ class MovementKneeDominant extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -378,11 +366,13 @@ class MovementKneeDominant extends Movement {
 
 @immutable
 class MovementHipExtension extends Movement {
-  const MovementHipExtension() : super();
+  const MovementHipExtension(
+  ) : super();
 
   static MovementHipExtension load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHipExtension();
+    final instance = MovementHipExtension(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -410,7 +400,7 @@ class MovementHipExtension extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -420,11 +410,13 @@ class MovementHipExtension extends Movement {
 
 @immutable
 class MovementElbowFlexion extends Movement {
-  const MovementElbowFlexion() : super();
+  const MovementElbowFlexion(
+  ) : super();
 
   static MovementElbowFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementElbowFlexion();
+    final instance = MovementElbowFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -452,7 +444,7 @@ class MovementElbowFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -462,11 +454,13 @@ class MovementElbowFlexion extends Movement {
 
 @immutable
 class MovementElbowExtension extends Movement {
-  const MovementElbowExtension() : super();
+  const MovementElbowExtension(
+  ) : super();
 
   static MovementElbowExtension load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementElbowExtension();
+    final instance = MovementElbowExtension(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -494,7 +488,7 @@ class MovementElbowExtension extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -504,11 +498,13 @@ class MovementElbowExtension extends Movement {
 
 @immutable
 class MovementShoulderAbduction extends Movement {
-  const MovementShoulderAbduction() : super();
+  const MovementShoulderAbduction(
+  ) : super();
 
   static MovementShoulderAbduction load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementShoulderAbduction();
+    final instance = MovementShoulderAbduction(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -536,7 +532,7 @@ class MovementShoulderAbduction extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -546,11 +542,13 @@ class MovementShoulderAbduction extends Movement {
 
 @immutable
 class MovementShoulderExternalRotation extends Movement {
-  const MovementShoulderExternalRotation() : super();
+  const MovementShoulderExternalRotation(
+  ) : super();
 
   static MovementShoulderExternalRotation load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementShoulderExternalRotation();
+    final instance = MovementShoulderExternalRotation(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -578,7 +576,7 @@ class MovementShoulderExternalRotation extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -588,11 +586,13 @@ class MovementShoulderExternalRotation extends Movement {
 
 @immutable
 class MovementLocomotion extends Movement {
-  const MovementLocomotion() : super();
+  const MovementLocomotion(
+  ) : super();
 
   static MovementLocomotion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementLocomotion();
+    final instance = MovementLocomotion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -620,7 +620,7 @@ class MovementLocomotion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -630,11 +630,13 @@ class MovementLocomotion extends Movement {
 
 @immutable
 class MovementCore extends Movement {
-  const MovementCore() : super();
+  const MovementCore(
+  ) : super();
 
   static MovementCore load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementCore();
+    final instance = MovementCore(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -662,7 +664,7 @@ class MovementCore extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -672,11 +674,13 @@ class MovementCore extends Movement {
 
 @immutable
 class MovementKneeFlexion extends Movement {
-  const MovementKneeFlexion() : super();
+  const MovementKneeFlexion(
+  ) : super();
 
   static MovementKneeFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementKneeFlexion();
+    final instance = MovementKneeFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -704,7 +708,7 @@ class MovementKneeFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -714,11 +718,13 @@ class MovementKneeFlexion extends Movement {
 
 @immutable
 class MovementHipAbduction extends Movement {
-  const MovementHipAbduction() : super();
+  const MovementHipAbduction(
+  ) : super();
 
   static MovementHipAbduction load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHipAbduction();
+    final instance = MovementHipAbduction(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -746,7 +752,7 @@ class MovementHipAbduction extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -756,11 +762,13 @@ class MovementHipAbduction extends Movement {
 
 @immutable
 class MovementHipAdduction extends Movement {
-  const MovementHipAdduction() : super();
+  const MovementHipAdduction(
+  ) : super();
 
   static MovementHipAdduction load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHipAdduction();
+    final instance = MovementHipAdduction(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -788,7 +796,7 @@ class MovementHipAdduction extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -798,11 +806,13 @@ class MovementHipAdduction extends Movement {
 
 @immutable
 class MovementHipFlexion extends Movement {
-  const MovementHipFlexion() : super();
+  const MovementHipFlexion(
+  ) : super();
 
   static MovementHipFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHipFlexion();
+    final instance = MovementHipFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -830,7 +840,7 @@ class MovementHipFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -840,11 +850,13 @@ class MovementHipFlexion extends Movement {
 
 @immutable
 class MovementAnklePlantarFlexion extends Movement {
-  const MovementAnklePlantarFlexion() : super();
+  const MovementAnklePlantarFlexion(
+  ) : super();
 
   static MovementAnklePlantarFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementAnklePlantarFlexion();
+    final instance = MovementAnklePlantarFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -872,7 +884,7 @@ class MovementAnklePlantarFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -882,11 +894,13 @@ class MovementAnklePlantarFlexion extends Movement {
 
 @immutable
 class MovementAnkleDorsiflexion extends Movement {
-  const MovementAnkleDorsiflexion() : super();
+  const MovementAnkleDorsiflexion(
+  ) : super();
 
   static MovementAnkleDorsiflexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementAnkleDorsiflexion();
+    final instance = MovementAnkleDorsiflexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -914,7 +928,7 @@ class MovementAnkleDorsiflexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -924,11 +938,13 @@ class MovementAnkleDorsiflexion extends Movement {
 
 @immutable
 class MovementWristFlexion extends Movement {
-  const MovementWristFlexion() : super();
+  const MovementWristFlexion(
+  ) : super();
 
   static MovementWristFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementWristFlexion();
+    final instance = MovementWristFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -956,7 +972,7 @@ class MovementWristFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -966,11 +982,13 @@ class MovementWristFlexion extends Movement {
 
 @immutable
 class MovementWristExtension extends Movement {
-  const MovementWristExtension() : super();
+  const MovementWristExtension(
+  ) : super();
 
   static MovementWristExtension load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementWristExtension();
+    final instance = MovementWristExtension(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -998,7 +1016,7 @@ class MovementWristExtension extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1008,11 +1026,13 @@ class MovementWristExtension extends Movement {
 
 @immutable
 class MovementShoulderFlexion extends Movement {
-  const MovementShoulderFlexion() : super();
+  const MovementShoulderFlexion(
+  ) : super();
 
   static MovementShoulderFlexion load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementShoulderFlexion();
+    final instance = MovementShoulderFlexion(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1040,7 +1060,7 @@ class MovementShoulderFlexion extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1050,11 +1070,13 @@ class MovementShoulderFlexion extends Movement {
 
 @immutable
 class MovementHorizontalAdduction extends Movement {
-  const MovementHorizontalAdduction() : super();
+  const MovementHorizontalAdduction(
+  ) : super();
 
   static MovementHorizontalAdduction load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementHorizontalAdduction();
+    final instance = MovementHorizontalAdduction(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1082,7 +1104,7 @@ class MovementHorizontalAdduction extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1092,11 +1114,13 @@ class MovementHorizontalAdduction extends Movement {
 
 @immutable
 class MovementScapularElevation extends Movement {
-  const MovementScapularElevation() : super();
+  const MovementScapularElevation(
+  ) : super();
 
   static MovementScapularElevation load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementScapularElevation();
+    final instance = MovementScapularElevation(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1124,7 +1148,7 @@ class MovementScapularElevation extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1134,11 +1158,13 @@ class MovementScapularElevation extends Movement {
 
 @immutable
 class MovementOlympicLift extends Movement {
-  const MovementOlympicLift() : super();
+  const MovementOlympicLift(
+  ) : super();
 
   static MovementOlympicLift load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = MovementOlympicLift();
+    final instance = MovementOlympicLift(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1166,7 +1192,7 @@ class MovementOlympicLift extends Movement {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

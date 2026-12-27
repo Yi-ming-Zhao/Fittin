@@ -48,9 +48,9 @@ class ExerciseName {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class ExerciseName {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseName && id == other.id && name == other.name;
+    return other is ExerciseName
+      && id == other.id
+      && name == other.name;
   }
 
   @override
@@ -73,9 +75,9 @@ class ExerciseName {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name'
-          ')';
+        'id: $id, '
+        'name: $name'
+        ')';
       return true;
     }());
 

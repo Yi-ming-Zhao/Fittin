@@ -66,9 +66,9 @@ class PlannedSet {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class PlannedSet {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlannedSet &&
-        role == other.role &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        optional == other.optional &&
-        target == other.target;
+    return other is PlannedSet
+      && role == other.role
+      && reps == other.reps
+      && rpe == other.rpe
+      && optional == other.optional
+      && target == other.target;
   }
 
   @override
@@ -99,12 +99,12 @@ class PlannedSet {
 
     assert(() {
       fullString = '$runtimeType('
-          'role: $role, '
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'optional: $optional, '
-          'target: $target'
-          ')';
+        'role: $role, '
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'optional: $optional, '
+        'target: $target'
+        ')';
       return true;
     }());
 

@@ -9,19 +9,16 @@ abstract class Stall {
   static Stall deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return StallStuck.load(deserializer);
-      case 1:
-        return StallAway.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Stall: ' + index.toString());
+      case 0: return StallStuck.load(deserializer);
+      case 1: return StallAway.load(deserializer);
+      default: throw Exception('Unknown variant index for Stall: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Stall bincodeDeserialize(Uint8List input) {
@@ -33,6 +30,7 @@ abstract class Stall {
     return value;
   }
 }
+
 
 @immutable
 class StallStuck extends Stall {
@@ -89,11 +87,11 @@ class StallStuck extends Stall {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StallStuck &&
-        best == other.best &&
-        since == other.since &&
-        sessions == other.sessions &&
-        days == other.days;
+    return other is StallStuck
+      && best == other.best
+      && since == other.since
+      && sessions == other.sessions
+      && days == other.days;
   }
 
   @override
@@ -110,11 +108,11 @@ class StallStuck extends Stall {
 
     assert(() {
       fullString = '$runtimeType('
-          'best: $best, '
-          'since: $since, '
-          'sessions: $sessions, '
-          'days: $days'
-          ')';
+        'best: $best, '
+        'since: $since, '
+        'sessions: $sessions, '
+        'days: $days'
+        ')';
       return true;
     }());
 
@@ -165,7 +163,9 @@ class StallAway extends Stall {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StallAway && lastAt == other.lastAt && days == other.days;
+    return other is StallAway
+      && lastAt == other.lastAt
+      && days == other.days;
   }
 
   @override
@@ -180,9 +180,9 @@ class StallAway extends Stall {
 
     assert(() {
       fullString = '$runtimeType('
-          'lastAt: $lastAt, '
-          'days: $days'
-          ')';
+        'lastAt: $lastAt, '
+        'days: $days'
+        ')';
       return true;
     }());
 

@@ -23,7 +23,7 @@ use super::model::{
     AtEnd, Block, Day, Exercise, Lift, MaxKind, MaxSource, Program, Rule, Slot, Stage, Start, Text,
     Then, Track, Week, WeekKind, When,
 };
-use super::sets::{Load, MAX_REPS, Reps, Role, SetGroup, Sets};
+use super::sets::{Drop, DropLoad, Load, MAX_REPS, Reps, Role, SetGroup, Sets};
 use crate::builtin;
 use crate::config::CompletionMetric;
 use crate::lookup::Condition;
@@ -49,8 +49,6 @@ pub enum Lost {
     NoStages,
     #[error("the workout has no exercise with a stage and was left out")]
     EmptyWorkout,
-    #[error("drop sets are not converted yet")]
-    DropSets,
     #[error("a target RPE that is not a whole or half step from 1 to 10 was moved to one")]
     Rpe,
     #[error("reps outside 1 to 999 were moved into that range")]
@@ -646,17 +644,21 @@ impl Convert<'_> {
     fn grouped(&mut self, at: &str, stage: &v1::Stage, loads: &[Load]) -> Vec<SetGroup> {
         let mut groups: Vec<SetGroup> = Vec::new();
         for (set, load) in stage.sets.iter().zip(loads) {
-            if !set.drop_targets.is_empty() {
-                self.note(at, Lost::DropSets);
-            }
             let (reps, rpe) = self.set_reps_rpe(at, set);
             let role = match set.kind {
                 v1::SetRole::Warmup => Role::Warmup,
                 _ => Role::Work,
             };
-            let one = SetGroup { role, sets: Sets::Count(1), reps, load: *load, rpe };
-            let same =
-                groups.last().is_some_and(|last| SetGroup { sets: one.sets, ..*last } == one);
+            // The numbers were checked when the plan was read.
+            let drops = set.drop_targets.iter().filter_map(|drop| {
+                let load = DropLoad::Fixed(Weight::kg(drop.kg)?);
+                Some(Drop { reps: u32::try_from(drop.reps).ok()?, load })
+            });
+            let drops = drops.collect();
+            let one = SetGroup { role, sets: Sets::Count(1), reps, load: *load, rpe, drops };
+            let same = groups
+                .last()
+                .is_some_and(|last| SetGroup { sets: one.sets, ..last.clone() } == one);
             match groups.last_mut() {
                 Some(SetGroup { sets: Sets::Count(count), .. }) if same => *count += 1,
                 _ => groups.push(one),

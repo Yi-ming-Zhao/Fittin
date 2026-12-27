@@ -9,27 +9,20 @@ abstract class Difference {
   static Difference deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return DifferencePlace.load(deserializer);
-      case 1:
-        return DifferenceMax.load(deserializer);
-      case 2:
-        return DifferenceWorking.load(deserializer);
-      case 3:
-        return DifferenceStage.load(deserializer);
-      case 4:
-        return DifferenceAsked.load(deserializer);
-      case 5:
-        return DifferenceNotAsked.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Difference: ' + index.toString());
+      case 0: return DifferencePlace.load(deserializer);
+      case 1: return DifferenceMax.load(deserializer);
+      case 2: return DifferenceWorking.load(deserializer);
+      case 3: return DifferenceStage.load(deserializer);
+      case 4: return DifferenceAsked.load(deserializer);
+      case 5: return DifferenceNotAsked.load(deserializer);
+      default: throw Exception('Unknown variant index for Difference: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Difference bincodeDeserialize(Uint8List input) {
@@ -41,6 +34,7 @@ abstract class Difference {
     return value;
   }
 }
+
 
 @immutable
 class DifferencePlace extends Difference {
@@ -85,7 +79,9 @@ class DifferencePlace extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferencePlace && from == other.from && to == other.to;
+    return other is DifferencePlace
+      && from == other.from
+      && to == other.to;
   }
 
   @override
@@ -100,9 +96,9 @@ class DifferencePlace extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'from: $from, '
-          'to: $to'
-          ')';
+        'from: $from, '
+        'to: $to'
+        ')';
       return true;
     }());
 
@@ -165,11 +161,11 @@ class DifferenceMax extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferenceMax &&
-        name == other.name &&
-        kind == other.kind &&
-        from == other.from &&
-        to == other.to;
+    return other is DifferenceMax
+      && name == other.name
+      && kind == other.kind
+      && from == other.from
+      && to == other.to;
   }
 
   @override
@@ -186,11 +182,11 @@ class DifferenceMax extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'kind: $kind, '
-          'from: $from, '
-          'to: $to'
-          ')';
+        'name: $name, '
+        'kind: $kind, '
+        'from: $from, '
+        'to: $to'
+        ')';
       return true;
     }());
 
@@ -247,7 +243,10 @@ class DifferenceWorking extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferenceWorking && name == other.name && from == other.from && to == other.to;
+    return other is DifferenceWorking
+      && name == other.name
+      && from == other.from
+      && to == other.to;
   }
 
   @override
@@ -263,10 +262,10 @@ class DifferenceWorking extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'from: $from, '
-          'to: $to'
-          ')';
+        'name: $name, '
+        'from: $from, '
+        'to: $to'
+        ')';
       return true;
     }());
 
@@ -323,7 +322,10 @@ class DifferenceStage extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferenceStage && name == other.name && from == other.from && to == other.to;
+    return other is DifferenceStage
+      && name == other.name
+      && from == other.from
+      && to == other.to;
   }
 
   @override
@@ -339,10 +341,10 @@ class DifferenceStage extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'from: $from, '
-          'to: $to'
-          ')';
+        'name: $name, '
+        'from: $from, '
+        'to: $to'
+        ')';
       return true;
     }());
 
@@ -387,7 +389,8 @@ class DifferenceAsked extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferenceAsked && value == other.value;
+    return other is DifferenceAsked
+      && value == other.value;
   }
 
   @override
@@ -399,8 +402,8 @@ class DifferenceAsked extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'value: $value'
-          ')';
+        'value: $value'
+        ')';
       return true;
     }());
 
@@ -445,7 +448,8 @@ class DifferenceNotAsked extends Difference {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is DifferenceNotAsked && value == other.value;
+    return other is DifferenceNotAsked
+      && value == other.value;
   }
 
   @override
@@ -457,8 +461,8 @@ class DifferenceNotAsked extends Difference {
 
     assert(() {
       fullString = '$runtimeType('
-          'value: $value'
-          ')';
+        'value: $value'
+        ')';
       return true;
     }());
 

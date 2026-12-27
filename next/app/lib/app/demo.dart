@@ -105,6 +105,11 @@ Future<void> fillDemo(Demo demo, Core core) async {
   final now = DateTime.now();
   final ms = now.millisecondsSinceEpoch;
   await core.ask(RequestDemo(now: ms.toDouble(), offsetMinutes: now.timeZoneOffset.inMinutes));
+  await dressDemo(demo, core);
+}
+
+/// What the app adds to the core's made-up lifter.
+Future<void> dressDemo(Demo demo, Core core) async {
   await _fillMe(core);
   if (demo == Demo.next) {
     await core.ask(
