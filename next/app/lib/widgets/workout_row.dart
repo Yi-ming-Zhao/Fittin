@@ -251,9 +251,10 @@ class DayRow extends StatelessWidget {
                   if (titleIcon != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: Baseline(
-                        baseline: 15,
-                        baselineType: TextBaseline.alphabetic,
+                      // An icon stands on the line of the text; its middle belongs to that of
+                      // the letters.
+                      child: Transform.translate(
+                        offset: const Offset(0, 3.5),
                         child: Icon(titleIcon, size: 18, color: t.info),
                       ),
                     ),
