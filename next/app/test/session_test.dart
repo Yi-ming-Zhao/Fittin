@@ -318,7 +318,7 @@ void main() {
     tester,
   ) async {
     final app = await Harness.start(tester);
-    await app.tap(find.byKey(const Key('free-training')));
+    await app.startEmpty();
     final workout = (await tester.runAsync(app.core.home))!.open.single.id;
     await app.tap(find.byKey(const Key('add-exercise')));
     await app.searchExercise('Rope climb in socks');

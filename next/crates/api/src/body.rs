@@ -6,8 +6,8 @@ use fittin_core::Weight;
 use crate::convert::{bad, core_ms, core_unit, core_weight, ms, same_words, weight, wire_unit};
 use crate::numbers::offset_ms;
 use crate::wire::{
-    self, BodyPoint, BodyValue, BodyView, Failure, MeasurementForm, MeasurementProblem,
-    MeasurementView, PhotoCard, Response, WeightUnit,
+    self, BodyPoint, BodyValue, BodyView, ConflictShows, Failure, MeasurementForm,
+    MeasurementProblem, MeasurementView, PhotoCard, Response, WeightUnit,
 };
 use crate::{Core, unit_text};
 
@@ -56,6 +56,17 @@ pub(crate) fn new_id(id: &str) -> Result<(), Failure> {
         return Err(bad(format!("{id:?} is not an id")));
     }
     Ok(())
+}
+
+fn measurement(id: &str, form: MeasurementForm) -> Result<Measurement, Failure> {
+    Ok(Measurement {
+        id: id.to_string(),
+        at: core_ms(form.at)?,
+        weight: form.weight.map(core_weight).transpose()?,
+        body_fat: form.body_fat,
+        waist: form.waist.map(|waist| Length { value: waist.value, unit: waist.unit.into() }),
+        note: form.note,
+    })
 }
 
 fn form(measurement: &Measurement) -> MeasurementForm {
@@ -168,6 +179,24 @@ impl Core {
         })
     }
 
+    /// One of two versions of a measurement.
+    pub(crate) fn measurement_beside(
+        &self,
+        measurement: &Measurement,
+    ) -> Result<ConflictShows, Failure> {
+        let units = self.body_units()?;
+        let shown = view(measurement, None, units, false);
+        Ok(ConflictShows::Measurement {
+            at: shown.at,
+            weight: shown.weight,
+            weight_unit: wire_unit(units.weight),
+            body_fat: shown.body_fat,
+            waist: shown.waist,
+            waist_unit: units.waist.into(),
+            note: shown.note,
+        })
+    }
+
     fn measurement_view(&self, id: &str) -> Result<MeasurementView, Failure> {
         let Some(kept) = self.store.measurement(id)? else {
             return Err(bad(format!("there is no measurement {id}")));
@@ -184,16 +213,8 @@ impl Core {
         form: MeasurementForm,
     ) -> Result<Response, Failure> {
         new_id(id)?;
-        let measurement = Measurement {
-            id: id.to_string(),
-            at: core_ms(form.at)?,
-            weight: form.weight.map(core_weight).transpose()?,
-            body_fat: form.body_fat,
-            waist: form.waist.map(|waist| Length { value: waist.value, unit: waist.unit.into() }),
-            note: form.note,
-        };
         let now = self.now_ms();
-        match body::check(measurement, now) {
+        match body::check(measurement(id, form)?, now) {
             Ok(measurement) => {
                 self.store.save_measurement(&measurement, now)?;
                 Ok(Response::Measurement(self.measurement_view(id)?))
@@ -202,6 +223,15 @@ impl Core {
                 Ok(Response::MeasurementProblems(wrong.into_iter().map(Into::into).collect()))
             }
         }
+    }
+
+    /// Why it could not be saved. Empty when it can.
+    pub(crate) fn measurement_problems(
+        &self,
+        form: &MeasurementForm,
+    ) -> Result<Vec<MeasurementProblem>, Failure> {
+        let wrong = body::check(measurement("", form.clone())?, self.now_ms()).err();
+        Ok(wrong.into_iter().flatten().map(Into::into).collect())
     }
 
     pub(crate) fn delete_measurement(

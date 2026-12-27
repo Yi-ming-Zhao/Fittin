@@ -14,7 +14,8 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. `version` must equal the position + 1.
+/// All migrations, in order. A number may be missing while branches are being merged: 6 is the
+/// one with body and cardio.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
@@ -22,9 +23,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 4, name: "exercises of the lifter", apply: v4 },
     Migration { version: 5, name: "gyms and palettes", apply: v5 },
     Migration { version: 6, name: "body and cardio", apply: v6 },
+    Migration { version: 7, name: "the assistant", apply: v7 },
+    Migration { version: 8, name: "sync", apply: v8 },
 ];
 
-pub const LATEST: i64 = MIGRATIONS.len() as i64;
+pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     migrate_to(conn, LATEST)
@@ -278,6 +281,139 @@ fn v6(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             position     INTEGER NOT NULL,
             events       TEXT NOT NULL,             -- [fittin_cardio::Event]
             PRIMARY KEY (recording_id, position)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v7(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- The assistant. All of it stays on this device: no `rev`, and nothing that syncs
+        -- looks here. The key of the service is not in the database at all.
+        CREATE TABLE agent_settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE agent_conversations (
+            id            TEXT PRIMARY KEY,
+            title         TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            updated_at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- Rows are only added.
+        CREATE TABLE agent_messages (
+            conversation_id TEXT NOT NULL REFERENCES agent_conversations(id) ON DELETE CASCADE,
+            position        INTEGER NOT NULL,       -- its place in the conversation, from 0
+            doc             TEXT NOT NULL,          -- fittin_agent::Message
+            PRIMARY KEY (conversation_id, position)
+        ) STRICT;
+
+        -- What the assistant proposed and what became of it. No foreign key: a change can
+        -- be undone after its conversation was deleted.
+        CREATE TABLE agent_proposals (
+            id              TEXT PRIMARY KEY,
+            conversation_id TEXT NOT NULL,
+            at_ms           INTEGER NOT NULL,
+            state           TEXT NOT NULL,          -- fittin_agent::proposal::State
+            decided_at_ms   INTEGER,
+            doc             TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE agent_preferences (
+            id    TEXT PRIMARY KEY,
+            text  TEXT NOT NULL,
+            at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- For finding faults: what happened and how long it took, never what was said.
+        CREATE TABLE agent_events (
+            id    INTEGER PRIMARY KEY,
+            at_ms INTEGER NOT NULL,
+            doc   TEXT NOT NULL
+        ) STRICT;
+        ",
+    )
+}
+
+fn v8(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- What syncs has a `rev`: NULL is new, 0 waits to be sent, and from 1 on it is its
+        -- place in the account. Tables without one stay on this device.
+
+        -- Who did a command, and how far that device had read (`fittin_session::merge`).
+        ALTER TABLE workout_commands ADD COLUMN device TEXT;
+        ALTER TABLE workout_commands ADD COLUMN base INTEGER;
+        -- Kept, but not part of the workout: it would have put away a workout that went on
+        -- on another device.
+        ALTER TABLE workout_commands ADD COLUMN held INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX workout_commands_to_send ON workout_commands(workout_id) WHERE rev IS NULL;
+
+        -- The event a version of a program was sent with. Runs of other devices name it:
+        -- the numbers of versions can differ until both have synced.
+        ALTER TABLE programs ADD COLUMN event TEXT;
+
+        -- Whose data this is and how far it is read: `account`, `email`, `device`, `cursor`...
+        CREATE TABLE sync_state (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        ) STRICT;
+
+        -- Documents as the account has them, without what is not sent yet.
+        CREATE TABLE sync_docs (
+            kind TEXT NOT NULL,
+            key  TEXT NOT NULL,
+            doc  TEXT NOT NULL,                     -- fittin_sync_protocol::docs::Doc
+            here TEXT,                              -- as it is here, when that is not the same
+            PRIMARY KEY (kind, key)
+        ) STRICT;
+
+        -- What this device did and has not read back from the account yet, in order.
+        CREATE TABLE sync_out (
+            position INTEGER PRIMARY KEY,
+            id       TEXT NOT NULL UNIQUE,
+            kind     TEXT NOT NULL,
+            key      TEXT NOT NULL,
+            event    TEXT NOT NULL,                 -- fittin_sync_protocol::Event
+            sent     INTEGER NOT NULL DEFAULT 0,    -- 1: the server has it
+            refused  TEXT                           -- why the server does not take it
+        ) STRICT;
+        CREATE INDEX sync_out_by_document ON sync_out(kind, key);
+
+        -- Events of the account this app could not read. They are safe there.
+        CREATE TABLE sync_unread (
+            seq   INTEGER PRIMARY KEY,
+            event TEXT NOT NULL,
+            why   TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE sync_devices (
+            id         TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            seen_at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- The data of other accounts that were signed in on this device, each a whole
+        -- database (`aside`).
+        CREATE TABLE sync_aside (
+            account TEXT PRIMARY KEY,
+            file    BLOB NOT NULL
+        ) STRICT;
+
+        -- Sets and notes another device wrote in a workout and that do not show in it, until
+        -- the lifter chose.
+        CREATE TABLE sync_beside (
+            workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,               -- fittin_session::merge::Beside::name
+            device     TEXT NOT NULL,
+            seq        INTEGER NOT NULL,
+            at_ms      INTEGER NOT NULL,
+            on_what    TEXT NOT NULL,               -- fittin_session::On
+            wrote      TEXT NOT NULL,               -- fittin_session::merge::Wrote
+            PRIMARY KEY (workout_id, name, device)
         ) STRICT;
         ",
     )

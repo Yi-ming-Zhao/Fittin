@@ -184,10 +184,10 @@ void main() {
     await app.tap(app.key('table-read'));
     await app.settle();
     expect(find.text(app.w.dates), findsOneWidget, reason: screenText());
-    expect(find.text(app.w.unit), findsOneWidget);
     expect(app.key('table-import'), findsNothing);
     await app.tapText(app.w.monthFirst);
     expect(find.text(app.w.dateExample(day: false)), findsOneWidget);
+    expect(find.text(app.w.unit), findsOneWidget, reason: screenText());
     await app.tapText('kg');
     await app.settle();
     // The questions stay, so an answer can be changed.

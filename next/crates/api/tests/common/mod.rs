@@ -10,9 +10,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use fittin_api::Core;
 use fittin_api::wire::{
     Change, DoneSet, Failure, Formula, Home, LiftMax, PlannedDay, PlannedSet, PlannedSlot,
-    ProgramCard, Reps, Request, Response, RunView, Settings, Setup, Target, Weight, WeightUnit,
-    Why, WorkoutCard, WorkoutView,
+    ProgramCard, Reps, Request, Response, RunView, ServerCall, Settings, Setup, Target, Weight,
+    WeightUnit, Why, WorkoutCard, WorkoutView,
 };
+use serde_json::{Value, json};
 
 /// 2025-12-17, a Wednesday.
 pub const START: f64 = 1_766_000_000_000.0;
@@ -356,4 +357,54 @@ pub fn core_with(dir: &TempDir, program: &Program, maxes: &[(&str, f64)]) -> Cor
     store.set_active_run(Some("r")).unwrap();
     drop(store);
     Core::open(&path, clock).unwrap()
+}
+
+/// The list of events of one account. As little as a server can do.
+#[derive(Default)]
+pub struct Server {
+    pub events: Vec<Value>,
+}
+
+impl Server {
+    pub fn answer(&mut self, call: &ServerCall) -> String {
+        assert_eq!(call.path, "/v2/sync");
+        let push: Value = serde_json::from_str(&call.body).unwrap();
+        let mut own = Vec::new();
+        for event in push["events"].as_array().unwrap() {
+            own.push(event["id"].clone());
+            if self.events.iter().all(|known| known["id"] != event["id"]) {
+                let mut event = event.clone();
+                event["seq"] = json!(self.events.len() + 1);
+                self.events.push(event);
+            }
+        }
+        let after = push["after"].as_u64().unwrap() as usize;
+        let news = self.events[after..].iter().map(|event| match own.contains(&event["id"]) {
+            true => json!({ "seq": event["seq"], "id": event["id"] }),
+            false => event.clone(),
+        });
+        let news: Vec<Value> = news.collect();
+        let device = &push["device"];
+        json!({
+            "after": after, "events": news, "upto": self.events.len(), "more": false,
+            "devices": [
+                { "id": device["id"], "name": device["name"], "seen_at": clock() as i64 },
+                { "id": "a", "name": "Phone a", "seen_at": START as i64 },
+            ],
+        })
+        .to_string()
+    }
+
+    /// Syncs until there is nothing more to say.
+    pub fn sync(&mut self, core: &mut Core) {
+        loop {
+            let Response::ServerCall(call) = core.answer(Request::SyncCall) else { panic!() };
+            let body = self.answer(&call);
+            match core.answer(Request::SyncAnswer { status: 200, body }) {
+                Response::Synced(step) if step.more => {}
+                Response::Synced(_) => return,
+                other => panic!("{other:?}"),
+            }
+        }
+    }
 }
