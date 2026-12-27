@@ -230,6 +230,7 @@ impl Store {
         at_ms: i64,
         change: &Change,
     ) -> Result<bool> {
+        self.known.forget_timelines();
         Ok(self.conn.execute(
             "INSERT INTO run_changes (run_id, id, at_ms, doc)
              SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM runs WHERE id = ?1 AND deleted = 0)
@@ -250,7 +251,7 @@ impl Store {
     }
 
     /// The events of [`Store::run_events`], each with its time and id.
-    pub fn run_timeline(&self, run: &str) -> Result<Timeline> {
+    pub(crate) fn read_timeline(&self, run: &str) -> Result<Timeline> {
         let mut events = Vec::new();
         let mut select = self.conn.prepare_cached(
             "SELECT id FROM workouts WHERE run_id = ?1 AND deleted = 0

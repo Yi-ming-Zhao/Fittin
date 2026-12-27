@@ -178,3 +178,60 @@ fn the_timeline_has_the_id_and_time_of_every_event_in_the_order_they_count() {
     );
     assert_eq!(store.run_timeline("nope").unwrap().events(), []);
 }
+
+/// The timeline is kept in memory between requests. After every kind of write it is the one
+/// that a store that has just been opened reads.
+#[test]
+fn the_timeline_that_is_kept_follows_every_write() {
+    let dir = TempDir::new("kept-timeline");
+    let (mut store, record) = store(&dir);
+    let mut seen = Vec::new();
+    let mut follows = |store: &Store, what: &str, changed: bool| {
+        let fresh = Store::open(dir.file("app.db")).unwrap().run_timeline("r").unwrap();
+        let kept = store.run_timeline("r").unwrap();
+        assert_eq!(kept, fresh, "{what}");
+        assert_eq!(seen.last() != Some(&fresh), changed, "{what}");
+        seen.push(fresh);
+    };
+    follows(&store, "at first", true);
+
+    let push = |store: &mut Store, workout: &str, id: &str, at: i64, changes: Vec<Change>| {
+        let pushed = store.push_command(workout, &command(id, at, changes)).unwrap();
+        assert_eq!(pushed, Pushed::Added, "{id}");
+    };
+    // What is not finished counts for nothing.
+    let next = started("w2", &program("p"), "r", 0, 2_000);
+    assert!(store.add_workout(&next).unwrap());
+    follows(&store, "started", false);
+    let done = done_and_finished(&next, "w2-done", 2_500, 5);
+    let (finish, sets) = done.changes.split_last().unwrap();
+    assert_eq!(finish, &Change::Finish);
+    push(&mut store, "w2", "sets", 2_400, sets.to_vec());
+    follows(&store, "a set", false);
+    push(&mut store, "w2", "finish", 2_500, vec![Change::Finish]);
+    follows(&store, "finished", true);
+
+    push(&mut store, "w1", "clear", 3_000, vec![Change::Clear { set: "e1s1".into() }]);
+    follows(&store, "corrected", true);
+    push(&mut store, "w1", "reopen", 3_100, vec![Change::Reopen]);
+    follows(&store, "opened again", true);
+    push(&mut store, "w1", "again", 3_200, vec![Change::Finish]);
+    follows(&store, "finished again", true);
+    push(&mut store, "w1", "away", 3_300, vec![Change::Discard]);
+    follows(&store, "put away", true);
+    push(&mut store, "w1", "back", 3_400, vec![Change::Restore]);
+    follows(&store, "taken back", true);
+
+    assert!(store.push_run_change("r", "c1", 4_000, &working(100.0)).unwrap());
+    follows(&store, "a change", true);
+    // Kept with a command of a workout that is open.
+    let open = started("w3", &program("p"), "r", 0, 5_000);
+    assert!(store.add_workout(&open).unwrap());
+    let note = command("note", 5_100, vec![Change::Clear { set: "e1s1".into() }]);
+    store.push_command_keeping("w3", &note, "r", &[keep("k", 5_100, 90.0)]).unwrap();
+    follows(&store, "a change with a command", true);
+    // One that comes finished, as from a table.
+    let whole = Record { id: "w4".into(), ..record };
+    assert!(store.add_workout(&whole).unwrap());
+    follows(&store, "added", true);
+}

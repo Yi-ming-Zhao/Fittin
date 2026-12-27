@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use fittin_core::{Loads, Ratio, Unusual, Weight, unusual};
-use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction};
+use fittin_engine::run::{self, Correction, DayRef, State, correction};
 use fittin_library::Library;
 use fittin_plan::program::{Exercise, Load, Program, Role as PlanRole, Then};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
@@ -801,14 +801,14 @@ pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str
     day.map_or_else(|| workout.title.clone(), |day| day.name.in_language(language).to_string())
 }
 
-/// The run as it was just before this workout: every event that stands before it. For a
-/// workout that is not finished, that is every event.
-fn before(running: &Running, workout: &str) -> Timeline {
+/// The state of the run just before this workout: after every event that stands before it.
+/// For a workout that is not finished, that is every event.
+fn state_before<'r>(running: &'r Running, workout: &str) -> Cow<'r, State> {
     let events = running.timeline.events();
     let is_it =
         |timed: &run::Timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout;
     let until = events.iter().position(is_it).unwrap_or(events.len());
-    Timeline::new(events[..until].to_vec())
+    state_after(running, until)
 }
 
 /// The suggestions the workout was started from, with their explanations, by set id.
@@ -825,8 +825,7 @@ fn suggested<'a>(
     let Some((running, source)) = running.zip(workout.source.as_ref()) else {
         return (found, stages);
     };
-    let state =
-        before(running, &workout.id).replay(&running.program, &running.run.checkpoint).state;
+    let state = state_before(running, &workout.id);
     let Some(plan) = planner.plan(&running.program, &state, source.day) else {
         return (found, stages);
     };
@@ -915,14 +914,14 @@ fn release_changes(running: &Running, workout: &str) -> Vec<run::Change> {
     vec![run::Change::Place(running.state().place()), run::Change::Release(day)]
 }
 
-/// The state of the run right after the event `index`.
-fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
+/// The state of the run after so many of its events.
+fn state_after(running: &Running, count: usize) -> Cow<'_, State> {
     let events = running.timeline.events();
-    if events[index..].len() == 1 {
+    if events.len() == count {
         return Cow::Borrowed(running.state());
     }
     let mut state = run::start(&running.program, &running.run.checkpoint);
-    for timed in &events[..=index] {
+    for timed in &events[..count] {
         run::apply(&running.program, &mut state, &timed.event);
     }
     Cow::Owned(state)
@@ -937,7 +936,7 @@ fn effects(running: &Running, workout: &str, place: &Place, shown: &Shown) -> Ve
     let Some(index) = events.iter().position(is_it) else { return Vec::new() };
     let program = &running.program;
     let log = running.replay.log.get(index).map_or(&[][..], Vec::as_slice);
-    let state = state_after(running, index);
+    let state = state_after(running, index + 1);
     let run::Event::Workout(today) = &events[index].event else { return Vec::new() };
     let moves = |effect: &run::Effect, of: &str| matches!(effect, run::Effect::Working { track, .. } if track == of);
     log.iter()
