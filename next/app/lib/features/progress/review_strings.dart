@@ -37,7 +37,7 @@ class ReviewStrings {
 
   // ---- Compare ----
 
-  String get now => _('These days', '这段时间');
+  String get now => _('Now', '本期');
   String get before => _('Before', '之前');
   String get workouts => _('Workouts', '训练');
   String get workSets => _('Work sets', '正式组');
@@ -77,7 +77,7 @@ class ReviewStrings {
   String get enterMax => _('Enter', '填写');
   String get maxNote => _('Only for this page. Nothing else changes.', '只用于本页，不会影响其他内容。');
   String get atLeast => _('Count reps from', '统计不低于');
-  String repsFrom(String percent) => _('Reps at $percent% or more', '$percent% 以上的次数');
+  String repsFrom(String percent) => _('Reps ≥ $percent%', '≥ $percent% 次数');
   String get inol => 'INOL';
   String get intensityStart => _(
     'Choose an exercise and enter a max you lifted. Each set is shown as a share of it.',
@@ -111,7 +111,8 @@ class ReviewStrings {
   String planned(PlannedAim aim) {
     final reps = repsText(s, aim.reps);
     final what = aim.weight == null ? reps : '${number(aim.weight!.value)} × $reps';
-    return _('Planned $what', '计划 $what');
+    // A set never breaks inside.
+    return _('Planned $what', '计划 $what').replaceAll(' ', '\u00a0');
   }
 
   String get notDone => _('Not done', '未完成');

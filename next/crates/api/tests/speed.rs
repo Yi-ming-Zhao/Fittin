@@ -103,6 +103,10 @@ fn requests_on_a_run_of_three_hundred_workouts() {
             "{size:>8} {home:>6.1} {day:>6.1} {start:>6.1} {command:>8.1} {workout:>8.1} \
              {history:>8.1} {preview:>8.1}"
         );
+        // Nothing was done yet, so there is no progress to ask for.
+        if size == 0 {
+            continue;
+        }
         let workouts: Vec<String> = (0..done).map(|at| format!("w{at:03}")).collect();
         let exercise = || "squat".to_string();
         for (name, request) in [

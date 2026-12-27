@@ -108,6 +108,7 @@ abstract class Response {
       case 96: return ResponseServerCall.load(deserializer);
       case 97: return ResponseSynced.load(deserializer);
       case 98: return ResponseConflicts.load(deserializer);
+      case 99: return ResponsePlanTable.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -5967,5 +5968,64 @@ class ResponseConflicts extends Response {
     }());
 
     return fullString ?? 'ResponseConflicts';
+  }
+}
+
+@immutable
+class ResponsePlanTable extends Response {
+  const ResponsePlanTable({
+    required this.value,
+  }) : super();
+
+  static ResponsePlanTable load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponsePlanTable(
+      value: PlanTable.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final PlanTable value;
+
+  ResponsePlanTable copyWith({
+    PlanTable? value,
+  }) {
+    return ResponsePlanTable(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(99);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponsePlanTable
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponsePlanTable';
   }
 }

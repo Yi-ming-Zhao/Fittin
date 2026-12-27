@@ -602,17 +602,16 @@ class _QueueState extends State<_Queue> with Reads<ReviewQueue, _Queue> {
                       child: ListRow(
                         leading: DayBlock(set.at),
                         title: set.exercise.name,
+                        // What was done, what was planned, and what the lifter wrote.
                         sub: [
-                          r.setNumber(set.number),
-                          if (set.done == null)
-                            r.notDone
-                          else
-                            context.w.done(set.done!, timed: set.timed),
+                          '${r.setNumber(set.number)} · '
+                              '${set.done == null ? r.notDone : context.w.done(set.done!, timed: set.timed).replaceAll(' ', '\u00a0')}',
                           if (set.planned != null) r.planned(set.planned!),
-                          ...r.observed(set.observed),
+                          if (r.observed(set.observed) case final seen when seen.isNotEmpty)
+                            seen.join(' · '),
                           if (set.note.isNotEmpty) '“${set.note}”',
-                        ].join(' · '),
-                        subLines: 4,
+                        ].join('\n'),
+                        subLines: 6,
                         onTap: () => openWorkout(context, set.workout),
                       ),
                     ),

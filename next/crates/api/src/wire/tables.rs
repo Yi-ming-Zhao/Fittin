@@ -1,8 +1,8 @@
-//! Old workouts from tables: CSV, tab-separated text or the cells of a spreadsheet.
+//! Old workouts and plans from tables: CSV, tab-separated text or the cells of a spreadsheet.
 
 use serde::{Deserialize, Serialize};
 
-use super::{WeightUnit, WorkoutCard};
+use super::{DayForm, WeightUnit, WorkoutCard};
 
 /// A table with the names of its columns in the first row, and what the lifter says about
 /// it.
@@ -65,6 +65,21 @@ pub enum TableField {
     Status,
     Role,
     Setup,
+    /// The seconds between the sets, for a plan.
+    Rest,
+}
+
+/// A plan from a table. The columns of an exercise, sets, reps and a weight are needed; the
+/// cells of the weight can be empty. Nothing is saved: the app puts the days into the form of
+/// a program, or their exercises into a day of it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct PlanTable {
+    pub check: TableCheck,
+    /// One for each name in the column of the workout, or a single one. Empty while the
+    /// table has an issue.
+    pub days: Vec<DayForm>,
+    /// Exercises the library does not know. They keep their names.
+    pub unknown: Vec<String>,
 }
 
 /// What some tables have. After an import: what was done with it.
@@ -116,7 +131,7 @@ pub enum TableProblem {
     OtherWorkout,
     /// The exercise has a set with this number already.
     SameSet,
-    /// More than 100,000 rows or 150,000 sets: import it in parts.
+    /// More than 100,000 rows or 150,000 sets, or 500 rows of a plan: import it in parts.
     TooMany,
     /// A quotation mark is never closed.
     Unclosed,

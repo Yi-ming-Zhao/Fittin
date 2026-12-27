@@ -42,7 +42,7 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 
 ## 5. Programs
 - [ ] 5.1 Library, grid and text editor, exercise picker, calendar, end-of-block review.
-- [ ] 5.2 Plan import from tables; QR sharing.
+- [ ] 5.2 Plan import from tables; QR sharing. (Core: done, 2026-12-27, also the page to print and the calendar file. Screens are open.)
 
 ## 6. Progress
 - [ ] 6.1 Analytics crate and screens; every number opens its sets.

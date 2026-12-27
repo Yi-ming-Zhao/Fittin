@@ -203,6 +203,7 @@ part 'pick.dart';
 part 'place_view.dart';
 part 'plan_load.dart';
 part 'plan_name.dart';
+part 'plan_table.dart';
 part 'plan_week.dart';
 part 'planned_aim.dart';
 part 'planned_day.dart';
