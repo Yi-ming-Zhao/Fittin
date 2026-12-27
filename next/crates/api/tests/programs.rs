@@ -334,8 +334,8 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
     core.answer(Request::SetUnit { unit: fittin_api::WeightUnit::Lbs });
     start_with(&mut core, "r", TSA, &[("squat", 100.0)]);
     let squat = &day(&mut core, 0).slots[0];
-    let loads: Vec<_> = squat
-        .sets
+    let sets = of_the_program(squat);
+    let loads: Vec<_> = sets
         .iter()
         .map(|set| match &set.target {
             Target::Load(load) => (load.weight, load.exact),
@@ -352,7 +352,7 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
             (lbs(150.0), kg(69.0))
         ]
     );
-    let Target::Load(top) = &squat.sets[0].target else { panic!() };
+    let Target::Load(top) = &sets[0].target else { panic!() };
     let plates = top.plates.as_ref().unwrap();
     assert_eq!((plates.bar, plates.collar_each, plates.both_sides), (lbs(45.0), lbs(0.0), true));
     let per_side: Vec<_> = plates.per_side.iter().map(|count| (count.plate, count.count)).collect();

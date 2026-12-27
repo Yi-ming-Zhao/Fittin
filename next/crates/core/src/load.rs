@@ -305,6 +305,13 @@ pub enum Why {
         share: Ratio,
         working: Weight,
     },
+    /// The bar without plates, to warm up.
+    EmptyBar,
+    /// A share of the first work set, to warm up.
+    WarmUp {
+        share: Ratio,
+        work: Weight,
+    },
 }
 
 /// A weight to lift, before it is rounded to what a rack can make.
@@ -330,6 +337,14 @@ impl WorkingLoad {
 
     pub fn percent_of_working(working: Weight, share: Ratio) -> Self {
         Self::share_of(working, share, Why::PercentOfWorking { share, working })
+    }
+
+    pub fn warm_up(work: Weight, share: Ratio) -> Self {
+        Self::share_of(work, share, Why::WarmUp { share, work })
+    }
+
+    pub const fn empty_bar(bar: Weight) -> Self {
+        Self { exact: bar.mass(), unit: bar.unit(), why: Why::EmptyBar }
     }
 
     /// `last` moved by `by`, in the unit of `last`. A step down ends at zero.
@@ -412,6 +427,10 @@ impl fmt::Display for Suggestion {
             }
             Why::PercentOfWorking { share, working } => {
                 write!(f, "{share} of the {working} working weight = {exact}")?;
+            }
+            Why::EmptyBar => write!(f, "the empty bar, {exact}")?,
+            Why::WarmUp { share, work } => {
+                write!(f, "{share} of the {work} work set, to warm up = {exact}")?;
             }
         }
         if self.rounding() != Mass::ZERO || self.loaded.unit != self.load.unit {

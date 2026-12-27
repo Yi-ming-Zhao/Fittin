@@ -91,6 +91,7 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ("release-workout", Request::ReleaseWorkout { workout: "w1".into(), id: id() }),
         ("preview-release", Request::PreviewRelease { workout: "w1".into() }),
         ("start-released", Request::StartReleased { id: "w9".into(), at: place() }),
+        ("set-warm-ups", Request::SetWarmUps { exercise: "squat".into(), on: false }),
         ("skip-released", Request::SkipReleased { id: id(), at: place() }),
     ]
 }

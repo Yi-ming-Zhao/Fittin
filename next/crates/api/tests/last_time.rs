@@ -53,6 +53,8 @@ fn the_heavy_bench_is_compared_with_the_heavy_bench() {
     // Only the light day was done: it is shown on the heavy day, as another day.
     lift(&mut core, "light", 3, "bench_press", 45.0, 10);
     assert_eq!(bench(&mut core, 1), (heavy.clone(), Some((45.0, 10, 3, true))));
+    // The deadlift was never done, whatever else was.
+    assert_eq!(on_day(&day(&mut core, 2), "deadlift")[0].1, None);
     wait(DAY);
     let open = start_workout(&mut core, "heavy", Some(1));
     assert_eq!(in_workout(&open, "bench_press"), [Some((45.0, 10, 3, true))]);
@@ -96,7 +98,7 @@ fn without_a_track_the_same_place_in_the_week_is_the_same_work() {
     let squat = |sets: &str| slot("squat", "Squat", "squat", sets, vec![]);
     let bench = slot("bench_press", "Bench", "bench", "2x5 80%", vec![]);
     let days =
-        || vec![vec![squat("1x1 90%"), bench.clone(), squat("3x5 70%")], vec![squat("2x8 60%")]];
+        || vec![vec![squat("1x1 90%"), squat("3x5 70%"), bench.clone()], vec![squat("2x8 60%")]];
     let program = program("p", vec![block("b", vec![days(), days()], &[])], AtEnd::Finish);
     let dir = TempDir::new("last-time");
     let mut core = core_with(&dir, &program, &[("squat", 100.0), ("bench", 80.0)]);

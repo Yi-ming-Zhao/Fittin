@@ -594,8 +594,9 @@ fn the_remaining_sets_with_the_same_plan_are_named() {
     let view = start_workout(&mut core, "w", Some(1));
     let bench = &view.entries[1];
     assert_eq!(bench.exercise.id, "bench_press");
-    assert_eq!(bench.sets.len(), 5);
-    let after = |view: &WorkoutView, set: usize| view.entries[1].sets[set].same_after.clone();
+    // Four warm-ups go before them.
+    assert_eq!(bench.sets.len(), 9);
+    let after = |view: &WorkoutView, set: usize| view.entries[1].sets[4 + set].same_after.clone();
     assert_eq!(after(&view, 0), ["e2s2", "e2s3", "e2s4", "e2s5"]);
     let view = send(
         &mut core,
@@ -615,6 +616,7 @@ fn the_remaining_sets_with_the_same_plan_are_named() {
     assert_eq!(after(&view, 4), Vec::<String>::new());
     // The deadlift before it is planned otherwise.
     assert_eq!(view.entries[0].sets[0].same_after, ["e1s2", "e1s3", "e1s4"]);
+    assert_eq!(bench.sets[1].same_after, Vec::<String>::new(), "each warm-up is another weight");
 }
 
 /// The planned targets of the sets of a workout, entry by entry.
@@ -660,7 +662,8 @@ fn an_open_workout_whose_suggestion_moved_shows_the_weight_it_kept() {
     let mut core = core();
     start_with(&mut core, "r", TSA, &[("squat", 100.0)]);
     let started = start_workout(&mut core, "w", Some(0));
-    let Target::Load(before) = &planned(&started)[0][0] else { panic!() };
+    // Four warm-ups go before the sets of the program.
+    let Target::Load(before) = &planned(&started)[0][4] else { panic!() };
     assert_eq!(
         before.why,
         fittin_api::wire::Why::PercentOfOneRepMax { share: 0.8, max: kg(100.0) }
@@ -668,7 +671,7 @@ fn an_open_workout_whose_suggestion_moved_shows_the_weight_it_kept() {
     let request = Request::SetMax { id: "m1".into(), lift: "squat".into(), max: kg(120.0) };
     assert!(matches!(core.answer(request), Response::Home(_)));
     // The plan now says 96 kg; the workout still shows the 80 kg it was given.
-    let Target::Load(after) = &planned(&workout(&mut core, "w"))[0][0] else { panic!() };
+    let Target::Load(after) = &planned(&workout(&mut core, "w"))[0][4] else { panic!() };
     assert_eq!(
         (after.weight, after.exact, &after.why),
         (kg(80.0), kg(80.0), &fittin_api::wire::Why::Fixed)
