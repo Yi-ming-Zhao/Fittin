@@ -183,6 +183,37 @@ void main() {
     expect(count.evaluate().length, before + 1);
   });
 
+  testWidgets('a set goes on without a rest, with less weight', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openEditor(gzclp);
+    await app.tapKey('day-card-1');
+    await app.tapKey('slot-card-2');
+    await app.tapKey('cell-0-sets');
+    await app.tapKey('row-options');
+    await app.tapKey('row-drops');
+    // The first drop is there at once; the next one is like it.
+    await app.tapKey('drop-add');
+    expect(find.byKey(const Key('drop-reps-1')), findsOneWidget, reason: screenText());
+    await app.tapKey('drop-remove-1');
+    await app.tapKey('drop-load-0');
+    await app.tapText('30');
+    await tester.tapAt(const Offset(20, 20));
+    await app.settle();
+    expect(find.byKey(const Key('drops-0')), findsOneWidget, reason: screenText());
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    await app.tapKey('editor-save');
+    final after = await app.form((await app.own()).single.id);
+    final drops = [
+      for (final track in after.tracks)
+        for (final stage in track.stages)
+          for (final group in stage.groups) ...group.drops,
+    ];
+    expect(drops.map((drop) => drop.load), [const DropLoadFormLess(percent: 30)]);
+  });
+
   testWidgets('one week is changed alone, and a week is added', (tester) async {
     final app = await Harness.start(tester);
     final before = await app.form(gzclp);

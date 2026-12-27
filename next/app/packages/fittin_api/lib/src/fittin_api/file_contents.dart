@@ -13,6 +13,8 @@ class FileContents {
     required this.exercises,
     required this.gyms,
     required this.palettes,
+    required this.measurements,
+    required this.cardio,
     required this.missing,
     required this.nothingHere,
   });
@@ -29,6 +31,8 @@ class FileContents {
       exercises: FileCount.deserialize(deserializer),
       gyms: FileCount.deserialize(deserializer),
       palettes: FileCount.deserialize(deserializer),
+      measurements: FileCount.deserialize(deserializer),
+      cardio: FileCount.deserialize(deserializer),
       missing: deserializer.deserializeUint32(),
       nothingHere: deserializer.deserializeBool(),
     );
@@ -54,6 +58,8 @@ class FileContents {
   final FileCount exercises;
   final FileCount gyms;
   final FileCount palettes;
+  final FileCount measurements;
+  final FileCount cardio;
   final int missing;
   final bool nothingHere;
 
@@ -67,6 +73,8 @@ class FileContents {
     FileCount? exercises,
     FileCount? gyms,
     FileCount? palettes,
+    FileCount? measurements,
+    FileCount? cardio,
     int? missing,
     bool? nothingHere,
   }) {
@@ -80,6 +88,8 @@ class FileContents {
       exercises: exercises ?? this.exercises,
       gyms: gyms ?? this.gyms,
       palettes: palettes ?? this.palettes,
+      measurements: measurements ?? this.measurements,
+      cardio: cardio ?? this.cardio,
       missing: missing ?? this.missing,
       nothingHere: nothingHere ?? this.nothingHere,
     );
@@ -96,6 +106,8 @@ class FileContents {
     exercises.serialize(serializer);
     gyms.serialize(serializer);
     palettes.serialize(serializer);
+    measurements.serialize(serializer);
+    cardio.serialize(serializer);
     serializer.serializeUint32(missing);
     serializer.serializeBool(nothingHere);
     serializer.decreaseContainerDepth();
@@ -122,6 +134,8 @@ class FileContents {
       && exercises == other.exercises
       && gyms == other.gyms
       && palettes == other.palettes
+      && measurements == other.measurements
+      && cardio == other.cardio
       && missing == other.missing
       && nothingHere == other.nothingHere;
   }
@@ -137,6 +151,8 @@ class FileContents {
         exercises,
         gyms,
         palettes,
+        measurements,
+        cardio,
         missing,
         nothingHere,
       );
@@ -156,6 +172,8 @@ class FileContents {
         'exercises: $exercises, '
         'gyms: $gyms, '
         'palettes: $palettes, '
+        'measurements: $measurements, '
+        'cardio: $cardio, '
         'missing: $missing, '
         'nothingHere: $nothingHere'
         ')';

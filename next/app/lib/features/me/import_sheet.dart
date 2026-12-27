@@ -143,6 +143,8 @@ class _ImportSheetState extends State<ImportSheet> {
       ('plansWord', file.programs),
       ('exercisesWord', file.exercises),
       ('gymsWord', file.gyms),
+      ('measurementsWord', file.measurements),
+      ('cardioWord', file.cardio),
       ('palettesWord', file.palettes),
     ];
     final anyNew = kinds.any((kind) => kind.$2.added > 0);

@@ -839,6 +839,35 @@ void main() {
       await app.tap(find.byTooltip(app.t('close')).last);
       await app.back();
       app.device.isWeb = false;
+      // Old workouts from a table: before, with every question, and what would be added.
+      await app.openMe('me-data');
+      await app.show(find.byKey(const Key('import-tables')));
+      await app.tapKey('import-tables');
+      await app.settle(frames: const Duration(milliseconds: 800));
+      await look('no table yet');
+      await app.tapKey('table-paste');
+      expectTargets(tester, 'pasting cells');
+      await app.tap(find.byTooltip(app.t('close')).last);
+      app.phone.files.choose(
+        'a very long name of an old training log 2019-2023.csv',
+        'Date,Blah,Weight,Reps\n03/04/2023,Squat,140,five\n05/04/2023,Zercher Hold,80,8\n',
+      );
+      await app.show(find.byKey(const Key('table-file')));
+      await app.tapKey('table-file');
+      await look('the questions of a table');
+      await app.back();
+      await app.openMe('me-data');
+      await app.show(find.byKey(const Key('import-tables')));
+      await app.tapKey('import-tables');
+      await app.settle(frames: const Duration(milliseconds: 800));
+      app.phone.files.choose(
+        'old.csv',
+        'Date,Exercise,kg,Reps\n2023-04-03,Squat,140,5\n2023-04-05,Zercher Hold,80,8\n',
+      );
+      await app.tapKey('table-file');
+      await look('what a table would add');
+      await app.back();
+      await app.back();
       // The pages behind the pages.
       await app.openMe('me-exercises');
       await app.type('exercise-search', 'squat');
