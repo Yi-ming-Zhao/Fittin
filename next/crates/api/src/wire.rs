@@ -9,12 +9,14 @@
 mod form;
 mod me;
 mod start;
+mod tables;
 
 pub use form::*;
 pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
+pub use tables::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -458,6 +460,21 @@ pub enum Request {
         exercise: String,
         on: bool,
     },
+
+    // Step X: what 1.7.1 had more.
+    /// What an import of these tables would do. Nothing is saved. Answered with
+    /// [`Response::HistoryPreview`]. `offset_minutes` is as in [`Request::Months`].
+    PreviewHistory {
+        tables: Vec<HistoryTable>,
+        offset_minutes: i32,
+    },
+    /// Imports the new workouts of these tables, all of them or none: nothing while a table
+    /// has issues. The same tables can be sent again and add nothing. Answered with
+    /// [`Response::HistoryPreview`], which says what was done.
+    ImportHistory {
+        tables: Vec<HistoryTable>,
+        offset_minutes: i32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -502,6 +519,9 @@ pub enum Response {
     // Steps T3 and T4: the run, and days given back.
     StartReview(Vec<FirstWeight>),
     Weight(Weight),
+
+    // Step X: what 1.7.1 had more.
+    HistoryPreview(HistoryPreview),
 
     // Session, second round.
     /// In the order of [`ChoiceGroup`]; none of them is empty.
@@ -815,6 +835,8 @@ pub struct GroupView {
     pub reps: Reps,
     pub rpe: Option<f64>,
     pub load: PlanLoad,
+    /// What follows each set without a rest.
+    pub drops: Vec<DropForm>,
 }
 
 /// How the weight of a group is found.
@@ -1005,6 +1027,18 @@ pub struct PlannedSet {
     /// May be left out: the later sets of "sets until RPE 9".
     pub optional: bool,
     pub target: Target,
+    /// What the program wants to follow the set without a rest. The weights go with the
+    /// weight of the set as it is now.
+    pub drops: Vec<DropSet>,
+}
+
+/// Reps that follow a set without a rest, with less weight. Part of that set: it counts as
+/// one, and its volume has them all.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct DropSet {
+    /// `None`: the lifter chooses, or used none.
+    pub weight: Option<Weight>,
+    pub reps: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -1234,13 +1268,18 @@ pub struct SetView {
     /// Only what the lifter entered.
     pub done: Option<DoneSet>,
     pub done_at: Option<f64>,
+    /// What followed it ([`Change::Drops`]).
+    pub drops: Vec<DropSet>,
+    /// What the lifter saw in it ([`Change::Observe`]).
+    pub observed: Observed,
     /// Left out today ([`Change::SkipSet`]): not done, and not open either.
     pub skipped: bool,
     /// The estimated one-rep max of a work set that is done, in the unit of its weight.
     /// `None` without a weight, for a timed set, and outside 1 to 12 reps. A single is
     /// its own max; with an RPE the lifter entered, the RPE chart gives the share of the
     /// max; otherwise the formula of the settings. Nothing when the chart has no value for
-    /// the reps and RPE: the formula would treat the set as one to failure.
+    /// the reps and RPE: the formula would treat the set as one to failure. Nothing either
+    /// for a set that failed, was assisted, partial or below the lifter's standard.
     pub e1rm: Option<Weight>,
     pub note: String,
     /// The sets after this one with the same plan that are not done: "also change the 3
@@ -1249,6 +1288,29 @@ pub struct SetView {
     /// How much heavier the next weight the gym has is than the one that was done, or else
     /// the one aimed at. `None` without a weight, and when nothing is heavier.
     pub step: Option<Weight>,
+}
+
+/// What the lifter saw in a set, next to weight and reps. Everything can be left out.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Observed {
+    /// Reps in reserve.
+    pub left: Option<u32>,
+    /// With one, or below the lifter's standard, the program counts the set as missed.
+    pub outcome: Option<Outcome>,
+    /// Whether it was as the lifter wants it: depth, a pause.
+    pub standard_met: Option<bool>,
+    /// The machine, or how it was set up. At most 80 characters.
+    pub setup: String,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// Fewer reps than wanted.
+    Missed,
+    Failed,
+    Assisted,
+    /// Not the whole way.
+    Partial,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -1282,6 +1344,8 @@ pub enum IgnoredWhy {
     NothingLeft,
     /// A set that is done is not skipped: it is cleared first.
     AlreadyDone,
+    /// Drops after a set that is not done.
+    NotDone,
 }
 
 /// One thing a finished workout did to the program.
@@ -1408,6 +1472,17 @@ pub enum Change {
     Rest {
         entry: String,
         seconds: Option<u32>,
+    },
+    /// What followed a set without a rest, in place of what was said before. Nothing takes
+    /// it away. The set is recorded first; at most 20.
+    Drops {
+        set: String,
+        done: Vec<DropSet>,
+    },
+    /// What the lifter saw in a set, in place of what was said before.
+    Observe {
+        set: String,
+        observed: Observed,
     },
 }
 

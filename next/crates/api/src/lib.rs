@@ -15,6 +15,7 @@ mod exercises;
 mod first_weights;
 mod form;
 mod gyms;
+mod history_tables;
 mod home;
 mod last_time;
 mod me;
@@ -351,6 +352,12 @@ impl Core {
             }
             Request::SetWarmUps { exercise, on } => {
                 Response::Exercise(self.set_warm_ups(&exercise, on)?)
+            }
+            Request::PreviewHistory { tables, offset_minutes } => {
+                Response::HistoryPreview(self.preview_history(&tables, offset_minutes)?)
+            }
+            Request::ImportHistory { tables, offset_minutes } => {
+                Response::HistoryPreview(self.import_history(&tables, offset_minutes)?)
             }
         })
     }

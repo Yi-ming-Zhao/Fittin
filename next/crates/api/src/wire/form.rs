@@ -191,6 +191,26 @@ pub struct GroupForm {
     /// From 1 to 10, in halves.
     pub rpe: Option<f64>,
     pub load: LoadForm,
+    /// What follows each set without a rest; at most 20.
+    pub drops: Vec<DropForm>,
+}
+
+/// `> 8 -25%`
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct DropForm {
+    pub reps: u32,
+    pub load: DropLoadForm,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub enum DropLoadForm {
+    /// This much less than the weight just before it.
+    Less {
+        percent: f64,
+    },
+    Fixed {
+        weight: Weight,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -310,6 +330,10 @@ pub enum ProgramFault {
     RepRange,
     BackOffNotLighter,
     UntilNeedsRpe,
+    Drops {
+        most: u32,
+    },
+    DropNotLighter,
     /// Not a percentage above 0, up to 1000.
     Percent,
     /// Not a weight from 0 to 10,000.
@@ -355,6 +379,8 @@ pub enum TextFault {
     NotAnRpe { word: String },
     /// A group has one load and one RPE.
     OneTooMany { word: String },
+    /// Not the reps and then -25% or 15kg, after a >.
+    NotADrop { word: String },
     /// It can be read, and it is not allowed.
     Group { problem: ProgramFault },
 }
@@ -386,7 +412,6 @@ pub struct CodePreview {
 pub enum ImportNote {
     /// An exercise without sets or a workout without exercises was left out.
     EmptyParts,
-    DropSetsLeftOut,
     /// A target RPE, reps, a weight or a share out of range was moved into it or left open.
     NumbersMoved,
     CableStackInKilograms,

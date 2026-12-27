@@ -361,7 +361,6 @@ fn code_problem(problem: &share::CodeProblem) -> CodeProblem {
 fn import_note(lost: &Lost) -> ImportNote {
     match lost {
         Lost::NoStages | Lost::EmptyWorkout => ImportNote::EmptyParts,
-        Lost::DropSets => ImportNote::DropSetsLeftOut,
         Lost::Rpe | Lost::Reps | Lost::Share | Lost::Weight => ImportNote::NumbersMoved,
         Lost::CableStack => ImportNote::CableStackInKilograms,
         Lost::Action(_) | Lost::Condition(_) | Lost::Stage => ImportNote::RulesLeftOut,
@@ -389,6 +388,7 @@ fn text_problem(line: usize, error: TextError) -> Response {
         TextProblem::NotALoad(word) => TextFault::NotALoad { word },
         TextProblem::NotAnRpe(word) => TextFault::NotAnRpe { word },
         TextProblem::TooMuch(word) => TextFault::OneTooMany { word },
+        TextProblem::NotADrop(word) => TextFault::NotADrop { word },
         TextProblem::Group(problem) => TextFault::Group { problem: group_fault(problem) },
     };
     Response::TextProblem(wire::TextProblem {

@@ -19,7 +19,7 @@ use fittin_plan::program::sets::print;
 use fittin_plan::program::{
     AtEnd, MaxKind, MaxSource, Program, Rule, Slot, Start, Then, Week, WeekKind, When, check,
 };
-use fittin_plan::{PlanTemplate, builtin, decode};
+use fittin_plan::{DropSegment, PlanTemplate, builtin, decode};
 
 fn when(when: &When) -> String {
     match when {
@@ -806,4 +806,19 @@ fn a_periodized_plan_becomes_weeks_of_shares_of_a_max() {
     );
     let converted = converts_cleanly("custom-periodized", &template);
     assert_eq!(converted.program.at_end, AtEnd::Finish);
+}
+
+#[test]
+fn a_drop_set_of_1_7_keeps_its_drops() {
+    use fittin_plan::program::sets::print;
+    let mut template = builtin::all().unwrap().remove(0);
+    let before = print(&convert(&template).program.tracks[0].stages[0].groups);
+    let sets = &mut template.phases[0].workouts[0].exercises[0].stages[0].sets;
+    let last = sets.len() - 1;
+    let drop = |id: &str, kg: f64, reps: i64| DropSegment { id: id.into(), kg, reps };
+    sets[last].drop_targets = vec![drop("a", 22.5, 8), drop("b", 15.0, 12)];
+    let converted = convert(&template);
+    let after = print(&converted.program.tracks[0].stages[0].groups);
+    assert_eq!(after, format!("{before} > 8 22.5kg > 12 15kg"));
+    assert_eq!(converted.notes, convert(&builtin::all().unwrap()[0]).notes);
 }

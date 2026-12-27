@@ -9,11 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Change, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
-    ExportFormat, Failure, Formula, Grip, GymForm, Laterality, LiftMax, LoadForm, LoadMeaning,
-    LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart, Pick,
-    PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm, Status, TrackWeight,
-    Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
+    BarForm, Change, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm,
+    ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, HistoryTable, Laterality, LiftMax,
+    LoadForm, LoadMeaning, LoggingMode, Measurement, Movement, Muscle, Observed, Outcome, Palette,
+    PaletteColor, PalettePart, Pick, PlatePairs, Position, ProgramForm, Request, Response, Role,
+    StartForm, Status, TableContent, TrackWeight, Weight, WeightRow, WeightUnit, WorkoutView,
+    decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -167,7 +168,25 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
         if random.one_in(10) { random.pick(&[0, 200, 100_000]) } else { random.pick(&[1, 3, 5, 8]) }
     };
     let rpe = |random: &mut Random| random.pick(&[None, Some(8.0), Some(10.0), Some(11.0)]);
-    match random.below(31) {
+    match random.below(35) {
+        31 | 32 => Change::Drops {
+            set: one_of(random, &sets),
+            done: (0..random.pick(&[0, 1, 2, 2, 30]))
+                .map(|_| DropSet {
+                    weight: random.one_in(2).then(|| weight(random)),
+                    reps: reps(random),
+                })
+                .collect(),
+        },
+        33 | 34 => Change::Observe {
+            set: one_of(random, &sets),
+            observed: Observed {
+                left: random.pick(&[None, Some(0), Some(3), Some(u32::MAX)]),
+                outcome: random.pick(&[None, Some(Outcome::Failed), Some(Outcome::Missed)]),
+                standard_met: random.pick(&[None, Some(true), Some(false)]),
+                setup: text(random),
+            },
+        },
         0..=11 => {
             let weight = if random.one_in(10) { None } else { Some(weight(random)) };
             let done = DoneSet { weight, reps: reps(random), rpe: rpe(random) };
@@ -263,7 +282,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let which = random.pick(&[24, 26]);
         return run_request(random, world, which);
     }
-    match random.below(135) {
+    match random.below(138) {
         at @ 108.. => run_request(random, world, at - 108),
         0..=29 => {
             let workout = world.workout(random);
@@ -546,7 +565,30 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             on: random.one_in(2),
         },
         24 => Request::StartReleased { id: world.fresh("w"), at: released(random, world) },
-        _ => Request::SkipReleased { id: world.fresh("s"), at: released(random, world) },
+        26 => Request::SkipReleased { id: world.fresh("s"), at: released(random, world) },
+        27 => Request::PreviewHistory {
+            tables: vec![table(random)],
+            offset_minutes: random.pick(&[0, 540, i32::MAX]),
+        },
+        _ => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
+    }
+}
+
+/// A table of one to three sets, some of which cannot be read.
+fn table(random: &mut Random) -> HistoryTable {
+    let mut text = "date,workout,exercise,weight,reps\n".to_string();
+    for _ in 0..1 + random.below(3) {
+        let day = random.pick(&["2026-01-05", "2026-01-05", "2026-02-11", "5/6/2026"]);
+        let exercise = random.pick(&["Squat", "深蹲", "Sled push", ""]);
+        let weight = random.pick(&["100", "142.5 lb", "", "heavy"]);
+        text += &format!("{day},Legs,{exercise},{weight},{}\n", random.below(9));
+    }
+    HistoryTable {
+        name: "old.csv".into(),
+        content: TableContent::Text { text },
+        order: random.pick(&[DateOrder::Clear, DateOrder::DayFirst]),
+        unit: random.pick(&[None, Some(WeightUnit::Kg)]),
+        columns: vec![],
     }
 }
 
@@ -757,6 +799,8 @@ fn name(request: &Request) -> &'static str {
         Request::StartReleased { .. } => "StartReleased",
         Request::SkipReleased { .. } => "SkipReleased",
         Request::SetWarmUps { .. } => "SetWarmUps",
+        Request::PreviewHistory { .. } => "PreviewHistory",
+        Request::ImportHistory { .. } => "ImportHistory",
     }
 }
 
@@ -783,6 +827,8 @@ fn change_name(change: &Change) -> &'static str {
         Change::Restore => "Restore",
         Change::Undo { .. } => "Undo",
         Change::SkipSet { .. } => "SkipSet",
+        Change::Drops { .. } => "Drops",
+        Change::Observe { .. } => "Observe",
         Change::Rest { .. } => "Rest",
     }
 }
@@ -876,6 +922,7 @@ fn random_requests_never_break_the_core() {
                 | Request::StartReleased { .. }
                 | Request::SkipReleased { .. }
                 | Request::SetWarmUps { .. }
+                | Request::ImportHistory { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -938,9 +985,9 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 79, "{requests:?}");
+    assert_eq!(requests.len(), 81, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 22, "{changes:?}");
+    assert_eq!(changes.len(), 24, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

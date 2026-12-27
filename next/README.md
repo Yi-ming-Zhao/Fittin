@@ -11,6 +11,7 @@ The 1.x app outside this folder keeps working until the switch (milestone M7).
 | `crates/core` | Units, load rounding, RPE table, e1RM formulas, plate solver. No IO. |
 | `crates/plan` | Typed plan templates: lenient 1.x decoding, strict validation, lookups, built-in catalog. |
 | `crates/engine` | Program engines (linear, periodized), progression rules, retest weeks, top-set back-off, schedule token. |
+| `crates/tables` | Old workouts from CSV and spreadsheet cells: columns, dates, units. No IO. |
 | `crates/library` | Exercises: the built-in ones and the rules for the lifter's own, search, what each is loaded with. No IO. |
 | `crates/store` | SQLite schema, numbered migrations, one repository per aggregate. The only crate with SQL. |
 | `crates/api` | The only door into the core: one request in, one response out, as bytes. Its types are the source of the Dart classes in `app/packages/fittin_api`. |

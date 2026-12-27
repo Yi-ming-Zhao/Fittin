@@ -7,8 +7,8 @@ use common::*;
 use fittin_engine::run::Performed;
 use fittin_plan::program::{Reps, Role, Text};
 use fittin_session::{
-    Aim, Change, Ignored, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, On, Record, Removed, Status,
-    Why, Workout,
+    Aim, Change, Dropped, Ignored, MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, MAX_SETUP, Observed,
+    On, Outcome, Record, Removed, Status, Why, Workout,
 };
 
 fn add_set(entry: &str, set: &str, after: Option<&str>) -> Change {
@@ -200,9 +200,12 @@ fn a_new_set_goes_first_or_after_a_set_of_its_exercise_with_what_the_lifter_aims
             role: Role::Work,
             planned: None,
             back_off: None,
+            drops: vec![],
             aim: Aim { weight: Some(kg(20.0)), reps: Some(8) },
             done: None,
             done_at: None,
+            dropped: vec![],
+            observed: Observed::default(),
             note: String::new(),
             skipped: false,
         }
@@ -1019,4 +1022,77 @@ fn ids_never_collide_whatever_the_changes() {
     assert_eq!(replay.workout.set("e1").unwrap().0.id, "e1s1");
     let reps = Reps::Fixed(5);
     assert_eq!(replay.workout.set("e1s1").unwrap().1.planned.unwrap().reps, reps);
+}
+
+fn drops(set: &str, done: &[(f64, u32)]) -> Change {
+    let done = done.iter().map(|&(weight, reps)| Dropped { weight: Some(kg(weight)), reps });
+    Change::Drops { set: set.into(), done: done.collect() }
+}
+
+#[test]
+fn what_follows_a_set_belongs_to_it() {
+    let start = three();
+    let record = |set: &str| Change::Record { set: set.into(), done: did(100.0, 6) };
+    let replay = each(&start, vec![drops("e1s2", &[(75.0, 8)]), drops("nope", &[])]);
+    let whys: Vec<Why> = replay.ignored.iter().map(|ignored| ignored.why).collect();
+    assert_eq!(whys, [Why::NotDone, Why::NoSuchSet]);
+
+    let done = each(&start, vec![record("e1s2"), drops("e1s2", &[(75.0, 8), (50.0, 12)])]);
+    let set = done.workout.set("e1s2").unwrap().1.clone();
+    assert_eq!(set.dropped.len(), 2);
+    assert_eq!(set.dropped[1], Dropped { weight: Some(kg(50.0)), reps: 12 });
+    assert_eq!(set.done, Some(did(100.0, 6)));
+    // A correction of the set keeps them, new ones take their place, and nothing takes
+    // them away. A set that was not done has none.
+    let first = vec![record("e1s2"), drops("e1s2", &[(75.0, 8), (50.0, 12)])];
+    let after = |change: Change| {
+        let replay = each(&start, [first.clone(), vec![change]].concat());
+        replay.workout.set("e1s2").unwrap().1.dropped.len()
+    };
+    assert_eq!(after(Change::Record { set: "e1s2".into(), done: did(102.5, 5) }), 2);
+    assert_eq!(after(drops("e1s2", &[(75.0, 8)])), 1);
+    assert_eq!(after(drops("e1s2", &[])), 0);
+    assert_eq!(after(Change::Clear { set: "e1s2".into() }), 0);
+    let many = vec![(10.0, 1); 21];
+    assert_eq!(after(drops("e1s2", &many[..20])), 20);
+    assert_eq!(after(drops("e1s2", &many)), 2);
+}
+
+#[test]
+fn a_set_that_did_not_go_well_is_no_success_for_the_program() {
+    let start = three();
+    let observe = |observed: Observed| Change::Observe { set: "e1s2".into(), observed };
+    let of = |outcome| Observed { outcome, ..Observed::default() };
+    let seen = |observed: Observed| {
+        let record = Change::Record { set: "e1s2".into(), done: did(100.0, 5) };
+        let replay = each(&start, vec![record, observe(observed.clone()), Change::Finish]);
+        assert_eq!(replay.ignored, vec![]);
+        let set = replay.workout.set("e1s2").unwrap().1;
+        assert_eq!((&set.observed, set.done), (&observed, Some(did(100.0, 5))));
+        let done = replay.workout.done().unwrap();
+        let reps = done.slots[0].sets[1].done.unwrap().reps;
+        (observed.is_comparable(), reps)
+    };
+    assert!(Observed::default().is_empty());
+    let fine =
+        Observed { left: Some(2), standard_met: Some(true), setup: "seat 4".into(), outcome: None };
+    assert!(!fine.is_empty());
+    assert_eq!(seen(fine), (true, 5));
+    // Missed reps are still strength; the others are not to be compared.
+    assert_eq!(seen(of(Some(Outcome::Missed))), (true, 0));
+    for outcome in [Outcome::Failed, Outcome::Assisted, Outcome::Partial] {
+        assert_eq!(seen(of(Some(outcome))), (false, 0), "{outcome:?}");
+    }
+    let below = Observed { standard_met: Some(false), ..Observed::default() };
+    assert_eq!(seen(below), (false, 0));
+
+    let setup = |count: usize| Observed { setup: "座".repeat(count), ..Observed::default() };
+    let why = |observed: Observed| {
+        let replay = each(&start, vec![observe(observed)]);
+        replay.ignored.first().map(|ignored| ignored.why)
+    };
+    assert_eq!(MAX_SETUP, 80);
+    assert_eq!((why(setup(80)), why(setup(81))), (None, Some(Why::TooLong)));
+    let nowhere = Change::Observe { set: "nope".into(), observed: Observed::default() };
+    assert_eq!(each(&start, vec![nowhere]).ignored[0].why, Why::NoSuchSet);
 }

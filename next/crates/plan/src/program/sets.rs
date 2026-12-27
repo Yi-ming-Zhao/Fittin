@@ -23,6 +23,7 @@
 //! | `2x5 60%w` | 60 % of the working weight |
 //! | `3x5 100kg`, `3x5 225lb` | that weight |
 //! | `wu ...` | a warm-up group |
+//! | `3x8 w > 8 -25% > 10 15kg` | each set goes on at once: 8 more with 25 % less, then 10 more with 15 kg |
 
 use std::fmt;
 
@@ -32,6 +33,8 @@ use serde::{Deserialize, Serialize};
 pub const MAX_SETS: u32 = 99;
 pub const MAX_REPS: u32 = 999;
 pub const MAX_SECONDS: u32 = 3600;
+/// The most drops after one set, as in 1.7.
+pub const MAX_DROPS: usize = 20;
 /// What may be written after a number with a space in between.
 const UNITS: [&str; 5] = ["kg", "lb", "lbs", "%", "%w"];
 
@@ -83,8 +86,24 @@ pub enum Load {
     OfWorking(Ratio),
 }
 
-/// Equal sets: `4x3 -10%`.
+/// Reps that follow a set without a rest, with less weight. Part of that set, not one of
+/// its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Drop {
+    pub reps: u32,
+    pub load: DropLoad,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DropLoad {
+    /// A share of the weight just before it.
+    OfBefore(Ratio),
+    Fixed(Weight),
+}
+
+/// Equal sets: `4x3 -10%`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct SetGroup {
     #[serde(default)]
     pub role: Role,
@@ -94,6 +113,9 @@ pub struct SetGroup {
     /// How hard the sets should be. With [`Load::Open`] it also chooses the weight.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rpe: Option<Rpe>,
+    /// What follows each of the sets.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drops: Vec<Drop>,
 }
 
 /// Why a group is not allowed. The same checks run for typed text and for stored programs.
@@ -113,6 +135,10 @@ pub enum GroupProblem {
     BackOffNotLighter,
     #[error("sets \"until an RPE\" need the RPE")]
     UpToWithoutRpe,
+    #[error("a set has at most {MAX_DROPS} drops")]
+    TooManyDrops,
+    #[error("a drop must be lighter than what comes before it")]
+    DropNotLighter,
 }
 
 impl SetGroup {
@@ -147,11 +173,22 @@ impl SetGroup {
             Load::OfMax(share) | Load::OfWorking(share) | Load::OfTopSet(share)
                 if share.millionths() == 0 =>
             {
-                Some(GroupProblem::ZeroShare)
+                return Some(GroupProblem::ZeroShare);
             }
-            Load::OfTopSet(share) if share >= Ratio::ONE => Some(GroupProblem::BackOffNotLighter),
-            _ => None,
+            Load::OfTopSet(share) if share >= Ratio::ONE => {
+                return Some(GroupProblem::BackOffNotLighter);
+            }
+            _ => {}
         }
+        if self.drops.len() > MAX_DROPS {
+            return Some(GroupProblem::TooManyDrops);
+        }
+        self.drops.iter().find_map(|drop| match drop.load {
+            _ if !reps_ok(drop.reps) => Some(GroupProblem::Reps),
+            DropLoad::OfBefore(share) if share.millionths() == 0 => Some(GroupProblem::ZeroShare),
+            DropLoad::OfBefore(share) if share >= Ratio::ONE => Some(GroupProblem::DropNotLighter),
+            _ => None,
+        })
     }
 }
 
@@ -173,7 +210,7 @@ impl fmt::Display for SetGroup {
         }
         match self.load {
             Load::Open => {}
-            Load::Fixed(weight) => write!(f, " {}", weight.to_string().replace(' ', ""))?,
+            Load::Fixed(weight) => write!(f, " {}", one_word(weight))?,
             Load::OfMax(share) => write!(f, " {share}")?,
             // A share above the whole is refused by `problem`; it prints as no back-off.
             Load::OfTopSet(share) => write!(f, " -{}", share.rest().unwrap_or(Ratio::ONE))?,
@@ -183,8 +220,22 @@ impl fmt::Display for SetGroup {
         if let Some(rpe) = self.rpe {
             write!(f, " @{rpe}")?;
         }
+        for drop in &self.drops {
+            write!(f, " > {}", drop.reps)?;
+            match drop.load {
+                DropLoad::OfBefore(share) => {
+                    write!(f, " -{}", share.rest().unwrap_or(Ratio::ONE))?;
+                }
+                DropLoad::Fixed(weight) => write!(f, " {}", one_word(weight))?,
+            }
+        }
         Ok(())
     }
+}
+
+/// `102.5kg`
+fn one_word(weight: Weight) -> String {
+    weight.to_string().replace(' ', "")
 }
 
 /// The groups of a slot, separated by commas.
@@ -220,6 +271,8 @@ pub enum TextProblem {
     NoExercise,
     #[error("a group has one load and one RPE, and \"{0}\" is one more")]
     TooMuch(String),
+    #[error("\"{0}\" is not a drop: write the reps and then -25% or 15kg after the >")]
+    NotADrop(String),
     #[error(transparent)]
     Group(#[from] GroupProblem),
 }
@@ -253,6 +306,12 @@ fn words(text: &str) -> Vec<(At, String)> {
             inside = false;
             continue;
         }
+        // The sign between a set and its drops is a word of its own.
+        if c == '>' {
+            words.push((at, c.to_string()));
+            inside = false;
+            continue;
+        }
         match words.last_mut() {
             Some((_, word)) if inside => word.push(c),
             _ => words.push((at, c.to_string())),
@@ -278,8 +337,10 @@ fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {
         Some(((_, word), rest)) if word == "wu" => (Role::Warmup, rest),
         _ => (Role::Work, words.as_slice()),
     };
-    let Some(((start, first), rest)) = words.split_first() else {
-        return Err((text.chars().count(), TextProblem::Empty));
+    let end = text.chars().count();
+    let mut parts = words.split(|(_, word)| word == ">");
+    let Some(((start, first), rest)) = parts.next().and_then(<[_]>::split_first) else {
+        return Err((words.first().map_or(end, |(at, _)| *at), TextProblem::Empty));
     };
     let not_sets = || (*start, TextProblem::NotSetsByReps(first.clone()));
     let (sets, reps) = first.split_once('x').ok_or_else(not_sets)?;
@@ -305,15 +366,38 @@ fn parse_group(text: &str) -> Result<SetGroup, (At, TextProblem)> {
         }
     }
     let (load_at, load) = load.unwrap_or((*start, Load::Open));
-    let group = SetGroup { role, sets, reps, load, rpe };
+    let drops = parts.map(|drop| parse_drop(drop, end)).collect::<Result<_, _>>()?;
+    let group = SetGroup { role, sets, reps, load, rpe, drops };
     let at = |problem| match problem {
         GroupProblem::ZeroShare | GroupProblem::BackOffNotLighter => load_at,
         GroupProblem::Reps | GroupProblem::RepRange | GroupProblem::Seconds => reps_at,
-        GroupProblem::Sets | GroupProblem::UpToWithoutRpe => *start,
+        GroupProblem::Sets
+        | GroupProblem::UpToWithoutRpe
+        | GroupProblem::TooManyDrops
+        | GroupProblem::DropNotLighter => *start,
     };
     match group.problem() {
         Some(problem) => Err((at(problem), problem.into())),
         None => Ok(group),
+    }
+}
+
+/// The words after a `>`: reps and a weight. `end` is where something is missing after the
+/// last one.
+fn parse_drop(words: &[(At, String)], end: usize) -> Result<Drop, (At, TextProblem)> {
+    let wrong = |(at, word): &(At, String)| (*at, TextProblem::NotADrop(word.clone()));
+    let missing = || (end, TextProblem::Empty);
+    let first = words.first().ok_or_else(missing)?;
+    let reps = number(&first.1).ok_or_else(|| wrong(first))?;
+    let second = words.get(1).ok_or_else(missing)?;
+    let load = match parse_load(&second.1) {
+        Some(Load::OfTopSet(share)) => DropLoad::OfBefore(share),
+        Some(Load::Fixed(weight)) => DropLoad::Fixed(weight),
+        _ => return Err(wrong(second)),
+    };
+    match words.get(2) {
+        Some(more) => Err(wrong(more)),
+        None => Ok(Drop { reps, load }),
     }
 }
 

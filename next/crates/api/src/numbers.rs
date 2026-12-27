@@ -71,7 +71,7 @@ pub(crate) fn timed(entry: &Entry) -> bool {
 /// The estimated one-rep max of a set of an exercise that counts seconds or not: only a
 /// work set that is done has one.
 pub(crate) fn set_e1rm(timed: bool, set: &Set, formula: OneRepMaxFormula) -> Option<Weight> {
-    if timed || set.role != Role::Work {
+    if timed || set.role != Role::Work || !set.observed.is_comparable() {
         return None;
     }
     e1rm(&set.done?, formula)
@@ -119,8 +119,11 @@ fn tally(workout: &Workout, formula: OneRepMaxFormula) -> Tally<'_> {
             tally.sets_planned += 1;
             let Some(done) = set.done else { continue };
             tally.sets_done += 1;
-            if let Some(lifted) = done.weight.filter(|_| !timed) {
-                tally.volume += i128::from(lifted.mass().nanograms()) * i128::from(done.reps);
+            let drops = set.dropped.iter().map(|drop| (drop.weight, drop.reps));
+            for (lifted, reps) in std::iter::once((done.weight, done.reps)).chain(drops) {
+                if let Some(lifted) = lifted.filter(|_| !timed) {
+                    tally.volume += i128::from(lifted.mass().nanograms()) * i128::from(reps);
+                }
             }
             let Some(estimate) = set_e1rm(timed, set, formula) else { continue };
             // Of equal ones, the first counts.
@@ -139,7 +142,7 @@ pub(crate) fn totals(workout: &Workout, shown: &Shown) -> Totals {
         volume: total(tally.volume, shown.unit),
         sets_done: tally.sets_done,
         sets_planned: tally.sets_planned,
-        duration: duration.filter(|duration| *duration >= 0).map(ms),
+        duration: duration.filter(|duration| *duration > 0).map(ms),
         best: tally.best.map(|(entry, set, e1rm)| BestSet {
             exercise: shown.exercise_name(&entry.exercise),
             done: done(set),

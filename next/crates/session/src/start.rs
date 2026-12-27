@@ -4,7 +4,7 @@ use fittin_engine::run::{PlannedDay, PlannedSet, PlannedSlot};
 use fittin_plan::program::{Program, Reps, Slot};
 
 use crate::record::{Source, Start};
-use crate::workout::{Aim, Entry, Set};
+use crate::workout::{Aim, Entry, Observed, Set};
 
 /// The start of a workout for a planned day: every slot with its sets as they were
 /// suggested. From here on the workout does not need the program.
@@ -25,7 +25,7 @@ pub fn from_day(program: &Program, plan: &PlannedDay, run: &str, at: i64) -> Sta
         .map(|(planned, slot)| entry(planned, slot))
         .collect();
     let source = Some(Source { run: run.to_string(), day: plan.day });
-    Start { at, source, gym: None, entries }
+    Start { at, source, entries, ..Start::default() }
 }
 
 fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
@@ -38,9 +38,12 @@ fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
         role: set.role,
         planned: Some(set.copy()),
         back_off: set.back_off,
+        drops: set.drops.clone(),
         aim: aim(set),
         done: None,
         done_at: None,
+        dropped: Vec::new(),
+        observed: Observed::default(),
         note: String::new(),
         skipped: false,
     });

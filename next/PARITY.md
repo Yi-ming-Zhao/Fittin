@@ -493,7 +493,7 @@ whose feature belongs to another step names that step.
 | XT-10 | The plate change per side from the previous set ("add 20 kg × 1, remove 15 kg × 1"; "no plate change per side") | screens/active_session_screen.dart @1.7.1 | design/plate_bar | `core::plates::per_side_plate_changes` | X | `crates/core/src/plates.rs::changes_between_sets` | |
 | XT-11 | Top-set back-off by the reported RPE: a first-set RPE of 9 or more gives 88 %, otherwise 90 %; without a rating the planned loads stay | lib/src/domain/top_set_backoff.dart @1.7.1 | session | `engine::backoff::top_set_backoff` | X | `crates/engine/tests/engine_parity.rs::top_set_backoff_reads_the_session_snapshot` | |
 | XT-12 | A swap to another exercise or implement never takes over an unsuitable weight; it asks for a weight | lib/src/application/active_session_provider.dart @1.7.1 | session/exercise_sheet | `Change::Swap` | T | | |
-| XT-13 | Set observations: reps in reserve, failed, assisted, partial ROM, missed reps, standard met or not met, machine or setup, training note | widgets/set_observations.dart @1.7.1 | session/set_menu | planned: session set observations | X | | |
+| XT-13 | Set observations: reps in reserve, failed, assisted, partial ROM, missed reps, standard met or not met, machine or setup, training note | widgets/set_observations.dart @1.7.1 | session/set_menu | `RequestCommand` with `ChangeObserve`; `SetView.observed` | X | `crates/api/tests/set_details.rs::what_the_lifter_saw_is_kept_and_decides_what_a_set_is_worth` | |
 
 ### Gyms and equipment
 
@@ -508,9 +508,9 @@ whose feature belongs to another step names that step.
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| XT-18 | (core) A plan set holds up to 20 prescribed drop segments; broken segments are refused as in 1.7.1 | lib/src/domain/models/training_plan.dart @1.7.1 | — | `plan` model (drop segments) | X | `crates/plan/tests/accessors.rs::up_to_twenty_drop_segments`; `crates/plan/tests/builtin_round_trip.rs::invalid_drop_segments_fail_to_decode_like_1x` | |
-| XT-19 | Prescribed drop segments are edited in the plan editor; performed ones are recorded under one work set, with "Use prescribed continuations" | widgets/drop_segment_editor.dart @1.7.1 | plans/editor, session/set_menu | planned: session drop segments | X | | |
-| XT-20 | History shows each performed segment and counts one work set; the volume adds only the performed segments (30 × 6, 22.5 × 8, 15 × 12 = 540 kg) | screens/workout_record_detail_screen.dart @1.7.1 | history/record | planned: session drop segments | X | | |
+| XT-18 | (core) A plan set holds up to 20 prescribed drop segments; broken segments are refused as in 1.7.1 | lib/src/domain/models/training_plan.dart @1.7.1 | — | `SetGroup.drops`; `GroupForm.drops`; text `3x8 w > 8 -25%` | X | `crates/plan/tests/accessors.rs::up_to_twenty_drop_segments`; `crates/plan/tests/builtin_round_trip.rs::invalid_drop_segments_fail_to_decode_like_1x` | |
+| XT-19 | Prescribed drop segments are edited in the plan editor; performed ones are recorded under one work set, with "Use prescribed continuations" | widgets/drop_segment_editor.dart @1.7.1 | plans/editor, session/set_menu | `GroupForm.drops`, `PlannedSet.drops`; `ChangeDrops` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set` | |
+| XT-20 | History shows each performed segment and counts one work set; the volume adds only the performed segments (30 × 6, 22.5 × 8, 15 × 12 = 540 kg) | screens/workout_record_detail_screen.dart @1.7.1 | history/record | `SetView.drops`; `Totals.volume` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set` | |
 
 ### Set videos
 
@@ -528,8 +528,8 @@ whose feature belongs to another step names that step.
 |---|---|---|---|---|---|---|---|
 | XT-26 | Plan from a table: paste cells or choose a CSV/XLSX worksheet; weights labelled kg or lb, or a unit column; a preview | widgets/plan_table_import.dart @1.7.1, lib/src/domain/plan_table.dart @1.7.1 | plans/table_import | planned: plan table import | X | | |
 | XT-27 | Grid editing: edit a cell range, fill down, add a row, validate and preview; "Append exercises from a table" in the editor | widgets/plan_table_import.dart @1.7.1, lib/src/domain/plan_grid_range.dart @1.7.1 | plans/editor | planned: plan table import | X | | |
-| XT-28 | Import history tables: CSV, TSV or XLSX, several files and sheets, or pasted cells; map the columns, the short date order (DD/MM/YYYY, MM/DD/YYYY, ISO) and the unit of unlabelled weights | widgets/history_table_import.dart @1.7.1, lib/src/domain/history_table.dart @1.7.1 | me/privacy | planned: store history import | X | | |
-| XT-29 | History import preview and reconcile: duplicates are skipped; conflicting or deleted workouts are not overwritten; unknown names are kept; same-name equipment with another id or unit stays apart | widgets/history_table_import.dart @1.7.1 | me/privacy | planned: store history import | X | | |
+| XT-28 | Import history tables: CSV, TSV or XLSX, several files and sheets, or pasted cells; map the columns, the short date order (DD/MM/YYYY, MM/DD/YYYY, ISO) and the unit of unlabelled weights | widgets/history_table_import.dart @1.7.1, lib/src/domain/history_table.dart @1.7.1 | me/privacy | `RequestPreviewHistory` (`HistoryTable`); `fittin-tables` | X | `crates/tables/tests/tables.rs`; `crates/api/tests/history_tables.rs::a_spreadsheet_and_columns_the_lifter_chose` | |
+| XT-29 | History import preview and reconcile: duplicates are skipped; conflicting or deleted workouts are not overwritten; unknown names are kept; same-name equipment with another id or unit stays apart | widgets/history_table_import.dart @1.7.1 | me/privacy | `HistoryPreview.new/same/kept/unknown`; `RequestImportHistory` | X | `crates/api/tests/history_tables.rs::what_is_there_is_never_written_over` | |
 | XT-30 | Back up the strength history and the clips to a file, and restore it on a new device without duplicates | widgets/personal_training_files.dart @1.7.1, lib/src/domain/strength_archive.dart @1.7.1 | me/privacy | planned: store portable export | X | | |
 
 ### Plan editor and annual schedule

@@ -170,6 +170,22 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Who gets them**: a lift with a bar whose work sets have a weight, when the program has no warm-up of its own for it. Only the first lift of a movement: after squats nobody needs an empty bar for front squats. The lifter can turn them off for an exercise.
 - **The steps**: the empty bar x10, then 40 % x5, 60 % x3, 80 % x2 of the first work set, and 90 % x1 when it has three reps or fewer. A lift from the floor has no empty bar. A step less than 9 kg over the one before it, or less than 4.5 kg under the work set, is left out. Every step is a weight the plates can make.
 - **They belong to the plan of the day**, optional and with their own explanation ("60 % of 80 kg"). They do not count as sets of the program, take no part in its rules, and stay with the workout as they were when it started.
+
+### Drops, and what the lifter saw (1.7.1, 2026-12-27)
+
+- **A drop belongs to its set.** A program writes `3x8 w > 8 -25% > 12 15kg`: after each set, without a rest, 8 more with a quarter less and 12 with 15 kg. A share is of the weight just before it, rounded to what can be loaded. A set with drops is one work set, for the rules of the program and for the count of sets; the volume adds what was lifted in the drops. At most 20, as in 1.7.1, and none may be heavier than the one before.
+- **What was done** is `Change::Drops`, only for a set that is done. Taking back the set takes back its drops.
+- **What the lifter saw** (`Change::Observe`): reps left, missed, failed, assisted, partial, the standard met or not, and the machine. A set that failed, had help, was partial or did not meet the standard says nothing about strength: no estimated max, no record. For the program a set with any of these, or missed, is not a success. Its reps stay in the history as they were.
+- **Drop sets of 1.x** are now imported with the program. They were left out with a note before.
+
+### Old workouts from tables (1.7.1, 2026-12-27)
+
+- **`crates/tables`** (no IO) reads the cells of CSV, tab-separated text or a sheet. The app takes an XLSX file apart and sends the raw text of each cell, so there is one reader of dates and units, with tests.
+- **Nothing is guessed that could be wrong without anyone seeing it.** 03/04/2025 and a weight without a unit are issues until the lifter says what is meant. While a table has one issue nothing is imported, and every issue names its row.
+- **Once.** The id of an imported workout comes from the table (its own id, or date, time and name), so the same table adds nothing the second time. A workout that is there with other sets, one that was deleted, and one that began in the same minute as another are left as they are and listed.
+- **A set of seconds** has the seconds as its plan, because only a plan says that a set counts time. The table this app exports can be read again.
+- **Difference from 1.7.1**: a workout from a table has no duration, because nobody knows it.
+
 ### Gyms, palettes and the lifter's choices (2026-12-27)
 
 - **Gyms** (`store/src/gyms.rs`, `api/src/gyms.rs`). Until one is saved there is the usual gym of the unit, made on the fly (`gym:kg`, `gym:lb`); the first change saves it under that id. One gym is in use. A gym has the unit of its collars; changing the unit of the app moves to a gym of that unit. A workout keeps the gym it was started in, so a finished one is always explained with the plates it was done with, also when the gym is deleted. Going to another gym in the middle of a workout aims the sets that are not done again, as one command that one undo takes back.

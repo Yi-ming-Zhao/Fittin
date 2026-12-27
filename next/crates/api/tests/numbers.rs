@@ -295,11 +295,11 @@ fn a_workout_adds_up_its_work_sets_in_the_unit_of_the_settings() {
     let in_lbs = totals_of(&mut core, "w");
     assert_eq!((in_lbs.volume, in_lbs.best), (lbs(1777.311), done.totals.best));
 
-    // A start moved to the finish: no time at all; moved past it: no duration.
+    // A start moved to the finish or past it: nobody knows how long it took.
     let finish = done.finished_at.unwrap();
     assert_eq!(finish, started + HOUR);
     send(&mut core, "w", "same", vec![Change::StartedAt { at: finish }]);
-    assert_eq!(totals_of(&mut core, "w").duration, Some(0.0));
+    assert_eq!(totals_of(&mut core, "w").duration, None);
     send(&mut core, "w", "later", vec![Change::StartedAt { at: finish + 1.0 }]);
     assert_eq!(totals_of(&mut core, "w").duration, None);
     send(&mut core, "w", "again", vec![Change::Reopen, Change::StartedAt { at: started }]);
