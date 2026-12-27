@@ -10,6 +10,7 @@ class GroupView {
     required this.reps,
     this.rpe,
     required this.load,
+    required this.drops,
   });
 
   static GroupView deserialize(BinaryDeserializer deserializer) {
@@ -21,6 +22,7 @@ class GroupView {
       reps: Reps.deserialize(deserializer),
       rpe: TraitHelpers.deserializeOptionF64(deserializer),
       load: PlanLoad.deserialize(deserializer),
+      drops: TraitHelpers.deserializeVectorDropForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -41,6 +43,7 @@ class GroupView {
   final Reps reps;
   final double? rpe;
   final PlanLoad load;
+  final List<DropForm> drops;
 
   GroupView copyWith({
     Role? role,
@@ -49,6 +52,7 @@ class GroupView {
     Reps? reps,
     double? Function()? rpe,
     PlanLoad? load,
+    List<DropForm>? drops,
   }) {
     return GroupView(
       role: role ?? this.role,
@@ -57,6 +61,7 @@ class GroupView {
       reps: reps ?? this.reps,
       rpe: rpe == null ? this.rpe : rpe(),
       load: load ?? this.load,
+      drops: drops ?? this.drops,
     );
   }
 
@@ -68,13 +73,14 @@ class GroupView {
     reps.serialize(serializer);
     TraitHelpers.serializeOptionF64(rpe, serializer);
     load.serialize(serializer);
+    TraitHelpers.serializeVectorDropForm(drops, serializer);
     serializer.decreaseContainerDepth();
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +88,14 @@ class GroupView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is GroupView &&
-        role == other.role &&
-        sets == other.sets &&
-        untilRpe == other.untilRpe &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        load == other.load;
+    return other is GroupView
+      && role == other.role
+      && sets == other.sets
+      && untilRpe == other.untilRpe
+      && reps == other.reps
+      && rpe == other.rpe
+      && load == other.load
+      && listEquals(drops, other.drops);
   }
 
   @override
@@ -99,6 +106,7 @@ class GroupView {
         reps,
         rpe,
         load,
+        drops,
       );
 
   @override
@@ -107,13 +115,14 @@ class GroupView {
 
     assert(() {
       fullString = '$runtimeType('
-          'role: $role, '
-          'sets: $sets, '
-          'untilRpe: $untilRpe, '
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'load: $load'
-          ')';
+        'role: $role, '
+        'sets: $sets, '
+        'untilRpe: $untilRpe, '
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'load: $load, '
+        'drops: $drops'
+        ')';
       return true;
     }());
 

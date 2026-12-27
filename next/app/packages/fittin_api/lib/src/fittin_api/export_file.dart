@@ -48,9 +48,9 @@ class ExportFile {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class ExportFile {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExportFile && name == other.name && text == other.text;
+    return other is ExportFile
+      && name == other.name
+      && text == other.text;
   }
 
   @override
@@ -73,9 +75,9 @@ class ExportFile {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'text: $text'
-          ')';
+        'name: $name, '
+        'text: $text'
+        ')';
       return true;
     }());
 

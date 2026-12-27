@@ -78,9 +78,9 @@ class ExerciseDay {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -88,14 +88,14 @@ class ExerciseDay {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseDay &&
-        workout == other.workout &&
-        title == other.title &&
-        at == other.at &&
-        listEquals(sets, other.sets) &&
-        e1rm == other.e1rm &&
-        volume == other.volume &&
-        milestone == other.milestone;
+    return other is ExerciseDay
+      && workout == other.workout
+      && title == other.title
+      && at == other.at
+      && listEquals(sets, other.sets)
+      && e1rm == other.e1rm
+      && volume == other.volume
+      && milestone == other.milestone;
   }
 
   @override
@@ -115,14 +115,14 @@ class ExerciseDay {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'title: $title, '
-          'at: $at, '
-          'sets: $sets, '
-          'e1rm: $e1rm, '
-          'volume: $volume, '
-          'milestone: $milestone'
-          ')';
+        'workout: $workout, '
+        'title: $title, '
+        'at: $at, '
+        'sets: $sets, '
+        'e1rm: $e1rm, '
+        'volume: $volume, '
+        'milestone: $milestone'
+        ')';
       return true;
     }());
 

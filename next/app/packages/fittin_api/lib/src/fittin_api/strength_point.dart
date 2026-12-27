@@ -66,9 +66,9 @@ class StrengthPoint {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class StrengthPoint {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StrengthPoint &&
-        set == other.set &&
-        by == other.by &&
-        e1rm == other.e1rm &&
-        three == other.three &&
-        five == other.five;
+    return other is StrengthPoint
+      && set == other.set
+      && by == other.by
+      && e1rm == other.e1rm
+      && three == other.three
+      && five == other.five;
   }
 
   @override
@@ -99,12 +99,12 @@ class StrengthPoint {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'by: $by, '
-          'e1rm: $e1rm, '
-          'three: $three, '
-          'five: $five'
-          ')';
+        'set: $set, '
+        'by: $by, '
+        'e1rm: $e1rm, '
+        'three: $three, '
+        'five: $five'
+        ')';
       return true;
     }());
 

@@ -102,9 +102,9 @@ class SlotView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -112,18 +112,18 @@ class SlotView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SlotView &&
-        exercise == other.exercise &&
-        equipment == other.equipment &&
-        perHand == other.perHand &&
-        tier == other.tier &&
-        restSeconds == other.restSeconds &&
-        note == other.note &&
-        superset == other.superset &&
-        track == other.track &&
-        stage == other.stage &&
-        listEquals(groups, other.groups) &&
-        listEquals(rules, other.rules);
+    return other is SlotView
+      && exercise == other.exercise
+      && equipment == other.equipment
+      && perHand == other.perHand
+      && tier == other.tier
+      && restSeconds == other.restSeconds
+      && note == other.note
+      && superset == other.superset
+      && track == other.track
+      && stage == other.stage
+      && listEquals(groups, other.groups)
+      && listEquals(rules, other.rules);
   }
 
   @override
@@ -147,18 +147,18 @@ class SlotView {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'equipment: $equipment, '
-          'perHand: $perHand, '
-          'tier: $tier, '
-          'restSeconds: $restSeconds, '
-          'note: $note, '
-          'superset: $superset, '
-          'track: $track, '
-          'stage: $stage, '
-          'groups: $groups, '
-          'rules: $rules'
-          ')';
+        'exercise: $exercise, '
+        'equipment: $equipment, '
+        'perHand: $perHand, '
+        'tier: $tier, '
+        'restSeconds: $restSeconds, '
+        'note: $note, '
+        'superset: $superset, '
+        'track: $track, '
+        'stage: $stage, '
+        'groups: $groups, '
+        'rules: $rules'
+        ')';
       return true;
     }());
 

@@ -7,6 +7,8 @@
 //!
 //! [`run`] is the 2.0 engine, for programs of `fittin_plan::program`: there the state is
 //! calculated from the workouts and is not ported from anything.
+//!
+//! [`year`] is a plan of dates: phases of training and days to recover.
 
 pub mod backoff;
 pub mod build;
@@ -15,6 +17,7 @@ pub mod model;
 pub mod rules;
 pub mod run;
 pub mod token;
+pub mod year;
 
 pub use engines::{ConcludeResult, EngineError, ProgramEngine};
 pub use model::*;

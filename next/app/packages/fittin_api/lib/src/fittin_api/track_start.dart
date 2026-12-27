@@ -9,23 +9,18 @@ abstract class TrackStart {
   static TrackStart deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return TrackStartAsk.load(deserializer);
-      case 1:
-        return TrackStartWeight.load(deserializer);
-      case 2:
-        return TrackStartOfMax.load(deserializer);
-      case 3:
-        return TrackStartOfTrack.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for TrackStart: ' + index.toString());
+      case 0: return TrackStartAsk.load(deserializer);
+      case 1: return TrackStartWeight.load(deserializer);
+      case 2: return TrackStartOfMax.load(deserializer);
+      case 3: return TrackStartOfTrack.load(deserializer);
+      default: throw Exception('Unknown variant index for TrackStart: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static TrackStart bincodeDeserialize(Uint8List input) {
@@ -38,13 +33,16 @@ abstract class TrackStart {
   }
 }
 
+
 @immutable
 class TrackStartAsk extends TrackStart {
-  const TrackStartAsk() : super();
+  const TrackStartAsk(
+  ) : super();
 
   static TrackStartAsk load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = TrackStartAsk();
+    final instance = TrackStartAsk(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +70,7 @@ class TrackStartAsk extends TrackStart {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -117,7 +115,8 @@ class TrackStartWeight extends TrackStart {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrackStartWeight && weight == other.weight;
+    return other is TrackStartWeight
+      && weight == other.weight;
   }
 
   @override
@@ -129,8 +128,8 @@ class TrackStartWeight extends TrackStart {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight'
-          ')';
+        'weight: $weight'
+        ')';
       return true;
     }());
 
@@ -187,10 +186,10 @@ class TrackStartOfMax extends TrackStart {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrackStartOfMax &&
-        share == other.share &&
-        lift == other.lift &&
-        kind == other.kind;
+    return other is TrackStartOfMax
+      && share == other.share
+      && lift == other.lift
+      && kind == other.kind;
   }
 
   @override
@@ -206,10 +205,10 @@ class TrackStartOfMax extends TrackStart {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'lift: $lift, '
-          'kind: $kind'
-          ')';
+        'share: $share, '
+        'lift: $lift, '
+        'kind: $kind'
+        ')';
       return true;
     }());
 
@@ -260,7 +259,9 @@ class TrackStartOfTrack extends TrackStart {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is TrackStartOfTrack && share == other.share && track == other.track;
+    return other is TrackStartOfTrack
+      && share == other.share
+      && track == other.track;
   }
 
   @override
@@ -275,9 +276,9 @@ class TrackStartOfTrack extends TrackStart {
 
     assert(() {
       fullString = '$runtimeType('
-          'share: $share, '
-          'track: $track'
-          ')';
+        'share: $share, '
+        'track: $track'
+        ')';
       return true;
     }());
 

@@ -66,9 +66,9 @@ class Palette {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class Palette {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Palette &&
-        id == other.id &&
-        name == other.name &&
-        base == other.base &&
-        dark == other.dark &&
-        listEquals(colors, other.colors);
+    return other is Palette
+      && id == other.id
+      && name == other.name
+      && base == other.base
+      && dark == other.dark
+      && listEquals(colors, other.colors);
   }
 
   @override
@@ -99,12 +99,12 @@ class Palette {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name, '
-          'base: $base, '
-          'dark: $dark, '
-          'colors: $colors'
-          ')';
+        'id: $id, '
+        'name: $name, '
+        'base: $base, '
+        'dark: $dark, '
+        'colors: $colors'
+        ')';
       return true;
     }());
 

@@ -9,23 +9,18 @@ abstract class SuggestionBasis {
   static SuggestionBasis deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return SuggestionBasisSameReps.load(deserializer);
-      case 1:
-        return SuggestionBasisActualMax.load(deserializer);
-      case 2:
-        return SuggestionBasisEstimatedMax.load(deserializer);
-      case 3:
-        return SuggestionBasisMainLift.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for SuggestionBasis: ' + index.toString());
+      case 0: return SuggestionBasisSameReps.load(deserializer);
+      case 1: return SuggestionBasisActualMax.load(deserializer);
+      case 2: return SuggestionBasisEstimatedMax.load(deserializer);
+      case 3: return SuggestionBasisMainLift.load(deserializer);
+      default: throw Exception('Unknown variant index for SuggestionBasis: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static SuggestionBasis bincodeDeserialize(Uint8List input) {
@@ -38,13 +33,16 @@ abstract class SuggestionBasis {
   }
 }
 
+
 @immutable
 class SuggestionBasisSameReps extends SuggestionBasis {
-  const SuggestionBasisSameReps() : super();
+  const SuggestionBasisSameReps(
+  ) : super();
 
   static SuggestionBasisSameReps load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SuggestionBasisSameReps();
+    final instance = SuggestionBasisSameReps(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +70,7 @@ class SuggestionBasisSameReps extends SuggestionBasis {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -82,11 +80,13 @@ class SuggestionBasisSameReps extends SuggestionBasis {
 
 @immutable
 class SuggestionBasisActualMax extends SuggestionBasis {
-  const SuggestionBasisActualMax() : super();
+  const SuggestionBasisActualMax(
+  ) : super();
 
   static SuggestionBasisActualMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SuggestionBasisActualMax();
+    final instance = SuggestionBasisActualMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -114,7 +114,7 @@ class SuggestionBasisActualMax extends SuggestionBasis {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -124,11 +124,13 @@ class SuggestionBasisActualMax extends SuggestionBasis {
 
 @immutable
 class SuggestionBasisEstimatedMax extends SuggestionBasis {
-  const SuggestionBasisEstimatedMax() : super();
+  const SuggestionBasisEstimatedMax(
+  ) : super();
 
   static SuggestionBasisEstimatedMax load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = SuggestionBasisEstimatedMax();
+    final instance = SuggestionBasisEstimatedMax(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -156,7 +158,7 @@ class SuggestionBasisEstimatedMax extends SuggestionBasis {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -207,7 +209,9 @@ class SuggestionBasisMainLift extends SuggestionBasis {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SuggestionBasisMainLift && lift == other.lift && percent == other.percent;
+    return other is SuggestionBasisMainLift
+      && lift == other.lift
+      && percent == other.percent;
   }
 
   @override
@@ -222,9 +226,9 @@ class SuggestionBasisMainLift extends SuggestionBasis {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'percent: $percent'
-          ')';
+        'lift: $lift, '
+        'percent: $percent'
+        ')';
       return true;
     }());
 

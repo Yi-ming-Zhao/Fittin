@@ -8,6 +8,7 @@ use crate::{Done, Lift, Session};
 
 /// A set below this RPE is not hard: it could have gone on for more than 4 reps.
 const HARD_RPE: f64 = 6.0;
+const HARD_LEFT: u32 = 4;
 
 /// What sets add up to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -19,14 +20,19 @@ pub struct Amount {
 }
 
 impl Done<'_> {
-    /// At RPE 6 or more, or without an RPE: a work set nobody called easy.
+    /// At RPE 6 or more, or without an RPE: a work set nobody called easy. The reps the
+    /// lifter had left go before the RPE.
     pub fn is_hard(&self) -> bool {
-        self.rpe.is_none_or(|rpe| rpe.value() >= HARD_RPE)
+        match self.left {
+            Some(left) => left <= HARD_LEFT,
+            None => self.rpe.is_none_or(|rpe| rpe.value() >= HARD_RPE),
+        }
     }
 
     pub fn amount(&self) -> Amount {
         let weight = self.load().map_or(0, |weight| i128::from(weight.mass().nanograms()));
-        Amount { tonnage: weight * i128::from(self.reps), hard_sets: u32::from(self.is_hard()) }
+        let tonnage = weight * i128::from(self.reps) + self.drops;
+        Amount { tonnage, hard_sets: u32::from(self.is_hard()) }
     }
 }
 

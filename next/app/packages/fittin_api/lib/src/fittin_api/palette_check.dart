@@ -66,9 +66,9 @@ class PaletteCheck {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class PaletteCheck {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PaletteCheck &&
-        rule == other.rule &&
-        found == other.found &&
-        needed == other.needed &&
-        passes == other.passes &&
-        fix == other.fix;
+    return other is PaletteCheck
+      && rule == other.rule
+      && found == other.found
+      && needed == other.needed
+      && passes == other.passes
+      && fix == other.fix;
   }
 
   @override
@@ -99,12 +99,12 @@ class PaletteCheck {
 
     assert(() {
       fullString = '$runtimeType('
-          'rule: $rule, '
-          'found: $found, '
-          'needed: $needed, '
-          'passes: $passes, '
-          'fix: $fix'
-          ')';
+        'rule: $rule, '
+        'found: $found, '
+        'needed: $needed, '
+        'passes: $passes, '
+        'fix: $fix'
+        ')';
       return true;
     }());
 

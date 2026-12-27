@@ -9,21 +9,17 @@ abstract class EstimatedBy {
   static EstimatedBy deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return EstimatedBySingle.load(deserializer);
-      case 1:
-        return EstimatedByChart.load(deserializer);
-      case 2:
-        return EstimatedByFormula.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for EstimatedBy: ' + index.toString());
+      case 0: return EstimatedBySingle.load(deserializer);
+      case 1: return EstimatedByChart.load(deserializer);
+      case 2: return EstimatedByFormula.load(deserializer);
+      default: throw Exception('Unknown variant index for EstimatedBy: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static EstimatedBy bincodeDeserialize(Uint8List input) {
@@ -36,13 +32,16 @@ abstract class EstimatedBy {
   }
 }
 
+
 @immutable
 class EstimatedBySingle extends EstimatedBy {
-  const EstimatedBySingle() : super();
+  const EstimatedBySingle(
+  ) : super();
 
   static EstimatedBySingle load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = EstimatedBySingle();
+    final instance = EstimatedBySingle(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -70,7 +69,7 @@ class EstimatedBySingle extends EstimatedBy {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -127,10 +126,10 @@ class EstimatedByChart extends EstimatedBy {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EstimatedByChart &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        share == other.share;
+    return other is EstimatedByChart
+      && reps == other.reps
+      && rpe == other.rpe
+      && share == other.share;
   }
 
   @override
@@ -146,10 +145,10 @@ class EstimatedByChart extends EstimatedBy {
 
     assert(() {
       fullString = '$runtimeType('
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'share: $share'
-          ')';
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'share: $share'
+        ')';
       return true;
     }());
 
@@ -200,7 +199,9 @@ class EstimatedByFormula extends EstimatedBy {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is EstimatedByFormula && formula == other.formula && reps == other.reps;
+    return other is EstimatedByFormula
+      && formula == other.formula
+      && reps == other.reps;
   }
 
   @override
@@ -215,9 +216,9 @@ class EstimatedByFormula extends EstimatedBy {
 
     assert(() {
       fullString = '$runtimeType('
-          'formula: $formula, '
-          'reps: $reps'
-          ')';
+        'formula: $formula, '
+        'reps: $reps'
+        ')';
       return true;
     }());
 

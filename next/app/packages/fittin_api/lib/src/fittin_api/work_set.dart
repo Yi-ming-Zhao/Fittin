@@ -60,9 +60,9 @@ class WorkSet {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class WorkSet {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WorkSet &&
-        set == other.set &&
-        done == other.done &&
-        timed == other.timed &&
-        hard == other.hard;
+    return other is WorkSet
+      && set == other.set
+      && done == other.done
+      && timed == other.timed
+      && hard == other.hard;
   }
 
   @override
@@ -91,11 +91,11 @@ class WorkSet {
 
     assert(() {
       fullString = '$runtimeType('
-          'set: $set, '
-          'done: $done, '
-          'timed: $timed, '
-          'hard: $hard'
-          ')';
+        'set: $set, '
+        'done: $done, '
+        'timed: $timed, '
+        'hard: $hard'
+        ')';
       return true;
     }());
 

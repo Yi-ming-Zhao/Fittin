@@ -48,9 +48,9 @@ class IgnoredChange {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class IgnoredChange {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is IgnoredChange && change == other.change && why == other.why;
+    return other is IgnoredChange
+      && change == other.change
+      && why == other.why;
   }
 
   @override
@@ -73,9 +75,9 @@ class IgnoredChange {
 
     assert(() {
       fullString = '$runtimeType('
-          'change: $change, '
-          'why: $why'
-          ')';
+        'change: $change, '
+        'why: $why'
+        ')';
       return true;
     }());
 

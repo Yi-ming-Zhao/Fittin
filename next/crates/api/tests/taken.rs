@@ -12,8 +12,6 @@ use fittin_api::wire::{
 };
 use serde_json::Value;
 
-const GZCLP: &str = "gzclp";
-
 fn file_of(core: &mut Core) -> String {
     match core.answer(Request::Export { format: ExportFormat::Json, offset_minutes: 0 }) {
         Response::Export(file) => file.text,
@@ -210,7 +208,7 @@ fn adding_keeps_what_is_here_and_counts_what_is_new() {
     let mut here = core();
     save_gym(&mut here, "gym:1", "My garage");
     save_gym(&mut here, "gym:2", "Iron House");
-    start_run(&mut here, "mine", "candito_linear", Some(100.0));
+    start_run(&mut here, "mine", JACKED, Some(100.0));
     let mine = train(&mut here, "w1", 0);
     train(&mut here, "w9", 1);
 
@@ -221,14 +219,14 @@ fn adding_keeps_what_is_here_and_counts_what_is_new() {
     assert_eq!((contents.missing, contents.nothing_here), (1, false));
 
     let before = home(&mut here);
+    let gyms_before = gyms(&mut here);
     let after = take(&mut here, &file, TakeHow::Add);
     assert_eq!(after.settings.unit, WeightUnit::Kg);
     assert_eq!(after.settings.palette, None);
     assert_eq!(after.settings.palettes, [palette()]);
     assert_eq!(after.run, before.run);
     assert_eq!(workout(&mut here, "w1"), mine);
-    let names: Vec<String> = gyms(&mut here).into_iter().map(|gym| gym.form.name).collect();
-    assert_eq!(names, ["My garage", "Iron House"]);
+    assert_eq!(gyms(&mut here), gyms_before);
     let ids: Vec<String> = history(&mut here, None, 100).into_iter().map(|card| card.id).collect();
     assert_eq!(ids.len(), 3, "{ids:?}");
     assert!(ids.contains(&"w2".to_string()));
@@ -262,7 +260,10 @@ fn what_was_here_is_a_backup_before_a_file_comes_in() {
     drop(core);
     let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
     assert_eq!(history(&mut core, None, 100).len(), 2);
-    core.answer(Request::RestoreBackup { name: cards[0].name.clone() });
+    // Two backups of the same moment and reason would have the same name.
+    wait(HOUR);
+    let restored = core.answer(Request::RestoreBackup { name: cards[0].name.clone() });
+    assert!(matches!(restored, Response::Home(_)), "{restored:?}");
     let ids: Vec<String> = history(&mut core, None, 100).into_iter().map(|card| card.id).collect();
     assert_eq!(ids, ["w9"]);
 }

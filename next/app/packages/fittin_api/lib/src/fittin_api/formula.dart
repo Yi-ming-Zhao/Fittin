@@ -9,29 +9,21 @@ abstract class Formula {
   static Formula deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return FormulaEpley.load(deserializer);
-      case 1:
-        return FormulaBrzycki.load(deserializer);
-      case 2:
-        return FormulaLanders.load(deserializer);
-      case 3:
-        return FormulaLombardi.load(deserializer);
-      case 4:
-        return FormulaMayhew.load(deserializer);
-      case 5:
-        return FormulaOconner.load(deserializer);
-      case 6:
-        return FormulaWathan.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Formula: ' + index.toString());
+      case 0: return FormulaEpley.load(deserializer);
+      case 1: return FormulaBrzycki.load(deserializer);
+      case 2: return FormulaLanders.load(deserializer);
+      case 3: return FormulaLombardi.load(deserializer);
+      case 4: return FormulaMayhew.load(deserializer);
+      case 5: return FormulaOconner.load(deserializer);
+      case 6: return FormulaWathan.load(deserializer);
+      default: throw Exception('Unknown variant index for Formula: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Formula bincodeDeserialize(Uint8List input) {
@@ -44,13 +36,16 @@ abstract class Formula {
   }
 }
 
+
 @immutable
 class FormulaEpley extends Formula {
-  const FormulaEpley() : super();
+  const FormulaEpley(
+  ) : super();
 
   static FormulaEpley load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaEpley();
+    final instance = FormulaEpley(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -78,7 +73,7 @@ class FormulaEpley extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -88,11 +83,13 @@ class FormulaEpley extends Formula {
 
 @immutable
 class FormulaBrzycki extends Formula {
-  const FormulaBrzycki() : super();
+  const FormulaBrzycki(
+  ) : super();
 
   static FormulaBrzycki load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaBrzycki();
+    final instance = FormulaBrzycki(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -120,7 +117,7 @@ class FormulaBrzycki extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -130,11 +127,13 @@ class FormulaBrzycki extends Formula {
 
 @immutable
 class FormulaLanders extends Formula {
-  const FormulaLanders() : super();
+  const FormulaLanders(
+  ) : super();
 
   static FormulaLanders load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaLanders();
+    final instance = FormulaLanders(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -162,7 +161,7 @@ class FormulaLanders extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -172,11 +171,13 @@ class FormulaLanders extends Formula {
 
 @immutable
 class FormulaLombardi extends Formula {
-  const FormulaLombardi() : super();
+  const FormulaLombardi(
+  ) : super();
 
   static FormulaLombardi load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaLombardi();
+    final instance = FormulaLombardi(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -204,7 +205,7 @@ class FormulaLombardi extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -214,11 +215,13 @@ class FormulaLombardi extends Formula {
 
 @immutable
 class FormulaMayhew extends Formula {
-  const FormulaMayhew() : super();
+  const FormulaMayhew(
+  ) : super();
 
   static FormulaMayhew load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaMayhew();
+    final instance = FormulaMayhew(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -246,7 +249,7 @@ class FormulaMayhew extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -256,11 +259,13 @@ class FormulaMayhew extends Formula {
 
 @immutable
 class FormulaOconner extends Formula {
-  const FormulaOconner() : super();
+  const FormulaOconner(
+  ) : super();
 
   static FormulaOconner load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaOconner();
+    final instance = FormulaOconner(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -288,7 +293,7 @@ class FormulaOconner extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -298,11 +303,13 @@ class FormulaOconner extends Formula {
 
 @immutable
 class FormulaWathan extends Formula {
-  const FormulaWathan() : super();
+  const FormulaWathan(
+  ) : super();
 
   static FormulaWathan load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = FormulaWathan();
+    final instance = FormulaWathan(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -330,7 +337,7 @@ class FormulaWathan extends Formula {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

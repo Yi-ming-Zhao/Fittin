@@ -102,9 +102,9 @@ class ProgramCard {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -112,18 +112,18 @@ class ProgramCard {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramCard &&
-        id == other.id &&
-        name == other.name &&
-        description == other.description &&
-        blocks == other.blocks &&
-        weeks == other.weeks &&
-        daysAWeek == other.daysAWeek &&
-        ends == other.ends &&
-        builtin == other.builtin &&
-        active == other.active &&
-        listEquals(dayNames, other.dayNames) &&
-        exercises == other.exercises;
+    return other is ProgramCard
+      && id == other.id
+      && name == other.name
+      && description == other.description
+      && blocks == other.blocks
+      && weeks == other.weeks
+      && daysAWeek == other.daysAWeek
+      && ends == other.ends
+      && builtin == other.builtin
+      && active == other.active
+      && listEquals(dayNames, other.dayNames)
+      && exercises == other.exercises;
   }
 
   @override
@@ -147,18 +147,18 @@ class ProgramCard {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name, '
-          'description: $description, '
-          'blocks: $blocks, '
-          'weeks: $weeks, '
-          'daysAWeek: $daysAWeek, '
-          'ends: $ends, '
-          'builtin: $builtin, '
-          'active: $active, '
-          'dayNames: $dayNames, '
-          'exercises: $exercises'
-          ')';
+        'id: $id, '
+        'name: $name, '
+        'description: $description, '
+        'blocks: $blocks, '
+        'weeks: $weeks, '
+        'daysAWeek: $daysAWeek, '
+        'ends: $ends, '
+        'builtin: $builtin, '
+        'active: $active, '
+        'dayNames: $dayNames, '
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 

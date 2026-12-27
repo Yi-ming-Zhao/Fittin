@@ -63,6 +63,7 @@ pub struct CurrentEstimate {
 
 /// Why an exercise does not get better.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant)]
 pub enum Stall {
     /// At least 4 workouts since the best estimate, over at least 21 days, and none was
     /// better by half a kilogram.
@@ -226,7 +227,7 @@ pub struct WorkSet {
     pub set: String,
     pub done: DoneSet,
     pub timed: bool,
-    /// At RPE 6 or more, or without an RPE.
+    /// At RPE 6 or more or with 4 reps left or fewer, or when nobody said.
     pub hard: bool,
 }
 

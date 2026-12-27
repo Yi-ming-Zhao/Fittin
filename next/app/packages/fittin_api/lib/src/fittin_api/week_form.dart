@@ -54,9 +54,9 @@ class WeekForm {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class WeekForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is WeekForm &&
-        name == other.name &&
-        kind == other.kind &&
-        listEquals(days, other.days);
+    return other is WeekForm
+      && name == other.name
+      && kind == other.kind
+      && listEquals(days, other.days);
   }
 
   @override
@@ -83,10 +83,10 @@ class WeekForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'kind: $kind, '
-          'days: $days'
-          ')';
+        'name: $name, '
+        'kind: $kind, '
+        'days: $days'
+        ')';
       return true;
     }());
 

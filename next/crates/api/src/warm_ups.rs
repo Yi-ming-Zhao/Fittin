@@ -101,6 +101,7 @@ impl Planner<'_> {
                     optional: true,
                     back_off: None,
                     target: Target::Loaded(warm_up.load),
+                    drops: Vec::new(),
                 })
                 .collect();
         }
