@@ -24,11 +24,13 @@ mod place;
 mod program;
 mod programs;
 mod progress;
+mod review;
 mod start;
 mod training;
 mod warm_ups;
 pub mod wire;
 mod workout;
+mod year;
 
 use std::sync::Arc;
 
@@ -390,6 +392,31 @@ impl Core {
             }
             Request::ImportHistory { tables, offset_minutes } => {
                 Response::HistoryPreview(self.import_history(&tables, offset_minutes)?)
+            }
+            Request::YearPlan { offset_minutes } => {
+                Response::YearPlan(self.year_plan(offset_minutes)?)
+            }
+            Request::PreviewYear { change, offset_minutes } => {
+                self.preview_year(&change, offset_minutes)?
+            }
+            Request::ChangeYear { change, offset_minutes } => {
+                self.change_year(&change, offset_minutes)?
+            }
+            Request::ReviewPeriod { first, last, only, offset_minutes } => Response::PeriodReview(
+                self.review_period(first, last, only.as_ref(), offset_minutes)?,
+            ),
+            Request::RelativeIntensity { first, last, only, max, at_least, offset_minutes } => {
+                Response::IntensityReview(self.relative_intensity(
+                    (first, last),
+                    &only,
+                    max,
+                    at_least,
+                    offset_minutes,
+                )?)
+            }
+            Request::ReviewQueue { show } => Response::ReviewQueue(self.review_queue(show)?),
+            Request::MarkReviewed { keys, show } => {
+                Response::ReviewQueue(self.mark_reviewed(keys.as_deref(), show)?)
             }
         })
     }

@@ -323,6 +323,18 @@ pub(crate) fn wire_date(day: Day) -> Date {
     Date { year, month, day }
 }
 
+pub(crate) fn core_day(date: Date) -> Result<Day, Failure> {
+    let Date { year, month, day } = date;
+    let day = analytics::Date { year, month, day }.day();
+    day.ok_or_else(|| bad(format!("{date:?} is not a day")))
+}
+
+impl Finished {
+    pub(crate) fn newest_first(&self) -> impl Iterator<Item = &Workout> {
+        self.0.iter().rev().map(AsRef::as_ref)
+    }
+}
+
 impl<'a> Past<'a> {
     /// Exercises that were skipped, warm-ups and sets that were not done say nothing.
     fn add(&mut self, workout: &'a Workout, offset: i64) {

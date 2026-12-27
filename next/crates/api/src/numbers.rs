@@ -95,7 +95,7 @@ pub(crate) fn drops_volume(timed: bool, set: &Set) -> i128 {
 }
 
 /// The volume of a set as it was done, with its drops.
-fn set_volume(timed: bool, set: &Set) -> i128 {
+pub(crate) fn set_volume(timed: bool, set: &Set) -> i128 {
     let own = set.done.filter(|_| !timed).map_or(0, |done| times(done.weight, done.reps));
     own + drops_volume(timed, set)
 }

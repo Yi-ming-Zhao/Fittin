@@ -9,16 +9,20 @@
 mod form;
 mod me;
 mod progress;
+mod review;
 mod start;
 mod tables;
+mod year;
 
 pub use form::*;
 pub use me::*;
 pub use progress::*;
+pub use review::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
 pub use tables::*;
+pub use year::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -526,6 +530,51 @@ pub enum Request {
         tables: Vec<HistoryTable>,
         offset_minutes: i32,
     },
+    /// The plan of the year. Answered with [`Response::YearPlan`].
+    YearPlan {
+        offset_minutes: i32,
+    },
+    /// What a change of the plan of the year would do. Nothing is saved. Answered with
+    /// [`Response::YearPreview`], or [`Response::YearProblem`] when it cannot be done.
+    PreviewYear {
+        change: YearChange,
+        offset_minutes: i32,
+    },
+    /// Answered with [`Response::YearPlan`], or [`Response::YearProblem`] when nothing was
+    /// changed.
+    ChangeYear {
+        change: YearChange,
+        offset_minutes: i32,
+    },
+    /// The work sets of some days next to those of as many days before them. At most 366
+    /// days. Answered with [`Response::PeriodReview`].
+    ReviewPeriod {
+        first: Date,
+        last: Date,
+        only: Option<ReviewedOnly>,
+        offset_minutes: i32,
+    },
+    /// The sets of an exercise against a max the lifter measured. The max is only used for
+    /// this answer and changes nothing. `at_least` is in percent, up to 100. Answered with
+    /// [`Response::IntensityReview`].
+    RelativeIntensity {
+        first: Date,
+        last: Date,
+        only: ReviewedOnly,
+        max: Weight,
+        at_least: f64,
+        offset_minutes: i32,
+    },
+    /// The sets to look at once more. Answered with [`Response::ReviewQueue`].
+    ReviewQueue {
+        show: QueueFilter,
+    },
+    /// Marks sets as reviewed by their keys; without keys, every set that `show` has.
+    /// Answered with [`Response::ReviewQueue`].
+    MarkReviewed {
+        keys: Option<Vec<String>>,
+        show: QueueFilter,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -575,6 +624,12 @@ pub enum Response {
 
     // Step X: what 1.7.1 had more.
     HistoryPreview(HistoryPreview),
+    YearPlan(YearPlan),
+    YearPreview(YearPreview),
+    YearProblem(YearProblem),
+    PeriodReview(PeriodReview),
+    IntensityReview(IntensityReview),
+    ReviewQueue(ReviewQueue),
 
     // Session, second round.
     /// In the order of [`ChoiceGroup`]; none of them is empty.

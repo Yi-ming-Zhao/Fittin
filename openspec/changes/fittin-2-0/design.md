@@ -199,6 +199,21 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **A set of seconds** has the seconds as its plan, because only a plan says that a set counts time. The table this app exports can be read again.
 - **Difference from 1.7.1**: a workout from a table has no duration, because nobody knows it.
 
+### The plan of the year (1.7.1, 2026-12-27)
+
+- **Dates and nothing else** (`fittin-engine::year`). Phases follow one another, each with the days of a program on dates or without sessions. It never says that something was trained and moves no weight, so it is stored as one setting and not as events.
+- **What moves takes everything after it along.** A new start moves the phase; a new end moves its sessions from today on; days to recover cut the phase that is under way in two. What is past stays, and two phases never share a day: such a change is refused with its reason, and `PreviewYear` shows every day that would move.
+- **Days are days of the calendar**, counted, not times: a change of summer time moves nothing.
+- **A plan that cannot be read is kept.** One from a newer version, or a damaged one, is shown as such, and nothing is written over it.
+- **Difference from 1.7.1**: a phase has weeks of a program instead of "cycles". They are the same for a program of one week; for a longer one, a cycle of 12 weeks could not be shortened. Plans of 1.7.1 are not imported yet.
+
+### The lifter's own review (1.7.1, 2026-12-27)
+
+- **It judges nothing.** `ReviewPeriod` counts the work sets of some days next to as many days before them, and every number carries its sets. A set without RPE and without reps left is not rated: it is counted apart, never taken for easy.
+- **Hard** here is what 1.7.1 says: 2 reps left or fewer, or RPE 8 and more. The volume of the progress pages counts from RPE 6, and sets nobody rated: two questions, two rules, and the page names its rule.
+- **Relative intensity** needs a max the lifter measured. It is used for one answer and stored nowhere. INOL adds up reps / (100 - percent); sets that failed, had help, had drops, had no weight or were as heavy as the max are listed with the reason and left out.
+- **The queue** has work sets of the last 90 days that were not done as planned, or have a note. A set is marked by what it says now, so it comes back when it is changed.
+
 ### Gyms, palettes and the lifter's choices (2026-12-27)
 
 - **Gyms** (`store/src/gyms.rs`, `api/src/gyms.rs`). Until one is saved there is the usual gym of the unit, made on the fly (`gym:kg`, `gym:lb`); the first change saves it under that id. One gym is in use. A gym has the unit of its collars; changing the unit of the app moves to a gym of that unit. A workout keeps the gym it was started in, so a finished one is always explained with the plates it was done with, also when the gym is deleted. Going to another gym in the middle of a workout aims the sets that are not done again, as one command that one undo takes back.

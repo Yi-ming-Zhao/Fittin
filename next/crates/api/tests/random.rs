@@ -12,9 +12,10 @@ use fittin_api::wire::{
     BarForm, Change, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
     ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, HistoryTable,
     Laterality, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, Movement, Muscle,
-    Observed, Outcome, Palette, PaletteColor, PalettePart, Pick, PlatePairs, Position, ProgramForm,
-    Request, Response, Role, StartForm, Status, TableContent, TrackWeight, VolumeBy, Weight,
-    WeightRow, WeightUnit, WorkoutView, decode, encode,
+    Observed, Outcome, Palette, PaletteColor, PalettePart, PhaseContent, Pick, PlatePairs,
+    Position, ProgramForm, QueueFilter, Request, Response, ReviewedOnly, Role, StartForm, Status,
+    TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView, YearChange,
+    decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -312,7 +313,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let which = random.pick(&[24, 26]);
         return run_request(random, world, which);
     }
-    match random.below(138) {
+    match random.below(149) {
         at @ 108.. => run_request(random, world, at - 108),
         0..=29 => {
             let workout = world.workout(random);
@@ -600,7 +601,16 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             tables: vec![table(random)],
             offset_minutes: random.pick(&[0, 540, i32::MAX]),
         },
-        _ => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
+        28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
+        30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
+        31 => Request::PreviewYear { change: year_change(random), offset_minutes: 0 },
+        32 => Request::ChangeYear { change: year_change(random), offset_minutes: 0 },
+        33 | 34 => review(random),
+        35 | 36 => Request::ReviewQueue { show: random.pick(&FILTERS) },
+        _ => {
+            let keys = random.pick(&[None, Some(vec!["nope".to_string()])]);
+            Request::MarkReviewed { keys, show: random.pick(&FILTERS) }
+        }
     }
 }
 
@@ -619,6 +629,48 @@ fn table(random: &mut Random) -> HistoryTable {
         order: random.pick(&[DateOrder::Clear, DateOrder::DayFirst]),
         unit: random.pick(&[None, Some(WeightUnit::Kg)]),
         columns: vec![],
+    }
+}
+
+const FILTERS: [QueueFilter; 3] = [QueueFilter::All, QueueFilter::Deviations, QueueFilter::Notes];
+
+/// Of the first months, when most workouts are done, or of days that are no period.
+fn review(random: &mut Random) -> Request {
+    let first = Date { year: 2025, month: 12, day: random.pick(&[1, 20, 32]) };
+    let last = Date { year: 2026, month: random.pick(&[1, 5, 12]), day: 9 };
+    let setup = random.pick(&[None, Some(String::new())]);
+    let only = ReviewedOnly { exercise: random.pick(&["squat", "nope"]).into(), setup };
+    let offset_minutes = random.pick(&[0, 540, 9_999]);
+    if random.one_in(2) {
+        let only = random.one_in(2).then_some(only);
+        return Request::ReviewPeriod { first, last, only, offset_minutes };
+    }
+    let at_least = random.pick(&[80.0, 80.0, 101.0, f64::NAN]);
+    Request::RelativeIntensity { first, last, only, max: weight(random), at_least, offset_minutes }
+}
+
+/// The clock of this test goes through some years from the end of 2025.
+fn year_change(random: &mut Random) -> YearChange {
+    let days = [
+        Date { year: 2026, month: 3, day: 1 },
+        Date { year: 2027, month: 2, day: 29 },
+        Date { year: 2030, month: 6, day: 15 },
+        Date { year: 2031, month: 1, day: 1 },
+    ];
+    let day = random.pick(&days);
+    let phase = random.pick(&["p1", "p2", "nope"]).to_string();
+    let content = random.pick(&[
+        PhaseContent::Days { days: 7 },
+        PhaseContent::Program { program: GZCLP.into(), weeks: 1, every_days: 2 },
+        PhaseContent::Program { program: "nope".into(), weeks: 0, every_days: 0 },
+    ]);
+    match random.below(8) {
+        0..=2 => YearChange::AddPhase { id: phase, name: "Base".into(), first: day, content },
+        3 => YearChange::AddRecovery { id: phase, name: text(random), first: day, days: 7 },
+        4 => YearChange::MoveStart { phase, to: day },
+        5 => YearChange::MoveEnd { phase, to: day },
+        6 => YearChange::Rename { phase, name: text(random) },
+        _ => YearChange::Remove { phase },
     }
 }
 
@@ -840,6 +892,13 @@ fn name(request: &Request) -> &'static str {
         Request::WorkoutsBetween { .. } => "WorkoutsBetween",
         Request::PreviewHistory { .. } => "PreviewHistory",
         Request::ImportHistory { .. } => "ImportHistory",
+        Request::YearPlan { .. } => "YearPlan",
+        Request::PreviewYear { .. } => "PreviewYear",
+        Request::ChangeYear { .. } => "ChangeYear",
+        Request::ReviewPeriod { .. } => "ReviewPeriod",
+        Request::RelativeIntensity { .. } => "RelativeIntensity",
+        Request::ReviewQueue { .. } => "ReviewQueue",
+        Request::MarkReviewed { .. } => "MarkReviewed",
     }
 }
 
@@ -963,6 +1022,8 @@ fn random_requests_never_break_the_core() {
                 | Request::SkipReleased { .. }
                 | Request::SetWarmUps { .. }
                 | Request::ImportHistory { .. }
+                | Request::ChangeYear { .. }
+                | Request::MarkReviewed { .. }
                 | Request::MilestonesSeen { .. }
         );
         let before =
@@ -1026,7 +1087,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 90, "{requests:?}");
+    assert_eq!(requests.len(), 97, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

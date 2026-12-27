@@ -26,10 +26,14 @@ mod me;
 mod owned;
 #[path = "dart_package/progress.rs"]
 mod progress;
+#[path = "dart_package/review.rs"]
+mod review;
 #[path = "dart_package/start.rs"]
 mod start;
 #[path = "dart_package/tables.rs"]
 mod tables;
+#[path = "dart_package/year.rs"]
+mod year;
 
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
@@ -71,6 +75,8 @@ fn registry() -> Registry {
     owned::trace(&mut tracer);
     start::trace(&mut tracer);
     tables::trace(&mut tracer);
+    year::trace(&mut tracer);
+    review::trace(&mut tracer);
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
     progress::trace(&mut tracer);
@@ -974,6 +980,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     requests.extend(start::requests());
     requests.extend(progress::requests());
     requests.extend(tables::requests());
+    requests.extend(year::requests());
+    requests.extend(review::requests());
     let mut responses = vec![
         (
             "about",
@@ -1122,6 +1130,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
     responses.extend(tables::responses(card(wire::Status::Finished, Some(1.0), None)));
+    responses.extend(year::responses());
+    responses.extend(review::responses());
     responses.extend(me::responses());
     responses.extend(progress::responses());
     (requests, responses)

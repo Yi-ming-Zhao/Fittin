@@ -67,7 +67,7 @@ impl Core {
         Ok(self.of_template(id, &built_in)?.map(|program| (program, 0)))
     }
 
-    fn wanted(&self, id: &str) -> Result<(Arc<Program>, u32), Failure> {
+    pub(crate) fn wanted(&self, id: &str) -> Result<(Arc<Program>, u32), Failure> {
         self.startable_one(id)?.ok_or_else(|| bad(format!("there is no program {id}")))
     }
 
