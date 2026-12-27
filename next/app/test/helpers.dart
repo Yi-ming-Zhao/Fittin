@@ -354,7 +354,10 @@ class Harness {
 
   /// Types into the exercise picker and waits for the answer.
   Future<void> searchExercise(String text) async {
-    await tester.enterText(find.byKey(const Key('exercise-search')), text);
+    // The field scrolls away with a long list.
+    final search = find.byKey(const Key('exercise-search'));
+    await show(search);
+    await tester.enterText(search, text);
     // It asks once the typing stops for a moment.
     await tester.pump(const Duration(milliseconds: 150));
     await settle();
