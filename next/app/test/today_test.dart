@@ -24,7 +24,6 @@ PlannedSet _set(Reps reps, {double? weight, double? rpe}) => PlannedSet(
   reps: reps,
   rpe: rpe,
   optional: false,
-  drops: const [],
   target: weight == null
       ? const TargetOpen()
       : TargetLoad(
