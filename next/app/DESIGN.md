@@ -530,6 +530,8 @@ place: three things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
   The correction of a finished workout has the same two rows.
 - In the sheet of a warm-up: whether this exercise gets warm-ups at all (also on its own page), and
   "Leave out the open warm-ups today".
+- Below Card or List, three switches for how the lifter trains on this phone: Automatic rest, Keep
+  the screen on, and Rate before seeing the target.
 - "Skip" is no button of its own any more: swipe down, or the first tile.
 
 **RPE** is one 56 px ruler (`RpeRuler`) instead of ten chips: ticks from 6 to 10 in halves, whole
@@ -540,6 +542,21 @@ numbers written; tap or drag; the thumb shows the value, a tap on it clears it. 
 - For a set that is not logged yet it says "Rate it after the set"; a value chosen before is logged
   with the set.
 - A chosen value is explained in words: "2 reps left".
+- With "Rate before seeing the target" the plan says "@—" until the set has a value; then the line over
+  the ruler has both: "You 8, planned 7".
+
+**Help at the bar**, each there only when it has something to say:
+- **"Same as last set: 102.5 kg × 5"** is a chip over the drawing. One tap fills the card and logs
+  nothing. It is there when this set has no weight yet, or when the lifter lifted something else
+  than the plan the set before; never only because the plan goes up from set to set.
+- **A slip of the finger** is caught in the number pad: a typed weight over 1.3 times the heaviest of
+  the last sets and at least 10 kg above it is asked about, in the line over the number: "1025 kg
+  is 10.3 times your last 100 kg." The button gives way to two: "Keep 1025 kg" and "Use 102.5 kg" (or 225 lb;
+  "Change it" when neither is near the last set). Never for the planned weight, nor when logging.
+- **A tap on the bar** opens its plates: the bar, the sum, and "Per side: take off 15, add 20" since
+  the set before (what comes off first, as the hands do it).
+- A set for which the program has no weight because its result decides (a new five-rep max, a new
+  start) says so under the exercise.
 
 **Rest counts up.** From the moment a set is logged, until the next one is logged. The core keeps
 its start with the set (`WorkoutView.rest`), so it is right after the app was closed.
@@ -558,8 +575,14 @@ its start with the set (`WorkoutView.rest`), so it is right after the app was cl
   must be closed. There is no "Skip rest" and no "+30 s": logging the next set ends the rest. An app
   that comes back late does not make up for a sound it has missed.
 - Tap the time → the **rest sheet**: the planned rest of this exercise (± 15 s, and 1:00 1:30 2:00
-  3:00 4:00 5:00) for this workout, "Always for this exercise", sound, vibration, "Start again from
-  now".
+  3:00 4:00 5:00) for this workout, "Always for this exercise", sound, vibration, "On the lock
+  screen". Under the time three buttons: Pause / Go on, Start again, End rest. They are only here.
+- A rest that was ended, or with "Automatic rest" off, leaves "Start rest" at the same place in the
+  card's head.
+- **On the lock screen** (off until it is turned on, and only then the phone asks): the same time
+  counting up, "Next: 100 kg × 5", and the other colour and words after the planned rest. On Android
+  one silent notification, on an iPhone a Live Activity; both are counted by the system, so they
+  are right while the app sleeps. Gone when the rest is paused or ended, or the workout is over.
 - An exercise without a planned rest just counts, in `fgDim`, without a ring. After a warm-up of a
   planned exercise the rest is a minute at most.
 - Outside the session it goes on in a small glass pill above the tab bar, in the same colours; a tap
