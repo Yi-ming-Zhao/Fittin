@@ -137,29 +137,41 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           status=0
-          cargo mutants --in-place --cap-lints=true --shard "$SHARD/40" \
-            --in-diff "$RUNNER_TEMP/mutants.diff" || status=$?
+          mutate() { # its folder, then more arguments
+            local out="$RUNNER_TEMP/mutants/$1" code=0
+            shift
+            mkdir -p "$out"
+            cargo mutants --in-place --cap-lints=true --shard "$SHARD/40" --output "$out" \
+              --in-diff "$RUNNER_TEMP/mutants.diff" "$@" || code=$?
+            if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then status="$code"; fi
+          }
+          # A mutant is tested with the tests of its own crate. What the store does for the
+          # account shows only when devices sync, so that file also gets the tests of `sync`.
+          store_sync=crates/store/src/sync.rs
+          mutate all --exclude "$store_sync"
+          mutate store-sync --file "$store_sync" \
+            --test-package fittin-store --test-package fittin-sync
+          found() { cat "$RUNNER_TEMP"/mutants/*/mutants.out/"$1.txt" 2>/dev/null || true; }
           {
             echo "### Mutation testing, shard $SHARD of 40"
             for kind in caught missed timeout unviable; do
-              echo "- $kind: $(cat "mutants.out/$kind.txt" 2>/dev/null | wc -l)"
+              echo "- $kind: $(found "$kind" | wc -l)"
             done
-            if [ -s mutants.out/missed.txt ]; then
+            if [ -n "$(found missed)" ]; then
               echo
               echo "**Missed:** the tests still pass with these bugs, so this code is not really tested."
               echo '```'
-              cat mutants.out/missed.txt
+              found missed
               echo '```'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           # Exit 2: missed mutants. 4: the tests fail without any mutation.
           # 3: only timeouts; a mutant that hangs the tests counts as caught.
-          if [ "$status" -eq 3 ]; then status=0; fi
           exit "$status"
 
       - uses: actions/upload-artifact@v7
         if: always() && steps.scope.outputs.changed == 'true'
         with:
           name: mutants-${{ matrix.shard }}
-          path: next/mutants.out
+          path: ${{ runner.temp }}/mutants
           retention-days: 14

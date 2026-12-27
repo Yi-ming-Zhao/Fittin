@@ -341,6 +341,7 @@ dependencies = [
  "fittin-session",
  "fittin-store",
  "fittin-sync-protocol",
+ "rusqlite",
  "serde_json",
  "thiserror 2.0.21",
 ]

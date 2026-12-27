@@ -2,11 +2,14 @@
 
 mod common;
 
+use common::forms::{forest, save_exercise};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AccountOwner, AccountView, BackupCard, BackupWhy, Change, Conflict, ConflictAbout,
-    ConflictShows, DoneSet, Failure, GymForm, OtherAccount, Request, Response, Role, Status,
+    AccountOwner, AccountView, BackupCard, BackupWhy, CardioActivityForm, CardioForm, CardioIcon,
+    CardioMetric, Change, Conflict, ConflictAbout, ConflictShows, DoneSet, EntryView, ExerciseName,
+    Failure, GymForm, MeasurementForm, MetricValue, OtherAccount, Palette, Request, Response, Role,
+    Status,
 };
 
 fn owner(id: &str) -> AccountOwner {
@@ -313,6 +316,271 @@ fn everything_that_has_a_name_can_be_kept_twice() {
     let mut names: Vec<_> = own.iter().map(|card| card.name.as_str()).collect();
     names.sort_unstable();
     assert_eq!(names, ["of a (2)", "of b"]);
+}
+
+/// One of everything the lifter makes that is no program, gym or workout.
+fn one_of_each(core: &mut Core, name: &str, weight: f64) {
+    save_exercise(core, "user-exercise:1", name);
+    let palette = Palette { name: name.into(), ..forest() };
+    let form = MeasurementForm {
+        at: START,
+        weight: Some(kg(weight)),
+        body_fat: None,
+        waist: None,
+        note: String::new(),
+    };
+    let activity = CardioActivityForm {
+        name_en: name.into(),
+        name_zh: String::new(),
+        icon: CardioIcon::Run,
+        gps: false,
+        required: vec![],
+        optional: vec![],
+    };
+    let ran = CardioForm {
+        activity: "cardio:running".into(),
+        at: START,
+        metrics: vec![
+            MetricValue { metric: CardioMetric::Duration, value: 1_800.0 },
+            MetricValue { metric: CardioMetric::Distance, value: 5.0 },
+        ],
+        elapsed: None,
+        note: name.into(),
+    };
+    for request in [
+        Request::SavePalette { palette },
+        Request::SaveMeasurement { id: "m1".into(), form },
+        Request::SaveCardioActivity { id: "user-cardio:1".into(), form: activity },
+        Request::SaveCardioRecord { id: "c1".into(), form: ran },
+    ] {
+        let answer = core.answer(request);
+        let saved = matches!(
+            answer,
+            Response::Settings(_)
+                | Response::Measurement(_)
+                | Response::CardioActivity(_)
+                | Response::CardioRecord(_)
+        );
+        assert!(saved, "{answer:?}");
+    }
+}
+
+#[test]
+fn everything_changed_twice_is_shown_as_what_it_is() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    one_of_each(&mut a, "of a", 80.0);
+    one_of_each(&mut b, "of b", 81.0);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    let found = conflicts(&mut b);
+    assert_eq!(found.len(), 5, "{found:?}");
+    for conflict in &found {
+        let from: Vec<_> = conflict
+            .versions
+            .iter()
+            .map(|version| (version.id == "now", version.device.as_deref(), version.this_device))
+            .collect();
+        assert_eq!(from, [(true, Some("Phone b"), true), (false, Some("Phone a"), false)]);
+        let shows = [&conflict.versions[0].shows, &conflict.versions[1].shows];
+        let name = "of b".to_string();
+        let both = match &conflict.about {
+            ConflictAbout::Exercise { name: about } => {
+                assert_eq!(about, &name);
+                let named = |name: &str| ConflictShows::Exercise { name: name.into() };
+                assert_eq!(shows, [&named("of b"), &named("of a")]);
+                true
+            }
+            ConflictAbout::Activity { name: about } => {
+                assert_eq!(about, &name);
+                let named = |name: &str| ConflictShows::Activity { name: name.into() };
+                assert_eq!(shows, [&named("of b"), &named("of a")]);
+                true
+            }
+            ConflictAbout::Palette { name: about } => {
+                assert_eq!(about, &name);
+                let ConflictShows::Palette { name, colors } = shows[1] else { panic!("{shows:?}") };
+                assert_eq!((name.as_str(), colors[0].as_str()), ("of a", "#10130F"));
+                true
+            }
+            ConflictAbout::Measurement { at } => {
+                assert_eq!(*at, START);
+                let weights = shows.map(|shows| match shows {
+                    ConflictShows::Measurement { weight, .. } => *weight,
+                    other => panic!("{other:?}"),
+                });
+                assert_eq!(weights, [Some(81.0), Some(80.0)]);
+                false
+            }
+            ConflictAbout::Cardio { name, at } => {
+                assert_eq!((name.as_str(), *at), ("Running", START));
+                let notes = shows.map(|shows| match shows {
+                    ConflictShows::Cardio { note, .. } => note.as_str(),
+                    other => panic!("{other:?}"),
+                });
+                assert_eq!(notes, ["of b", "of a"]);
+                false
+            }
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(conflict.both, both, "{:?}", conflict.about);
+    }
+}
+
+#[test]
+fn a_copy_has_its_own_id_and_says_that_it_is_the_second() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    one_of_each(&mut a, "of a", 80.0);
+    one_of_each(&mut b, "of b", 81.0);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    for conflict in conflicts(&mut b) {
+        let keep = |new_id: &str| Request::Settle {
+            conflict: conflict.id.clone(),
+            keep: conflict.versions[1].id.clone(),
+            both: true,
+            new_id: new_id.into(),
+        };
+        // A copy needs an id, and nobody weighs two things at once.
+        refused(b.answer(keep("")));
+        if conflict.both {
+            assert!(matches!(b.answer(keep("n1")), Response::Conflicts(_)));
+        } else {
+            refused(b.answer(keep("n1")));
+        }
+    }
+    assert_eq!(conflicts(&mut b).len(), 2);
+    server.sync(&mut b);
+    server.sync(&mut a);
+
+    let copy = Request::Exercise { id: "user-exercise:n1".into() };
+    let Response::Exercise(exercise) = a.answer(copy) else { panic!() };
+    let form = exercise.form;
+    assert_eq!((form.name_en.as_str(), form.name_zh.as_str()), ("of a (2)", ""));
+    let palettes = home(&mut a).settings.palettes;
+    let mut palettes: Vec<_> =
+        palettes.iter().map(|palette| (palette.id.as_str(), palette.name.as_str())).collect();
+    palettes.sort_unstable();
+    assert_eq!(palettes, [("user-palette:forest", "of b"), ("user-palette:n1", "of a (2)")]);
+    let Response::CardioActivities(all) = a.answer(Request::CardioActivities) else { panic!() };
+    let copy = all.iter().find(|activity| activity.id == "user-cardio:n1").unwrap();
+    assert_eq!(copy.name, "of a (2)");
+}
+
+#[test]
+fn a_gym_that_was_deleted_can_still_be_had_from_the_other_device() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    gym(&mut a, "Garage");
+    gym(&mut b, "Hall");
+    server.sync(&mut a);
+    server.sync(&mut b);
+    b.answer(Request::DeleteGym { id: "gym:1".into() });
+    server.sync(&mut b);
+    let found = conflicts(&mut b);
+    assert_eq!(found[0].about, ConflictAbout::Gym { name: "Garage".into() });
+    assert_eq!((&found[0].versions[0].shows, found[0].both), (&ConflictShows::Nothing, false));
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    assert_eq!(gyms(&mut b), [("gym:1".to_string(), "Garage".to_string())]);
+}
+
+fn entries(core: &mut Core) -> Vec<EntryView> {
+    workout(core, "w1").entries
+}
+
+fn set_ids(core: &mut Core, entry: &str) -> Vec<String> {
+    let entry = entries(core).into_iter().find(|there| there.id == entry).unwrap();
+    entry.sets.into_iter().map(|set| set.id).collect()
+}
+
+/// The first exercise of the day once more at the end, as "again": a warm-up and three sets.
+fn with_an_exercise_twice(server: &mut Server) -> (Core, Core) {
+    let (mut a, mut b, _) = two_in_one_workout(server);
+    let there = entries(&mut a);
+    let exercise: ExerciseName = there[0].exercise.clone();
+    let after = there.last().map(|entry| entry.id.clone());
+    let mut changes = vec![Change::AddEntry { entry: "again".into(), after, exercise }];
+    let mut last = None;
+    for (set, role) in
+        [("warm", Role::Warmup), ("s1", Role::Work), ("s2", Role::Work), ("s3", Role::Work)]
+    {
+        changes.push(Change::AddSet {
+            entry: "again".into(),
+            set: set.into(),
+            after: last.replace(set.to_string()),
+            role,
+            weight: None,
+            reps: None,
+        });
+    }
+    command(&mut a, "more", changes);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    (a, b)
+}
+
+#[test]
+fn a_set_that_is_kept_too_comes_right_after_the_one_it_was_meant_for() {
+    let mut server = Server::default();
+    let (mut a, mut b) = with_an_exercise_twice(&mut server);
+    command(&mut a, "ca", vec![record("s1", 60.0)]);
+    command(&mut b, "cb", vec![record("s1", 62.5)]);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    let found = conflicts(&mut b);
+    assert_eq!(settle(&mut b, &found[0], 1, true), []);
+    assert_eq!(set_ids(&mut b, "again"), ["warm", "s1", "s:n1", "s2", "s3"]);
+}
+
+#[test]
+fn a_set_that_was_taken_out_comes_back_after_the_last_of_its_kind() {
+    let mut server = Server::default();
+    let (mut a, mut b) = with_an_exercise_twice(&mut server);
+    command(&mut a, "ca", vec![record("s2", 60.0)]);
+    command(&mut b, "cb", vec![Change::RemoveSet { set: "s2".into() }]);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    let found = conflicts(&mut b);
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    assert_eq!(set_ids(&mut b, "again"), ["warm", "s1", "s3", "s:n1"]);
+}
+
+#[test]
+fn a_warm_up_done_twice_is_called_one() {
+    let mut server = Server::default();
+    let (mut a, mut b) = with_an_exercise_twice(&mut server);
+    command(&mut a, "ca", vec![record("warm", 20.0)]);
+    command(&mut b, "cb", vec![record("warm", 40.0)]);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    // On the other device this time: what counts is from b, what is beside its own.
+    server.sync(&mut a);
+    let found = conflicts(&mut a);
+    assert!(matches!(found[0].about, ConflictAbout::Set { warm_up: true, number: 1, .. }));
+    let beside = &found[0].versions[1];
+    assert_eq!((beside.device.as_deref(), beside.this_device), (Some("Phone a"), true));
+}
+
+#[test]
+fn a_note_about_an_exercise_names_it_and_one_can_take_the_place_of_the_other() {
+    let mut server = Server::default();
+    let (mut a, mut b, _) = two_in_one_workout(&mut server);
+    let about = entries(&mut a)[1].clone();
+    let write = |text: &str| vec![Change::NoteEntry { entry: about.id.clone(), text: text.into() }];
+    command(&mut a, "ca", write("elbows in"));
+    command(&mut b, "cb", write("slow"));
+    server.sync(&mut a);
+    server.sync(&mut b);
+    let found = conflicts(&mut b);
+    let ConflictAbout::Note { exercise, .. } = &found[0].about else { panic!("{found:?}") };
+    assert_eq!(exercise.as_deref(), Some(about.exercise.name.as_str()));
+    assert_eq!(found[0].versions[0].shows, ConflictShows::Note { text: "slow".into() });
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    assert_eq!(entries(&mut b)[1].note, "elbows in");
 }
 
 #[test]

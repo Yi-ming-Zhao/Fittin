@@ -590,10 +590,10 @@ fn show(s: &Syncing<'_>, touched: &mut Touched) -> Result<()> {
             }
             written.insert(key.as_str());
         }
-        // Programs are compared by whether they are deleted, and that is always written.
-        if written.is_empty() || kind == Kind::Program {
+        if written.is_empty() {
             continue;
         }
+        // Of programs these are only the versions the account does not know, so none of `written`.
         for document in s.documents(kind)? {
             if let Some(key) = written.take(document.key.as_str()) {
                 let head = s.doc(kind, key)?.head;

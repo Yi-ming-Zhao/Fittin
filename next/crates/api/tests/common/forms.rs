@@ -3,8 +3,8 @@
 use fittin_api::Core;
 use fittin_api::wire::{
     EditText, EquipmentKind, ExerciseForm, Grip, GroupForm, Laterality, LoadForm, LoadMeaning,
-    Measurement, Movement, Muscle, Position, ProgramFault, ProgramForm, ProgramPlace, ProgramView,
-    Reps, Request, Response, Role, SavedProgram, SlotForm,
+    Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart, Position, ProgramFault,
+    ProgramForm, ProgramPlace, ProgramView, Reps, Request, Response, Role, SavedProgram, SlotForm,
 };
 
 use super::kg;
@@ -95,8 +95,12 @@ pub fn small(core: &mut Core, name: &str) -> ProgramForm {
 
 /// Saves an exercise of the lifter called "Sled Row".
 pub fn save_sled(core: &mut Core, id: &str) {
+    save_exercise(core, id, "Sled Row");
+}
+
+pub fn save_exercise(core: &mut Core, id: &str, name: &str) {
     let form = ExerciseForm {
-        name_en: "Sled Row".into(),
+        name_en: name.into(),
         name_zh: String::new(),
         movement: Movement::HorizontalPull,
         equipment: EquipmentKind::Machine,
@@ -114,4 +118,29 @@ pub fn save_sled(core: &mut Core, id: &str) {
     };
     let request = Request::SaveExercise { id: id.into(), form, copied_from: None };
     assert!(matches!(core.answer(request), Response::Exercise(_)));
+}
+
+/// "Forest Chalk" of the 1.6 pictures.
+pub fn forest() -> Palette {
+    use PalettePart::*;
+    let colors = [
+        (Background, "#10130F"),
+        (Surface, "#191E18"),
+        (Foreground, "#EEF1EA"),
+        (MutedForeground, "#9DA597"),
+        (Accent, "#C9A85C"),
+        (AccentInk, "#16120A"),
+        (Strength, "#E0915F"),
+        (Cardio, "#93A6E8"),
+        (Success, "#8CC37A"),
+        (Warning, "#E2B64E"),
+        (Danger, "#E57373"),
+    ];
+    Palette {
+        id: "user-palette:forest".into(),
+        name: "Forest Chalk".into(),
+        base: "oliveManuscript".into(),
+        dark: true,
+        colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
+    }
 }

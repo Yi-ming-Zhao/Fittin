@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::forms::save_sled;
+use common::forms::{forest, save_sled};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
@@ -81,31 +81,6 @@ fn glass_covers_from_35_percent_to_everything() {
 }
 
 // ---- Palettes ----
-
-/// "Forest Chalk" of the 1.6 pictures.
-fn forest() -> Palette {
-    use PalettePart::*;
-    let colors = [
-        (Background, "#10130F"),
-        (Surface, "#191E18"),
-        (Foreground, "#EEF1EA"),
-        (MutedForeground, "#9DA597"),
-        (Accent, "#C9A85C"),
-        (AccentInk, "#16120A"),
-        (Strength, "#E0915F"),
-        (Cardio, "#93A6E8"),
-        (Success, "#8CC37A"),
-        (Warning, "#E2B64E"),
-        (Danger, "#E57373"),
-    ];
-    Palette {
-        id: "user-palette:forest".into(),
-        name: "Forest Chalk".into(),
-        base: "oliveManuscript".into(),
-        dark: true,
-        colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
-    }
-}
 
 fn with(part: PalettePart, color: &str) -> Palette {
     let mut palette = forest();
