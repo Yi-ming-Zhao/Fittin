@@ -110,7 +110,6 @@ impl Timeline {
 
     /// The state after all of it. `log[i]` of the answer belongs to `events()[i]`.
     pub fn replay(&self, program: &Program, checkpoint: &Checkpoint) -> Replay {
-        let events: Vec<Event> = self.events.iter().map(|timed| timed.event.clone()).collect();
-        replay(program, checkpoint, &events)
+        replay(program, checkpoint, self.events.iter().map(|timed| &timed.event))
     }
 }

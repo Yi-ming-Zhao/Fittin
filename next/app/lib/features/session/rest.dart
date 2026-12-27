@@ -31,12 +31,15 @@ Color restColor(FittinTheme t, RestPhase phase) => switch (phase) {
   RestPhase.over => t.restOver,
 };
 
-/// "of 3:00" while it is planned, "+0:25" after that. Not only the colour says it.
-String? restNote(Strings s, RestTimer rest, double now) => switch (restPhase(rest, now)) {
-  RestPhase.open => null,
-  RestPhase.within => s.ss('restOf', {'time': clock(rest.planned!)}),
-  RestPhase.over => '+${clock(rest.secondsAt(now) - rest.planned!)}',
-};
+/// "of 3:00" while it is planned, "+0:25" after that, "paused" while it stands still. Not
+/// only the colour says it.
+String? restNote(Strings s, RestTimer rest, double now) => rest.paused
+    ? s.ss('restPaused')
+    : switch (restPhase(rest, now)) {
+        RestPhase.open => null,
+        RestPhase.within => s.ss('restOf', {'time': clock(rest.planned!)}),
+        RestPhase.over => '+${clock(rest.secondsAt(now) - rest.planned!)}',
+      };
 
 /// The rest of [workout], if there is one, and where it is. Builds again when another set
 /// is done and at the moment the planned rest is over, not every second.

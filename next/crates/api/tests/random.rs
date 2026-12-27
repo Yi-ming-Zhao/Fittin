@@ -909,6 +909,7 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
                 None => Request::Programs,
             }
         }
+        12 if random.one_in(2) => Request::ProgramPage { id: id(random) },
         12 => Request::ShareProgram { id: id(random) },
         13 => Request::ShareForm { form: program_form(random, world) },
         14 => Request::ReadCode { code: random.pick(&codes) },
@@ -935,6 +936,12 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             let id = command_id(random, world, &workout);
             Request::ReleaseWorkout { workout, id }
         }
+        23 if random.one_in(2) => {
+            let workout = world.workout(random);
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            let set = one_of(random, &sets.unwrap_or_default());
+            Request::CheckWeight { workout, set, typed: weight(random) }
+        }
         23 => Request::PreviewRelease { workout: world.workout(random) },
         25 => Request::SetWarmUps {
             exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
@@ -946,6 +953,18 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             tables: vec![table(random)],
             offset_minutes: random.pick(&[0, 540, i32::MAX]),
         },
+        28 if random.one_in(2) => Request::ReadPlanTable { table: plan_table(random) },
+        29 if random.one_in(2) => {
+            let place = |random: &mut Random| random.pick(&[0, 0, 0, 0, 1, 9]);
+            let (block, week, day) = (place(random), place(random), place(random));
+            let date = Date { year: 2026, month: 2, day: random.pick(&[1, 7, 28, 30]) };
+            let at = DayPlace { round: 0, block, week, day };
+            Request::DayEvent {
+                id: if random.one_in(4) { id(random) } else { GZCLP.into() },
+                at,
+                date,
+            }
+        }
         28 | 29 => Request::ImportHistory { tables: vec![table(random)], offset_minutes: 540 },
         30 => Request::YearPlan { offset_minutes: random.pick(&[0, -300, i32::MIN]) },
         31 => Request::PreviewYear { change: year_change(random), offset_minutes: 0 },
@@ -975,6 +994,14 @@ fn table(random: &mut Random) -> HistoryTable {
         unit: random.pick(&[None, Some(WeightUnit::Kg)]),
         columns: vec![],
     }
+}
+
+/// A plan of one row, which cannot always be read.
+fn plan_table(random: &mut Random) -> HistoryTable {
+    let exercise = random.pick(&["Squat", "Sled push", ""]);
+    let reps = random.pick(&["5", "8-12", "5+", "many"]);
+    let text = format!("exercise,sets,reps,weight\n{exercise},3,{reps},100\n");
+    HistoryTable { content: TableContent::Text { text }, ..table(random) }
 }
 
 const FILTERS: [QueueFilter; 3] = [QueueFilter::All, QueueFilter::Deviations, QueueFilter::Notes];
@@ -1135,6 +1162,25 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     Request::StartRun { id: world.fresh("r"), program, maxes, weights: weights(random) }
 }
 
+/// One set of squats, and the end of the workout.
+fn squat_done() -> Vec<Change> {
+    let (entry, set) = ("squats".to_string(), "squats1".to_string());
+    let squat = ExerciseName { id: "squat".into(), name: "Squat".into() };
+    vec![
+        Change::AddEntry { entry: entry.clone(), after: None, exercise: squat },
+        Change::AddSet {
+            entry,
+            set: set.clone(),
+            after: None,
+            role: Role::Work,
+            weight: Some(kg(100.0)),
+            reps: Some(5),
+        },
+        Change::Record { set, done: DoneSet { weight: Some(kg(100.0)), reps: 5, rpe: None } },
+        Change::Finish,
+    ]
+}
+
 /// How every random run begins: a week and a day of GZCLP, then days of that week given
 /// back, one lifted again, one skipped and one left. Random requests hardly ever get there.
 fn days_given_back() -> Vec<Request> {
@@ -1148,14 +1194,14 @@ fn days_given_back() -> Vec<Request> {
     for (at, day) in [0, 1, 2, 3, 0].into_iter().enumerate() {
         let workout = format!("first{at}");
         requests.push(Request::StartWorkout { id: workout.clone(), day: Some(day) });
-        requests.push(Request::Command {
-            workout,
-            id: "done".into(),
-            changes: vec![Change::Finish],
-        });
+        // The last one is kept. It has a squat, so there is progress to ask for.
+        let changes = if at == 4 { squat_done() } else { vec![Change::Finish] };
+        requests.push(Request::Command { workout, id: "done".into(), changes });
     }
     for at in 0..3 {
-        requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
+        // Every id is new, as the app makes them: a run keeps one change of each.
+        let (workout, id) = (format!("first{at}"), format!("back{at}"));
+        requests.push(Request::ReleaseWorkout { workout, id });
     }
     let place = |day| DayPlace { round: 0, block: 0, week: 0, day };
     requests.push(Request::StartReleased { id: "again".into(), at: place(0) });
@@ -1262,6 +1308,9 @@ fn name(request: &Request) -> &'static str {
         Request::TrainingDays { .. } => "TrainingDays",
         Request::WorkoutsBetween { .. } => "WorkoutsBetween",
         Request::PreviewHistory { .. } => "PreviewHistory",
+        Request::ReadPlanTable { .. } => "ReadPlanTable",
+        Request::ProgramPage { .. } => "ProgramPage",
+        Request::DayEvent { .. } => "DayEvent",
         Request::ImportHistory { .. } => "ImportHistory",
         Request::YearPlan { .. } => "YearPlan",
         Request::PreviewYear { .. } => "PreviewYear",
@@ -1316,6 +1365,7 @@ fn name(request: &Request) -> &'static str {
         Request::SyncAnswer { .. } => "SyncAnswer",
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
+        Request::CheckWeight { .. } => "CheckWeight",
         Request::CheckIn { .. } => "CheckIn",
         Request::SaveCheckIn { .. } => "SaveCheckIn",
         Request::PrivateEntry { .. } => "PrivateEntry",
@@ -1442,8 +1492,8 @@ const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo
 
 type Counts = BTreeMap<&'static str, (u32, u32)>;
 
-/// Nothing can be deleted or shared before it was saved: one is asked for as long as the other was not
-/// answered.
+/// Nothing can be deleted or shared before it was saved: one is asked for as long as the
+/// other was not answered.
 const NEEDED: [(&str, &str); 9] = [
     ("ImportFile", "ExportRoute"),
     ("ImportRecords", "ExportRoute"),
@@ -1480,6 +1530,21 @@ fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Co
     request(random, world)
 }
 
+/// Whether something was to be saved and the answer only says what is wrong with it.
+fn not_saved(request: &Request, response: &Response) -> bool {
+    let problems = matches!(
+        response,
+        Response::ExerciseProblems(_)
+            | Response::ProgramProblems(_)
+            | Response::GymProblems(_)
+            | Response::MeasurementProblems(_)
+            | Response::CardioActivityProblems(_)
+            | Response::CardioProblems(_)
+            | Response::AgentSetupProblems(_)
+    );
+    problems && (name(request).starts_with("Save") || name(request).starts_with("Set"))
+}
+
 /// What a refused request must leave as it was.
 fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
     let mut requests = vec![
@@ -1494,6 +1559,18 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
     requests.iter().map(|request| ask(core, request)).collect()
 }
 
+/// How many kinds of requests and of changes a random run sends.
+const REQUESTS: usize = 153;
+const CHANGES: usize = 25;
+
+/// Whether every request that this core can answer was answered, and every change was done.
+fn all_seen(requests: &Counts, changes: &Counts) -> bool {
+    requests.len() == REQUESTS
+        && changes.len() == CHANGES
+        && requests.iter().all(|(name, (answered, _))| *answered > 0 || NEVER.contains(name))
+        && changes.values().all(|(done, _)| *done > 0)
+}
+
 #[test]
 fn random_requests_never_break_the_core() {
     let mut core = core();
@@ -1506,7 +1583,12 @@ fn random_requests_never_break_the_core() {
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..1_600 {
+    // The steps are fixed, but which of them hit is luck, and it changes with every new kind
+    // of request. So the run goes on until everything has happened once.
+    for step in 0..3_200 {
+        if step >= 1_600 && finished.len() >= 20 && all_seen(&requests, &changes) {
+            break;
+        }
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
@@ -1591,6 +1673,8 @@ fn random_requests_never_break_the_core() {
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
+            // What was not saved is not there to be changed or deleted: it is tried again.
+            _ if not_saved(&request, &response) => count.1 += 1,
             _ => count.0 += 1,
         }
         if let (Some(before), Response::Failed(_)) = (before, &response) {
@@ -1649,9 +1733,9 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 148, "{requests:?}");
+    assert_eq!(requests.len(), REQUESTS, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 25, "{changes:?}");
+    assert_eq!(changes.len(), CHANGES, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

@@ -3,11 +3,11 @@
 use fittin_api::wire::{
     AccountDevice, AccountOwner, AccountView, CardioCard, CardioIcon, CardioSource, Conflict,
     ConflictAbout, ConflictShows, ConflictVersion, ConflictWorkout, DoneSet, LengthUnit,
-    OtherAccount, Request, Response, ServerCall, Synced, Tempo, WeightUnit,
+    OtherAccount, Request, Response, ServerCall, Synced, Tempo, UnusualWeight, WeightUnit,
 };
 use serde_reflection::Tracer;
 
-use super::kg;
+use super::{kg, lbs};
 
 /// Enums first, as in `registry`.
 pub fn trace(tracer: &mut Tracer) {
@@ -45,6 +45,10 @@ pub fn requests() -> Vec<(&'static str, Request)> {
                 both: true,
                 new_id: "n1".into(),
             },
+        ),
+        (
+            "check-weight",
+            Request::CheckWeight { workout: "w1".into(), set: "e1s1".into(), typed: kg(250.0) },
         ),
     ]
 }
@@ -184,6 +188,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         waiting_changes: 0,
     };
     let call = ServerCall { path: "/v2/sync".into(), body: "{}".into() };
+    let unusual = UnusualWeight { last: kg(100.0), times: 2.3, instead: Some(lbs(225.0)) };
     vec![
         ("account-of-nobody", Response::Account(nobody)),
         ("account", Response::Account(somebody)),
@@ -191,5 +196,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         ("server-call", Response::ServerCall(call)),
         ("synced", Response::Synced(Synced { more: true, changed: false })),
         ("conflicts", Response::Conflicts(conflicts())),
+        ("weight-check", Response::WeightCheck(Some(unusual))),
+        ("weight-check-none", Response::WeightCheck(None)),
     ]
 }

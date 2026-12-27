@@ -124,22 +124,6 @@ Finder inKey(String key, Finder finder) =>
 
 Finder text(String value) => find.textContaining(value, findRichText: true);
 
-/// Every button on screen is at least 48 px each way; the days of a month are as wide as a
-/// seventh of the phone allows.
-void expectTargets(WidgetTester tester, String where) {
-  for (final element in find.byType(Pressable).hitTestable().evaluate()) {
-    final pressable = element.widget as Pressable;
-    if (!pressable.enabled) continue;
-    final day = element.findAncestorWidgetOfExactType<PageScaffold>()?.key;
-    final least = day == const Key('calendar-page') ? 36.0 : 47.9;
-    expect(
-      element.size!.width >= least && element.size!.height >= 47.9,
-      isTrue,
-      reason: '$where: ${pressable.semanticLabel ?? pressable.child} is ${element.size}',
-    );
-  }
-}
-
 void main() {
   setUpAll(loadFonts);
 

@@ -328,7 +328,7 @@ const meEn = <String, String>{
   'errRead': 'The file could not be opened.',
   'refusedTitle': 'This file cannot be imported',
   'refusedNotOurs':
-      'It was not made with “Everything” in Fittin. The table of all sets cannot be read back.',
+      'It was not made with “Everything” in Fittin. For a table, choose “Workouts from a table”.',
   'refusedNewer': 'A newer version of Fittin made it. Update the app, then try again.',
   'refusedDamaged':
       'It is not complete: a part is missing or was changed. Nothing here has changed.',
@@ -694,7 +694,7 @@ const meZh = <String, String>{
   'importSub': '用“全部数据”保存的文件，来自这里或别的设备',
   'errRead': '无法打开这个文件。',
   'refusedTitle': '无法导入这个文件',
-  'refusedNotOurs': '它不是用 Fittin 的“全部数据”保存的。所有组的表格不能再导入。',
+  'refusedNotOurs': '它不是用 Fittin 的“全部数据”保存的。如果是表格，请用“从表格导入训练”。',
   'refusedNewer': '它来自更新版本的 Fittin。请先更新应用，然后再试。',
   'refusedDamaged': '文件不完整：有一部分缺失或被改动。这里的数据没有变化。',
   'fine': '好',

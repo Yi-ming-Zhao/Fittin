@@ -19,6 +19,7 @@ import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/today/today_strings.dart';
 import 'package:fittin/platform/platform.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +68,23 @@ class TestDevice implements Device {
 
   @override
   void keepAwake(bool on) => awake = on;
+
+  @override
+  bool canShowRest = true;
+  bool allowsRest = true;
+  int restAsked = 0;
+
+  @override
+  Future<bool> allowRest() async {
+    restAsked++;
+    return allowsRest;
+  }
+
+  /// What stands on the lock screen.
+  RestNotice? notice;
+
+  @override
+  void showRest(RestNotice? notice) => this.notice = notice;
 
   /// The files the app gave the lifter, and the pages it opened.
   final files = <String, String>{};
@@ -376,10 +394,10 @@ class Harness {
   String t(String key, [Map<String, Object?> values = const {}]) => state.s.t(key, values);
 
   /// Starts GZCLP with every max at [max] kg, through the core, and shows Today.
-  Future<Home> startProgram({double max = 100}) async {
+  Future<Home> startProgram({double max = 100, String id = 'gzclp'}) async {
     final home = await tester.runAsync(() async {
       final programs = await core.programs();
-      final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
+      final gzclp = programs.firstWhere((program) => program.id.contains(id));
       final setup = await core.setup(gzclp.id);
       return core.startRun(
         id: newId(),
@@ -425,17 +443,40 @@ class Harness {
 
 Weight kg(double value) => Weight(value: value, unit: const WeightUnitKg());
 
-/// Every button on screen is at least 48 px each way.
+/// Every button on screen is at least 48 px each way; the days of a month are as wide as a
+/// seventh of the phone allows.
 void expectTargets(WidgetTester tester, String where) {
   for (final element in find.byType(Pressable).hitTestable().evaluate()) {
     final pressable = element.widget as Pressable;
     if (!pressable.enabled) continue;
     final size = element.size!;
+    final page = element.findAncestorWidgetOfExactType<PageScaffold>()?.key;
+    final least = page == const Key('calendar-page') ? 36.0 : 47.9;
     expect(
-      size.width >= 47.9 && size.height >= 47.9,
+      size.width >= least && size.height >= 47.9,
       isTrue,
-      reason: '$where: ${pressable.semanticLabel} is $size',
+      reason: '$where: ${pressable.semanticLabel ?? pressable.child} is $size',
     );
+  }
+}
+
+/// Every label on screen is whole and nothing is under 11 px. Names in the way back may be
+/// cut, and so may what a card says in two or more lines of what is behind it.
+void expectWhole(WidgetTester tester, String where, {Finder? except}) {
+  final cut = {...?except?.evaluate().map((element) => element.renderObject)};
+  for (final element in find.byType(RichText).hitTestable().evaluate()) {
+    final text = element.renderObject! as RenderParagraph;
+    if (cut.contains(text)) continue;
+    final words = text.text.toPlainText();
+    expect(
+      text.didExceedMaxLines && text.maxLines == 1,
+      isFalse,
+      reason: '$where: "$words" is cut',
+    );
+    final size = text.text.style?.fontSize;
+    if (size == null || words.trim().isEmpty) continue;
+    final shown = text.textScaler.scale(size) * text.getTransformTo(null).getMaxScaleOnAxis();
+    expect(shown, greaterThanOrEqualTo(10.9), reason: '$where: "$words" has $shown px');
   }
 }
 

@@ -379,8 +379,12 @@ impl Core {
         let cards = self.milestone_ids(program, &shown)?.into_iter().filter_map(|id| {
             let used = used.get(&id);
             let last_at = used.and_then(|used| used.last_at);
+            // Other devices never hear of a deleted exercise, so it is shown as they show it:
+            // by its workouts, and not at all without one.
             match shown.library.find(&id, std::iter::empty()) {
-                Some(Found::Exercise(known)) => Some(shown.card(known, last_at)),
+                Some(Found::Exercise(known)) if known.origin != Origin::Deleted => {
+                    Some(shown.card(known, last_at))
+                }
                 _ => Some(shown.card_of_unknown(&used?.exercise, last_at)),
             }
         });

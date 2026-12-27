@@ -113,23 +113,21 @@ class SetsTable extends StatelessWidget {
                 style: context.type.body.copyWith(color: t.fgMuted),
               ),
             ),
-          Row(
+          // Side by side, or below each other when the words need more room.
+          Wrap(
+            alignment: WrapAlignment.spaceAround,
             children: [
-              Expanded(
-                child: TextAction(
-                  key: const Key('add-sets'),
-                  icon: Icons.add_rounded,
-                  label: s.es('addSets'),
-                  onPressed: onMore,
-                ),
+              TextAction(
+                key: const Key('add-sets'),
+                icon: Icons.add_rounded,
+                label: s.es('addSets'),
+                onPressed: onMore,
               ),
-              Expanded(
-                child: TextAction(
-                  key: const Key('add-warmup'),
-                  icon: Icons.add_rounded,
-                  label: s.es('addWarmup'),
-                  onPressed: onWarmup,
-                ),
+              TextAction(
+                key: const Key('add-warmup'),
+                icon: Icons.add_rounded,
+                label: s.es('addWarmup'),
+                onPressed: onWarmup,
               ),
             ],
           ),
@@ -177,7 +175,7 @@ class _Row extends StatelessWidget {
         ? active.typed!
         : value;
 
-    Widget cell(SetField field, Widget child, String label, {double? width}) {
+    Widget cell(SetField field, Widget child, String label, {double? width, bool fit = true}) {
       final on = active?.field == field;
       final box = Pressable(
         key: Key('cell-$index-${field.name}'),
@@ -197,7 +195,7 @@ class _Row extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.inner),
             border: Border.all(color: on ? t.accent : t.accent.withValues(alpha: 0), width: 1.5),
           ),
-          child: FittedBox(fit: BoxFit.scaleDown, child: child),
+          child: fit ? FittedBox(fit: BoxFit.scaleDown, child: child) : child,
         ),
       );
       return width == null ? Expanded(child: box) : SizedBox(width: width, child: box);
@@ -261,10 +259,16 @@ class _Row extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(loadNumber, style: number.copyWith(height: 1.2)),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(loadNumber, style: number.copyWith(height: 1.2)),
+                  ),
+                ),
                 if (load.of case final of?)
-                  Text(
+                  _WholeWord(
                     of,
+                    short: load.short,
                     style: type.label.copyWith(
                       fontSize: 12,
                       height: 1.2,
@@ -275,6 +279,7 @@ class _Row extends StatelessWidget {
               ],
             ),
             '${s.es('weight')} ${loadLine(s, draft, slot, group)}',
+            fit: false,
           ),
           const SizedBox(width: _gap),
           cell(
@@ -318,6 +323,29 @@ class _Row extends StatelessWidget {
       ],
     );
   }
+}
+
+/// [text], or [short] where the whole of it does not fit. It is not made smaller.
+class _WholeWord extends StatelessWidget {
+  const _WholeWord(this.text, {required this.short, required this.style});
+
+  final String text;
+  final String? short;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final fits = painter.width <= box.maxWidth;
+      painter.dispose();
+      return Text(fits ? text : short ?? text, maxLines: 1, softWrap: false, style: style);
+    },
+  );
 }
 
 /// "5", "8–12", "5+", "30 s", with the number that is typed into in the accent.

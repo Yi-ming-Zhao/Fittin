@@ -44,7 +44,7 @@ impl Core {
         let replaced = match instead_of {
             Some(id) => {
                 let known = shown.known_id(&self.written(id)?);
-                cards.retain(|card| card.id != known && card.id != id);
+                cards.retain(|card| card.id != known);
                 shown.library.find(&known, std::iter::empty()).and_then(Found::exercise)
             }
             None => None,

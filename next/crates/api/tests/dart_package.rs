@@ -610,6 +610,10 @@ fn workout_view() -> wire::WorkoutView {
         note: "fast".into(),
         same_after: vec!["e1s2".into(), "e1s3".into()],
         step: Some(kg(2.5)),
+        plate_changes: Some(vec![
+            wire::PlateChange { plate: kg(15.0), count: -1 },
+            wire::PlateChange { plate: kg(20.0), count: 2 },
+        ]),
     };
     let bare = wire::SetView {
         id: "n1".into(),
@@ -628,6 +632,7 @@ fn workout_view() -> wire::WorkoutView {
         note: String::new(),
         same_after: vec![],
         step: None,
+        plate_changes: None,
     };
     let entry = wire::EntryView {
         id: "e1".into(),
@@ -647,6 +652,7 @@ fn workout_view() -> wire::WorkoutView {
         last_time_at: None,
         last_time_other_day: false,
         own_rest: Some(150),
+        sets_next: Some(0.85),
     };
     wire::WorkoutView {
         id: "w1".into(),

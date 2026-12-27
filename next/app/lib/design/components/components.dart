@@ -38,6 +38,7 @@ export 'set_rail.dart';
 export 'settings_row.dart';
 export 'sheet.dart';
 export 'skeleton.dart';
+export 'slot_button.dart';
 export 'stat_card.dart';
 export 'stepper.dart';
 export 'tab_bar.dart';

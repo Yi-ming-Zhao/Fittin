@@ -79,16 +79,22 @@ class ExerciseHeader extends StatelessWidget {
           SetRail(
             semanticsLabel: set == null ? null : setLabel(s, entry, set),
             onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
-            sets: [for (final one in entry.sets) _rail(s, s.ss('bw'), one, one.id == set?.id)],
+            sets: [for (final one in entry.sets) _rail(s, one, one.id == set?.id)],
           ),
         if (entry.hint.isNotEmpty) _Line(entry.hint),
+        if (entry.setsNext case final share?)
+          _Line(
+            s.ss(share < 1 ? 'testNext' : 'startNext', {'pct': percent(share)}),
+            icon: Icons.flag_outlined,
+            lines: 3,
+          ),
         if (entry.swappedFrom != null) _Line(s.t('swappedFrom', {'name': entry.swappedFrom!.name})),
         if (entry.note.isNotEmpty) _Line(entry.note, icon: Icons.sticky_note_2_outlined),
       ],
     );
   }
 
-  RailSet _rail(Strings s, String bodyweight, SetView set, bool now) {
+  RailSet _rail(Strings s, SetView set, bool now) {
     final done = set.done;
     return RailSet(
       now
@@ -99,18 +105,17 @@ class ExerciseHeader extends StatelessWidget {
           ? RailState.skipped
           : RailState.upcoming,
       warmup: set.role is RoleWarmup,
-      label: done == null
-          ? shortAim(s, set, bodyweight: bodyweight)
-          : shortDone(done, timed: isTimed(set)),
+      label: done == null ? shortAim(s, entry, set) : shortDone(done, timed: isTimed(set)),
     );
   }
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.text, {this.icon});
+  const _Line(this.text, {this.icon, this.lines = 1});
 
   final String text;
   final IconData? icon;
+  final int lines;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +131,7 @@ class _Line extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              maxLines: 1,
+              maxLines: lines,
               overflow: TextOverflow.ellipsis,
               style: context.type.label.copyWith(color: t.fgMuted),
             ),

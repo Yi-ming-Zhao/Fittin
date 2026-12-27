@@ -121,3 +121,19 @@ impl Store {
         Ok(self.conn.pragma_query_value(None, "user_version", |r| r.get(0))?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_row_against_the_rules_is_a_broken_rule() {
+        let failure = |code| {
+            let error = rusqlite::ffi::Error::new(code);
+            StoreError::Sqlite(rusqlite::Error::SqliteFailure(error, None))
+        };
+        assert!(failure(rusqlite::ffi::SQLITE_CONSTRAINT).is_broken_rule());
+        assert!(!failure(rusqlite::ffi::SQLITE_FULL).is_broken_rule());
+        assert!(!StoreError::Path.is_broken_rule());
+    }
+}

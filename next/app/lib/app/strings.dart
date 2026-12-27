@@ -140,6 +140,12 @@ const enStrings = <String, String>{
   'noSets': 'No exercises yet. Add one to start.',
   'doneEdit': 'Done. Changes save at once.',
   'aimIs': 'aim {aim}',
+  // The rest on the lock screen
+  'restOutsideTitle': 'Rest',
+  'restOutsideOver': 'Rest over, {time} was planned',
+  'restOutsideChannel': 'Rest between sets',
+  'restOutsideNo':
+      'Fittin may not show the rest. Allow notifications in the settings of your phone.',
   'whyWeight': 'Why this weight',
   'setOptions': 'Set options',
   'exOptions': 'Options for {name}',
@@ -487,6 +493,10 @@ const zhStrings = <String, String>{
   'noSets': '还没有动作。添加一个开始吧。',
   'doneEdit': '已完成，修改即时保存',
   'aimIs': '目标 {aim}',
+  'restOutsideTitle': '休息',
+  'restOutsideOver': '休息已超过计划的 {time}',
+  'restOutsideChannel': '组间休息',
+  'restOutsideNo': 'Fittin 还不能显示休息时间。请在手机设置里允许通知。',
   'whyWeight': '为什么是这个重量',
   'setOptions': '本组选项',
   'exOptions': '{name}的选项',

@@ -108,8 +108,10 @@ abstract class Response {
       case 96: return ResponseServerCall.load(deserializer);
       case 97: return ResponseSynced.load(deserializer);
       case 98: return ResponseConflicts.load(deserializer);
-      case 99: return ResponseCheckIn.load(deserializer);
-      case 100: return ResponseCheckInProblems.load(deserializer);
+      case 99: return ResponsePlanTable.load(deserializer);
+      case 100: return ResponseWeightCheck.load(deserializer);
+      case 101: return ResponseCheckIn.load(deserializer);
+      case 102: return ResponseCheckInProblems.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -5973,6 +5975,124 @@ class ResponseConflicts extends Response {
 }
 
 @immutable
+class ResponsePlanTable extends Response {
+  const ResponsePlanTable({
+    required this.value,
+  }) : super();
+
+  static ResponsePlanTable load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponsePlanTable(
+      value: PlanTable.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final PlanTable value;
+
+  ResponsePlanTable copyWith({
+    PlanTable? value,
+  }) {
+    return ResponsePlanTable(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(99);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponsePlanTable
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponsePlanTable';
+  }
+}
+
+@immutable
+class ResponseWeightCheck extends Response {
+  const ResponseWeightCheck({
+    this.value,
+  }) : super();
+
+  static ResponseWeightCheck load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseWeightCheck(
+      value: TraitHelpers.deserializeOptionUnusualWeight(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final UnusualWeight? value;
+
+  ResponseWeightCheck copyWith({
+    UnusualWeight? Function()? value,
+  }) {
+    return ResponseWeightCheck(
+      value: value == null ? this.value : value(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(100);
+    TraitHelpers.serializeOptionUnusualWeight(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseWeightCheck
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseWeightCheck';
+  }
+}
+
+@immutable
 class ResponseCheckIn extends Response {
   const ResponseCheckIn({
     required this.value,
@@ -5999,7 +6119,7 @@ class ResponseCheckIn extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(99);
+    serializer.serializeVariantIndex(101);
     value.serialize(serializer);
     serializer.decreaseContainerDepth();
   }
@@ -6058,7 +6178,7 @@ class ResponseCheckInProblems extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(100);
+    serializer.serializeVariantIndex(102);
     TraitHelpers.serializeVectorCheckInProblem(value, serializer);
     serializer.decreaseContainerDepth();
   }
