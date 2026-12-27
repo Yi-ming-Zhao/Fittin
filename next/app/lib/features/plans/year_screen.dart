@@ -226,12 +226,12 @@ class YearMonth extends StatelessWidget {
       for (final phase in plan.phases)
         for (final session in phase.sessions) dayOf(session.date): session.name,
     };
-    final here = [
+    final here = {
       for (final phase in plan.phases)
         if (!dayOf(phase.last).isBefore(month) &&
             dayOf(phase.first).isBefore(DateTime(month.year, month.month + 1)))
           phase.name,
-    ];
+    };
     return MonthGrid(
       month: month,
       first: first,
