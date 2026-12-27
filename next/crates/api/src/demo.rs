@@ -266,9 +266,14 @@ impl Core {
             })?;
             let end = self.run_in_the_park(at, turns, stop)?;
             clock.at(at + end);
-            let events = vec![RecordingEvent::Finish];
-            let (at, ticks) = ((at + end) as f64, end as f64);
-            self.done(Request::Record { id: id.clone(), at, ticks, events, save: true })?;
+            // By the clocks no time has gone by since the start: the positions brought it along.
+            self.done(Request::Record {
+                id: id.clone(),
+                at: at as f64,
+                ticks: 0.0,
+                events: vec![RecordingEvent::Finish],
+                save: true,
+            })?;
             self.done(Request::SaveRecording { id, form: None })?;
         }
         let (id, at) = ("demo-ride".to_string(), evening(DAYS - 5));

@@ -3,7 +3,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../design/design.dart';
 
 /// Asks for a day and then a time, not later than now. Null when either was closed.
 Future<DateTime?> pickMoment(BuildContext context, DateTime from) async {

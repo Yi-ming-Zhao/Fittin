@@ -20,7 +20,7 @@ class ImportView {
       format: ImportFormat.deserialize(deserializer),
       table: TraitHelpers.deserializeOptionImportTable(deserializer),
       activities: TraitHelpers.deserializeVectorImportCard(deserializer),
-      notes: TraitHelpers.deserializeVectorImportNote(deserializer),
+      notes: TraitHelpers.deserializeVectorFileNote(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -40,7 +40,7 @@ class ImportView {
   final ImportFormat format;
   final ImportTable? table;
   final List<ImportCard> activities;
-  final List<ImportNote> notes;
+  final List<FileNote> notes;
 
   ImportView copyWith({
     String? file,
@@ -48,7 +48,7 @@ class ImportView {
     ImportFormat? format,
     ImportTable? Function()? table,
     List<ImportCard>? activities,
-    List<ImportNote>? notes,
+    List<FileNote>? notes,
   }) {
     return ImportView(
       file: file ?? this.file,
@@ -67,7 +67,7 @@ class ImportView {
     format.serialize(serializer);
     TraitHelpers.serializeOptionImportTable(table, serializer);
     TraitHelpers.serializeVectorImportCard(activities, serializer);
-    TraitHelpers.serializeVectorImportNote(notes, serializer);
+    TraitHelpers.serializeVectorFileNote(notes, serializer);
     serializer.decreaseContainerDepth();
   }
 

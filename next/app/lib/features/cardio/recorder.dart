@@ -70,8 +70,9 @@ class CardioRecorder extends ChangeNotifier with WidgetsBindingObserver {
     final location = app.phone.location;
     final wrong = await location.check(ask: ask);
     if (signal != Signal.searching) return;
-    if (wrong != null)
+    if (wrong != null) {
       return _noSignal(!ask && wrong == LocationProblem.denied ? null : wrong.name);
+    }
     _patience = Timer(const Duration(seconds: 30), () {
       if (signal == Signal.searching) _noSignal('weak');
     });

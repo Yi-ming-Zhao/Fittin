@@ -294,19 +294,19 @@ class CardioStrings {
       : _('Import $n activit${n == 1 ? 'y' : 'ies'}', '导入 $n 项活动');
   String imported(int n) => _('$n imported', '已导入 $n 项');
   String importNote(FileNote note) => switch (note) {
-    ImportNoteIncomplete() => _(
+    FileNoteIncomplete() => _(
       'An activity without a time or enough points was left out.',
       '有一项活动缺少时间或定位点不足，已略过。',
     ),
-    ImportNoteLine(:final line) => _(
+    FileNoteLine(:final line) => _(
       'Line $line was left out: no start or no time.',
       '第 $line 行缺少开始时间或时长，已略过。',
     ),
-    ImportNoteSomeHeartRates() => _(
+    FileNoteSomeHeartRates() => _(
       'Only some points have a heart rate; the average is of those.',
       '只有部分定位点有心率，平均值按这些点计算。',
     ),
-    ImportNoteSomeLaps(metric: final value) => _(
+    FileNoteSomeLaps(metric: final value) => _(
       '${metric(value)} is missing in some laps, so there is none for the whole activity.',
       '部分分段缺少${metric(value)}，因此没有整体数值。',
     ),

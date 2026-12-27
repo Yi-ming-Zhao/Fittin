@@ -56,7 +56,9 @@ class _CardioRecordScreenState extends State<CardioRecordScreen> {
     if (!mounted) return;
     setState(() {
       _failed = read == null;
-      if (read != null) (_record, _route) = read;
+      if (read == null) return;
+      _record = read.$1;
+      _route = read.$2;
     });
   }
 

@@ -4,7 +4,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'cardio_format.dart';

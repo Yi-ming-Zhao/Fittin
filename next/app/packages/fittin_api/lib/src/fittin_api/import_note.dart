@@ -9,11 +9,12 @@ abstract class ImportNote {
   static ImportNote deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return ImportNoteIncomplete.load(deserializer);
-      case 1: return ImportNoteLine.load(deserializer);
-      case 2: return ImportNoteSomeHeartRates.load(deserializer);
-      case 3: return ImportNoteSomeLaps.load(deserializer);
-      case 4: return ImportNoteNoMovingTime.load(deserializer);
+      case 0: return ImportNoteEmptyParts.load(deserializer);
+      case 1: return ImportNoteDropSetsLeftOut.load(deserializer);
+      case 2: return ImportNoteNumbersMoved.load(deserializer);
+      case 3: return ImportNoteCableStackInKilograms.load(deserializer);
+      case 4: return ImportNoteRulesLeftOut.load(deserializer);
+      case 5: return ImportNoteOwnMax.load(deserializer);
       default: throw Exception('Unknown variant index for ImportNote: ' + index.toString());
     }
   }
@@ -36,13 +37,13 @@ abstract class ImportNote {
 
 
 @immutable
-class ImportNoteIncomplete extends ImportNote {
-  const ImportNoteIncomplete(
+class ImportNoteEmptyParts extends ImportNote {
+  const ImportNoteEmptyParts(
   ) : super();
 
-  static ImportNoteIncomplete load(BinaryDeserializer deserializer) {
+  static ImportNoteEmptyParts load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteIncomplete(
+    final instance = ImportNoteEmptyParts(
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -59,7 +60,7 @@ class ImportNoteIncomplete extends ImportNote {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ImportNoteIncomplete;
+    return other is ImportNoteEmptyParts;
   }
 
   @override
@@ -75,39 +76,26 @@ class ImportNoteIncomplete extends ImportNote {
       return true;
     }());
 
-    return fullString ?? 'ImportNoteIncomplete';
+    return fullString ?? 'ImportNoteEmptyParts';
   }
 }
 
 @immutable
-class ImportNoteLine extends ImportNote {
-  const ImportNoteLine({
-    required this.line,
-  }) : super();
+class ImportNoteDropSetsLeftOut extends ImportNote {
+  const ImportNoteDropSetsLeftOut(
+  ) : super();
 
-  static ImportNoteLine load(BinaryDeserializer deserializer) {
+  static ImportNoteDropSetsLeftOut load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteLine(
-      line: deserializer.deserializeUint32(),
+    final instance = ImportNoteDropSetsLeftOut(
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final int line;
-
-  ImportNoteLine copyWith({
-    int? line,
-  }) {
-    return ImportNoteLine(
-      line: line ?? this.line,
-    );
-  }
-
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeVariantIndex(1);
-    serializer.serializeUint32(line);
     serializer.decreaseContainerDepth();
   }
 
@@ -116,12 +104,11 @@ class ImportNoteLine extends ImportNote {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ImportNoteLine
-      && line == other.line;
+    return other is ImportNoteDropSetsLeftOut;
   }
 
   @override
-  int get hashCode => line.hashCode;
+  int get hashCode => runtimeType.hashCode;
 
   @override
   String toString() {
@@ -129,23 +116,22 @@ class ImportNoteLine extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-        'line: $line'
         ')';
       return true;
     }());
 
-    return fullString ?? 'ImportNoteLine';
+    return fullString ?? 'ImportNoteDropSetsLeftOut';
   }
 }
 
 @immutable
-class ImportNoteSomeHeartRates extends ImportNote {
-  const ImportNoteSomeHeartRates(
+class ImportNoteNumbersMoved extends ImportNote {
+  const ImportNoteNumbersMoved(
   ) : super();
 
-  static ImportNoteSomeHeartRates load(BinaryDeserializer deserializer) {
+  static ImportNoteNumbersMoved load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteSomeHeartRates(
+    final instance = ImportNoteNumbersMoved(
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -162,7 +148,7 @@ class ImportNoteSomeHeartRates extends ImportNote {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ImportNoteSomeHeartRates;
+    return other is ImportNoteNumbersMoved;
   }
 
   @override
@@ -178,39 +164,26 @@ class ImportNoteSomeHeartRates extends ImportNote {
       return true;
     }());
 
-    return fullString ?? 'ImportNoteSomeHeartRates';
+    return fullString ?? 'ImportNoteNumbersMoved';
   }
 }
 
 @immutable
-class ImportNoteSomeLaps extends ImportNote {
-  const ImportNoteSomeLaps({
-    required this.metric,
-  }) : super();
+class ImportNoteCableStackInKilograms extends ImportNote {
+  const ImportNoteCableStackInKilograms(
+  ) : super();
 
-  static ImportNoteSomeLaps load(BinaryDeserializer deserializer) {
+  static ImportNoteCableStackInKilograms load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteSomeLaps(
-      metric: CardioMetric.deserialize(deserializer),
+    final instance = ImportNoteCableStackInKilograms(
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final CardioMetric metric;
-
-  ImportNoteSomeLaps copyWith({
-    CardioMetric? metric,
-  }) {
-    return ImportNoteSomeLaps(
-      metric: metric ?? this.metric,
-    );
-  }
-
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeVariantIndex(3);
-    metric.serialize(serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -219,12 +192,11 @@ class ImportNoteSomeLaps extends ImportNote {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ImportNoteSomeLaps
-      && metric == other.metric;
+    return other is ImportNoteCableStackInKilograms;
   }
 
   @override
-  int get hashCode => metric.hashCode;
+  int get hashCode => runtimeType.hashCode;
 
   @override
   String toString() {
@@ -232,23 +204,22 @@ class ImportNoteSomeLaps extends ImportNote {
 
     assert(() {
       fullString = '$runtimeType('
-        'metric: $metric'
         ')';
       return true;
     }());
 
-    return fullString ?? 'ImportNoteSomeLaps';
+    return fullString ?? 'ImportNoteCableStackInKilograms';
   }
 }
 
 @immutable
-class ImportNoteNoMovingTime extends ImportNote {
-  const ImportNoteNoMovingTime(
+class ImportNoteRulesLeftOut extends ImportNote {
+  const ImportNoteRulesLeftOut(
   ) : super();
 
-  static ImportNoteNoMovingTime load(BinaryDeserializer deserializer) {
+  static ImportNoteRulesLeftOut load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ImportNoteNoMovingTime(
+    final instance = ImportNoteRulesLeftOut(
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -265,7 +236,7 @@ class ImportNoteNoMovingTime extends ImportNote {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ImportNoteNoMovingTime;
+    return other is ImportNoteRulesLeftOut;
   }
 
   @override
@@ -281,6 +252,50 @@ class ImportNoteNoMovingTime extends ImportNote {
       return true;
     }());
 
-    return fullString ?? 'ImportNoteNoMovingTime';
+    return fullString ?? 'ImportNoteRulesLeftOut';
+  }
+}
+
+@immutable
+class ImportNoteOwnMax extends ImportNote {
+  const ImportNoteOwnMax(
+  ) : super();
+
+  static ImportNoteOwnMax load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ImportNoteOwnMax(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(5);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ImportNoteOwnMax;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ImportNoteOwnMax';
   }
 }
