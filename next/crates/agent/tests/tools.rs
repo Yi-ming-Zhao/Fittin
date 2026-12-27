@@ -106,6 +106,20 @@ fn preferences_are_only_proposed_when_the_lifter_lets_it() {
 }
 
 #[test]
+fn a_small_model_is_offered_everything_but_to_make_what_is_long_to_describe() {
+    let names = |own| -> Vec<&str> {
+        all(Offered { own, ..Offered::ALL }).iter().map(|tool| tool.name).collect()
+    };
+    let (all, few) = (names(true), names(false));
+    let gone: Vec<&str> = all.into_iter().filter(|name| !few.contains(name)).collect();
+    let long = |name: &str| ["program", "exercise", "palette"].iter().any(|it| name.contains(it));
+    assert!(!gone.is_empty() && gone.iter().all(|name| name.starts_with("propose_") && long(name)));
+    assert!(few.iter().any(|name| name.starts_with("propose_")), "{few:?}");
+    assert!(few.iter().any(|name| !name.starts_with("propose_") && long(name)), "{few:?}");
+    assert!(!few.iter().any(|name| name.starts_with("propose_") && long(name)), "{few:?}");
+}
+
+#[test]
 fn a_tool_is_told_as_a_function() {
     let tool = &all(Offered::ALL)[0];
     let told = tool.definition();

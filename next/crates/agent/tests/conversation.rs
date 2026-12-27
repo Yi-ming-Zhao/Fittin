@@ -341,3 +341,68 @@ fn a_long_old_question_is_remembered_by_its_start() {
     assert!(text[0].starts_with(start) && text[0].ends_with('…'), "{text:?}");
     assert!(text[0].len() < 260);
 }
+
+/// What stands for a result that was left out.
+fn left_out() -> String {
+    let fitted = fitted(3_200);
+    let Said::App(outcome) = &fitted.messages[2].said else { panic!() };
+    outcome.result.clone()
+}
+
+#[test]
+fn everything_in_a_message_counts() {
+    let mut thought = answered("m1", "abcd", &["c1"]);
+    let Said::Model(answer) = &mut thought.said else { panic!() };
+    answer.reasoning = "abcdefg".into();
+    let talk = [asked("q1", "abc"), thought, result("c1", &big(100)), asked("q2", "abc")];
+    // 8 for each, then the words; a call is 12, its arguments and its name.
+    let full = (8 + 1) + (8 + 2 + 3 + 12 + 4 + 4) + (8 + 100) + (8 + 1);
+    assert!(!fit(&talk, full).unwrap().shortened);
+    assert!(fit(&talk, full - 1).unwrap().shortened);
+}
+
+#[test]
+fn no_more_is_taken_away_than_has_to_be() {
+    let talk = [
+        asked("q1", "abc"),
+        answered("m1", "", &["c1"]),
+        result("c1", &big(100)),
+        asked("q2", "abc"),
+        answered("m2", "", &["c2"]),
+        result("c2", &big(100)),
+        asked("q3", "abc"),
+    ];
+    // Exactly full once the first result is out.
+    let room = 3 * 9 + 2 * 28 + (8 + tokens(&left_out())) + (8 + 100);
+    let fitted = fit(&talk, room).unwrap();
+    assert_eq!(results(&fitted), [("c1".to_string(), true), ("c2".to_string(), false)]);
+    assert_eq!(fitted.messages.len(), talk.len());
+    // Exactly the question that is asked now.
+    assert_eq!(lines(&fit(&talk, 9).unwrap().messages), ["lifter: abc"]);
+    assert_eq!(fit(&talk, 8), None);
+}
+
+#[test]
+fn a_result_that_is_as_short_as_the_note_stays() {
+    let short = "9".repeat(left_out().len());
+    let talk = [
+        asked("q1", "abc"),
+        answered("m1", &"b".repeat(3_000), &["c1"]),
+        result("c1", &short),
+        asked("q2", "abc"),
+    ];
+    let fitted = fit(&talk, 400).unwrap();
+    assert!(fitted.shortened);
+    assert_eq!(fitted.messages[2], talk[2]);
+}
+
+#[test]
+fn an_old_question_is_remembered_when_it_just_fits() {
+    let answer = answered("m1", &"b".repeat(3_000), &[]);
+    let talk = [asked("q1", "How is my squat?"), answer, asked("q2", "abc")];
+    let note = "Asked earlier in this conversation:\n- How is my squat?";
+    let room = 9 + 8 + tokens(note);
+    let sent = |room| lines(&fit(&talk, room).unwrap().messages);
+    assert_eq!(sent(room), [format!("lifter: {note}"), "lifter: abc".to_string()]);
+    assert_eq!(sent(room - 1), ["lifter: abc"]);
+}

@@ -7,8 +7,8 @@ mod model;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AgentChange, AgentProposal, ChangeLabel, ChangeValue, LoadForm, ProgramCard, ProgramCopy,
-    ProgramForm, ProposalState, Request, Response, WeekKind,
+    AgentChange, AgentProposal, ChangeLabel, ChangeValue, GroupForm, LoadForm, ProgramCard,
+    ProgramCopy, ProgramForm, ProposalState, Request, Response, SlotForm, WeekForm, WeekKind,
 };
 use model::*;
 use serde_json::{Value, json};
@@ -148,6 +148,91 @@ fn a_deload_week_is_lighter_and_raises_nothing() {
             assert!(slot.rules.len() == 1 && slot.rules[0].then.is_empty());
         }
     }
+}
+
+/// The new week of an `add_week` like week 3, and week 3.
+fn week_like(extra: &Value) -> (WeekForm, WeekForm, ProgramForm) {
+    let mut core = with_own();
+    let before = form(&mut core, OWN);
+    let mut edit = json!({ "do": "add_week", "after": 3, "copy_of": 3 });
+    edit.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    let arguments = json!({ "program": OWN, "edits": [edit], "why": "x" });
+    let proposal = propose(&mut core, "q1", "propose_program_change", arguments);
+    decide(&mut core, &proposal.id, true);
+    let after = form(&mut core, OWN);
+    let new = after.blocks.iter().flat_map(|block| &block.weeks).nth(3).unwrap().clone();
+    let old = before.blocks.iter().flat_map(|block| &block.weeks).nth(2).unwrap().clone();
+    (new, old, before)
+}
+
+#[test]
+fn a_week_like_another_is_the_same_until_something_is_said_about_it() {
+    let (new, old, _) = week_like(&json!({}));
+    assert_eq!(new.days, old.days);
+    // Sets that are those of the track are written out before they are changed.
+    for change in [json!({ "load_percent": 90 }), json!({ "most_sets": 1 })] {
+        let (new, old, program) = week_like(&change);
+        let slots = |week: &WeekForm| -> Vec<SlotForm> {
+            week.days.iter().flat_map(|day| day.slots.clone()).collect()
+        };
+        let mut written = 0;
+        for (new, old) in slots(&new).iter().zip(slots(&old)) {
+            let Some(id) = old.track.filter(|_| old.groups.is_empty()) else { continue };
+            let track = program.tracks.iter().find(|track| track.id == id).unwrap();
+            let reps = |groups: &[GroupForm]| -> Vec<_> {
+                groups.iter().map(|group| group.reps).collect()
+            };
+            assert_eq!(reps(&new.groups), reps(&track.stages[0].groups), "{change}");
+            assert_eq!(new.rules, old.rules, "no easy week");
+            written += 1;
+        }
+        assert!(written > 0);
+    }
+}
+
+#[test]
+fn days_that_look_alike_are_told_apart_and_a_new_order_or_name_is_seen() {
+    let mut core = with_own();
+    let mut change = |edits: Value| {
+        let arguments = json!({ "program": OWN, "edits": edits, "why": "x" });
+        lines(&propose(&mut core, "q1", "propose_program_change", arguments))
+    };
+    let add = json!({ "do": "add_day", "weeks": [1], "name": "Extra",
+                       "text": "Squat: 3x5" });
+    let added = change(json!([add, add]));
+    let new: Vec<&String> = added.iter().filter(|line| line.contains(": - →")).collect();
+    assert_eq!(new, ["[1]/5 Normal: - → Squat: 3x5", "[1]/6 Normal: - → Squat: 3x5"]);
+
+    let mut core = with_own();
+    let day = form(&mut core, OWN).blocks[0].weeks[0].days[0].clone();
+    let Response::Text(text) = core.answer(Request::DayText { day: day.clone() }) else { panic!() };
+    let turned: Vec<&str> = text.lines().rev().collect();
+    let mut change = |question: &str, text: &str, name: Option<&str>| {
+        let edit = json!({ "do": "set_day", "weeks": [1], "day": 1, "text": text, "name": name });
+        let arguments = json!({ "program": OWN, "edits": [edit], "why": "x" });
+        lines(&propose(&mut core, question, "propose_program_change", arguments))
+    };
+    let order = change("q1", &turned.join("\n"), None);
+    assert!(order.len() == 1 && order[0].starts_with("[1]/1 Normal: "), "{order:?}");
+    let name = change("q2", &text, Some("Heavy"));
+    assert!(name.len() == 1 && name[0].contains("→ Heavy; "), "{name:?}");
+}
+
+#[test]
+fn an_exercise_of_another_day_brings_its_weights() {
+    let mut core = with_own();
+    let before = form(&mut core, OWN);
+    let days = &before.blocks[0].weeks[0].days;
+    let there = |slot: &&SlotForm| days[0].slots.iter().any(|it| it.exercise == slot.exercise);
+    let other = days[1..].iter().flat_map(|day| &day.slots);
+    let other = other.filter(|slot| slot.track.is_some()).find(|slot| !there(slot)).unwrap();
+    let edit = json!({ "do": "set_day", "weeks": [1], "day": 1, "text": other.name.text });
+    let arguments = json!({ "program": OWN, "edits": [edit], "why": "x" });
+    let proposal = propose(&mut core, "q1", "propose_program_change", arguments);
+    decide(&mut core, &proposal.id, true);
+    let slot = form(&mut core, OWN).blocks[0].weeks[0].days[0].slots[0].clone();
+    let of = |slot: &SlotForm| (slot.track.clone(), slot.lift.clone(), slot.rest_seconds);
+    assert_eq!(of(&slot), of(other));
 }
 
 #[test]
