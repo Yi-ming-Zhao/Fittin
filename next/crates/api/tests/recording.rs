@@ -248,6 +248,26 @@ fn a_run_stops_where_the_app_was_killed_and_makes_nothing_up() {
     close(app.look("run").card.km, 0.088);
 }
 
+/// Some receivers say "not a number". It once made the recording unreadable afterwards.
+#[test]
+fn a_position_that_is_no_number_does_not_spoil_the_recording() {
+    let dir = TempDir::new("no-number");
+    let path = dir.file("fittin.db");
+    set_clock(START);
+    let mut app = App { core: Core::open(path.clone(), clock).unwrap(), booted: START };
+    app.start("run", "cardio:running", false);
+    app.run(0.0, 40.0);
+    let nan = f64::NAN;
+    for (lat, lon, accuracy) in [(nan, 0.0, 4.0), (0.0, f64::INFINITY, 4.0), (0.0, 0.0, nan)] {
+        let fix = RecordingEvent::Fix { lat, lon, at: clock(), accuracy, altitude: Some(f64::NAN) };
+        assert_eq!(app.send("run", vec![fix]).accuracy, None);
+    }
+    app.send("run", vec![RecordingEvent::Pause]);
+    drop(app);
+    let mut app = App { core: Core::open(path, clock).unwrap(), booted: clock() };
+    close(app.look("run").card.km, 0.04);
+}
+
 #[test]
 fn the_time_is_right_when_the_phone_sleeps_and_when_its_clock_is_set() {
     let mut app = App::new();
