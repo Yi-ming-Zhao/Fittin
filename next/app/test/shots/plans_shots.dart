@@ -2,6 +2,7 @@ import 'package:fittin/app/preview.dart';
 import 'package:fittin/features/plans/editor/editor_strings.dart';
 import 'package:fittin/features/plans/plan_editor_screen.dart';
 import 'package:fittin/features/plans/plans_api.dart';
+import 'package:fittin/features/plans/year_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -132,5 +133,34 @@ void main() {
     await s.picture('15-preview');
     await s.tester.enterText(find.byKey(const Key('import-code')), 'hello');
     await s.picture('16-not-a-code');
+  });
+
+  shots('year', (s) async {
+    await s.app.openTab('plans');
+    final run = s.app.state.home!.run!;
+    await s.app.tap(find.byKey(Key('plan-${run.programId}')));
+    await s.app.tapKey('plan-year');
+    await s.picture('1-empty');
+    await s.app.tapText(s.app.state.s.ys('addPhase'));
+    await s.picture('2-phase');
+    await s.app.tapKey('year-save');
+    await s.app.tapKey('year-recovery');
+    await s.app.tapKey('year-save');
+    await s.app.tapKey('year-add');
+    await s.app.tapKey('year-content');
+    await s.picture('3-plans');
+    await s.app.tap(find.byKey(const Key('year-program-gzclp-4day-12week')));
+    await s.app.tapKey('year-save');
+    await s.picture('4-year', tall: 1300);
+    await s.app.tapKey('year-phase-2');
+    await s.picture('5-options');
+    await s.app.tapKey('year-start');
+    await s.app.tapKey('month-after');
+    await s.app.tap(
+      find
+          .byWidgetPredicate((w) => '${w.key}'.contains('pick-') && '${w.key}'.contains("-28'"))
+          .last,
+    );
+    await s.picture('6-move', tall: 1000);
   });
 }

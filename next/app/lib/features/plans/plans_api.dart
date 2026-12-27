@@ -43,6 +43,28 @@ extension PlansCore on Core {
 
   Future<void> deleteProgram(String id) => ask(RequestDeleteProgram(id: id));
 
+  // ---- The plan of the year ----
+
+  static int get _offset => DateTime.now().timeZoneOffset.inMinutes;
+
+  Future<YearPlan> yearPlan() async =>
+      (await ask(RequestYearPlan(offsetMinutes: _offset)) as ResponseYearPlan).value;
+
+  /// What a change would do, or why it cannot be done.
+  Future<(YearPreview?, YearProblem?)> previewYear(YearChange change) async =>
+      switch (await ask(RequestPreviewYear(change: change, offsetMinutes: _offset))) {
+        ResponseYearPreview(:final value) => (value, null),
+        ResponseYearProblem(:final value) => (null, value),
+        final other => throw StateError('$other'),
+      };
+
+  Future<(YearPlan?, YearProblem?)> changeYear(YearChange change) async =>
+      switch (await ask(RequestChangeYear(change: change, offsetMinutes: _offset))) {
+        ResponseYearPlan(:final value) => (value, null),
+        ResponseYearProblem(:final value) => (null, value),
+        final other => throw StateError('$other'),
+      };
+
   // ---- Without a plan ----
 
   /// What to start with on each exercise: the sets of last time.
