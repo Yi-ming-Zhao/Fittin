@@ -8,9 +8,10 @@ use crate::tools::Tool;
 
 /// `messages` are those of [`crate::message::whole`], so that every call has its answer.
 pub fn body(provider: &Provider, system: &str, messages: &[Message], tools: &[Tool]) -> String {
-    let question = last_question(messages);
+    let (before, now) = messages.split_at(last_question(messages));
     let mut said = vec![json!({ "role": "system", "content": system })];
-    said.extend(messages.iter().enumerate().map(|(at, message)| one(message, at > question)));
+    said.extend(before.iter().map(|message| one(message, false)));
+    said.extend(now.iter().map(|message| one(message, true)));
     let mut body = json!({ "model": provider.model, "messages": said });
     if provider.seen.is_none_or(|seen| seen.streams) {
         body["stream"] = json!(true);

@@ -73,7 +73,7 @@ pub fn read(text: &str, more: bool) -> Vec<Block> {
     } else {
         text
     };
-    let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
+    let options = Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH);
     let mut reading = Reading::default();
     for event in Parser::new_ext(text, options) {
         reading.event(event);
@@ -180,11 +180,7 @@ impl Reading {
                 self.flush();
                 self.begun.push(false);
             }
-            Tag::Paragraph | Tag::HtmlBlock => self.flush(),
-            Tag::Table(_) => {
-                self.flush();
-                self.table.clear();
-            }
+            Tag::Paragraph | Tag::HtmlBlock | Tag::Table(_) => self.flush(),
             Tag::TableHead | Tag::TableRow => self.table.push(Vec::new()),
             _ => {}
         }

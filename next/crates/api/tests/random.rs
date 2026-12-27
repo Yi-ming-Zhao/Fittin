@@ -11,15 +11,16 @@ use base64::engine::general_purpose::STANDARD;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AccountOwner, BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change, Date,
-    DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
-    ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm, HistoryTable, ImportColumn,
-    ImportColumns, ImportField, Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning,
-    LoggingMode, Measurement, MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome,
-    Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs,
-    Position, ProgramForm, QueueFilter, RecordingEvent, Request, Response, ReviewedOnly, Role,
-    StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow,
-    WeightUnit, WorkoutView, YearChange, decode, encode,
+    AccountOwner, BarForm, BodyPart, CardioActivityForm, CardioForm, CardioIcon, CardioMetric,
+    Change, CheckInForm, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
+    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm,
+    HistoryTable, ImportColumn, ImportColumns, ImportField, Laterality, Length, LengthUnit,
+    LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, MeasurementForm, MetricValue,
+    Movement, Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart, PatternForm,
+    PhaseContent, PhotoCard, Pick, PlatePairs, Position, PrivateKind, ProgramForm, QueueFilter,
+    Reading, ReadingSource, RecordingEvent, Request, Response, ReviewedOnly, Role, StartForm,
+    Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit,
+    WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -403,6 +404,22 @@ fn import_file(random: &mut Random) -> Request {
     }
 }
 
+fn check_in(random: &mut Random) -> CheckInForm {
+    let hours = mostly(random, 7.5, &[0.0, 25.0, f64::NAN]);
+    let hours = Reading { value: hours, source: ReadingSource::Own };
+    CheckInForm {
+        sleep_quality: random.pick(&[None, Some(1), Some(5)]),
+        energy: mostly(random, Some(3), &[None, Some(u32::MAX)]),
+        recovery: None,
+        discomfort: random.pick(&[None, Some(0), Some(10)]),
+        part: random.pick(&[None, Some(BodyPart::Knee)]),
+        trigger: text(random),
+        sleep_hours: random.one_in(2).then_some(hours),
+        resting_heart_rate: None,
+        hrv: None,
+    }
+}
+
 /// A request of the pages "Body" and "Cardio".
 fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let offset_minutes = mostly(random, 0, &[540, -300, i32::MIN]);
@@ -415,7 +432,9 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let imported = world.imported.last().cloned().unwrap_or_default();
     let route = mostly(random, imported.clone(), &[recording.clone(), record.clone()]);
     let record = if random.one_in(4) { imported } else { record };
-    match random.below(35) {
+    let day = Date { year: mostly(random, 2020, &[2999, 0]), month: 1, day: random.pick(&[1, 2]) };
+    let kind = random.pick(&[PrivateKind::Medication, PrivateKind::Cycle]);
+    match random.below(40) {
         0 => Request::Body { offset_minutes, days: random.pick(&[None, Some(0), Some(30)]) },
         1 => Request::SetBodyUnit { unit: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]) },
         2 => Request::SaveMeasurement {
@@ -504,6 +523,17 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
                 seconds: random.one_in(2),
             },
         },
+        33 => Request::CheckIn { day: random.pick(&[None, Some(day)]), offset_minutes },
+        34 | 35 => Request::SaveCheckIn { day, form: check_in(random), offset_minutes },
+        36 => Request::PrivateEntry { day, kind },
+        37 => Request::SavePrivateEntry {
+            day,
+            kind,
+            text: mostly(random, "5 mg".to_string(), &[String::new(), "x".repeat(241)]),
+            adult: !random.one_in(3),
+            offset_minutes,
+        },
+        38 => Request::ClearCheckIn { day, offset_minutes },
         _ => Request::ImportRecords {
             file: mostly(random, "file", &["nope"]).into(),
             records: if random.one_in(6) { vec!["nope".into()] } else { world.found.clone() },
@@ -1336,6 +1366,11 @@ fn name(request: &Request) -> &'static str {
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
         Request::CheckWeight { .. } => "CheckWeight",
+        Request::CheckIn { .. } => "CheckIn",
+        Request::SaveCheckIn { .. } => "SaveCheckIn",
+        Request::PrivateEntry { .. } => "PrivateEntry",
+        Request::SavePrivateEntry { .. } => "SavePrivateEntry",
+        Request::ClearCheckIn { .. } => "ClearCheckIn",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1457,6 +1492,18 @@ const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo
 
 type Counts = BTreeMap<&'static str, (u32, u32)>;
 
+/// Nothing can be deleted before it was saved: one is asked for as long as the other was not
+/// answered.
+const NEEDED: [(&str, &str); 7] = [
+    ("SaveMeasurement", "DeleteMeasurement"),
+    ("SavePhoto", "DeletePhoto"),
+    ("SaveCardioActivity", "DeleteCardioActivity"),
+    ("SaveCardioRecord", "DeleteCardioRecord"),
+    ("SavePalette", "DeletePalette"),
+    ("SaveGym", "DeleteGym"),
+    ("SaveExercise", "DeleteExercise"),
+];
+
 /// A random request, of a kind that was not answered yet or with a change that was not
 /// done yet when one of 100 is. So every kind gets its turn, and the test can be short.
 fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Counts) -> Request {
@@ -1467,7 +1514,12 @@ fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Co
             Request::Command { changes, .. } => {
                 changes.iter().any(|change| never(done, change_name(change)))
             }
-            other => !NEVER.contains(&name(other)) && never(requests, name(other)),
+            other => {
+                let name = name(other);
+                let needed =
+                    NEEDED.iter().any(|(save, delete)| *save == name && never(requests, delete));
+                !NEVER.contains(&name) && (never(requests, name) || needed)
+            }
         };
         if is_new {
             return request;
@@ -1500,13 +1552,14 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
         Request::CardioWeeks { offset_minutes: 0 },
         Request::Photos,
         Request::Routes,
+        Request::CheckIn { day: Some(Date { year: 2020, month: 1, day: 1 }), offset_minutes: 0 },
     ];
     requests.extend(workout.map(|id| Request::Workout { id: id.into() }));
     requests.iter().map(|request| ask(core, request)).collect()
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 148;
+const REQUESTS: usize = 153;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.
@@ -1609,6 +1662,9 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveRecording { .. }
                 | Request::DeleteRoute { .. }
                 | Request::ImportRecords { .. }
+                | Request::SaveCheckIn { .. }
+                | Request::SavePrivateEntry { .. }
+                | Request::ClearCheckIn { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));

@@ -165,6 +165,7 @@ class RulesPage extends StatelessWidget {
       }
 
       return EditorPage(
+        editor: editor,
         crumbs: [
           Crumb(s.es('plan'), () => up(3), icon: Icons.layers_outlined),
           Crumb(dayName(s, draft.day(at.day)!, at.day.day), () => up(2)),

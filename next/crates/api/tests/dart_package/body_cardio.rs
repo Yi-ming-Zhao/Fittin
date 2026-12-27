@@ -20,6 +20,10 @@ pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<ImportState>().unwrap();
     tracer.trace_simple_type::<FileNote>().unwrap();
     tracer.trace_simple_type::<ImportProblem>().unwrap();
+    tracer.trace_simple_type::<ReadingSource>().unwrap();
+    tracer.trace_simple_type::<BodyPart>().unwrap();
+    tracer.trace_simple_type::<PrivateKind>().unwrap();
+    tracer.trace_simple_type::<CheckInProblem>().unwrap();
 }
 
 const AT: f64 = 1_766_000_000_000.0;
@@ -60,6 +64,35 @@ const METRICS: [CardioMetric; 15] = [
     CardioMetric::PoolLength,
     CardioMetric::Resistance,
     CardioMetric::Power,
+];
+
+const DAY: Date = Date { year: 2026, month: 12, day: 27 };
+
+fn check_in(full: bool) -> CheckInForm {
+    let reading = |value, source| full.then_some(Reading { value, source });
+    CheckInForm {
+        sleep_quality: full.then_some(4),
+        energy: full.then_some(3),
+        recovery: full.then_some(5),
+        discomfort: full.then_some(2),
+        part: full.then_some(BodyPart::Knee),
+        trigger: if full { "深蹲".into() } else { String::new() },
+        sleep_hours: reading(7.5, ReadingSource::Own),
+        resting_heart_rate: reading(52.0, ReadingSource::Device),
+        hrv: reading(64.0, ReadingSource::Device),
+    }
+}
+
+fn hurts(part: BodyPart) -> Request {
+    let form = CheckInForm { part: Some(part), ..check_in(true) };
+    Request::SaveCheckIn { day: DAY, form, offset_minutes: 540 }
+}
+
+const PRIVATE: [PrivateKind; 4] = [
+    PrivateKind::Cycle,
+    PrivateKind::Postpartum,
+    PrivateKind::Medication,
+    PrivateKind::Supplements,
 ];
 
 fn measurement_form(full: bool) -> MeasurementForm {
@@ -269,6 +302,29 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ),
         ("weigh-in", Request::SaveMeasurement { id: "m2".into(), form: measurement_form(false) }),
         ("delete-measurement", Request::DeleteMeasurement { id: "m1".into(), deleted: true }),
+        ("check-in-today", Request::CheckIn { day: None, offset_minutes: 540 }),
+        ("check-in", Request::CheckIn { day: Some(DAY), offset_minutes: 0 }),
+        (
+            "save-check-in",
+            Request::SaveCheckIn { day: DAY, form: check_in(true), offset_minutes: 540 },
+        ),
+        ("save-check-in-shoulder", hurts(BodyPart::Shoulder)),
+        ("save-check-in-back", hurts(BodyPart::Back)),
+        ("save-check-in-elbow", hurts(BodyPart::Elbow)),
+        ("save-check-in-hip", hurts(BodyPart::Hip)),
+        ("save-check-in-other", hurts(BodyPart::Other)),
+        ("private-entry", Request::PrivateEntry { day: DAY, kind: PrivateKind::Cycle }),
+        (
+            "save-private-entry",
+            Request::SavePrivateEntry {
+                day: DAY,
+                kind: PrivateKind::Medication,
+                text: "None".into(),
+                adult: true,
+                offset_minutes: 540,
+            },
+        ),
+        ("clear-check-in", Request::ClearCheckIn { day: DAY, offset_minutes: 540 }),
         ("photos", Request::Photos),
         ("save-photo", Request::SavePhoto { photo: photo() }),
         ("delete-photo", Request::DeletePhoto { id: "p1".into() }),
@@ -378,6 +434,37 @@ pub fn responses() -> Vec<(&'static str, Response)> {
                 MeasurementProblem::Waist,
                 MeasurementProblem::Note,
                 MeasurementProblem::Future,
+            ]),
+        ),
+        (
+            "check-in",
+            Response::CheckIn(CheckInView {
+                day: DAY,
+                form: check_in(true),
+                private: PRIVATE.to_vec(),
+                before: Date { day: 26, ..DAY },
+                after: Some(Date { day: 28, ..DAY }),
+            }),
+        ),
+        (
+            "check-in-empty",
+            Response::CheckIn(CheckInView {
+                day: DAY,
+                form: check_in(false),
+                private: vec![],
+                before: Date { day: 26, ..DAY },
+                after: None,
+            }),
+        ),
+        (
+            "check-in-problems",
+            Response::CheckInProblems(vec![
+                CheckInProblem::Scale,
+                CheckInProblem::Discomfort,
+                CheckInProblem::Words,
+                CheckInProblem::SleepHours,
+                CheckInProblem::HeartRate,
+                CheckInProblem::Hrv,
             ]),
         ),
         ("photos", Response::Photos(vec![photo()])),

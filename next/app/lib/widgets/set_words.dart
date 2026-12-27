@@ -6,6 +6,7 @@ library;
 import '../app/format.dart';
 import '../app/strings.dart';
 import '../bridge/core.dart';
+import 'set_strings.dart';
 
 enum SetKind { warm, top, back, work }
 
@@ -262,10 +263,11 @@ String shortDone(DoneSet done, {bool timed = false}) {
 }
 
 /// "102.5 × 5", "BW × 8–12", "— × 5": the aim in few characters.
-String shortAim(Strings s, SetView set, {required String bodyweight}) {
+String shortAim(Strings s, EntryView entry, SetView set) {
   final reps =
       set.aimReps?.toString() ?? (set.planned == null ? '–' : repsText(s, set.planned!.reps));
   final weight = set.aimWeight;
   if (isTimed(set)) return weight == null ? reps : '${number(weight.value)} × $reps';
-  return '${weight == null ? bodyweight : number(weight.value)} × $reps';
+  final none = equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—';
+  return '${weight == null ? none : number(weight.value)} × $reps';
 }

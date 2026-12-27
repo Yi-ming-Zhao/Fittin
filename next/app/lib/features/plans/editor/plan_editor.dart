@@ -62,6 +62,9 @@ class PlanEditor extends ChangeNotifier {
   PlanDraft? get draft => _draft;
   bool get isNew => id == null;
   bool get changed => _draft != null && !identical(_draft, _original);
+
+  /// The plan as it is saved now.
+  PlanDraft? get original => _original;
   Strings get s => app.s;
 
   bool _closed = false;
@@ -84,6 +87,10 @@ class PlanEditor extends ChangeNotifier {
       _original = PlanDraft.of(form);
       _draft = kept == null || kept == form ? _original : PlanDraft.of(kept);
       wasKept = changed;
+      _past.clear();
+      _ahead.clear();
+      // Saved again since the draft was begun, here or on another device.
+      stale = !copies && kept != null && kept.version < form.version;
       _look();
     }
     notifyListeners();
@@ -92,6 +99,7 @@ class PlanEditor extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
+    _typing?.cancel();
     super.dispose();
   }
 
@@ -109,9 +117,47 @@ class PlanEditor extends ChangeNotifier {
     if (identical(after, before)) return;
     // What it would take back is no longer the last thing done.
     app.toasts.hide();
+    // What is typed or stepped in one go is one step.
+    if (undo != null || _typing == null) {
+      _past.add(before);
+      if (_past.length > 100) _past.removeAt(0);
+    }
+    _ahead.clear();
+    _typing?.cancel();
+    _typing = undo != null ? null : Timer(const Duration(milliseconds: 700), () => _typing = null);
     _set(after);
     if (undo == null) return;
-    app.say(undo, action: s.es('undo'), onAction: () => _set(before));
+    app.say(undo, action: s.es('undo'), onAction: this.undo);
+  }
+
+  // ---- Undo, redo and the steps in between ----
+
+  final _past = <PlanDraft>[], _ahead = <PlanDraft>[];
+  Timer? _typing;
+
+  bool get canUndo => _past.isNotEmpty;
+  bool get canRedo => _ahead.isNotEmpty;
+
+  /// Every state since the page was opened, the oldest first, and which one is shown.
+  (List<PlanDraft>, int) get steps => ([..._past, ?_draft, ..._ahead.reversed], _past.length);
+
+  void undo() => goTo(_past.length - 1);
+  void redo() => goTo(_past.length + 1);
+
+  /// Shows a state of [steps]. The later ones are kept until something is changed.
+  void goTo(int step) {
+    final (all, now) = steps;
+    if (_closed || step < 0 || step >= all.length || step == now) return;
+    app.toasts.hide();
+    _typing?.cancel();
+    _typing = null;
+    _past
+      ..clear()
+      ..addAll(all.take(step));
+    _ahead
+      ..clear()
+      ..addAll(all.skip(step + 1).toList().reversed);
+    _set(all[step]);
   }
 
   void _set(PlanDraft draft) {
@@ -125,9 +171,9 @@ class PlanEditor extends ChangeNotifier {
   /// Everything as it was when the page was opened first.
   Future<void> startOver() async {
     if (_original == null) return;
-    app.toasts.hide();
     wasKept = false;
-    _set(_original!);
+    stale = false;
+    change((_) => _original!);
   }
 
   // ---- What the core says and keeps ----
@@ -229,4 +275,17 @@ class PlanEditor extends ChangeNotifier {
 
   /// The plan was saved elsewhere since the draft was begun.
   bool newer = false;
+
+  /// The same, seen when the draft was opened again.
+  bool stale = false;
+
+  /// The plan as it is saved now, to compare the draft with. The draft stays.
+  Future<PlanDraft?> readSaved() async {
+    final form = await app.attempt(() => app.core.programForm(id));
+    if (form == null || _closed) return null;
+    _original = PlanDraft.of(form);
+    // Whoever saved it on this device let go of the draft; it is kept once more.
+    await _keep();
+    return _original;
+  }
 }

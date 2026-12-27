@@ -198,7 +198,7 @@ class _SetRow extends StatelessWidget {
     final body = equipmentOf(entry, set) == Equipment.bodyweight ? s.ss('bw') : '—';
     final String numbers;
     if (done == null) {
-      numbers = shortAim(s, set, bodyweight: body);
+      numbers = shortAim(s, entry, set);
     } else if (isTimed(set)) {
       numbers = shortDone(done, timed: true).split(' @').first;
     } else {

@@ -374,10 +374,7 @@ impl Core {
                         let text = self.text_of(&day.slots)?;
                         rows.day(at, week, number, day, None, Some(text));
                     }
-                    Some(old_day) if old_day != day => {
-                        self.slots_between(&mut rows, at, number, old_day, day)?;
-                    }
-                    Some(_) => {}
+                    Some(old_day) => self.slots_between(&mut rows, at, number, old_day, day)?,
                 }
             }
         }
@@ -392,7 +389,6 @@ impl Core {
         before: &DayForm,
         after: &DayForm,
     ) -> Result<(), No> {
-        let known = rows.0.len();
         let mut left: Vec<&SlotForm> = before.slots.iter().collect();
         let mut seen = false;
         for slot in &after.slots {
@@ -410,7 +406,7 @@ impl Core {
             rows.slot(week, day, old, Some(self.sets_of(old)?), None);
         }
         // Another name or order: the day as a whole.
-        if !seen && rows.0.len() == known {
+        if !seen {
             let (old, new) = (self.text_of(&before.slots)?, self.text_of(&after.slots)?);
             if old != new || before.name.text != after.name.text {
                 let named = |day: &DayForm, text: &str| {

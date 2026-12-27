@@ -83,7 +83,7 @@ class _StrengthVolumeState extends State<_StrengthVolume>
   LiftGroup? _group;
   bool _tonnage = false;
 
-  /// The chosen week; the current one until the lifter chooses.
+  /// The chosen week; the last one with a workout until the lifter chooses.
   int? _week;
 
   @override
@@ -151,8 +151,8 @@ class _StrengthVolumeState extends State<_StrengthVolume>
   List<Widget> _page(List<VolumeWeek> weeks) {
     final w = context.w;
     final t = context.tokens;
-    final current = weeks.indexWhere((week) => week.current);
-    final chosen = (_week ?? (current < 0 ? weeks.length - 1 : current)).clamp(0, weeks.length - 1);
+    final open = weekToOpen(weeks, (week) => week.workouts.isNotEmpty);
+    final chosen = (_week ?? open).clamp(0, weeks.length - 1);
     final week = weeks[chosen];
     final work = _workOf(week, _group);
     final exercises = [

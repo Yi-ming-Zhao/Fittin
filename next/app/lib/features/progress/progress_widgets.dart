@@ -16,6 +16,13 @@ extension ProgressWords on BuildContext {
   ProgressStrings get w => ProgressStrings(s);
 }
 
+/// The week a page opens on: the last one with something in it. On a Monday this week has
+/// nothing yet, and a page of zeros says nothing.
+int weekToOpen<T>(List<T> weeks, bool Function(T week) done) {
+  final last = weeks.lastIndexWhere(done);
+  return last < 0 ? weeks.length - 1 : last;
+}
+
 /// Opens a cardio record of a day or a week.
 Future<void> openCardio(BuildContext context, String id) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CardioRecordScreen(id: id)));
