@@ -456,7 +456,8 @@ class SetKeys extends StatelessWidget {
           if (cursor.field == SetField.rpe)
             Padding(
               padding: const EdgeInsets.only(top: Space.x2),
-              child: RpeChips(
+              child: RpeRuler(
+                key: const Key('editor-rpe'),
                 value: _group.rpe,
                 onChanged: (rpe) => onGroup(
                   _group.copyWith(rpe: () => rpe, untilRpe: rpe != null && _group.untilRpe),
