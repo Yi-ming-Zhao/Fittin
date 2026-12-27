@@ -66,9 +66,9 @@ class CurrentEstimate {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class CurrentEstimate {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is CurrentEstimate &&
-        best == other.best &&
-        before == other.before &&
-        change30d == other.change30d &&
-        sessions == other.sessions &&
-        recent == other.recent;
+    return other is CurrentEstimate
+      && best == other.best
+      && before == other.before
+      && change30d == other.change30d
+      && sessions == other.sessions
+      && recent == other.recent;
   }
 
   @override
@@ -99,12 +99,12 @@ class CurrentEstimate {
 
     assert(() {
       fullString = '$runtimeType('
-          'best: $best, '
-          'before: $before, '
-          'change30d: $change30d, '
-          'sessions: $sessions, '
-          'recent: $recent'
-          ')';
+        'best: $best, '
+        'before: $before, '
+        'change30d: $change30d, '
+        'sessions: $sessions, '
+        'recent: $recent'
+        ')';
       return true;
     }());
 

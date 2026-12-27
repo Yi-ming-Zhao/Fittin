@@ -1,7 +1,9 @@
 //! From a state and a day of the program to the sets to suggest (design D4).
 
 use fittin_core::{Loads, Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
-use fittin_plan::program::{Exercise, Load, Program, Reps, Role, SetGroup, Sets, Slot};
+use fittin_plan::program::{
+    Drop, DropLoad, Exercise, Load, Program, Reps, Role, SetGroup, Sets, Slot,
+};
 
 use super::lookup::{self, Max, max_of, working_weight};
 use super::state::{DayRef, PlannedCopy, State};
@@ -59,6 +61,8 @@ pub struct PlannedSet {
     /// and is to be calculated again from the one that was lifted.
     pub back_off: Option<Ratio>,
     pub target: Target,
+    /// What follows the set without a rest ([`drop_weights`]).
+    pub drops: Vec<Drop>,
 }
 
 impl PlannedSet {
@@ -188,10 +192,34 @@ fn plan_slot(
                     _ => None,
                 },
                 target: target.clone(),
+                drops: group.drops.clone(),
             });
         }
     }
     PlannedSlot { slot: index, stage: stage.map(str::to_string), warm_ups: Vec::new(), sets }
+}
+
+/// The weight of each drop after a set with the weight `set`. A drop that is a share needs
+/// the weight before it; without one the lifter chooses.
+pub fn drop_weights(
+    set: Option<Weight>,
+    drops: &[Drop],
+    equipment: Option<&dyn Loads>,
+) -> Vec<Option<Weight>> {
+    let made = |weight: Weight| match equipment {
+        Some(equipment) => equipment.nearest(weight.mass()).weight(),
+        None => weight,
+    };
+    let weights = drops.iter().scan(set, |before, drop| {
+        *before = match drop.load {
+            DropLoad::Fixed(weight) => Some(made(weight)),
+            DropLoad::OfBefore(share) => {
+                before.map(|before| made(share.of(before.mass()).to_weight(before.unit())))
+            }
+        };
+        Some(*before)
+    });
+    weights.collect()
 }
 
 /// The load of `group` before rounding. `Ok(None)` when the lifter chooses.

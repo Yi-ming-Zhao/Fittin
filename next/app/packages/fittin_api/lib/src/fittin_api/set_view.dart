@@ -13,6 +13,8 @@ class SetView {
     this.plates,
     this.done,
     this.doneAt,
+    required this.drops,
+    required this.observed,
     required this.skipped,
     this.e1rm,
     required this.note,
@@ -32,6 +34,8 @@ class SetView {
       plates: TraitHelpers.deserializeOptionPlates(deserializer),
       done: TraitHelpers.deserializeOptionDoneSet(deserializer),
       doneAt: TraitHelpers.deserializeOptionF64(deserializer),
+      drops: TraitHelpers.deserializeVectorDropSet(deserializer),
+      observed: Observed.deserialize(deserializer),
       skipped: deserializer.deserializeBool(),
       e1rm: TraitHelpers.deserializeOptionWeight(deserializer),
       note: deserializer.deserializeString(),
@@ -60,6 +64,8 @@ class SetView {
   final Plates? plates;
   final DoneSet? done;
   final double? doneAt;
+  final List<DropSet> drops;
+  final Observed observed;
   final bool skipped;
   final Weight? e1rm;
   final String note;
@@ -76,6 +82,8 @@ class SetView {
     Plates? Function()? plates,
     DoneSet? Function()? done,
     double? Function()? doneAt,
+    List<DropSet>? drops,
+    Observed? observed,
     bool? skipped,
     Weight? Function()? e1rm,
     String? note,
@@ -92,6 +100,8 @@ class SetView {
       plates: plates == null ? this.plates : plates(),
       done: done == null ? this.done : done(),
       doneAt: doneAt == null ? this.doneAt : doneAt(),
+      drops: drops ?? this.drops,
+      observed: observed ?? this.observed,
       skipped: skipped ?? this.skipped,
       e1rm: e1rm == null ? this.e1rm : e1rm(),
       note: note ?? this.note,
@@ -111,6 +121,8 @@ class SetView {
     TraitHelpers.serializeOptionPlates(plates, serializer);
     TraitHelpers.serializeOptionDoneSet(done, serializer);
     TraitHelpers.serializeOptionF64(doneAt, serializer);
+    TraitHelpers.serializeVectorDropSet(drops, serializer);
+    observed.serialize(serializer);
     serializer.serializeBool(skipped);
     TraitHelpers.serializeOptionWeight(e1rm, serializer);
     serializer.serializeString(note);
@@ -120,9 +132,9 @@ class SetView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -130,21 +142,23 @@ class SetView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SetView &&
-        id == other.id &&
-        role == other.role &&
-        planned == other.planned &&
-        backOff == other.backOff &&
-        aimWeight == other.aimWeight &&
-        aimReps == other.aimReps &&
-        plates == other.plates &&
-        done == other.done &&
-        doneAt == other.doneAt &&
-        skipped == other.skipped &&
-        e1rm == other.e1rm &&
-        note == other.note &&
-        listEquals(sameAfter, other.sameAfter) &&
-        step == other.step;
+    return other is SetView
+      && id == other.id
+      && role == other.role
+      && planned == other.planned
+      && backOff == other.backOff
+      && aimWeight == other.aimWeight
+      && aimReps == other.aimReps
+      && plates == other.plates
+      && done == other.done
+      && doneAt == other.doneAt
+      && listEquals(drops, other.drops)
+      && observed == other.observed
+      && skipped == other.skipped
+      && e1rm == other.e1rm
+      && note == other.note
+      && listEquals(sameAfter, other.sameAfter)
+      && step == other.step;
   }
 
   @override
@@ -158,6 +172,8 @@ class SetView {
         plates,
         done,
         doneAt,
+        drops,
+        observed,
         skipped,
         e1rm,
         note,
@@ -171,21 +187,23 @@ class SetView {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'role: $role, '
-          'planned: $planned, '
-          'backOff: $backOff, '
-          'aimWeight: $aimWeight, '
-          'aimReps: $aimReps, '
-          'plates: $plates, '
-          'done: $done, '
-          'doneAt: $doneAt, '
-          'skipped: $skipped, '
-          'e1rm: $e1rm, '
-          'note: $note, '
-          'sameAfter: $sameAfter, '
-          'step: $step'
-          ')';
+        'id: $id, '
+        'role: $role, '
+        'planned: $planned, '
+        'backOff: $backOff, '
+        'aimWeight: $aimWeight, '
+        'aimReps: $aimReps, '
+        'plates: $plates, '
+        'done: $done, '
+        'doneAt: $doneAt, '
+        'drops: $drops, '
+        'observed: $observed, '
+        'skipped: $skipped, '
+        'e1rm: $e1rm, '
+        'note: $note, '
+        'sameAfter: $sameAfter, '
+        'step: $step'
+        ')';
       return true;
     }());
 

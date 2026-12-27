@@ -2,14 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use fittin_analytics::{self as analytics, Amount, Day, Group, Session, muscles, period};
+use fittin_analytics::{Amount, Day, Group, Session, muscles, period};
 use fittin_engine::run::WeekRef;
 
 use crate::Core;
 use crate::convert::bad;
 use crate::home::week_of;
 use crate::numbers::{offset_ms, total};
-use crate::progress::{Past, wire_date};
+use crate::progress::{Past, core_day, wire_date};
 use crate::wire::{
     Date, ExerciseWork, Failure, LiftGroup, MuscleExercise, MuscleLoad, MuscleSets, PlanWeek,
     TrainedDay, TrainedWeek, TrainingDays, VolumeBy, VolumeWeek, Work, WorkoutCard,
@@ -153,10 +153,7 @@ impl Core {
         last: Date,
         offset: i64,
     ) -> Result<Vec<WorkoutCard>, Failure> {
-        let day = |Date { year, month, day }| analytics::Date { year, month, day }.day();
-        let (Some(first), Some(last)) = (day(first), day(last)) else {
-            return Err(bad(format!("{first:?} or {last:?} is not a day")));
-        };
+        let (first, last) = (core_day(first)?, core_day(last)?);
         let shown = self.shown()?;
         let mut cards = Vec::new();
         for row in self.store.finished_workouts()?.iter().rev() {

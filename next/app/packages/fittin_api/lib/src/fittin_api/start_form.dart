@@ -9,23 +9,18 @@ abstract class StartForm {
   static StartForm deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return StartFormAsk.load(deserializer);
-      case 1:
-        return StartFormWeight.load(deserializer);
-      case 2:
-        return StartFormOfMax.load(deserializer);
-      case 3:
-        return StartFormOfTrack.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for StartForm: ' + index.toString());
+      case 0: return StartFormAsk.load(deserializer);
+      case 1: return StartFormWeight.load(deserializer);
+      case 2: return StartFormOfMax.load(deserializer);
+      case 3: return StartFormOfTrack.load(deserializer);
+      default: throw Exception('Unknown variant index for StartForm: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static StartForm bincodeDeserialize(Uint8List input) {
@@ -38,13 +33,16 @@ abstract class StartForm {
   }
 }
 
+
 @immutable
 class StartFormAsk extends StartForm {
-  const StartFormAsk() : super();
+  const StartFormAsk(
+  ) : super();
 
   static StartFormAsk load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = StartFormAsk();
+    final instance = StartFormAsk(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +70,7 @@ class StartFormAsk extends StartForm {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -117,7 +115,8 @@ class StartFormWeight extends StartForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StartFormWeight && weight == other.weight;
+    return other is StartFormWeight
+      && weight == other.weight;
   }
 
   @override
@@ -129,8 +128,8 @@ class StartFormWeight extends StartForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight'
-          ')';
+        'weight: $weight'
+        ')';
       return true;
     }());
 
@@ -181,7 +180,9 @@ class StartFormOfMax extends StartForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StartFormOfMax && lift == other.lift && percent == other.percent;
+    return other is StartFormOfMax
+      && lift == other.lift
+      && percent == other.percent;
   }
 
   @override
@@ -196,9 +197,9 @@ class StartFormOfMax extends StartForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'percent: $percent'
-          ')';
+        'lift: $lift, '
+        'percent: $percent'
+        ')';
       return true;
     }());
 
@@ -249,7 +250,9 @@ class StartFormOfTrack extends StartForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is StartFormOfTrack && track == other.track && percent == other.percent;
+    return other is StartFormOfTrack
+      && track == other.track
+      && percent == other.percent;
   }
 
   @override
@@ -264,9 +267,9 @@ class StartFormOfTrack extends StartForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'track: $track, '
-          'percent: $percent'
-          ')';
+        'track: $track, '
+        'percent: $percent'
+        ')';
       return true;
     }());
 

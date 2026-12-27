@@ -54,9 +54,9 @@ class RepRecord {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,7 +64,10 @@ class RepRecord {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RepRecord && reps == other.reps && set == other.set && covered == other.covered;
+    return other is RepRecord
+      && reps == other.reps
+      && set == other.set
+      && covered == other.covered;
   }
 
   @override
@@ -80,10 +83,10 @@ class RepRecord {
 
     assert(() {
       fullString = '$runtimeType('
-          'reps: $reps, '
-          'set: $set, '
-          'covered: $covered'
-          ')';
+        'reps: $reps, '
+        'set: $set, '
+        'covered: $covered'
+        ')';
       return true;
     }());
 

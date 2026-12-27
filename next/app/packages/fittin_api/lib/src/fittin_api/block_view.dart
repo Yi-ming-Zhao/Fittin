@@ -48,9 +48,9 @@ class BlockView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class BlockView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BlockView && name == other.name && listEquals(weeks, other.weeks);
+    return other is BlockView
+      && name == other.name
+      && listEquals(weeks, other.weeks);
   }
 
   @override
@@ -73,9 +75,9 @@ class BlockView {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name, '
-          'weeks: $weeks'
-          ')';
+        'name: $name, '
+        'weeks: $weeks'
+        ')';
       return true;
     }());
 

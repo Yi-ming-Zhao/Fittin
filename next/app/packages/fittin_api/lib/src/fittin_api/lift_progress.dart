@@ -90,9 +90,9 @@ class LiftProgress {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class LiftProgress {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftProgress &&
-        exercise == other.exercise &&
-        sessions == other.sessions &&
-        lastAt == other.lastAt &&
-        estimate == other.estimate &&
-        single == other.single &&
-        heaviest == other.heaviest &&
-        stall == other.stall &&
-        listEquals(points, other.points) &&
-        listEquals(singles, other.singles);
+    return other is LiftProgress
+      && exercise == other.exercise
+      && sessions == other.sessions
+      && lastAt == other.lastAt
+      && estimate == other.estimate
+      && single == other.single
+      && heaviest == other.heaviest
+      && stall == other.stall
+      && listEquals(points, other.points)
+      && listEquals(singles, other.singles);
   }
 
   @override
@@ -131,16 +131,16 @@ class LiftProgress {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'sessions: $sessions, '
-          'lastAt: $lastAt, '
-          'estimate: $estimate, '
-          'single: $single, '
-          'heaviest: $heaviest, '
-          'stall: $stall, '
-          'points: $points, '
-          'singles: $singles'
-          ')';
+        'exercise: $exercise, '
+        'sessions: $sessions, '
+        'lastAt: $lastAt, '
+        'estimate: $estimate, '
+        'single: $single, '
+        'heaviest: $heaviest, '
+        'stall: $stall, '
+        'points: $points, '
+        'singles: $singles'
+        ')';
       return true;
     }());
 

@@ -21,7 +21,16 @@ fn kg(value: f64) -> Option<Weight> {
 
 /// `102.5 x 5`, without an RPE.
 fn set(weight: f64, reps: u32) -> Done<'static> {
-    Done { id: "s", weight: kg(weight), reps, rpe: None, timed: false }
+    Done {
+        id: "s",
+        weight: kg(weight),
+        reps,
+        rpe: None,
+        timed: false,
+        left: None,
+        comparable: true,
+        drops: 0,
+    }
 }
 
 fn at_rpe(rpe: f64, set: Done<'static>) -> Done<'static> {
@@ -351,6 +360,33 @@ fn a_week_adds_up_its_work_and_says_from_which_exercises() {
     assert_eq!(hard(&week, Some(Group::Other)), (100.0, 2));
     assert_eq!(hard(&week, None), (5000.0, 11));
     assert_eq!(hard(&period([]), None), (0.0, 0));
+}
+
+#[test]
+fn what_followed_a_set_adds_to_its_work_and_not_to_its_sets() {
+    // 30 kg x 6, then 22.5 kg x 8 and 15 kg x 12 without a rest.
+    let drops = 360_000_000_000_000;
+    let day = on(1, vec![lift("curl", &[Done { drops, ..set(30.0, 6) }, set(30.0, 1)])]);
+    assert_eq!(hard(&period(&[day]), None), (570.0, 2));
+}
+
+#[test]
+fn the_reps_that_were_left_go_before_the_rpe() {
+    let left = |left, set| Done { left: Some(left), ..set };
+    assert!(left(4, set(100.0, 5)).is_hard() && !left(5, set(100.0, 5)).is_hard());
+    assert!(left(4, at_rpe(5.0, set(100.0, 5))).is_hard());
+    assert!(!left(5, at_rpe(9.0, set(100.0, 5))).is_hard());
+}
+
+#[test]
+fn a_set_with_help_is_work_and_no_proof_of_strength() {
+    let helped = Done { comparable: false, ..set(150.0, 1) };
+    let days = [on(1, vec![lift(SQUAT, &[set(100.0, 5)])]), on(9, vec![lift(SQUAT, &[helped])])];
+    assert_eq!(seen(&points(&days, SQUAT, Epley)), [(1, 116.667)]);
+    assert_eq!(rep_records(&days, SQUAT).len(), 1);
+    assert_eq!((heaviest(&days, SQUAT).unwrap().day, singles(&days, SQUAT)), (Day(1), vec![]));
+    assert_eq!(new_records(&days, SQUAT), []);
+    assert_eq!(hard(&period(&days), None), (650.0, 2));
 }
 
 #[test]

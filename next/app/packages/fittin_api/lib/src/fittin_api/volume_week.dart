@@ -102,9 +102,9 @@ class VolumeWeek {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -112,18 +112,18 @@ class VolumeWeek {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is VolumeWeek &&
-        first == other.first &&
-        last == other.last &&
-        plan == other.plan &&
-        current == other.current &&
-        listEquals(workouts, other.workouts) &&
-        all == other.all &&
-        squat == other.squat &&
-        bench == other.bench &&
-        deadlift == other.deadlift &&
-        other == other.other &&
-        listEquals(exercises, other.exercises);
+    return other is VolumeWeek
+      && first == other.first
+      && last == other.last
+      && plan == other.plan
+      && current == other.current
+      && listEquals(workouts, other.workouts)
+      && all == other.all
+      && squat == other.squat
+      && bench == other.bench
+      && deadlift == other.deadlift
+      && other == other.other
+      && listEquals(exercises, other.exercises);
   }
 
   @override
@@ -147,18 +147,18 @@ class VolumeWeek {
 
     assert(() {
       fullString = '$runtimeType('
-          'first: $first, '
-          'last: $last, '
-          'plan: $plan, '
-          'current: $current, '
-          'workouts: $workouts, '
-          'all: $all, '
-          'squat: $squat, '
-          'bench: $bench, '
-          'deadlift: $deadlift, '
-          'other: $other, '
-          'exercises: $exercises'
-          ')';
+        'first: $first, '
+        'last: $last, '
+        'plan: $plan, '
+        'current: $current, '
+        'workouts: $workouts, '
+        'all: $all, '
+        'squat: $squat, '
+        'bench: $bench, '
+        'deadlift: $deadlift, '
+        'other: $other, '
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 

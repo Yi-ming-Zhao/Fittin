@@ -22,7 +22,7 @@ export 'number_pad.dart';
 export 'page_scaffold.dart';
 export 'palette_picker.dart';
 export 'plate_bar.dart';
-export 'plate_disc.dart';
+export 'plate_picture.dart';
 export 'pressable.dart';
 export 'primary_button.dart';
 export 'progress_strip.dart';

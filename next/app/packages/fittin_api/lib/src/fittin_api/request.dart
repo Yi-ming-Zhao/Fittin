@@ -9,193 +9,114 @@ abstract class Request {
   static Request deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return RequestAbout.load(deserializer);
-      case 1:
-        return RequestSettings.load(deserializer);
-      case 2:
-        return RequestSetUnit.load(deserializer);
-      case 3:
-        return RequestLoadBar.load(deserializer);
-      case 4:
-        return RequestSetLanguage.load(deserializer);
-      case 5:
-        return RequestHome.load(deserializer);
-      case 6:
-        return RequestPrograms.load(deserializer);
-      case 7:
-        return RequestSetup.load(deserializer);
-      case 8:
-        return RequestStartRun.load(deserializer);
-      case 9:
-        return RequestEndRun.load(deserializer);
-      case 10:
-        return RequestDay.load(deserializer);
-      case 11:
-        return RequestStartWorkout.load(deserializer);
-      case 12:
-        return RequestWorkout.load(deserializer);
-      case 13:
-        return RequestCommand.load(deserializer);
-      case 14:
-        return RequestPreview.load(deserializer);
-      case 15:
-        return RequestCommandKeeping.load(deserializer);
-      case 16:
-        return RequestHistory.load(deserializer);
-      case 17:
-        return RequestDiscarded.load(deserializer);
-      case 18:
-        return RequestDecide.load(deserializer);
-      case 19:
-        return RequestSetMax.load(deserializer);
-      case 20:
-        return RequestLoad.load(deserializer);
-      case 21:
-        return RequestExercises.load(deserializer);
-      case 22:
-        return RequestBackups.load(deserializer);
-      case 23:
-        return RequestMakeBackup.load(deserializer);
-      case 24:
-        return RequestRestoreBackup.load(deserializer);
-      case 25:
-        return RequestProgram.load(deserializer);
-      case 26:
-        return RequestMonths.load(deserializer);
-      case 27:
-        return RequestSetFormula.load(deserializer);
-      case 28:
-        return RequestSetDisplayName.load(deserializer);
-      case 29:
-        return RequestDemo.load(deserializer);
-      case 30:
-        return RequestStartPreview.load(deserializer);
-      case 31:
-        return RequestExercise.load(deserializer);
-      case 32:
-        return RequestSaveExercise.load(deserializer);
-      case 33:
-        return RequestDeleteExercise.load(deserializer);
-      case 34:
-        return RequestMilestones.load(deserializer);
-      case 35:
-        return RequestSetMilestones.load(deserializer);
-      case 36:
-        return RequestProgramForm.load(deserializer);
-      case 37:
-        return RequestCheckProgram.load(deserializer);
-      case 38:
-        return RequestSaveProgram.load(deserializer);
-      case 39:
-        return RequestCopyProgram.load(deserializer);
-      case 40:
-        return RequestRenameProgram.load(deserializer);
-      case 41:
-        return RequestDeleteProgram.load(deserializer);
-      case 42:
-        return RequestSetsText.load(deserializer);
-      case 43:
-        return RequestReadSets.load(deserializer);
-      case 44:
-        return RequestDayText.load(deserializer);
-      case 45:
-        return RequestReadDay.load(deserializer);
-      case 46:
-        return RequestShareProgram.load(deserializer);
-      case 47:
-        return RequestShareForm.load(deserializer);
-      case 48:
-        return RequestReadCode.load(deserializer);
-      case 49:
-        return RequestImportCode.load(deserializer);
-      case 50:
-        return RequestStartReview.load(deserializer);
-      case 51:
-        return RequestFiveRepMax.load(deserializer);
-      case 52:
-        return RequestResumeRun.load(deserializer);
-      case 53:
-        return RequestSkipDay.load(deserializer);
-      case 54:
-        return RequestSetWorking.load(deserializer);
-      case 55:
-        return RequestReleaseWorkout.load(deserializer);
-      case 56:
-        return RequestPreviewRelease.load(deserializer);
-      case 57:
-        return RequestStartReleased.load(deserializer);
-      case 58:
-        return RequestSkipReleased.load(deserializer);
-      case 59:
-        return RequestSetRest.load(deserializer);
-      case 60:
-        return RequestChoices.load(deserializer);
-      case 61:
-        return RequestSetLogging.load(deserializer);
-      case 62:
-        return RequestSetRestSignal.load(deserializer);
-      case 63:
-        return RequestSetPalette.load(deserializer);
-      case 64:
-        return RequestSetGlass.load(deserializer);
-      case 65:
-        return RequestCheckPalette.load(deserializer);
-      case 66:
-        return RequestSavePalette.load(deserializer);
-      case 67:
-        return RequestDeletePalette.load(deserializer);
-      case 68:
-        return RequestGyms.load(deserializer);
-      case 69:
-        return RequestSaveGym.load(deserializer);
-      case 70:
-        return RequestUseGym.load(deserializer);
-      case 71:
-        return RequestDeleteGym.load(deserializer);
-      case 72:
-        return RequestGymSample.load(deserializer);
-      case 73:
-        return RequestConvert.load(deserializer);
-      case 74:
-        return RequestExerciseUse.load(deserializer);
-      case 75:
-        return RequestData.load(deserializer);
-      case 76:
-        return RequestBackupContents.load(deserializer);
-      case 77:
-        return RequestExport.load(deserializer);
-      case 78:
-        return RequestDeleteEverything.load(deserializer);
-      case 79:
-        return RequestSetWarmUps.load(deserializer);
-      case 80:
-        return RequestProgress.load(deserializer);
-      case 81:
-        return RequestExerciseProgress.load(deserializer);
-      case 82:
-        return RequestMilestoneFeed.load(deserializer);
-      case 83:
-        return RequestMilestonesSeen.load(deserializer);
-      case 84:
-        return RequestVolume.load(deserializer);
-      case 85:
-        return RequestMuscleLoad.load(deserializer);
-      case 86:
-        return RequestWorkSets.load(deserializer);
-      case 87:
-        return RequestTrainingDays.load(deserializer);
-      case 88:
-        return RequestWorkoutsBetween.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for Request: ' + index.toString());
+      case 0: return RequestAbout.load(deserializer);
+      case 1: return RequestSettings.load(deserializer);
+      case 2: return RequestSetUnit.load(deserializer);
+      case 3: return RequestLoadBar.load(deserializer);
+      case 4: return RequestSetLanguage.load(deserializer);
+      case 5: return RequestHome.load(deserializer);
+      case 6: return RequestPrograms.load(deserializer);
+      case 7: return RequestSetup.load(deserializer);
+      case 8: return RequestStartRun.load(deserializer);
+      case 9: return RequestEndRun.load(deserializer);
+      case 10: return RequestDay.load(deserializer);
+      case 11: return RequestStartWorkout.load(deserializer);
+      case 12: return RequestWorkout.load(deserializer);
+      case 13: return RequestCommand.load(deserializer);
+      case 14: return RequestPreview.load(deserializer);
+      case 15: return RequestCommandKeeping.load(deserializer);
+      case 16: return RequestHistory.load(deserializer);
+      case 17: return RequestDiscarded.load(deserializer);
+      case 18: return RequestDecide.load(deserializer);
+      case 19: return RequestSetMax.load(deserializer);
+      case 20: return RequestLoad.load(deserializer);
+      case 21: return RequestExercises.load(deserializer);
+      case 22: return RequestBackups.load(deserializer);
+      case 23: return RequestMakeBackup.load(deserializer);
+      case 24: return RequestRestoreBackup.load(deserializer);
+      case 25: return RequestProgram.load(deserializer);
+      case 26: return RequestMonths.load(deserializer);
+      case 27: return RequestSetFormula.load(deserializer);
+      case 28: return RequestSetDisplayName.load(deserializer);
+      case 29: return RequestDemo.load(deserializer);
+      case 30: return RequestStartPreview.load(deserializer);
+      case 31: return RequestExercise.load(deserializer);
+      case 32: return RequestSaveExercise.load(deserializer);
+      case 33: return RequestDeleteExercise.load(deserializer);
+      case 34: return RequestMilestones.load(deserializer);
+      case 35: return RequestSetMilestones.load(deserializer);
+      case 36: return RequestProgramForm.load(deserializer);
+      case 37: return RequestCheckProgram.load(deserializer);
+      case 38: return RequestSaveProgram.load(deserializer);
+      case 39: return RequestCopyProgram.load(deserializer);
+      case 40: return RequestRenameProgram.load(deserializer);
+      case 41: return RequestDeleteProgram.load(deserializer);
+      case 42: return RequestSetsText.load(deserializer);
+      case 43: return RequestReadSets.load(deserializer);
+      case 44: return RequestDayText.load(deserializer);
+      case 45: return RequestReadDay.load(deserializer);
+      case 46: return RequestShareProgram.load(deserializer);
+      case 47: return RequestShareForm.load(deserializer);
+      case 48: return RequestReadCode.load(deserializer);
+      case 49: return RequestImportCode.load(deserializer);
+      case 50: return RequestStartReview.load(deserializer);
+      case 51: return RequestFiveRepMax.load(deserializer);
+      case 52: return RequestResumeRun.load(deserializer);
+      case 53: return RequestSkipDay.load(deserializer);
+      case 54: return RequestSetWorking.load(deserializer);
+      case 55: return RequestReleaseWorkout.load(deserializer);
+      case 56: return RequestPreviewRelease.load(deserializer);
+      case 57: return RequestStartReleased.load(deserializer);
+      case 58: return RequestSkipReleased.load(deserializer);
+      case 59: return RequestSetRest.load(deserializer);
+      case 60: return RequestChoices.load(deserializer);
+      case 61: return RequestSetLogging.load(deserializer);
+      case 62: return RequestSetRestSignal.load(deserializer);
+      case 63: return RequestSetPalette.load(deserializer);
+      case 64: return RequestSetGlass.load(deserializer);
+      case 65: return RequestCheckPalette.load(deserializer);
+      case 66: return RequestSavePalette.load(deserializer);
+      case 67: return RequestDeletePalette.load(deserializer);
+      case 68: return RequestGyms.load(deserializer);
+      case 69: return RequestSaveGym.load(deserializer);
+      case 70: return RequestUseGym.load(deserializer);
+      case 71: return RequestDeleteGym.load(deserializer);
+      case 72: return RequestGymSample.load(deserializer);
+      case 73: return RequestConvert.load(deserializer);
+      case 74: return RequestExerciseUse.load(deserializer);
+      case 75: return RequestData.load(deserializer);
+      case 76: return RequestBackupContents.load(deserializer);
+      case 77: return RequestExport.load(deserializer);
+      case 78: return RequestDeleteEverything.load(deserializer);
+      case 79: return RequestSetWarmUps.load(deserializer);
+      case 80: return RequestProgress.load(deserializer);
+      case 81: return RequestExerciseProgress.load(deserializer);
+      case 82: return RequestMilestoneFeed.load(deserializer);
+      case 83: return RequestMilestonesSeen.load(deserializer);
+      case 84: return RequestVolume.load(deserializer);
+      case 85: return RequestMuscleLoad.load(deserializer);
+      case 86: return RequestWorkSets.load(deserializer);
+      case 87: return RequestTrainingDays.load(deserializer);
+      case 88: return RequestWorkoutsBetween.load(deserializer);
+      case 89: return RequestPreviewHistory.load(deserializer);
+      case 90: return RequestImportHistory.load(deserializer);
+      case 91: return RequestYearPlan.load(deserializer);
+      case 92: return RequestPreviewYear.load(deserializer);
+      case 93: return RequestChangeYear.load(deserializer);
+      case 94: return RequestReviewPeriod.load(deserializer);
+      case 95: return RequestRelativeIntensity.load(deserializer);
+      case 96: return RequestReviewQueue.load(deserializer);
+      case 97: return RequestMarkReviewed.load(deserializer);
+      case 98: return RequestFileContents.load(deserializer);
+      case 99: return RequestTakeFile.load(deserializer);
+      default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static Request bincodeDeserialize(Uint8List input) {
@@ -208,13 +129,16 @@ abstract class Request {
   }
 }
 
+
 @immutable
 class RequestAbout extends Request {
-  const RequestAbout() : super();
+  const RequestAbout(
+  ) : super();
 
   static RequestAbout load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestAbout();
+    final instance = RequestAbout(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -242,7 +166,7 @@ class RequestAbout extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -252,11 +176,13 @@ class RequestAbout extends Request {
 
 @immutable
 class RequestSettings extends Request {
-  const RequestSettings() : super();
+  const RequestSettings(
+  ) : super();
 
   static RequestSettings load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestSettings();
+    final instance = RequestSettings(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -284,7 +210,7 @@ class RequestSettings extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -329,7 +255,8 @@ class RequestSetUnit extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetUnit && unit == other.unit;
+    return other is RequestSetUnit
+      && unit == other.unit;
   }
 
   @override
@@ -341,8 +268,8 @@ class RequestSetUnit extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'unit: $unit'
-          ')';
+        'unit: $unit'
+        ')';
       return true;
     }());
 
@@ -387,7 +314,8 @@ class RequestLoadBar extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestLoadBar && wanted == other.wanted;
+    return other is RequestLoadBar
+      && wanted == other.wanted;
   }
 
   @override
@@ -399,8 +327,8 @@ class RequestLoadBar extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'wanted: $wanted'
-          ')';
+        'wanted: $wanted'
+        ')';
       return true;
     }());
 
@@ -445,7 +373,8 @@ class RequestSetLanguage extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetLanguage && language == other.language;
+    return other is RequestSetLanguage
+      && language == other.language;
   }
 
   @override
@@ -457,8 +386,8 @@ class RequestSetLanguage extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'language: $language'
-          ')';
+        'language: $language'
+        ')';
       return true;
     }());
 
@@ -468,11 +397,13 @@ class RequestSetLanguage extends Request {
 
 @immutable
 class RequestHome extends Request {
-  const RequestHome() : super();
+  const RequestHome(
+  ) : super();
 
   static RequestHome load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestHome();
+    final instance = RequestHome(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -500,7 +431,7 @@ class RequestHome extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -510,11 +441,13 @@ class RequestHome extends Request {
 
 @immutable
 class RequestPrograms extends Request {
-  const RequestPrograms() : super();
+  const RequestPrograms(
+  ) : super();
 
   static RequestPrograms load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestPrograms();
+    final instance = RequestPrograms(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -542,7 +475,7 @@ class RequestPrograms extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -587,7 +520,8 @@ class RequestSetup extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetup && program == other.program;
+    return other is RequestSetup
+      && program == other.program;
   }
 
   @override
@@ -599,8 +533,8 @@ class RequestSetup extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'program: $program'
-          ')';
+        'program: $program'
+        ')';
       return true;
     }());
 
@@ -663,11 +597,11 @@ class RequestStartRun extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestStartRun &&
-        id == other.id &&
-        program == other.program &&
-        listEquals(maxes, other.maxes) &&
-        listEquals(weights, other.weights);
+    return other is RequestStartRun
+      && id == other.id
+      && program == other.program
+      && listEquals(maxes, other.maxes)
+      && listEquals(weights, other.weights);
   }
 
   @override
@@ -684,11 +618,11 @@ class RequestStartRun extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'program: $program, '
-          'maxes: $maxes, '
-          'weights: $weights'
-          ')';
+        'id: $id, '
+        'program: $program, '
+        'maxes: $maxes, '
+        'weights: $weights'
+        ')';
       return true;
     }());
 
@@ -733,7 +667,8 @@ class RequestEndRun extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestEndRun && run == other.run;
+    return other is RequestEndRun
+      && run == other.run;
   }
 
   @override
@@ -745,8 +680,8 @@ class RequestEndRun extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'run: $run'
-          ')';
+        'run: $run'
+        ')';
       return true;
     }());
 
@@ -791,7 +726,8 @@ class RequestDay extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDay && day == other.day;
+    return other is RequestDay
+      && day == other.day;
   }
 
   @override
@@ -803,8 +739,8 @@ class RequestDay extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'day: $day'
-          ')';
+        'day: $day'
+        ')';
       return true;
     }());
 
@@ -855,7 +791,9 @@ class RequestStartWorkout extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestStartWorkout && id == other.id && day == other.day;
+    return other is RequestStartWorkout
+      && id == other.id
+      && day == other.day;
   }
 
   @override
@@ -870,9 +808,9 @@ class RequestStartWorkout extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'day: $day'
-          ')';
+        'id: $id, '
+        'day: $day'
+        ')';
       return true;
     }());
 
@@ -917,7 +855,8 @@ class RequestWorkout extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestWorkout && id == other.id;
+    return other is RequestWorkout
+      && id == other.id;
   }
 
   @override
@@ -929,8 +868,8 @@ class RequestWorkout extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -987,10 +926,10 @@ class RequestCommand extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestCommand &&
-        workout == other.workout &&
-        id == other.id &&
-        listEquals(changes, other.changes);
+    return other is RequestCommand
+      && workout == other.workout
+      && id == other.id
+      && listEquals(changes, other.changes);
   }
 
   @override
@@ -1006,10 +945,10 @@ class RequestCommand extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'id: $id, '
-          'changes: $changes'
-          ')';
+        'workout: $workout, '
+        'id: $id, '
+        'changes: $changes'
+        ')';
       return true;
     }());
 
@@ -1060,9 +999,9 @@ class RequestPreview extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestPreview &&
-        workout == other.workout &&
-        listEquals(changes, other.changes);
+    return other is RequestPreview
+      && workout == other.workout
+      && listEquals(changes, other.changes);
   }
 
   @override
@@ -1077,9 +1016,9 @@ class RequestPreview extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'changes: $changes'
-          ')';
+        'workout: $workout, '
+        'changes: $changes'
+        ')';
       return true;
     }());
 
@@ -1136,10 +1075,10 @@ class RequestCommandKeeping extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestCommandKeeping &&
-        workout == other.workout &&
-        id == other.id &&
-        listEquals(changes, other.changes);
+    return other is RequestCommandKeeping
+      && workout == other.workout
+      && id == other.id
+      && listEquals(changes, other.changes);
   }
 
   @override
@@ -1155,10 +1094,10 @@ class RequestCommandKeeping extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'id: $id, '
-          'changes: $changes'
-          ')';
+        'workout: $workout, '
+        'id: $id, '
+        'changes: $changes'
+        ')';
       return true;
     }());
 
@@ -1209,7 +1148,9 @@ class RequestHistory extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestHistory && before == other.before && limit == other.limit;
+    return other is RequestHistory
+      && before == other.before
+      && limit == other.limit;
   }
 
   @override
@@ -1224,9 +1165,9 @@ class RequestHistory extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'before: $before, '
-          'limit: $limit'
-          ')';
+        'before: $before, '
+        'limit: $limit'
+        ')';
       return true;
     }());
 
@@ -1236,11 +1177,13 @@ class RequestHistory extends Request {
 
 @immutable
 class RequestDiscarded extends Request {
-  const RequestDiscarded() : super();
+  const RequestDiscarded(
+  ) : super();
 
   static RequestDiscarded load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestDiscarded();
+    final instance = RequestDiscarded(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1268,7 +1211,7 @@ class RequestDiscarded extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1325,10 +1268,10 @@ class RequestDecide extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDecide &&
-        id == other.id &&
-        proposal == other.proposal &&
-        accept == other.accept;
+    return other is RequestDecide
+      && id == other.id
+      && proposal == other.proposal
+      && accept == other.accept;
   }
 
   @override
@@ -1344,10 +1287,10 @@ class RequestDecide extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'proposal: $proposal, '
-          'accept: $accept'
-          ')';
+        'id: $id, '
+        'proposal: $proposal, '
+        'accept: $accept'
+        ')';
       return true;
     }());
 
@@ -1404,7 +1347,10 @@ class RequestSetMax extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetMax && id == other.id && lift == other.lift && max == other.max;
+    return other is RequestSetMax
+      && id == other.id
+      && lift == other.lift
+      && max == other.max;
   }
 
   @override
@@ -1420,10 +1366,10 @@ class RequestSetMax extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'lift: $lift, '
-          'max: $max'
-          ')';
+        'id: $id, '
+        'lift: $lift, '
+        'max: $max'
+        ')';
       return true;
     }());
 
@@ -1480,10 +1426,10 @@ class RequestLoad extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestLoad &&
-        exercise == other.exercise &&
-        wanted == other.wanted &&
-        pick == other.pick;
+    return other is RequestLoad
+      && exercise == other.exercise
+      && wanted == other.wanted
+      && pick == other.pick;
   }
 
   @override
@@ -1499,10 +1445,10 @@ class RequestLoad extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'wanted: $wanted, '
-          'pick: $pick'
-          ')';
+        'exercise: $exercise, '
+        'wanted: $wanted, '
+        'pick: $pick'
+        ')';
       return true;
     }());
 
@@ -1559,10 +1505,10 @@ class RequestExercises extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestExercises &&
-        query == other.query &&
-        equipment == other.equipment &&
-        muscle == other.muscle;
+    return other is RequestExercises
+      && query == other.query
+      && equipment == other.equipment
+      && muscle == other.muscle;
   }
 
   @override
@@ -1578,10 +1524,10 @@ class RequestExercises extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'query: $query, '
-          'equipment: $equipment, '
-          'muscle: $muscle'
-          ')';
+        'query: $query, '
+        'equipment: $equipment, '
+        'muscle: $muscle'
+        ')';
       return true;
     }());
 
@@ -1591,11 +1537,13 @@ class RequestExercises extends Request {
 
 @immutable
 class RequestBackups extends Request {
-  const RequestBackups() : super();
+  const RequestBackups(
+  ) : super();
 
   static RequestBackups load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestBackups();
+    final instance = RequestBackups(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1623,7 +1571,7 @@ class RequestBackups extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1633,11 +1581,13 @@ class RequestBackups extends Request {
 
 @immutable
 class RequestMakeBackup extends Request {
-  const RequestMakeBackup() : super();
+  const RequestMakeBackup(
+  ) : super();
 
   static RequestMakeBackup load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestMakeBackup();
+    final instance = RequestMakeBackup(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -1665,7 +1615,7 @@ class RequestMakeBackup extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -1710,7 +1660,8 @@ class RequestRestoreBackup extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestRestoreBackup && name == other.name;
+    return other is RequestRestoreBackup
+      && name == other.name;
   }
 
   @override
@@ -1722,8 +1673,8 @@ class RequestRestoreBackup extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name'
-          ')';
+        'name: $name'
+        ')';
       return true;
     }());
 
@@ -1768,7 +1719,8 @@ class RequestProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestProgram && id == other.id;
+    return other is RequestProgram
+      && id == other.id;
   }
 
   @override
@@ -1780,8 +1732,8 @@ class RequestProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -1826,7 +1778,8 @@ class RequestMonths extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestMonths && offsetMinutes == other.offsetMinutes;
+    return other is RequestMonths
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -1838,8 +1791,8 @@ class RequestMonths extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -1884,7 +1837,8 @@ class RequestSetFormula extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetFormula && formula == other.formula;
+    return other is RequestSetFormula
+      && formula == other.formula;
   }
 
   @override
@@ -1896,8 +1850,8 @@ class RequestSetFormula extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'formula: $formula'
-          ')';
+        'formula: $formula'
+        ')';
       return true;
     }());
 
@@ -1942,7 +1896,8 @@ class RequestSetDisplayName extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetDisplayName && name == other.name;
+    return other is RequestSetDisplayName
+      && name == other.name;
   }
 
   @override
@@ -1954,8 +1909,8 @@ class RequestSetDisplayName extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name'
-          ')';
+        'name: $name'
+        ')';
       return true;
     }());
 
@@ -2006,7 +1961,9 @@ class RequestDemo extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDemo && now == other.now && offsetMinutes == other.offsetMinutes;
+    return other is RequestDemo
+      && now == other.now
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -2021,9 +1978,9 @@ class RequestDemo extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'now: $now, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'now: $now, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -2080,10 +2037,10 @@ class RequestStartPreview extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestStartPreview &&
-        program == other.program &&
-        listEquals(maxes, other.maxes) &&
-        listEquals(weights, other.weights);
+    return other is RequestStartPreview
+      && program == other.program
+      && listEquals(maxes, other.maxes)
+      && listEquals(weights, other.weights);
   }
 
   @override
@@ -2099,10 +2056,10 @@ class RequestStartPreview extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'program: $program, '
-          'maxes: $maxes, '
-          'weights: $weights'
-          ')';
+        'program: $program, '
+        'maxes: $maxes, '
+        'weights: $weights'
+        ')';
       return true;
     }());
 
@@ -2147,7 +2104,8 @@ class RequestExercise extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestExercise && id == other.id;
+    return other is RequestExercise
+      && id == other.id;
   }
 
   @override
@@ -2159,8 +2117,8 @@ class RequestExercise extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -2217,10 +2175,10 @@ class RequestSaveExercise extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSaveExercise &&
-        id == other.id &&
-        form == other.form &&
-        copiedFrom == other.copiedFrom;
+    return other is RequestSaveExercise
+      && id == other.id
+      && form == other.form
+      && copiedFrom == other.copiedFrom;
   }
 
   @override
@@ -2236,10 +2194,10 @@ class RequestSaveExercise extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'form: $form, '
-          'copiedFrom: $copiedFrom'
-          ')';
+        'id: $id, '
+        'form: $form, '
+        'copiedFrom: $copiedFrom'
+        ')';
       return true;
     }());
 
@@ -2284,7 +2242,8 @@ class RequestDeleteExercise extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDeleteExercise && id == other.id;
+    return other is RequestDeleteExercise
+      && id == other.id;
   }
 
   @override
@@ -2296,8 +2255,8 @@ class RequestDeleteExercise extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -2307,11 +2266,13 @@ class RequestDeleteExercise extends Request {
 
 @immutable
 class RequestMilestones extends Request {
-  const RequestMilestones() : super();
+  const RequestMilestones(
+  ) : super();
 
   static RequestMilestones load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestMilestones();
+    final instance = RequestMilestones(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -2339,7 +2300,7 @@ class RequestMilestones extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -2384,7 +2345,8 @@ class RequestSetMilestones extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetMilestones && listEquals(exercises, other.exercises);
+    return other is RequestSetMilestones
+      && listEquals(exercises, other.exercises);
   }
 
   @override
@@ -2396,8 +2358,8 @@ class RequestSetMilestones extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercises: $exercises'
-          ')';
+        'exercises: $exercises'
+        ')';
       return true;
     }());
 
@@ -2442,7 +2404,8 @@ class RequestProgramForm extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestProgramForm && id == other.id;
+    return other is RequestProgramForm
+      && id == other.id;
   }
 
   @override
@@ -2454,8 +2417,8 @@ class RequestProgramForm extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -2500,7 +2463,8 @@ class RequestCheckProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestCheckProgram && form == other.form;
+    return other is RequestCheckProgram
+      && form == other.form;
   }
 
   @override
@@ -2512,8 +2476,8 @@ class RequestCheckProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'form: $form'
-          ')';
+        'form: $form'
+        ')';
       return true;
     }());
 
@@ -2570,10 +2534,10 @@ class RequestSaveProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSaveProgram &&
-        form == other.form &&
-        newId == other.newId &&
-        asCopy == other.asCopy;
+    return other is RequestSaveProgram
+      && form == other.form
+      && newId == other.newId
+      && asCopy == other.asCopy;
   }
 
   @override
@@ -2589,10 +2553,10 @@ class RequestSaveProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'form: $form, '
-          'newId: $newId, '
-          'asCopy: $asCopy'
-          ')';
+        'form: $form, '
+        'newId: $newId, '
+        'asCopy: $asCopy'
+        ')';
       return true;
     }());
 
@@ -2643,7 +2607,9 @@ class RequestCopyProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestCopyProgram && id == other.id && newId == other.newId;
+    return other is RequestCopyProgram
+      && id == other.id
+      && newId == other.newId;
   }
 
   @override
@@ -2658,9 +2624,9 @@ class RequestCopyProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'newId: $newId'
-          ')';
+        'id: $id, '
+        'newId: $newId'
+        ')';
       return true;
     }());
 
@@ -2711,7 +2677,9 @@ class RequestRenameProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestRenameProgram && id == other.id && name == other.name;
+    return other is RequestRenameProgram
+      && id == other.id
+      && name == other.name;
   }
 
   @override
@@ -2726,9 +2694,9 @@ class RequestRenameProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'name: $name'
-          ')';
+        'id: $id, '
+        'name: $name'
+        ')';
       return true;
     }());
 
@@ -2773,7 +2741,8 @@ class RequestDeleteProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDeleteProgram && id == other.id;
+    return other is RequestDeleteProgram
+      && id == other.id;
   }
 
   @override
@@ -2785,8 +2754,8 @@ class RequestDeleteProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -2831,7 +2800,8 @@ class RequestSetsText extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetsText && listEquals(groups, other.groups);
+    return other is RequestSetsText
+      && listEquals(groups, other.groups);
   }
 
   @override
@@ -2843,8 +2813,8 @@ class RequestSetsText extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'groups: $groups'
-          ')';
+        'groups: $groups'
+        ')';
       return true;
     }());
 
@@ -2889,7 +2859,8 @@ class RequestReadSets extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestReadSets && text == other.text;
+    return other is RequestReadSets
+      && text == other.text;
   }
 
   @override
@@ -2901,8 +2872,8 @@ class RequestReadSets extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'text: $text'
-          ')';
+        'text: $text'
+        ')';
       return true;
     }());
 
@@ -2947,7 +2918,8 @@ class RequestDayText extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDayText && day == other.day;
+    return other is RequestDayText
+      && day == other.day;
   }
 
   @override
@@ -2959,8 +2931,8 @@ class RequestDayText extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'day: $day'
-          ')';
+        'day: $day'
+        ')';
       return true;
     }());
 
@@ -3011,7 +2983,9 @@ class RequestReadDay extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestReadDay && text == other.text && day == other.day;
+    return other is RequestReadDay
+      && text == other.text
+      && day == other.day;
   }
 
   @override
@@ -3026,9 +3000,9 @@ class RequestReadDay extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'text: $text, '
-          'day: $day'
-          ')';
+        'text: $text, '
+        'day: $day'
+        ')';
       return true;
     }());
 
@@ -3073,7 +3047,8 @@ class RequestShareProgram extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestShareProgram && id == other.id;
+    return other is RequestShareProgram
+      && id == other.id;
   }
 
   @override
@@ -3085,8 +3060,8 @@ class RequestShareProgram extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -3131,7 +3106,8 @@ class RequestShareForm extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestShareForm && form == other.form;
+    return other is RequestShareForm
+      && form == other.form;
   }
 
   @override
@@ -3143,8 +3119,8 @@ class RequestShareForm extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'form: $form'
-          ')';
+        'form: $form'
+        ')';
       return true;
     }());
 
@@ -3189,7 +3165,8 @@ class RequestReadCode extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestReadCode && code == other.code;
+    return other is RequestReadCode
+      && code == other.code;
   }
 
   @override
@@ -3201,8 +3178,8 @@ class RequestReadCode extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'code: $code'
-          ')';
+        'code: $code'
+        ')';
       return true;
     }());
 
@@ -3253,7 +3230,9 @@ class RequestImportCode extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestImportCode && code == other.code && newId == other.newId;
+    return other is RequestImportCode
+      && code == other.code
+      && newId == other.newId;
   }
 
   @override
@@ -3268,9 +3247,9 @@ class RequestImportCode extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'code: $code, '
-          'newId: $newId'
-          ')';
+        'code: $code, '
+        'newId: $newId'
+        ')';
       return true;
     }());
 
@@ -3327,10 +3306,10 @@ class RequestStartReview extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestStartReview &&
-        program == other.program &&
-        listEquals(maxes, other.maxes) &&
-        listEquals(weights, other.weights);
+    return other is RequestStartReview
+      && program == other.program
+      && listEquals(maxes, other.maxes)
+      && listEquals(weights, other.weights);
   }
 
   @override
@@ -3346,10 +3325,10 @@ class RequestStartReview extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'program: $program, '
-          'maxes: $maxes, '
-          'weights: $weights'
-          ')';
+        'program: $program, '
+        'maxes: $maxes, '
+        'weights: $weights'
+        ')';
       return true;
     }());
 
@@ -3394,7 +3373,8 @@ class RequestFiveRepMax extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestFiveRepMax && oneRepMax == other.oneRepMax;
+    return other is RequestFiveRepMax
+      && oneRepMax == other.oneRepMax;
   }
 
   @override
@@ -3406,8 +3386,8 @@ class RequestFiveRepMax extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'oneRepMax: $oneRepMax'
-          ')';
+        'oneRepMax: $oneRepMax'
+        ')';
       return true;
     }());
 
@@ -3452,7 +3432,8 @@ class RequestResumeRun extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestResumeRun && run == other.run;
+    return other is RequestResumeRun
+      && run == other.run;
   }
 
   @override
@@ -3464,8 +3445,8 @@ class RequestResumeRun extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'run: $run'
-          ')';
+        'run: $run'
+        ')';
       return true;
     }());
 
@@ -3516,7 +3497,9 @@ class RequestSkipDay extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSkipDay && id == other.id && day == other.day;
+    return other is RequestSkipDay
+      && id == other.id
+      && day == other.day;
   }
 
   @override
@@ -3531,9 +3514,9 @@ class RequestSkipDay extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'day: $day'
-          ')';
+        'id: $id, '
+        'day: $day'
+        ')';
       return true;
     }());
 
@@ -3590,10 +3573,10 @@ class RequestSetWorking extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetWorking &&
-        id == other.id &&
-        track == other.track &&
-        weight == other.weight;
+    return other is RequestSetWorking
+      && id == other.id
+      && track == other.track
+      && weight == other.weight;
   }
 
   @override
@@ -3609,10 +3592,10 @@ class RequestSetWorking extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'track: $track, '
-          'weight: $weight'
-          ')';
+        'id: $id, '
+        'track: $track, '
+        'weight: $weight'
+        ')';
       return true;
     }());
 
@@ -3663,7 +3646,9 @@ class RequestReleaseWorkout extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestReleaseWorkout && workout == other.workout && id == other.id;
+    return other is RequestReleaseWorkout
+      && workout == other.workout
+      && id == other.id;
   }
 
   @override
@@ -3678,9 +3663,9 @@ class RequestReleaseWorkout extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout, '
-          'id: $id'
-          ')';
+        'workout: $workout, '
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -3725,7 +3710,8 @@ class RequestPreviewRelease extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestPreviewRelease && workout == other.workout;
+    return other is RequestPreviewRelease
+      && workout == other.workout;
   }
 
   @override
@@ -3737,8 +3723,8 @@ class RequestPreviewRelease extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'workout: $workout'
-          ')';
+        'workout: $workout'
+        ')';
       return true;
     }());
 
@@ -3789,7 +3775,9 @@ class RequestStartReleased extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestStartReleased && id == other.id && at == other.at;
+    return other is RequestStartReleased
+      && id == other.id
+      && at == other.at;
   }
 
   @override
@@ -3804,9 +3792,9 @@ class RequestStartReleased extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'at: $at'
-          ')';
+        'id: $id, '
+        'at: $at'
+        ')';
       return true;
     }());
 
@@ -3857,7 +3845,9 @@ class RequestSkipReleased extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSkipReleased && id == other.id && at == other.at;
+    return other is RequestSkipReleased
+      && id == other.id
+      && at == other.at;
   }
 
   @override
@@ -3872,9 +3862,9 @@ class RequestSkipReleased extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'at: $at'
-          ')';
+        'id: $id, '
+        'at: $at'
+        ')';
       return true;
     }());
 
@@ -3925,7 +3915,9 @@ class RequestSetRest extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetRest && exercise == other.exercise && seconds == other.seconds;
+    return other is RequestSetRest
+      && exercise == other.exercise
+      && seconds == other.seconds;
   }
 
   @override
@@ -3940,9 +3932,9 @@ class RequestSetRest extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'seconds: $seconds'
-          ')';
+        'exercise: $exercise, '
+        'seconds: $seconds'
+        ')';
       return true;
     }());
 
@@ -3987,7 +3979,8 @@ class RequestChoices extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestChoices && insteadOf == other.insteadOf;
+    return other is RequestChoices
+      && insteadOf == other.insteadOf;
   }
 
   @override
@@ -3999,8 +3992,8 @@ class RequestChoices extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'insteadOf: $insteadOf'
-          ')';
+        'insteadOf: $insteadOf'
+        ')';
       return true;
     }());
 
@@ -4045,7 +4038,8 @@ class RequestSetLogging extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetLogging && mode == other.mode;
+    return other is RequestSetLogging
+      && mode == other.mode;
   }
 
   @override
@@ -4057,8 +4051,8 @@ class RequestSetLogging extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'mode: $mode'
-          ')';
+        'mode: $mode'
+        ')';
       return true;
     }());
 
@@ -4109,7 +4103,9 @@ class RequestSetRestSignal extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetRestSignal && sound == other.sound && vibration == other.vibration;
+    return other is RequestSetRestSignal
+      && sound == other.sound
+      && vibration == other.vibration;
   }
 
   @override
@@ -4124,9 +4120,9 @@ class RequestSetRestSignal extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'sound: $sound, '
-          'vibration: $vibration'
-          ')';
+        'sound: $sound, '
+        'vibration: $vibration'
+        ')';
       return true;
     }());
 
@@ -4171,7 +4167,8 @@ class RequestSetPalette extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetPalette && id == other.id;
+    return other is RequestSetPalette
+      && id == other.id;
   }
 
   @override
@@ -4183,8 +4180,8 @@ class RequestSetPalette extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -4229,7 +4226,8 @@ class RequestSetGlass extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetGlass && opacity == other.opacity;
+    return other is RequestSetGlass
+      && opacity == other.opacity;
   }
 
   @override
@@ -4241,8 +4239,8 @@ class RequestSetGlass extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'opacity: $opacity'
-          ')';
+        'opacity: $opacity'
+        ')';
       return true;
     }());
 
@@ -4287,7 +4285,8 @@ class RequestCheckPalette extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestCheckPalette && palette == other.palette;
+    return other is RequestCheckPalette
+      && palette == other.palette;
   }
 
   @override
@@ -4299,8 +4298,8 @@ class RequestCheckPalette extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'palette: $palette'
-          ')';
+        'palette: $palette'
+        ')';
       return true;
     }());
 
@@ -4345,7 +4344,8 @@ class RequestSavePalette extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSavePalette && palette == other.palette;
+    return other is RequestSavePalette
+      && palette == other.palette;
   }
 
   @override
@@ -4357,8 +4357,8 @@ class RequestSavePalette extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'palette: $palette'
-          ')';
+        'palette: $palette'
+        ')';
       return true;
     }());
 
@@ -4403,7 +4403,8 @@ class RequestDeletePalette extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDeletePalette && id == other.id;
+    return other is RequestDeletePalette
+      && id == other.id;
   }
 
   @override
@@ -4415,8 +4416,8 @@ class RequestDeletePalette extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -4426,11 +4427,13 @@ class RequestDeletePalette extends Request {
 
 @immutable
 class RequestGyms extends Request {
-  const RequestGyms() : super();
+  const RequestGyms(
+  ) : super();
 
   static RequestGyms load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestGyms();
+    final instance = RequestGyms(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -4458,7 +4461,7 @@ class RequestGyms extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -4509,7 +4512,9 @@ class RequestSaveGym extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSaveGym && id == other.id && form == other.form;
+    return other is RequestSaveGym
+      && id == other.id
+      && form == other.form;
   }
 
   @override
@@ -4524,9 +4529,9 @@ class RequestSaveGym extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'form: $form'
-          ')';
+        'id: $id, '
+        'form: $form'
+        ')';
       return true;
     }());
 
@@ -4571,7 +4576,8 @@ class RequestUseGym extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestUseGym && id == other.id;
+    return other is RequestUseGym
+      && id == other.id;
   }
 
   @override
@@ -4583,8 +4589,8 @@ class RequestUseGym extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -4629,7 +4635,8 @@ class RequestDeleteGym extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestDeleteGym && id == other.id;
+    return other is RequestDeleteGym
+      && id == other.id;
   }
 
   @override
@@ -4641,8 +4648,8 @@ class RequestDeleteGym extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -4705,11 +4712,11 @@ class RequestGymSample extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestGymSample &&
-        form == other.form &&
-        bar == other.bar &&
-        wanted == other.wanted &&
-        pick == other.pick;
+    return other is RequestGymSample
+      && form == other.form
+      && bar == other.bar
+      && wanted == other.wanted
+      && pick == other.pick;
   }
 
   @override
@@ -4726,11 +4733,11 @@ class RequestGymSample extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'form: $form, '
-          'bar: $bar, '
-          'wanted: $wanted, '
-          'pick: $pick'
-          ')';
+        'form: $form, '
+        'bar: $bar, '
+        'wanted: $wanted, '
+        'pick: $pick'
+        ')';
       return true;
     }());
 
@@ -4781,7 +4788,9 @@ class RequestConvert extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestConvert && weight == other.weight && to == other.to;
+    return other is RequestConvert
+      && weight == other.weight
+      && to == other.to;
   }
 
   @override
@@ -4796,9 +4805,9 @@ class RequestConvert extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'weight: $weight, '
-          'to: $to'
-          ')';
+        'weight: $weight, '
+        'to: $to'
+        ')';
       return true;
     }());
 
@@ -4843,7 +4852,8 @@ class RequestExerciseUse extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestExerciseUse && id == other.id;
+    return other is RequestExerciseUse
+      && id == other.id;
   }
 
   @override
@@ -4855,8 +4865,8 @@ class RequestExerciseUse extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id'
-          ')';
+        'id: $id'
+        ')';
       return true;
     }());
 
@@ -4866,11 +4876,13 @@ class RequestExerciseUse extends Request {
 
 @immutable
 class RequestData extends Request {
-  const RequestData() : super();
+  const RequestData(
+  ) : super();
 
   static RequestData load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestData();
+    final instance = RequestData(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -4898,7 +4910,7 @@ class RequestData extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -4943,7 +4955,8 @@ class RequestBackupContents extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestBackupContents && name == other.name;
+    return other is RequestBackupContents
+      && name == other.name;
   }
 
   @override
@@ -4955,8 +4968,8 @@ class RequestBackupContents extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'name: $name'
-          ')';
+        'name: $name'
+        ')';
       return true;
     }());
 
@@ -5007,7 +5020,9 @@ class RequestExport extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestExport && format == other.format && offsetMinutes == other.offsetMinutes;
+    return other is RequestExport
+      && format == other.format
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5022,9 +5037,9 @@ class RequestExport extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'format: $format, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'format: $format, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5034,11 +5049,13 @@ class RequestExport extends Request {
 
 @immutable
 class RequestDeleteEverything extends Request {
-  const RequestDeleteEverything() : super();
+  const RequestDeleteEverything(
+  ) : super();
 
   static RequestDeleteEverything load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = RequestDeleteEverything();
+    final instance = RequestDeleteEverything(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -5066,7 +5083,7 @@ class RequestDeleteEverything extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -5117,7 +5134,9 @@ class RequestSetWarmUps extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestSetWarmUps && exercise == other.exercise && on == other.on;
+    return other is RequestSetWarmUps
+      && exercise == other.exercise
+      && on == other.on;
   }
 
   @override
@@ -5132,9 +5151,9 @@ class RequestSetWarmUps extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'on: $on'
-          ')';
+        'exercise: $exercise, '
+        'on: $on'
+        ')';
       return true;
     }());
 
@@ -5179,7 +5198,8 @@ class RequestProgress extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestProgress && offsetMinutes == other.offsetMinutes;
+    return other is RequestProgress
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5191,8 +5211,8 @@ class RequestProgress extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5243,9 +5263,9 @@ class RequestExerciseProgress extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestExerciseProgress &&
-        exercise == other.exercise &&
-        offsetMinutes == other.offsetMinutes;
+    return other is RequestExerciseProgress
+      && exercise == other.exercise
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5260,9 +5280,9 @@ class RequestExerciseProgress extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'exercise: $exercise, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5307,7 +5327,8 @@ class RequestMilestoneFeed extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestMilestoneFeed && offsetMinutes == other.offsetMinutes;
+    return other is RequestMilestoneFeed
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5319,8 +5340,8 @@ class RequestMilestoneFeed extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5365,7 +5386,8 @@ class RequestMilestonesSeen extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestMilestonesSeen && offsetMinutes == other.offsetMinutes;
+    return other is RequestMilestonesSeen
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5377,8 +5399,8 @@ class RequestMilestonesSeen extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5429,7 +5451,9 @@ class RequestVolume extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestVolume && by == other.by && offsetMinutes == other.offsetMinutes;
+    return other is RequestVolume
+      && by == other.by
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5444,9 +5468,9 @@ class RequestVolume extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'by: $by, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'by: $by, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5497,7 +5521,9 @@ class RequestMuscleLoad extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestMuscleLoad && days == other.days && offsetMinutes == other.offsetMinutes;
+    return other is RequestMuscleLoad
+      && days == other.days
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5512,9 +5538,9 @@ class RequestMuscleLoad extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'days: $days, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'days: $days, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5565,9 +5591,9 @@ class RequestWorkSets extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestWorkSets &&
-        exercise == other.exercise &&
-        listEquals(workouts, other.workouts);
+    return other is RequestWorkSets
+      && exercise == other.exercise
+      && listEquals(workouts, other.workouts);
   }
 
   @override
@@ -5582,9 +5608,9 @@ class RequestWorkSets extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'workouts: $workouts'
-          ')';
+        'exercise: $exercise, '
+        'workouts: $workouts'
+        ')';
       return true;
     }());
 
@@ -5629,7 +5655,8 @@ class RequestTrainingDays extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestTrainingDays && offsetMinutes == other.offsetMinutes;
+    return other is RequestTrainingDays
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5641,8 +5668,8 @@ class RequestTrainingDays extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
@@ -5699,10 +5726,10 @@ class RequestWorkoutsBetween extends Request {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RequestWorkoutsBetween &&
-        first == other.first &&
-        last == other.last &&
-        offsetMinutes == other.offsetMinutes;
+    return other is RequestWorkoutsBetween
+      && first == other.first
+      && last == other.last
+      && offsetMinutes == other.offsetMinutes;
   }
 
   @override
@@ -5718,13 +5745,804 @@ class RequestWorkoutsBetween extends Request {
 
     assert(() {
       fullString = '$runtimeType('
-          'first: $first, '
-          'last: $last, '
-          'offsetMinutes: $offsetMinutes'
-          ')';
+        'first: $first, '
+        'last: $last, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
       return true;
     }());
 
     return fullString ?? 'RequestWorkoutsBetween';
+  }
+}
+
+@immutable
+class RequestPreviewHistory extends Request {
+  const RequestPreviewHistory({
+    required this.tables,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestPreviewHistory load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestPreviewHistory(
+      tables: TraitHelpers.deserializeVectorHistoryTable(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<HistoryTable> tables;
+  final int offsetMinutes;
+
+  RequestPreviewHistory copyWith({
+    List<HistoryTable>? tables,
+    int? offsetMinutes,
+  }) {
+    return RequestPreviewHistory(
+      tables: tables ?? this.tables,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(89);
+    TraitHelpers.serializeVectorHistoryTable(tables, serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestPreviewHistory
+      && listEquals(tables, other.tables)
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        tables,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'tables: $tables, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestPreviewHistory';
+  }
+}
+
+@immutable
+class RequestImportHistory extends Request {
+  const RequestImportHistory({
+    required this.tables,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestImportHistory load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestImportHistory(
+      tables: TraitHelpers.deserializeVectorHistoryTable(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<HistoryTable> tables;
+  final int offsetMinutes;
+
+  RequestImportHistory copyWith({
+    List<HistoryTable>? tables,
+    int? offsetMinutes,
+  }) {
+    return RequestImportHistory(
+      tables: tables ?? this.tables,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(90);
+    TraitHelpers.serializeVectorHistoryTable(tables, serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestImportHistory
+      && listEquals(tables, other.tables)
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        tables,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'tables: $tables, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestImportHistory';
+  }
+}
+
+@immutable
+class RequestYearPlan extends Request {
+  const RequestYearPlan({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestYearPlan load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestYearPlan(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestYearPlan copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestYearPlan(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(91);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestYearPlan
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestYearPlan';
+  }
+}
+
+@immutable
+class RequestPreviewYear extends Request {
+  const RequestPreviewYear({
+    required this.change,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestPreviewYear load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestPreviewYear(
+      change: YearChange.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final YearChange change;
+  final int offsetMinutes;
+
+  RequestPreviewYear copyWith({
+    YearChange? change,
+    int? offsetMinutes,
+  }) {
+    return RequestPreviewYear(
+      change: change ?? this.change,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(92);
+    change.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestPreviewYear
+      && change == other.change
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        change,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'change: $change, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestPreviewYear';
+  }
+}
+
+@immutable
+class RequestChangeYear extends Request {
+  const RequestChangeYear({
+    required this.change,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestChangeYear load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestChangeYear(
+      change: YearChange.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final YearChange change;
+  final int offsetMinutes;
+
+  RequestChangeYear copyWith({
+    YearChange? change,
+    int? offsetMinutes,
+  }) {
+    return RequestChangeYear(
+      change: change ?? this.change,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(93);
+    change.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestChangeYear
+      && change == other.change
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        change,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'change: $change, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestChangeYear';
+  }
+}
+
+@immutable
+class RequestReviewPeriod extends Request {
+  const RequestReviewPeriod({
+    required this.first,
+    required this.last,
+    this.only,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestReviewPeriod load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestReviewPeriod(
+      first: Date.deserialize(deserializer),
+      last: Date.deserialize(deserializer),
+      only: TraitHelpers.deserializeOptionReviewedOnly(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date first;
+  final Date last;
+  final ReviewedOnly? only;
+  final int offsetMinutes;
+
+  RequestReviewPeriod copyWith({
+    Date? first,
+    Date? last,
+    ReviewedOnly? Function()? only,
+    int? offsetMinutes,
+  }) {
+    return RequestReviewPeriod(
+      first: first ?? this.first,
+      last: last ?? this.last,
+      only: only == null ? this.only : only(),
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(94);
+    first.serialize(serializer);
+    last.serialize(serializer);
+    TraitHelpers.serializeOptionReviewedOnly(only, serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestReviewPeriod
+      && first == other.first
+      && last == other.last
+      && only == other.only
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        first,
+        last,
+        only,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'first: $first, '
+        'last: $last, '
+        'only: $only, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestReviewPeriod';
+  }
+}
+
+@immutable
+class RequestRelativeIntensity extends Request {
+  const RequestRelativeIntensity({
+    required this.first,
+    required this.last,
+    required this.only,
+    required this.max,
+    required this.atLeast,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestRelativeIntensity load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestRelativeIntensity(
+      first: Date.deserialize(deserializer),
+      last: Date.deserialize(deserializer),
+      only: ReviewedOnly.deserialize(deserializer),
+      max: Weight.deserialize(deserializer),
+      atLeast: deserializer.deserializeFloat64(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date first;
+  final Date last;
+  final ReviewedOnly only;
+  final Weight max;
+  final double atLeast;
+  final int offsetMinutes;
+
+  RequestRelativeIntensity copyWith({
+    Date? first,
+    Date? last,
+    ReviewedOnly? only,
+    Weight? max,
+    double? atLeast,
+    int? offsetMinutes,
+  }) {
+    return RequestRelativeIntensity(
+      first: first ?? this.first,
+      last: last ?? this.last,
+      only: only ?? this.only,
+      max: max ?? this.max,
+      atLeast: atLeast ?? this.atLeast,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(95);
+    first.serialize(serializer);
+    last.serialize(serializer);
+    only.serialize(serializer);
+    max.serialize(serializer);
+    serializer.serializeFloat64(atLeast);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestRelativeIntensity
+      && first == other.first
+      && last == other.last
+      && only == other.only
+      && max == other.max
+      && atLeast == other.atLeast
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        first,
+        last,
+        only,
+        max,
+        atLeast,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'first: $first, '
+        'last: $last, '
+        'only: $only, '
+        'max: $max, '
+        'atLeast: $atLeast, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestRelativeIntensity';
+  }
+}
+
+@immutable
+class RequestReviewQueue extends Request {
+  const RequestReviewQueue({
+    required this.show,
+  }) : super();
+
+  static RequestReviewQueue load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestReviewQueue(
+      show: QueueFilter.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final QueueFilter show;
+
+  RequestReviewQueue copyWith({
+    QueueFilter? show,
+  }) {
+    return RequestReviewQueue(
+      show: show ?? this.show,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(96);
+    show.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestReviewQueue
+      && show == other.show;
+  }
+
+  @override
+  int get hashCode => show.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'show: $show'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestReviewQueue';
+  }
+}
+
+@immutable
+class RequestMarkReviewed extends Request {
+  const RequestMarkReviewed({
+    this.keys,
+    required this.show,
+  }) : super();
+
+  static RequestMarkReviewed load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestMarkReviewed(
+      keys: TraitHelpers.deserializeOptionVectorStr(deserializer),
+      show: QueueFilter.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<String>? keys;
+  final QueueFilter show;
+
+  RequestMarkReviewed copyWith({
+    List<String>? Function()? keys,
+    QueueFilter? show,
+  }) {
+    return RequestMarkReviewed(
+      keys: keys == null ? this.keys : keys(),
+      show: show ?? this.show,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(97);
+    TraitHelpers.serializeOptionVectorStr(keys, serializer);
+    show.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestMarkReviewed
+      && listEquals(keys, other.keys)
+      && show == other.show;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        keys,
+        show,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'keys: $keys, '
+        'show: $show'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestMarkReviewed';
+  }
+}
+
+@immutable
+class RequestFileContents extends Request {
+  const RequestFileContents({
+    required this.text,
+  }) : super();
+
+  static RequestFileContents load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFileContents(
+      text: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String text;
+
+  RequestFileContents copyWith({
+    String? text,
+  }) {
+    return RequestFileContents(
+      text: text ?? this.text,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(98);
+    serializer.serializeString(text);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFileContents
+      && text == other.text;
+  }
+
+  @override
+  int get hashCode => text.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'text: $text'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFileContents';
+  }
+}
+
+@immutable
+class RequestTakeFile extends Request {
+  const RequestTakeFile({
+    required this.text,
+    required this.how,
+  }) : super();
+
+  static RequestTakeFile load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestTakeFile(
+      text: deserializer.deserializeString(),
+      how: TakeHow.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String text;
+  final TakeHow how;
+
+  RequestTakeFile copyWith({
+    String? text,
+    TakeHow? how,
+  }) {
+    return RequestTakeFile(
+      text: text ?? this.text,
+      how: how ?? this.how,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(99);
+    serializer.serializeString(text);
+    how.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestTakeFile
+      && text == other.text
+      && how == other.how;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        text,
+        how,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'text: $text, '
+        'how: $how'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestTakeFile';
   }
 }

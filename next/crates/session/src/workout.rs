@@ -4,11 +4,12 @@ use std::collections::BTreeSet;
 
 use fittin_core::{Ratio, Weight};
 use fittin_engine::run::{self, Performed, PlannedCopy, SetDone, SlotDone};
-use fittin_plan::program::{Exercise, Role, Text};
+use fittin_plan::program::sets::MAX_DROPS;
+use fittin_plan::program::{Drop, Exercise, Role, Text};
 use serde::{Deserialize, Serialize};
 
 use crate::record::{Change, Command, On, Record, Source};
-use crate::{MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS};
+use crate::{MAX_ENTRIES, MAX_LABEL, MAX_NOTE, MAX_SETS, MAX_SETUP};
 
 /// A workout as the screen shows it. Calculated from a [`Record`], never stored as the
 /// truth.
@@ -20,6 +21,8 @@ pub struct Workout {
     /// Put away by the lifter; it can be restored.
     pub discarded_at: Option<i64>,
     pub source: Option<Source>,
+    /// See [`Start::title`](crate::Start::title).
+    pub title: String,
     pub entries: Vec<Entry>,
     pub note: String,
     /// The command an "undo" takes back: the last one that counts, is not itself an undo,
@@ -92,6 +95,9 @@ pub struct Set {
     /// A back-off: this share of the top set of its exercise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub back_off: Option<Ratio>,
+    /// What the program wants to follow the set without a rest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drops: Vec<Drop>,
     /// What the lifter means to do: the suggestion, until it is changed.
     #[serde(default)]
     pub aim: Aim,
@@ -100,6 +106,11 @@ pub struct Set {
     pub done: Option<Performed>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done_at: Option<i64>,
+    /// What followed it. Part of this set: the reps and weight of `done` are those before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dropped: Vec<Dropped>,
+    #[serde(default, skip_serializing_if = "Observed::is_empty")]
+    pub observed: Observed,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
     /// Left out today: not done, and no longer open ([`Change::SkipSet`]).
@@ -111,6 +122,58 @@ impl Set {
     /// Neither done nor left out today.
     pub fn is_open(&self) -> bool {
         self.done.is_none() && !self.skipped
+    }
+}
+
+/// Reps that followed a set without a rest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dropped {
+    pub weight: Option<Weight>,
+    pub reps: u32,
+}
+
+/// What the lifter saw in a set, next to its weight and reps.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Observed {
+    /// How many more reps there would have been.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+    /// Whether it was as the lifter wants it: depth, a pause.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standard_met: Option<bool>,
+    /// The machine, or how it was set up.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub setup: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    /// Fewer reps than wanted.
+    Missed,
+    Failed,
+    /// Someone helped.
+    Assisted,
+    /// Not the whole way.
+    Partial,
+}
+
+impl Observed {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Whether the set says how strong the lifter is, so that it can be compared with others.
+    pub fn is_comparable(&self) -> bool {
+        matches!(self.outcome, None | Some(Outcome::Missed)) && self.standard_met != Some(false)
+    }
+
+    /// Whether the set was what the program asked for, as far as the lifter says. When it
+    /// was not, no rule of the program takes it for a success (as in 1.7).
+    pub fn counts(&self) -> bool {
+        self.outcome.is_none() && self.standard_met != Some(false)
     }
 }
 
@@ -156,6 +219,8 @@ pub enum Why {
     AlreadyDone,
     /// Another role for a set of the program.
     Planned,
+    /// Drops after a set that is not done.
+    NotDone,
 }
 
 /// A warm-up needs no longer rest than this, whatever its exercise says. In seconds.
@@ -203,7 +268,10 @@ impl Workout {
             (set.role, planned, set.back_off)
         };
         let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
-        after.filter(|other| other.is_open()).filter(|other| plan(other) == plan(this)).collect()
+        after
+            .filter(|other| other.is_open())
+            .filter(|other| plan(other) == plan(this) && other.drops == this.drops)
+            .collect()
     }
 
     /// The set a back-off takes its weight from, as the program engine plans it: the
@@ -330,6 +398,7 @@ impl Workout {
             Change::Clear { set } => {
                 let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
                 (set.done, set.done_at) = (None, None);
+                set.dropped.clear();
             }
             Change::Aim { set, weight, reps } => {
                 let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
@@ -355,9 +424,12 @@ impl Workout {
                     role: *role,
                     planned: None,
                     back_off: None,
+                    drops: Vec::new(),
                     aim: Aim { weight: *weight, reps: *reps },
                     done: None,
                     done_at: None,
+                    dropped: Vec::new(),
+                    observed: Observed::default(),
                     note: String::new(),
                     skipped: false,
                 };
@@ -458,6 +530,23 @@ impl Workout {
                 };
                 note.clone_from(text);
             }
+            Change::Drops { set, done } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                if set.done.is_none() {
+                    return Err(Why::NotDone);
+                }
+                if done.len() > MAX_DROPS {
+                    return Err(Why::TooMany);
+                }
+                set.dropped.clone_from(done);
+            }
+            Change::Observe { set, observed } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                if observed.setup.chars().count() > MAX_SETUP {
+                    return Err(Why::TooLong);
+                }
+                set.observed.clone_from(observed);
+            }
             // A finished workout is moved as a whole: it took as long as it took.
             Change::StartedAt { at } => {
                 let moved = at.saturating_sub(self.started_at);
@@ -512,6 +601,7 @@ impl Workout {
         let unplanned = |mut set: Set| {
             // The reps still make sense for another exercise; the weights do not.
             (set.planned, set.back_off, set.aim.weight) = (None, None, None);
+            set.drops.clear();
             set
         };
         if !split {
@@ -536,7 +626,8 @@ impl Workout {
     }
 }
 
-fn added(id: &str, exercise: Exercise) -> Entry {
+/// An exercise that no program planned, without sets.
+pub fn added(id: &str, exercise: Exercise) -> Entry {
     Entry {
         id: id.to_string(),
         exercise,
@@ -556,7 +647,10 @@ fn added(id: &str, exercise: Exercise) -> Entry {
 /// The sets of a planned exercise for the engine: the ones shown, and the planned ones
 /// that were removed, as not done, each back in its place.
 fn sets_done(entry: &Entry) -> Vec<SetDone> {
-    let shown = |set: &Set| SetDone { role: set.role, planned: set.planned, done: set.done };
+    // A set that did not go as it should has no reps for the program.
+    let reps = |set: &Set, done: Performed| if set.observed.counts() { done.reps } else { 0 };
+    let done = |set: &Set| set.done.map(|done| Performed { reps: reps(set, done), ..done });
+    let shown = |set: &Set| SetDone { role: set.role, planned: set.planned, done: done(set) };
     let mut sets: Vec<(&str, SetDone)> =
         entry.sets.iter().map(|set| (set.id.as_str(), shown(set))).collect();
     // The last one removed first: the set it was before is then back already.
@@ -597,6 +691,7 @@ pub(crate) fn replay(record: &Record) -> Replay {
         finished_at: None,
         discarded_at: None,
         source: record.start.source.clone(),
+        title: record.start.title.clone(),
         entries: record.start.entries.clone(),
         note: String::new(),
         undo: None,

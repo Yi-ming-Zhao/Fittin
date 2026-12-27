@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import 'pick_file.dart';
 import 'platform.dart';
 
 const _key = 'fittin.prefs';
@@ -123,6 +124,9 @@ class _WebDevice implements Device {
     Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
     return true;
   }
+
+  @override
+  Future<String?> pickTextFile() => pickText();
 
   @override
   Future<void> openUrl(Uri url) async => web.window.open('$url', '_blank', 'noopener');

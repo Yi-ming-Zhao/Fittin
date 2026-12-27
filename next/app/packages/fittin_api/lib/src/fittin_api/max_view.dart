@@ -66,9 +66,9 @@ class MaxView {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +76,12 @@ class MaxView {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is MaxView &&
-        lift == other.lift &&
-        name == other.name &&
-        kind == other.kind &&
-        max == other.max &&
-        needed == other.needed;
+    return other is MaxView
+      && lift == other.lift
+      && name == other.name
+      && kind == other.kind
+      && max == other.max
+      && needed == other.needed;
   }
 
   @override
@@ -99,12 +99,12 @@ class MaxView {
 
     assert(() {
       fullString = '$runtimeType('
-          'lift: $lift, '
-          'name: $name, '
-          'kind: $kind, '
-          'max: $max, '
-          'needed: $needed'
-          ')';
+        'lift: $lift, '
+        'name: $name, '
+        'kind: $kind, '
+        'max: $max, '
+        'needed: $needed'
+        ')';
       return true;
     }());
 

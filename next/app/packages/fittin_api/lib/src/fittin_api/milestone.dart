@@ -72,9 +72,9 @@ class Milestone {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class Milestone {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Milestone &&
-        exercise == other.exercise &&
-        set == other.set &&
-        kind == other.kind &&
-        gain == other.gain &&
-        daysAgo == other.daysAgo &&
-        unread == other.unread;
+    return other is Milestone
+      && exercise == other.exercise
+      && set == other.set
+      && kind == other.kind
+      && gain == other.gain
+      && daysAgo == other.daysAgo
+      && unread == other.unread;
   }
 
   @override
@@ -107,13 +107,13 @@ class Milestone {
 
     assert(() {
       fullString = '$runtimeType('
-          'exercise: $exercise, '
-          'set: $set, '
-          'kind: $kind, '
-          'gain: $gain, '
-          'daysAgo: $daysAgo, '
-          'unread: $unread'
-          ')';
+        'exercise: $exercise, '
+        'set: $set, '
+        'kind: $kind, '
+        'gain: $gain, '
+        'daysAgo: $daysAgo, '
+        'unread: $unread'
+        ')';
       return true;
     }());
 

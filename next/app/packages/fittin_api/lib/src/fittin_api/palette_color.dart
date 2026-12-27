@@ -48,9 +48,9 @@ class PaletteColor {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -58,7 +58,9 @@ class PaletteColor {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PaletteColor && part == other.part && color == other.color;
+    return other is PaletteColor
+      && part == other.part
+      && color == other.color;
   }
 
   @override
@@ -73,9 +75,9 @@ class PaletteColor {
 
     assert(() {
       fullString = '$runtimeType('
-          'part: $part, '
-          'color: $color'
-          ')';
+        'part: $part, '
+        'color: $color'
+        ')';
       return true;
     }());
 

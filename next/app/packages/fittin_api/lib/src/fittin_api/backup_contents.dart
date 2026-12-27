@@ -54,9 +54,9 @@ class BackupContents {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class BackupContents {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BackupContents &&
-        workouts == other.workouts &&
-        newestAt == other.newestAt &&
-        missing == other.missing;
+    return other is BackupContents
+      && workouts == other.workouts
+      && newestAt == other.newestAt
+      && missing == other.missing;
   }
 
   @override
@@ -83,10 +83,10 @@ class BackupContents {
 
     assert(() {
       fullString = '$runtimeType('
-          'workouts: $workouts, '
-          'newestAt: $newestAt, '
-          'missing: $missing'
-          ')';
+        'workouts: $workouts, '
+        'newestAt: $newestAt, '
+        'missing: $missing'
+        ')';
       return true;
     }());
 

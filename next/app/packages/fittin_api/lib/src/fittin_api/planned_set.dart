@@ -9,6 +9,7 @@ class PlannedSet {
     this.rpe,
     required this.optional,
     required this.target,
+    required this.drops,
   });
 
   static PlannedSet deserialize(BinaryDeserializer deserializer) {
@@ -19,6 +20,7 @@ class PlannedSet {
       rpe: TraitHelpers.deserializeOptionF64(deserializer),
       optional: deserializer.deserializeBool(),
       target: Target.deserialize(deserializer),
+      drops: TraitHelpers.deserializeVectorDropSet(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -38,6 +40,7 @@ class PlannedSet {
   final double? rpe;
   final bool optional;
   final Target target;
+  final List<DropSet> drops;
 
   PlannedSet copyWith({
     Role? role,
@@ -45,6 +48,7 @@ class PlannedSet {
     double? Function()? rpe,
     bool? optional,
     Target? target,
+    List<DropSet>? drops,
   }) {
     return PlannedSet(
       role: role ?? this.role,
@@ -52,6 +56,7 @@ class PlannedSet {
       rpe: rpe == null ? this.rpe : rpe(),
       optional: optional ?? this.optional,
       target: target ?? this.target,
+      drops: drops ?? this.drops,
     );
   }
 
@@ -62,13 +67,14 @@ class PlannedSet {
     TraitHelpers.serializeOptionF64(rpe, serializer);
     serializer.serializeBool(optional);
     target.serialize(serializer);
+    TraitHelpers.serializeVectorDropSet(drops, serializer);
     serializer.decreaseContainerDepth();
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -76,12 +82,13 @@ class PlannedSet {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlannedSet &&
-        role == other.role &&
-        reps == other.reps &&
-        rpe == other.rpe &&
-        optional == other.optional &&
-        target == other.target;
+    return other is PlannedSet
+      && role == other.role
+      && reps == other.reps
+      && rpe == other.rpe
+      && optional == other.optional
+      && target == other.target
+      && listEquals(drops, other.drops);
   }
 
   @override
@@ -91,6 +98,7 @@ class PlannedSet {
         rpe,
         optional,
         target,
+        drops,
       );
 
   @override
@@ -99,12 +107,13 @@ class PlannedSet {
 
     assert(() {
       fullString = '$runtimeType('
-          'role: $role, '
-          'reps: $reps, '
-          'rpe: $rpe, '
-          'optional: $optional, '
-          'target: $target'
-          ')';
+        'role: $role, '
+        'reps: $reps, '
+        'rpe: $rpe, '
+        'optional: $optional, '
+        'target: $target, '
+        'drops: $drops'
+        ')';
       return true;
     }());
 

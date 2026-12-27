@@ -72,9 +72,9 @@ class Suggestion {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -82,13 +82,13 @@ class Suggestion {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Suggestion &&
-        basis == other.basis &&
-        sure == other.sure &&
-        lessPercent == other.lessPercent &&
-        done == other.done &&
-        doneAt == other.doneAt &&
-        max == other.max;
+    return other is Suggestion
+      && basis == other.basis
+      && sure == other.sure
+      && lessPercent == other.lessPercent
+      && done == other.done
+      && doneAt == other.doneAt
+      && max == other.max;
   }
 
   @override
@@ -107,13 +107,13 @@ class Suggestion {
 
     assert(() {
       fullString = '$runtimeType('
-          'basis: $basis, '
-          'sure: $sure, '
-          'lessPercent: $lessPercent, '
-          'done: $done, '
-          'doneAt: $doneAt, '
-          'max: $max'
-          ')';
+        'basis: $basis, '
+        'sure: $sure, '
+        'lessPercent: $lessPercent, '
+        'done: $done, '
+        'doneAt: $doneAt, '
+        'max: $max'
+        ')';
       return true;
     }());
 

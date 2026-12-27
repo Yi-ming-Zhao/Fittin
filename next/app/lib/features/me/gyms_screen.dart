@@ -535,15 +535,21 @@ class _PlateTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: Space.x1),
           child: Column(
             children: [
-              PlateDisc(
+              PlatePicture(
                 weight: stock.plate.value,
-                kg: isKg(stock.plate.unit),
-                label: number(stock.plate.value),
+                unit: unitText(stock.plate.unit),
                 missing: none,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: Space.x1),
               Text(
-                otherUnit && !none ? '${unitText(stock.plate.unit)} · $pairs' : pairs,
+                otherUnit ? weightText(stock.plate) : number(stock.plate.value),
+                maxLines: 1,
+                style: type
+                    .numberAt(17, weight: FontWeight.w600)
+                    .copyWith(color: none ? t.fgMuted : t.fg),
+              ),
+              Text(
+                pairs,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: type.label.copyWith(
@@ -581,11 +587,8 @@ class _AddSize extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: Space.x1),
           child: Column(
             children: [
-              SizedBox.square(
-                dimension: 64,
-                child: Icon(Icons.add_rounded, size: 22, color: t.fgDim),
-              ),
-              const SizedBox(height: 6),
+              SizedBox(height: 68, child: Icon(Icons.add_rounded, size: 24, color: t.fgDim)),
+              const SizedBox(height: Space.x1),
               Text(
                 label,
                 maxLines: 1,

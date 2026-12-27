@@ -9,29 +9,21 @@ abstract class ExerciseProblem {
   static ExerciseProblem deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0:
-        return ExerciseProblemNoName.load(deserializer);
-      case 1:
-        return ExerciseProblemName.load(deserializer);
-      case 2:
-        return ExerciseProblemStep.load(deserializer);
-      case 3:
-        return ExerciseProblemNoMuscle.load(deserializer);
-      case 4:
-        return ExerciseProblemMuscleTwice.load(deserializer);
-      case 5:
-        return ExerciseProblemTechniques.load(deserializer);
-      case 6:
-        return ExerciseProblemTags.load(deserializer);
-      default:
-        throw Exception('Unknown variant index for ExerciseProblem: ' + index.toString());
+      case 0: return ExerciseProblemNoName.load(deserializer);
+      case 1: return ExerciseProblemName.load(deserializer);
+      case 2: return ExerciseProblemStep.load(deserializer);
+      case 3: return ExerciseProblemNoMuscle.load(deserializer);
+      case 4: return ExerciseProblemMuscleTwice.load(deserializer);
+      case 5: return ExerciseProblemTechniques.load(deserializer);
+      case 6: return ExerciseProblemTags.load(deserializer);
+      default: throw Exception('Unknown variant index for ExerciseProblem: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   static ExerciseProblem bincodeDeserialize(Uint8List input) {
@@ -44,13 +36,16 @@ abstract class ExerciseProblem {
   }
 }
 
+
 @immutable
 class ExerciseProblemNoName extends ExerciseProblem {
-  const ExerciseProblemNoName() : super();
+  const ExerciseProblemNoName(
+  ) : super();
 
   static ExerciseProblemNoName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemNoName();
+    final instance = ExerciseProblemNoName(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -78,7 +73,7 @@ class ExerciseProblemNoName extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -88,11 +83,13 @@ class ExerciseProblemNoName extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemName extends ExerciseProblem {
-  const ExerciseProblemName() : super();
+  const ExerciseProblemName(
+  ) : super();
 
   static ExerciseProblemName load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemName();
+    final instance = ExerciseProblemName(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -120,7 +117,7 @@ class ExerciseProblemName extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -130,11 +127,13 @@ class ExerciseProblemName extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemStep extends ExerciseProblem {
-  const ExerciseProblemStep() : super();
+  const ExerciseProblemStep(
+  ) : super();
 
   static ExerciseProblemStep load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemStep();
+    final instance = ExerciseProblemStep(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -162,7 +161,7 @@ class ExerciseProblemStep extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -172,11 +171,13 @@ class ExerciseProblemStep extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemNoMuscle extends ExerciseProblem {
-  const ExerciseProblemNoMuscle() : super();
+  const ExerciseProblemNoMuscle(
+  ) : super();
 
   static ExerciseProblemNoMuscle load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemNoMuscle();
+    final instance = ExerciseProblemNoMuscle(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -204,7 +205,7 @@ class ExerciseProblemNoMuscle extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -214,11 +215,13 @@ class ExerciseProblemNoMuscle extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemMuscleTwice extends ExerciseProblem {
-  const ExerciseProblemMuscleTwice() : super();
+  const ExerciseProblemMuscleTwice(
+  ) : super();
 
   static ExerciseProblemMuscleTwice load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemMuscleTwice();
+    final instance = ExerciseProblemMuscleTwice(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -246,7 +249,7 @@ class ExerciseProblemMuscleTwice extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -256,11 +259,13 @@ class ExerciseProblemMuscleTwice extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemTechniques extends ExerciseProblem {
-  const ExerciseProblemTechniques() : super();
+  const ExerciseProblemTechniques(
+  ) : super();
 
   static ExerciseProblemTechniques load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemTechniques();
+    final instance = ExerciseProblemTechniques(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -288,7 +293,7 @@ class ExerciseProblemTechniques extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 
@@ -298,11 +303,13 @@ class ExerciseProblemTechniques extends ExerciseProblem {
 
 @immutable
 class ExerciseProblemTags extends ExerciseProblem {
-  const ExerciseProblemTags() : super();
+  const ExerciseProblemTags(
+  ) : super();
 
   static ExerciseProblemTags load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ExerciseProblemTags();
+    final instance = ExerciseProblemTags(
+    );
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -330,7 +337,7 @@ class ExerciseProblemTags extends ExerciseProblem {
 
     assert(() {
       fullString = '$runtimeType('
-          ')';
+        ')';
       return true;
     }());
 

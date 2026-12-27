@@ -16,7 +16,7 @@ use fittin_plan::program::{Exercise, Role};
 use fittin_session::Workout;
 
 use crate::convert::{bad, formula, ms, share, weight};
-use crate::numbers::{difference, timed, total};
+use crate::numbers::{difference, drops_volume, timed, total};
 use crate::wire::{
     CurrentEstimate, Date, DoneSet, EstimatedBy, ExerciseDay, ExerciseName, ExerciseProgress,
     Failure, FormulaEstimate, Improved, LiftProgress, LiftTrend, Milestone, NewRecord, Overview,
@@ -323,6 +323,18 @@ pub(crate) fn wire_date(day: Day) -> Date {
     Date { year, month, day }
 }
 
+pub(crate) fn core_day(date: Date) -> Result<Day, Failure> {
+    let Date { year, month, day } = date;
+    let day = analytics::Date { year, month, day }.day();
+    day.ok_or_else(|| bad(format!("{date:?} is not a day")))
+}
+
+impl Finished {
+    pub(crate) fn newest_first(&self) -> impl Iterator<Item = &Workout> {
+        self.0.iter().rev().map(AsRef::as_ref)
+    }
+}
+
 impl<'a> Past<'a> {
     /// Exercises that were skipped, warm-ups and sets that were not done say nothing.
     fn add(&mut self, workout: &'a Workout, offset: i64) {
@@ -333,7 +345,16 @@ impl<'a> Past<'a> {
             let sets = work.filter_map(|set| {
                 let done = set.done?;
                 let (weight, reps, rpe) = (done.weight, done.reps, done.rpe);
-                Some(Done { id: &set.id, weight, reps, rpe, timed })
+                Some(Done {
+                    id: &set.id,
+                    weight,
+                    reps,
+                    rpe,
+                    timed,
+                    left: set.observed.left,
+                    comparable: set.observed.is_comparable(),
+                    drops: drops_volume(timed, set),
+                })
             });
             let sets: Vec<Done> = sets.collect();
             if sets.is_empty() {

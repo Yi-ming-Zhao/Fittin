@@ -90,9 +90,9 @@ class ProgramForm {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -100,16 +100,16 @@ class ProgramForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramForm &&
-        id == other.id &&
-        version == other.version &&
-        language == other.language &&
-        name == other.name &&
-        description == other.description &&
-        repeats == other.repeats &&
-        listEquals(lifts, other.lifts) &&
-        listEquals(tracks, other.tracks) &&
-        listEquals(blocks, other.blocks);
+    return other is ProgramForm
+      && id == other.id
+      && version == other.version
+      && language == other.language
+      && name == other.name
+      && description == other.description
+      && repeats == other.repeats
+      && listEquals(lifts, other.lifts)
+      && listEquals(tracks, other.tracks)
+      && listEquals(blocks, other.blocks);
   }
 
   @override
@@ -131,16 +131,16 @@ class ProgramForm {
 
     assert(() {
       fullString = '$runtimeType('
-          'id: $id, '
-          'version: $version, '
-          'language: $language, '
-          'name: $name, '
-          'description: $description, '
-          'repeats: $repeats, '
-          'lifts: $lifts, '
-          'tracks: $tracks, '
-          'blocks: $blocks'
-          ')';
+        'id: $id, '
+        'version: $version, '
+        'language: $language, '
+        'name: $name, '
+        'description: $description, '
+        'repeats: $repeats, '
+        'lifts: $lifts, '
+        'tracks: $tracks, '
+        'blocks: $blocks'
+        ')';
       return true;
     }());
 

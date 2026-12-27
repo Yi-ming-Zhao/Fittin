@@ -54,9 +54,9 @@ class ProgramCode {
   }
 
   Uint8List bincodeSerialize() {
-    final serializer = BincodeSerializer();
-    serialize(serializer);
-    return serializer.bytes;
+      final serializer = BincodeSerializer();
+      serialize(serializer);
+      return serializer.bytes;
   }
 
   @override
@@ -64,7 +64,10 @@ class ProgramCode {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramCode && text == other.text && qr == other.qr && fitsQr == other.fitsQr;
+    return other is ProgramCode
+      && text == other.text
+      && qr == other.qr
+      && fitsQr == other.fitsQr;
   }
 
   @override
@@ -80,10 +83,10 @@ class ProgramCode {
 
     assert(() {
       fullString = '$runtimeType('
-          'text: $text, '
-          'qr: $qr, '
-          'fitsQr: $fitsQr'
-          ')';
+        'text: $text, '
+        'qr: $qr, '
+        'fitsQr: $fitsQr'
+        ')';
       return true;
     }());
 
