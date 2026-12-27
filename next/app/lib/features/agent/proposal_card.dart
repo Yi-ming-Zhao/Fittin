@@ -34,6 +34,42 @@ class _ProposalCardState extends State<ProposalCard> {
     if (mounted) setState(() => _deciding = null);
   }
 
+  /// Side by side, or one above the other where large text leaves no room for both.
+  Widget _buttons(AgentStrings w) => LayoutBuilder(
+    builder: (context, box) {
+      final beside = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 230;
+      final no = SecondaryButton(
+        key: const Key('proposal-no'),
+        label: w.decline,
+        expand: !beside,
+        onPressed: _deciding == null ? () => _decide(false) : null,
+      );
+      final yes = PrimaryButton(
+        key: const Key('proposal-yes'),
+        label: w.confirm,
+        icon: Icons.check_rounded,
+        loading: _deciding ?? false,
+        onPressed: _deciding == null ? () => _decide(true) : null,
+      );
+      return beside
+          ? Row(
+              children: [
+                no,
+                const SizedBox(width: Space.x3),
+                Expanded(child: yes),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                yes,
+                const SizedBox(height: Space.x2),
+                no,
+              ],
+            );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final proposal = widget.proposal;
@@ -122,28 +158,7 @@ class _ProposalCardState extends State<ProposalCard> {
             _CopyNote(w.copy(copy)),
           ],
           const SizedBox(height: Space.x5),
-          Row(
-            children: [
-              Expanded(
-                child: SecondaryButton(
-                  key: const Key('proposal-no'),
-                  label: w.decline,
-                  onPressed: _deciding == null ? () => _decide(false) : null,
-                ),
-              ),
-              const SizedBox(width: Space.x3),
-              Expanded(
-                flex: 2,
-                child: PrimaryButton(
-                  key: const Key('proposal-yes'),
-                  label: w.confirm,
-                  icon: Icons.check_rounded,
-                  loading: _deciding ?? false,
-                  onPressed: _deciding == null ? () => _decide(true) : null,
-                ),
-              ),
-            ],
-          ),
+          _buttons(w),
         ],
       ),
     );
@@ -480,12 +495,13 @@ class _DecidedLineState extends State<DecidedLine> {
                     color: done ? t.fg : t.fgDim,
                   ),
                 ),
-                Text(
-                  [?change, if (!done) state].join(' · '),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
-                ),
+                if (change != null || !done)
+                  Text(
+                    [?change, if (!done) state].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.label.copyWith(color: t.fgMuted, fontFeatures: tabular),
+                  ),
               ],
             ),
           ),
