@@ -51,11 +51,7 @@ class _DumbbellGlyphState extends State<DumbbellGlyph> {
   @override
   void initState() {
     super.initState();
-    unawaited(
-      EquipmentImages.instance.load([
-        for (var i = 0; i < EquipmentParts.bells.length; i++) 'bell_$i',
-      ]),
-    );
+    unawaited(EquipmentImages.instance.load(EquipmentImages.dumbbells));
   }
 
   /// The size of a rack that weighs this much, or the nearest lighter one.
@@ -90,7 +86,6 @@ class _DumbbellGlyphState extends State<DumbbellGlyph> {
                   label: widget.weight,
                   pair: widget.perHand,
                   floorShadow: t.shadowStrong,
-                  labelStyle: type.numberAt(11, weight: FontWeight.w700),
                 ),
               ),
             ),
@@ -118,7 +113,6 @@ class DumbbellPainter extends CustomPainter {
     required this.label,
     required this.pair,
     required this.floorShadow,
-    required this.labelStyle,
   }) : super(repaint: images);
 
   final EquipmentImages images;
@@ -128,7 +122,6 @@ class DumbbellPainter extends CustomPainter {
   final String label;
   final bool pair;
   final Color floorShadow;
-  final TextStyle labelStyle;
 
   static const _a = EquipmentParts.bellAzimuth * math.pi / 180;
   static const _e = EquipmentParts.bellElevation * math.pi / 180;
@@ -233,7 +226,7 @@ class DumbbellPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: label,
-          style: labelStyle.copyWith(color: color, fontSize: 100, height: 1, letterSpacing: -2),
+          style: equipmentLetters.copyWith(color: color, fontSize: 100, letterSpacing: -2),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
@@ -254,9 +247,5 @@ class DumbbellPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(DumbbellPainter old) =>
-      old.size != size ||
-      old.label != label ||
-      old.pair != pair ||
-      old.floorShadow != floorShadow ||
-      old.labelStyle != labelStyle;
+      old.size != size || old.label != label || old.pair != pair || old.floorShadow != floorShadow;
 }

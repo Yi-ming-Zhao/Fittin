@@ -13,6 +13,14 @@ import '../palettes.dart';
 import 'equipment_images.dart';
 import 'equipment_parts.dart';
 
+/// The letters on equipment: the same in every palette, like the rendered ones.
+const equipmentLetters = TextStyle(
+  fontFamily: 'Inter',
+  fontWeight: FontWeight.w700,
+  height: 1,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
 /// A plate to draw: its rendered part, and its weight as text when it is a size that was not
 /// rendered (a blank plate then carries the text).
 @immutable
@@ -26,17 +34,12 @@ class DrawnPlate {
       return DrawnPlate._(weight, unit, key, known.diameter, known.thickness, _paint(weight, unit));
     }
     // A size nobody makes for competitions: as wide as the next lighter one that is.
-    PlateMeasure? like;
-    var best = 0.0;
-    for (final MapEntry(key: name, value: size) in EquipmentParts.plates.entries) {
-      if (!name.startsWith(unit)) continue;
-      final other = double.parse(name.substring(2).replaceAll('_', '.'));
-      if (like == null || (other <= weight ? other > best : best > weight && other < best)) {
-        like = size;
-        best = other;
-      }
-    }
-    return DrawnPlate._(weight, unit, 'blank_$unit', like!.diameter, like.thickness, 'iron');
+    final sizes = [
+      for (final MapEntry(key: name, value: size) in EquipmentParts.plates.entries)
+        if (name.startsWith(unit)) (double.parse(name.substring(2).replaceAll('_', '.')), size),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final like = sizes.lastWhere((it) => it.$1 <= weight, orElse: () => sizes.first).$2;
+    return DrawnPlate._(weight, unit, 'blank_$unit', like.diameter, like.thickness, 'iron');
   }
 
   final double weight;
@@ -77,8 +80,8 @@ class DrawnPlate {
 
 /// One load, or a step on the way from one load to the next.
 @immutable
-class BarLoad {
-  const BarLoad(this.plates, {this.before, this.progress = 1});
+class SleeveLoad {
+  const SleeveLoad(this.plates, {this.before, this.progress = 1});
 
   /// From the inside out.
   final List<DrawnPlate> plates;
@@ -89,7 +92,7 @@ class BarLoad {
 
   @override
   bool operator ==(Object other) =>
-      other is BarLoad &&
+      other is SleeveLoad &&
       other.progress == progress &&
       listEquals(other.plates, plates) &&
       listEquals(other.before, before);
@@ -106,13 +109,13 @@ const _halfShaft = 655.0, _flange = 12.0;
 typedef _Placed = ({DrawnPlate plate, double at, double shown});
 
 /// Where every plate and the collar are, from the inside out.
-({List<_Placed> plates, double end}) _place(BarLoad load) {
-  final before = load.before ?? load.plates;
+({List<_Placed> plates, double end}) _place(SleeveLoad load) {
+  final p = load.progress;
+  final before = p >= 1 ? load.plates : load.before ?? load.plates;
   var kept = 0;
   while (kept < before.length && kept < load.plates.length && before[kept] == load.plates[kept]) {
     kept++;
   }
-  final p = load.progress;
   // First the old plates come off, then the new ones go on.
   final leaving = before.length > kept, coming = load.plates.length > kept;
   final off = p >= 1 ? 1.0 : Curves.easeInCubic.transform((p / (coming ? 0.45 : 1)).clamp(0, 1));
@@ -123,11 +126,12 @@ typedef _Placed = ({DrawnPlate plate, double at, double shown});
         );
 
   final plates = <_Placed>[];
-  double stack(List<DrawnPlate> all) => all.fold(0, (sum, plate) => sum + plate.thickness + 0.2);
-  final squeeze = math.min(
-    1.0,
-    (_sleeve - _collar - 4) / math.max(1, math.max(stack(load.plates), stack(before))),
+  // More plates than a sleeve holds stand closer.
+  double fit(List<DrawnPlate> all) => math.min(
+    1,
+    (_sleeve - _collar - 4) / all.fold(1.0, (sum, plate) => sum + plate.thickness + 0.2),
   );
+  final squeeze = ui.lerpDouble(fit(before), fit(load.plates), p)!;
   var x = 0.0;
   for (final plate in load.plates.take(kept)) {
     plates.add((plate: plate, at: x, shown: 1));
@@ -203,18 +207,11 @@ Float64List facePlane(double azimuth, double elevation, Offset at, double scale)
 /// One sleeve close up, from the end of the bar and a little from the side; the lifter's end
 /// runs out of the picture on the left.
 class StagePainter extends _EquipmentPainter {
-  StagePainter({
-    required EquipmentImages images,
-    required this.load,
-    required this.floorShadow,
-    required this.labelStyle,
-  }) : super(images);
+  StagePainter({required EquipmentImages images, required this.load, required this.floorShadow})
+    : super(images);
 
-  final BarLoad load;
+  final SleeveLoad load;
   final Color floorShadow;
-
-  /// The type of a weight on a plate that has no picture of its own.
-  final TextStyle labelStyle;
 
   @override
   Map<String, EquipmentPart> get parts => EquipmentParts.stage;
@@ -230,17 +227,7 @@ class StagePainter extends _EquipmentPainter {
   void paint(Canvas canvas, Size size) {
     if (images['stage_bar'] == null) return;
     final placed = _place(load);
-    // A 450 mm plate, the slope of the stack and a little floor fill the height; the plates,
-    // the sleeve and a hand's width of shaft the width.
-    final face = math.cos(EquipmentParts.stageAzimuth * math.pi / 180);
-    final slope = math.max(30.0, _lastBig(placed.plates) * _axis.dy);
-    final right = _sleeve * _axis.dx + _sleeveR * face + 4;
-    final scale = math.min(size.height / (452 + slope), size.width / (right + 225 * face + 40));
-    final shown = math.min(size.width, (right + 780 * _axis.dx) * scale);
-    final flange = Offset(
-      (size.width + shown) / 2 - right * scale,
-      size.height / 2 - (slope / 2 + 1) * scale,
-    );
+    final (:scale, :flange, :shown) = _frame(size);
     Offset at(double x) => flange + _axis * (x * scale);
 
     _floor(canvas, placed.plates, at, scale);
@@ -258,8 +245,13 @@ class StagePainter extends _EquipmentPainter {
       canvas.save();
       canvas.clipPath(_sleeveFrom(placed.end, at, scale));
       part(canvas, 'bar', flange, scale);
+      // The plate mirrored in the chrome, up to the end of the bar.
       canvas.clipPath(
-        Path.combine(PathOperation.difference, Path()..addRect(layer), _ring(at(_sleeve), scale)),
+        Path.combine(
+          PathOperation.difference,
+          _sleeveFrom(placed.end, at, scale, to: _sleeve),
+          _ring(at(_sleeve), scale),
+        ),
       );
       part(canvas, 'sleeve_$paint', end, scale);
       canvas.restore();
@@ -269,8 +261,41 @@ class StagePainter extends _EquipmentPainter {
     canvas.restore();
   }
 
-  static double _lastBig(List<_Placed> plates) =>
-      plates.where((it) => it.plate.diameter >= 400).fold(0.0, (x, it) => math.max(x, it.at));
+  /// How big the picture is and where the flange stands. While plates move, it glides from
+  /// what fits the old load to what fits the new one.
+  ({double scale, Offset flange, double shown}) _frame(Size size) {
+    final before = load.before;
+    final (slope, right) = _room(load.plates);
+    final (oldSlope, oldRight) = before == null ? (slope, right) : _room(before);
+    final p = Curves.easeInOut.transform(load.progress);
+    final down = ui.lerpDouble(oldSlope, slope, p)!, wide = ui.lerpDouble(oldRight, right, p)!;
+    // A 450 mm plate, the slope of the stack and a little floor fill the height; the plates,
+    // the sleeve and a hand's width of shaft the width.
+    final scale = math.min(size.height / (452 + down), size.width / (wide + 225 * _face + 40));
+    final shown = math.min(size.width, (wide + 780 * _axis.dx) * scale);
+    return (
+      scale: scale,
+      flange: Offset(
+        (size.width + shown) / 2 - wide * scale,
+        size.height / 2 - (down / 2 + 1) * scale,
+      ),
+      shown: shown,
+    );
+  }
+
+  /// How much of its height a round face keeps as width.
+  static final _face = math.cos(EquipmentParts.stageAzimuth * math.pi / 180);
+
+  /// What a load needs, in mm on the screen: down from the innermost big plate to the
+  /// outermost, and to the right of the flange.
+  static (double, double) _room(List<DrawnPlate> plates) {
+    var down = 30.0, right = _sleeve * _axis.dx + _sleeveR * _face;
+    for (final (:plate, :at, shown: _) in _place(SleeveLoad(plates)).plates) {
+      if (plate.diameter >= 400) down = math.max(down, at * _axis.dy);
+      right = math.max(right, (at + plate.thickness) * _axis.dx + plate.diameter / 2 * _face);
+    }
+    return (down, right + 4);
+  }
 
   /// The shaft goes on out of the picture.
   void _fade(Canvas canvas, Size size, double shown) {
@@ -298,10 +323,9 @@ class StagePainter extends _EquipmentPainter {
     final text = TextPainter(
       text: TextSpan(
         text: DrawnPlate.number(plate.weight),
-        style: labelStyle.copyWith(
+        style: equipmentLetters.copyWith(
           color: OlympicEquipmentPalette.labelLight.withValues(alpha: 0.9 * it.shown),
           fontSize: 44 * size,
-          height: 1,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -330,7 +354,7 @@ class StagePainter extends _EquipmentPainter {
     double shown,
   ) {
     final depth = plate?.thickness ?? 40;
-    final outer = radius + 8 + depth * 1.1;
+    final outer = radius + 4 + depth;
     canvas.save();
     canvas.transform(
       facePlane(EquipmentParts.stageAzimuth, EquipmentParts.stageElevation, at, scale),
@@ -344,9 +368,9 @@ class StagePainter extends _EquipmentPainter {
           Offset(depth * 0.22, depth * 0.34),
           outer,
           [
-            _black.withValues(alpha: 0.62 * shown),
-            _black.withValues(alpha: 0.62 * shown),
-            _black.withValues(alpha: 0.2 * shown),
+            _black.withValues(alpha: 0.5 * shown),
+            _black.withValues(alpha: 0.5 * shown),
+            _black.withValues(alpha: 0.16 * shown),
             _black.withValues(alpha: 0),
           ],
           [0, (radius - 2) / outer, (radius + (outer - radius) * 0.45) / outer, 1],
@@ -401,9 +425,9 @@ class StagePainter extends _EquipmentPainter {
 
   /// What can be seen of the sleeve outside of [x]: it starts at the round edge toward the
   /// viewer.
-  Path _sleeveFrom(double x, Offset Function(double) at, double scale) {
+  Path _sleeveFrom(double x, Offset Function(double) at, double scale, {double to = _sleeve + 60}) {
     final side = Offset(-_axis.dy, _axis.dx) * ((_sleeveR + 3) * scale / _axis.distance);
-    final a = at(x), b = at(_sleeve + 60);
+    final a = at(x), b = at(to);
     final rod = Path()
       ..moveTo(a.dx + side.dx, a.dy + side.dy)
       ..lineTo(b.dx + side.dx, b.dy + side.dy)
@@ -414,8 +438,7 @@ class StagePainter extends _EquipmentPainter {
   }
 
   @override
-  bool shouldRepaint(StagePainter old) =>
-      old.load != load || old.floorShadow != floorShadow || old.labelStyle != labelStyle;
+  bool shouldRepaint(StagePainter old) => old.load != load || old.floorShadow != floorShadow;
 }
 
 /// The whole bar from the front, in its true proportions.
@@ -423,7 +446,7 @@ class FrontPainter extends _EquipmentPainter {
   FrontPainter({required EquipmentImages images, required this.load, required this.bothSides})
     : super(images);
 
-  final BarLoad load;
+  final SleeveLoad load;
 
   /// False: plates on the right end only (a landmine, a loading pin).
   final bool bothSides;

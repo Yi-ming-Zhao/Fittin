@@ -227,22 +227,24 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   "102.5 × 5 @8". Warm-up segments are narrower (6 : 10); upcoming sets are `setUpcoming`
   at 34% (warm-ups 22%). The rail is one 48 px tall touch target; screen readers hear
   "set 4 of 6" and can step through it.
-- `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
-  `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
-  green, 5 white, 2.5 black, 1.25 chrome), grey for lb; plates sized by weight with a soft
-  vertical bevel gradient; collar, sleeve, shaft, knurl marks; caption "per side 20 · 15 ·
-  2.5". Draws what the core's `Plates` says, never computes its own. Geometry (1.6's): the
-  drawing is 96 px tall in the set card (`compact` 64 px for lists, no plate labels); the
-  bar spans the width, sleeve ends and collars stay near the ends (≈ 13% in) and the plates
-  fill inward to the shoulders. Plate heights 25/20 kg 72 px, 15 → 62, 10 → 52, 5 → 40,
-  2.5 → 32, 1.25 → 26 (lb by the kg plate they stand in for: 45 → 72, 35 → 62, 25 → 52, 10
-  → 40, 5 → 32, 2.5 → 26); thickness 25 → 12, 20 → 11, 15 → 10, 10 → 8, 5 → 6, 2.5 → 5,
-  1.25 → 4. Plates of 10 kg (25 lb) and up carry their weight, turned, 9 px semibold, white
-  on dark plates, ink on yellow and white. A load too wide for the screen (227.5 kg at
-  320 px) first shortens the sleeve ends, then thins the plates (never shorter plates); the
-  middle keeps at least a quarter of the bar. New plates slide on from the collar while the
-  shoulders move to make room.
-- `DumbbellGlyph` (1.6 `dumbbell_weight_preview.dart`), `BodyweightGlyph`.
+- `PlateBar` — the loaded bar, put together from parts rendered in Blender (`tool/models`,
+  measured after the bar, the calibrated plates and the 2.5 kg collars of IPF meets; no maker's
+  name). It draws what the core's `Plates` says, never computes its own. Colours for kg are the
+  rule book's (25 red, 20 blue, 15 yellow, 10 green, 5 white, 2.5 black, 1.25 and less chrome);
+  lb plates are grey iron. White letters, black ones on yellow and white. Sizes:
+  - `stage` 170 px (session card): one sleeve close up, 40° from the end of the bar and 11° from
+    above; the shaft fades out on the left. The plate faces show their weight.
+  - default 96 px (cards, sheets): the same view, smaller.
+  - `compact` 64 px (lists): the whole 2.2 m bar from the front in its true proportions.
+  Plates keep their true thickness, so they can be counted; a load that does not fit the sleeve is
+  squeezed, never cut off. A weight nobody makes gets a blank iron plate with its number. When the
+  load changes, plates that stay do not move, the others slide off, the new ones on (320 ms, or
+  450 ms for both; none with reduced motion). Caption "Per side 20 · 15 · 2.5".
+- `DumbbellGlyph` — rendered the same way: rubber heads with twelve flats, a knurled steel handle
+  and the weight engraved on a steel plate. 13 sizes from 1 to 100 kg; two of them side by side when
+  the weight is per hand, one when it is the total. 150 px on the `stage`, 90 `large`, 64 in lists.
+  Letters on equipment are Inter 700 in every palette, like the rendered ones.
+- `BodyweightGlyph`.
 - `TabBar` — 1.6 `glass_bottom_nav.dart`: floating glass pill, 64 px tall here (52 in 1.6
   was too small for gym hands), max width 398, 12 px above the safe area; six tabs Today,
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
