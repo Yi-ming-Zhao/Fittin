@@ -14,9 +14,9 @@ import 'agent_controller.dart';
 import 'agent_strings.dart';
 import 'chat_items.dart';
 
-void openAgentSettings(BuildContext context) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => const AgentSettingsScreen()));
+void openAgentSettings(BuildContext context) =>
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const AgentSettingsScreen()));
 
 class AgentSettingsScreen extends StatefulWidget {
   const AgentSettingsScreen({super.key});
@@ -129,7 +129,7 @@ class _AgentSettingsScreenState extends State<AgentSettingsScreen> {
                 children: [
                   for (final size in _sizes)
                     SettingsRow(
-                      label: w.tokens(size),
+                      label: w.contextSize(size),
                       trailing: size == _context
                           ? Icon(Icons.check_rounded, size: 22, color: sheet.tokens.accent)
                           : const SizedBox.shrink(),
@@ -288,7 +288,7 @@ class _AgentSettingsScreenState extends State<AgentSettingsScreen> {
                 icon: Icons.short_text_rounded,
                 label: w.context,
                 sub: w.contextSub,
-                value: w.tokens(_context),
+                value: w.contextSize(_context),
                 onTap: _pickContext,
               ),
             ],
@@ -406,7 +406,10 @@ class _Fact extends StatelessWidget {
             children: [
               Text(title, style: type.body.copyWith(fontWeight: FontWeight.w500)),
               const SizedBox(height: 2),
-              Text(body, style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400)),
+              Text(
+                body,
+                style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400),
+              ),
             ],
           ),
         ),
@@ -591,10 +594,7 @@ class _PreferenceSheetState extends State<_PreferenceSheet> {
         const SizedBox(height: Space.x2),
         Text(
           w.preferenceHelp,
-          style: type.label.copyWith(
-            color: context.tokens.fgMuted,
-            fontWeight: FontWeight.w400,
-          ),
+          style: type.label.copyWith(color: context.tokens.fgMuted, fontWeight: FontWeight.w400),
         ),
         const SizedBox(height: Space.x5),
         PrimaryButton(

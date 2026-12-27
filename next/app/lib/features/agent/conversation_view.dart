@@ -79,8 +79,7 @@ class ConversationViewState extends State<ConversationView> {
     final phase = agent.phase;
     final last = agent.items.lastOrNull;
     // While words arrive under it, the answer itself shows that something goes on.
-    final quiet =
-        phase is ChatPhaseWriting && last is ChatItemAnswer && last.blocks.isNotEmpty;
+    final quiet = phase is ChatPhaseWriting && last is ChatItemAnswer && last.blocks.isNotEmpty;
     return Stack(
       children: [
         NotificationListener<ScrollUpdateNotification>(

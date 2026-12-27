@@ -108,7 +108,10 @@ class _ProposalCardState extends State<ProposalCard> {
           ],
           if (proposal.why.isNotEmpty) ...[
             const SizedBox(height: Space.x4),
-            Text(proposal.why, style: type.body.copyWith(color: t.fgDim, fontFeatures: tabular)),
+            Text(
+              proposal.why,
+              style: type.body.copyWith(color: t.fgDim, fontFeatures: tabular),
+            ),
           ],
           if (proposal.effects.isNotEmpty) ...[
             const SizedBox(height: Space.x4),
@@ -237,22 +240,22 @@ class ChangeRowView extends StatelessWidget {
             if (before != null && after != null) const SizedBox(height: Space.x1),
             if (after != null) Text(after, style: text.copyWith(color: t.fg)),
           ] else
-          Text.rich(
-            TextSpan(
-              children: [
-                if (before != null) TextSpan(text: before, style: gone),
-                if (before != null && after != null)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(Icons.arrow_forward_rounded, size: 16, color: t.fgMuted),
+            Text.rich(
+              TextSpan(
+                children: [
+                  if (before != null) TextSpan(text: before, style: gone),
+                  if (before != null && after != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(Icons.arrow_forward_rounded, size: 16, color: t.fgMuted),
+                      ),
                     ),
-                  ),
-                if (after != null) TextSpan(text: after, style: now),
-              ],
+                  if (after != null) TextSpan(text: after, style: now),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -273,8 +276,7 @@ class _Colors extends StatelessWidget {
     final w = AgentStrings(context.s);
     final t = context.tokens;
     final type = context.type;
-    Color? of(ChangeValue? value) =>
-        value is ChangeValueColor ? parseHexColor(value.value) : null;
+    Color? of(ChangeValue? value) => value is ChangeValueColor ? parseHexColor(value.value) : null;
     return LayoutBuilder(
       builder: (context, box) {
         final across = (box.maxWidth / 76).floor().clamp(3, 6);
@@ -307,7 +309,9 @@ class _Colors extends StatelessWidget {
                         child: Row(
                           children: [
                             for (final color in [?of(row.before), ?of(row.after)])
-                              Expanded(child: ColoredBox(color: color, child: const SizedBox.expand())),
+                              Expanded(
+                                child: ColoredBox(color: color, child: const SizedBox.expand()),
+                              ),
                           ],
                         ),
                       ),

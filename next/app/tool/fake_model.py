@@ -2,6 +2,7 @@
 """A stand-in for a language model, for trying and photographing the AI tab.
 
     python3 tool/fake_model.py [PORT]
+    python3 tool/fake_model.py --answer FILE    the answer to the request in FILE, at once
 
 Then connect the assistant to http://127.0.0.1:PORT/v1 with any model name and any key.
 It speaks the OpenAI-compatible protocol (`/chat/completions`, streamed, with tools), knows
@@ -267,6 +268,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--answer"]:
+        with open(sys.argv[2], encoding="utf-8") as request:
+            sys.stdout.reconfigure(encoding="utf-8")
+            sys.stdout.write("".join(text for _, text in events(json.load(request))))
+        sys.exit()
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8123
     print(f"http://127.0.0.1:{port}/v1")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

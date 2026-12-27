@@ -19,7 +19,7 @@ extension AgentCore on Core {
     RequestSaveAgentSetup(baseUrl: baseUrl, model: model, contextTokens: contextTokens),
   )) {
     ResponseAgentSetupProblems(:final value) => (null, value),
-    final response => ((response as ResponseAgent).value, const []),
+    final response => ((response as ResponseAgent).value, const <AgentSetupProblem>[]),
   };
 
   Future<AgentView> clearAgentSetup() async =>
@@ -45,9 +45,8 @@ extension AgentCore on Core {
   Future<ChatTurn> stopAgent(String chat) async =>
       (await _of<ResponseChatTurn>(RequestStopAgent(chat: chat))).value;
 
-  Future<ChatTurn> resumeAgent(String chat) async => (await _of<ResponseChatTurn>(
-    RequestResumeAgent(chat: chat, offsetMinutes: _offset),
-  )).value;
+  Future<ChatTurn> resumeAgent(String chat) async =>
+      (await _of<ResponseChatTurn>(RequestResumeAgent(chat: chat, offsetMinutes: _offset))).value;
 
   Future<ChatTurn> decideProposal(String id, {required bool confirm}) async =>
       (await _of<ResponseChatTurn>(

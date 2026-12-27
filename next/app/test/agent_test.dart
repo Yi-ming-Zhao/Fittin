@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/bridge/core_me.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/agent/agent_strings.dart';
 import 'package:fittin/features/agent/chat_chart.dart';
@@ -271,7 +270,7 @@ void main() {
 
   testWidgets('a palette is worn when it is confirmed, and taken off again', (tester) async {
     final (app, w) = await connected(tester);
-    final worn = app.state.design.tokens.key;
+    final worn = app.state.design.paletteKey;
     model.calls([
       (
         'propose_palette',
@@ -297,12 +296,12 @@ void main() {
     ]);
     await ask(app, 'Make it darker');
     expect(find.text(w.part(const PalettePartCardio())), findsOneWidget);
-    expect(app.state.design.tokens.key, worn);
+    expect(app.state.design.paletteKey, worn);
     model.says('It is on.');
     await app.tap(find.byKey(const Key('proposal-yes')));
-    expect(app.state.design.tokens.key, startsWith('user-palette:'));
+    expect(app.state.design.paletteKey, startsWith('user-palette:'));
     await app.tap(find.text(w.undo));
-    expect(app.state.design.tokens.key, worn);
+    expect(app.state.design.paletteKey, worn);
   });
 
   testWidgets('an empty conversation begins with questions about the own plan', (tester) async {
@@ -311,7 +310,10 @@ void main() {
     expect(find.text(w.askNext), findsOneWidget);
     model.says('A lighter week.');
     await app.tap(find.text(w.askDeload));
-    expect((model.sent.single.body['messages']! as List).last, containsPair('content', w.askDeload));
+    expect(
+      (model.sent.single.body['messages']! as List).last,
+      containsPair('content', w.askDeload),
+    );
   });
 
   testWidgets('the row in Me says how the connection stands, and opens it', (tester) async {

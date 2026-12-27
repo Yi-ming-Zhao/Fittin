@@ -157,21 +157,14 @@ class _ChatsState extends State<_Chats> {
                             semanticLabel: w.deleteChat,
                             child: SizedBox.square(
                               dimension: Targets.min,
-                              child: Icon(
-                                Icons.delete_outline_rounded,
-                                size: 20,
-                                color: t.fgFaint,
-                              ),
+                              child: Icon(Icons.delete_outline_rounded, size: 20, color: t.fgFaint),
                             ),
                           ),
                         ],
                       ),
                     if (_more)
                       Center(
-                        child: TextAction(
-                          label: w.olderChats,
-                          onPressed: () => _load(older: true),
-                        ),
+                        child: TextAction(label: w.olderChats, onPressed: () => _load(older: true)),
                       ),
                   ],
                 ),

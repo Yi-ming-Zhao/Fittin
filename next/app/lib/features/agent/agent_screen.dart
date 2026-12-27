@@ -62,10 +62,7 @@ class _AgentScreenState extends State<AgentScreen> {
               )
             : _Begin(agent: _agent),
         bottomBar: _agent.hasKey
-            ? Composer(
-                agent: _agent,
-                onSent: () => _conversation.currentState?.follow(),
-              )
+            ? Composer(agent: _agent, onSent: () => _conversation.currentState?.follow())
             : _NeedsKey(host: view.setup!.host),
       );
     },
@@ -517,7 +514,10 @@ class _Point extends StatelessWidget {
               children: [
                 Text(title, style: type.heading),
                 const SizedBox(height: 2),
-                Text(body, style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400)),
+                Text(
+                  body,
+                  style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400),
+                ),
               ],
             ),
           ),

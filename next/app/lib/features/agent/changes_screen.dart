@@ -12,9 +12,8 @@ import 'agent_controller.dart';
 import 'agent_strings.dart';
 import 'proposal_card.dart';
 
-void openAgentChanges(BuildContext context) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => const AgentChangesScreen()));
+void openAgentChanges(BuildContext context) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AgentChangesScreen()));
 
 class AgentChangesScreen extends StatefulWidget {
   const AgentChangesScreen({super.key});
@@ -63,19 +62,10 @@ class _AgentChangesScreenState extends State<AgentChangesScreen> {
     return PageScaffold(
       layout: PageLayout.detail,
       children: [
-        ScreenHeader(
-          eyebrow: w.assistant,
-          title: w.changes,
-          subtitle: w.changesSub,
-          back: true,
-        ),
+        ScreenHeader(eyebrow: w.assistant, title: w.changes, subtitle: w.changesSub, back: true),
         if (failure != null)
           FittinCard(
-            child: ErrorState(
-              title: w.errLoad,
-              body: failureText(s, failure),
-              onRetry: _load,
-            ),
+            child: ErrorState(title: w.errLoad, body: failureText(s, failure), onRetry: _load),
           )
         else if (changes == null)
           for (var i = 0; i < 3; i++)

@@ -64,7 +64,10 @@ class AgentController extends ChangeNotifier {
   bool get connected => view?.setup != null && hasKey;
 
   bool get busy => switch (phase) {
-    ChatPhaseConnecting() || ChatPhaseThinking() || ChatPhaseWriting() || ChatPhaseReading() => true,
+    ChatPhaseConnecting() ||
+    ChatPhaseThinking() ||
+    ChatPhaseWriting() ||
+    ChatPhaseReading() => true,
     _ => false,
   };
 
@@ -246,7 +249,9 @@ class AgentController extends ChangeNotifier {
     final from = items.indexWhere((item) => _idOf(item) == first);
     final before = from < 0 ? items : items.sublist(0, from);
     // What did not change stays the same object, so it is not drawn again.
-    final kept = {for (final item in from < 0 ? const <ChatItem>[] : items.sublist(from)) item: item};
+    final kept = {
+      for (final item in from < 0 ? const <ChatItem>[] : items.sublist(from)) item: item,
+    };
     _tell(() {
       items = [...before, for (final item in turn.items) kept[item] ?? item];
       phase = turn.phase;

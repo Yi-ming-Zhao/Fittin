@@ -171,9 +171,7 @@ class _RoundButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: filled ? t.accent : t.inkFill,
-              border: filled || onPressed == null
-                  ? null
-                  : Border.all(color: t.border, width: 1),
+              border: filled || onPressed == null ? null : Border.all(color: t.border, width: 1),
             ),
             child: Icon(
               icon,

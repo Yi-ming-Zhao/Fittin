@@ -60,9 +60,8 @@ class _FetchCalls implements ModelCalls {
       final reader = response.body?.getReader() as web.ReadableStreamDefaultReader?;
       if (reader == null) throw const CallUnreachable();
       // Keeps the start of a letter whose end is in the next piece.
-      final letters = const Utf8Decoder(
-        allowMalformed: true,
-      ).startChunkedConversion(StringConversionSink.fromStringSink(_Sink(out)));
+      final letters = const Utf8Decoder(allowMalformed: true)
+          .startChunkedConversion(StringConversionSink.fromStringSink(_Sink(out)));
       while (!over) {
         final piece = await reader.read().toDart.timeout(nextWait);
         if (over) return;

@@ -21,7 +21,8 @@ class AgentStrings {
     'An assistant that reads your log and your plan, and helps you change them.',
     '一个能读懂你的记录和计划、也能帮你调整的助手。',
   );
-  String sampleQuestion(String lift) => _('Is my ${lift.toLowerCase()} still going up?', '我的$lift还在进步吗？');
+  String sampleQuestion(String lift) =>
+      _('Is my ${lift.toLowerCase()} still going up?', '我的$lift还在进步吗？');
   String get in30Days => _('in 30 days', '30 天内');
   String get fromYourLog => _('This is from your own log.', '数据来自你自己的训练记录。');
   List<String> get sampleQuestions => s.zh
@@ -32,8 +33,7 @@ class AgentStrings {
           'I have no time on Friday. Change my week.',
         ];
   String get pointReads => _('Numbers from your log', '数字都来自你的记录');
-  String get pointReadsBody =>
-      _('It looks them up. It does not guess.', '它会先查记录，不会凭空猜测。');
+  String get pointReadsBody => _('It looks them up. It does not guess.', '它会先查记录，不会凭空猜测。');
   String get pointConfirm => _('You confirm every change', '每次修改都由你确认');
   String get pointConfirmBody =>
       _('You see before and after. Until you confirm, nothing changes.', '先看修改前后的对比，确认之前什么都不会变。');
@@ -61,14 +61,10 @@ class AgentStrings {
   String get askTitle => _('What do you want to know?', '想了解什么？');
   String get tryThis => _('Try this', '试试这样问');
   String get askNext => _('What should I expect in my next workout?', '下一次训练会是什么样？');
-  String get askReview =>
-      _('What went wrong in my last workouts?', '最近几次训练哪里做得不好？');
+  String get askReview => _('What went wrong in my last workouts?', '最近几次训练哪里做得不好？');
   String get askDeload => _('Add a deload week to my plan', '给我的计划加一个减量周');
   String get askPlan => _('Which plan fits three days a week?', '每周三练，适合哪个计划？');
-  String get askTime => _(
-    'I have little time this week. What can I leave out?',
-    '这周时间不多，哪些可以跳过？',
-  );
+  String get askTime => _('I have little time this week. What can I leave out?', '这周时间不多，哪些可以跳过？');
   String get askHint => _('Ask about your training', '问问你的训练');
   String get steerHint => _('Add something for the next step', '补充说明，下一步会读到');
   String get send => _('Send', '发送');
@@ -79,10 +75,8 @@ class AgentStrings {
   String get toLatest => _('Latest', '最新');
   String get stoppedHere => _('Stopped', '已停止');
   String get lengthHere => _('The model stopped here: it may not write more.', '模型在此停止：已达到长度上限。');
-  String get shortened => _(
-    'This conversation is long. The model no longer sees all of it.',
-    '对话较长，模型已看不到全部内容。',
-  );
+  String get shortened =>
+      _('This conversation is long. The model no longer sees all of it.', '对话较长，模型已看不到全部内容。');
   String get linkCopied => _('Link copied', '链接已复制');
 
   /// What is going on, one line.
@@ -112,9 +106,10 @@ class AgentStrings {
       AgentToolTraining() => of('Your current plan', '当前计划'),
       AgentToolPrograms() => _('$n plans', '$n 个计划'),
       AgentToolProgram() => '$subject · ${_('week $n', '第 $n 周')}',
-      AgentToolHistory() => subject.isEmpty
-          ? _('$n workout${n == 1 ? '' : 's'}', '$n 次训练')
-          : _('$n workout${n == 1 ? '' : 's'} with $subject', '$n 次有$subject的训练'),
+      AgentToolHistory() =>
+        subject.isEmpty
+            ? _('$n workout${n == 1 ? '' : 's'}', '$n 次训练')
+            : _('$n workout${n == 1 ? '' : 's'} with $subject', '$n 次有$subject的训练'),
       AgentToolWorkout() => of('One workout', '一次训练'),
       AgentToolProgress() => _('$subject over $n weeks', '$subject，最近 $n 周'),
       AgentToolExercises() => _('$n exercise${n == 1 ? '' : 's'}', '$n 个动作'),
@@ -187,12 +182,14 @@ class AgentStrings {
   String label(ChangeLabel label) => switch (label) {
     ChangeLabelWorkingWeight() => _('Working weight', '工作重量'),
     ChangeLabelMax(:final kind) => _capital(kindText(s, kind)),
-    ChangeLabelDay(:final number, :final name) => name.isEmpty
-        ? _('Day $number', '第 $number 天')
-        : _('Day $number · $name', '第 $number 天 · $name'),
-    ChangeLabelSet(:final exercise, :final number, :final warmUp) => warmUp
-        ? _('$exercise · warm-up $number', '$exercise · 热身第 $number 组')
-        : _('$exercise · set $number', '$exercise · 第 $number 组'),
+    ChangeLabelDay(:final number, :final name) =>
+      name.isEmpty
+          ? _('Day $number', '第 $number 天')
+          : _('Day $number · $name', '第 $number 天 · $name'),
+    ChangeLabelSet(:final exercise, :final number, :final warmUp) =>
+      warmUp
+          ? _('$exercise · warm-up $number', '$exercise · 热身第 $number 组')
+          : _('$exercise · set $number', '$exercise · 第 $number 组'),
     ChangeLabelExercise(:final name) => name,
     ChangeLabelDate() => _('Date', '日期'),
     ChangeLabelWorkout(:final name) => workoutTitle(s, name),
@@ -277,7 +274,8 @@ class AgentStrings {
 
   // Conversations.
   String get noChats => _('No conversations yet', '还没有对话');
-  String get noChatsBody => _('Your questions are kept here, on this device only.', '你的问题保存在这里，仅限这台设备。');
+  String get noChatsBody =>
+      _('Your questions are kept here, on this device only.', '你的问题保存在这里，仅限这台设备。');
   String get deleteChat => _('Delete conversation', '删除对话');
   String deleteChatTitle(String title) => _('Delete “$title”?', '删除“$title”？');
   String get deleteChatBody => _(
@@ -310,10 +308,7 @@ class AgentStrings {
   String faultBody(AgentFaultKind kind, {required bool web}) => switch (kind) {
     AgentFaultKindNoSetup() => _('Connect one in the settings.', '请在设置中连接。'),
     AgentFaultKindNoKey() => _('Enter it again in the settings.', '请在设置中重新输入。'),
-    AgentFaultKindKey() => _(
-      'Check that it is complete and still valid.',
-      '请检查密钥是否完整、是否仍然有效。',
-    ),
+    AgentFaultKindKey() => _('Check that it is complete and still valid.', '请检查密钥是否完整、是否仍然有效。'),
     AgentFaultKindNotFound() => _(
       'Many addresses end in /v1. The model has to be written exactly as the service names it.',
       '许多地址以 /v1 结尾。模型名称必须与服务中的写法完全一致。',
@@ -324,13 +319,14 @@ class AgentStrings {
     ),
     AgentFaultKindService() => _('It is on their side. Try again in a moment.', '问题在服务一方，请稍后再试。'),
     AgentFaultKindRefused() => _('This is what it said:', '服务的说明：'),
-    AgentFaultKindUnreachable() => web
-        ? _(
-            'Check the address and your connection. Some services do not let web pages ask them; '
-                'the phone app has no such limit.',
-            '请检查地址和网络。有些服务不允许网页直接访问，手机应用没有这个限制。',
-          )
-        : _('Check the address and your connection.', '请检查地址和网络。'),
+    AgentFaultKindUnreachable() =>
+      web
+          ? _(
+              'Check the address and your connection. Some services do not let web pages ask them; '
+                  'the phone app has no such limit.',
+              '请检查地址和网络。有些服务不允许网页直接访问，手机应用没有这个限制。',
+            )
+          : _('Check the address and your connection.', '请检查地址和网络。'),
     AgentFaultKindTimedOut() => _('The service took too long.', '服务响应时间过长。'),
     AgentFaultKindNotAnAnswer() => _(
       'Something answered, but not like an OpenAI-compatible service. Check the address.',
@@ -345,10 +341,7 @@ class AgentStrings {
       'Ask for something smaller, or go on from here.',
       '请缩小问题范围，或从这里继续。',
     ),
-    AgentFaultKindInterrupted() => _(
-      'The app was closed before it was finished.',
-      '回答完成之前应用已关闭。',
-    ),
+    AgentFaultKindInterrupted() => _('The app was closed before it was finished.', '回答完成之前应用已关闭。'),
     _ => '',
   };
 
@@ -394,13 +387,11 @@ class AgentStrings {
     'Not more than the context window of your model. More can cost more.',
     '不要超过模型的上下文长度。读得越多，费用可能越高。',
   );
-  String tokens(int n) => _('${n ~/ 1024}k tokens', '${n ~/ 1024}k tokens');
+  String contextSize(int tokens) => '${tokens ~/ 1024}k tokens';
   String get saveAndTest => _('Save and test', '保存并测试');
   String get testing => _('Testing', '正在测试');
-  String get testNote => _(
-    'The test sends two short sentences and none of your data.',
-    '测试只发送两句短文本，不包含你的数据。',
-  );
+  String get testNote =>
+      _('The test sends two short sentences and none of your data.', '测试只发送两句短文本，不包含你的数据。');
   String get worksTitle => _('It works', '连接成功');
   String get worksBody => _('It can read your log and suggest changes.', '可以读取你的记录并提出修改建议。');
   String get chatOnlyTitle => _('It only talks', '只能聊天');
@@ -417,7 +408,10 @@ class AgentStrings {
 
   String problem(AgentSetupProblem problem) => switch (problem) {
     AgentSetupProblemNoAddress() => _('Enter the address', '请填写地址'),
-    AgentSetupProblemAddress() => _('This is not an address such as https://…/v1', '地址格式应类似 https://…/v1'),
+    AgentSetupProblemAddress() => _(
+      'This is not an address such as https://…/v1',
+      '地址格式应类似 https://…/v1',
+    ),
     AgentSetupProblemNotSecure() => _(
       'Use https. http is only for a server at home.',
       '请使用 https。http 仅限家里的服务器。',
@@ -431,10 +425,8 @@ class AgentStrings {
   String get remembers => _('What it knows about you', '它对你的了解');
   String get remembersSwitch => _('Tell it my preferences', '告诉它我的偏好');
   String remembersSub(int n, int most) => _('$n of $most, on this device only', '$n/$most，仅限这台设备');
-  String get noPreferences => _(
-    'Nothing yet. For example: “I train 3 days a week.”',
-    '还没有。例如：“我每周训练 3 天。”',
-  );
+  String get noPreferences =>
+      _('Nothing yet. For example: “I train 3 days a week.”', '还没有。例如：“我每周训练 3 天。”');
   String get addPreference => _('Add a preference', '添加偏好');
   String get editPreference => _('Change preference', '修改偏好');
   String get preferenceHint => _('I train at home with dumbbells', '我在家用哑铃训练');
@@ -455,10 +447,8 @@ class AgentStrings {
     '费用由你的服务按读写量收取，Fittin 不收费。',
   );
   String get diagnostics => _('Copy a report', '复制诊断报告');
-  String get diagnosticsSub => _(
-    'Times and errors only. No words, numbers, address or key.',
-    '只包含时间和错误，不含文字、数据、地址或密钥。',
-  );
+  String get diagnosticsSub =>
+      _('Times and errors only. No words, numbers, address or key.', '只包含时间和错误，不含文字、数据、地址或密钥。');
   String get diagnosticsCopied => _('Report copied', '报告已复制');
   String get disconnect => _('Disconnect', '断开连接');
   String get disconnectTitle => _('Disconnect the model?', '断开模型连接？');

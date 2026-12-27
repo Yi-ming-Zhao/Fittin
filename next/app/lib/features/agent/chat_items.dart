@@ -42,10 +42,7 @@ class ChatItems extends StatelessWidget {
           final waits = item.steered && agent.busy && i == items.length - 1;
           child = _Question(text: item.text, note: waits);
         case ChatItemAnswer():
-          child = _Answer(
-            answer: item,
-            writing: writing && i == items.length - 1,
-          );
+          child = _Answer(answer: item, writing: writing && i == items.length - 1);
         case ChatItemRead():
           final lines = [item.value];
           while (i + 1 < items.length && items[i + 1] is ChatItemRead) {
