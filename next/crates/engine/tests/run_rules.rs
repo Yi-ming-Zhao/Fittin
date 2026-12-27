@@ -1125,3 +1125,17 @@ fn each_track_is_judged_by_its_own_sets() {
     assert_eq!(weight_of(&state, "a"), Some(105.0));
     assert_eq!(weight_of(&state, "b"), Some(61.0));
 }
+
+#[test]
+fn a_weight_that_did_not_go_up_is_not_taken_as_lifted() {
+    let program = one_track(vec![rule(When::Always, vec![Then::TakeLifted(pct(100.0))])]);
+    let after = |sets: Vec<SetDone>| {
+        let mut state = start(&program, &Checkpoint::default());
+        apply(&program, &mut state, &workout("w", day_at(0, 0, 0), vec![(0, sets)]));
+        weight_of(&state, "t")
+    };
+    let set = |weight: f64, reps: u32| work(Some(planned(100.0, 5)), Some(did(weight, reps)));
+    assert_eq!(after(vec![set(110.0, 5), set(120.0, 1), set(130.0, 0)]), Some(120.0));
+    // Nothing went up: the weight stays.
+    assert_eq!(after(vec![set(130.0, 0)]), Some(100.0));
+}

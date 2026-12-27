@@ -3,7 +3,7 @@
 use fittin_core::{Ratio, Rpe, Weight};
 use fittin_plan::program::sets::{parse, print};
 use fittin_plan::program::{
-    GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
+    Drop, DropLoad, GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
 };
 
 fn pct(percent: f64) -> Ratio {
@@ -15,7 +15,7 @@ fn rpe(value: f64) -> Option<Rpe> {
 }
 
 fn group(sets: u32, reps: Reps, load: Load, rpe: Option<Rpe>) -> SetGroup {
-    SetGroup { role: Role::Work, sets: Sets::Count(sets), reps, load, rpe }
+    SetGroup { role: Role::Work, sets: Sets::Count(sets), reps, load, rpe, drops: vec![] }
 }
 
 fn problem(text: &str) -> (usize, TextProblem) {
@@ -63,7 +63,7 @@ fn every_form_in_the_table_reads_as_written_and_prints_the_same() {
         ("1x1 -99.9999%", group(1, Reps::Fixed(1), Load::OfTopSet(pct(0.0001)), None)),
     ];
     for (text, expected) in cases {
-        assert_eq!(parse(text), Ok(vec![expected]), "{text}");
+        assert_eq!(parse(text), Ok(vec![expected.clone()]), "{text}");
         assert_eq!(expected.to_string(), text);
         assert_eq!(expected.problem(), None, "{text}");
     }
@@ -173,6 +173,52 @@ fn text_that_is_not_a_group_says_which_group_and_why() {
 }
 
 #[test]
+fn a_set_can_go_on_with_less_weight() {
+    let less = |percent: f64| DropLoad::OfBefore(pct(100.0 - percent));
+    let on = |drops: &[(u32, DropLoad)]| SetGroup {
+        drops: drops.iter().map(|&(reps, load)| Drop { reps, load }).collect(),
+        ..group(3, Reps::Fixed(8), Load::OfWorking(Ratio::ONE), rpe(9.0))
+    };
+    let fixed = DropLoad::Fixed(Weight::kg(15.0).unwrap());
+    let text = "3x8 w @9 > 8 -25% > 12 15kg";
+    assert_eq!(parse(text), Ok(vec![on(&[(8, less(25.0)), (12, fixed)])]));
+    assert_eq!(print(&parse(text).unwrap()), text);
+    assert_eq!(parse("3x8 w @9>8 -25 %>12 15 KG, 1x1"), parse("3x8 w @9 > 8 -25% > 12 15kg, 1x1"));
+
+    let word = |word: &str| TextProblem::NotADrop(word.into());
+    let cases = [
+        ("3x8 w > ", 9, TextProblem::Empty),
+        ("3x8 w > 8", 10, TextProblem::Empty),
+        ("> 8 -20%", 1, TextProblem::Empty),
+        ("wu > 8 -20%", 4, TextProblem::Empty),
+        ("3x8 w > 8-10 -20%", 9, word("8-10")),
+        ("3x8 w > 8 80%", 11, word("80%")),
+        ("3x8 w > 8 w", 11, word("w")),
+        ("3x8 w > 8 -20% @9", 16, word("@9")),
+        ("3x8 w > 0 -20%", 3, GroupProblem::Reps.into()),
+        ("3x8 w > 1000 -20%", 3, GroupProblem::Reps.into()),
+        ("3x8 w > 8 -0%", 1, GroupProblem::DropNotLighter.into()),
+        ("3x8 w > 8 -100%", 5, GroupProblem::ZeroShare.into()),
+    ];
+    for (text, column, problem) in cases {
+        let error = parse(text).unwrap_err();
+        assert_eq!((error.column, error.problem), (column, problem), "{text:?}");
+    }
+    let many = |count: usize| format!("1x8 w{}", " > 8 -10%".repeat(count));
+    assert_eq!(parse(&many(20)).unwrap()[0].drops.len(), 20);
+    let error = parse(&many(21)).unwrap_err();
+    assert_eq!(error.to_string(), "group 1: a set has at most 20 drops");
+    assert_eq!(
+        parse("3x8 w > x").unwrap_err().to_string(),
+        "group 1: \"x\" is not a drop: write the reps and then -25% or 15kg after the >"
+    );
+    assert_eq!(
+        parse("3x8 w > 8 -0%").unwrap_err().to_string(),
+        "group 1: a drop must be lighter than what comes before it"
+    );
+}
+
+#[test]
 fn a_problem_is_at_the_word_that_is_wrong_or_missing() {
     let cases = [
         ("", 1),
@@ -236,42 +282,57 @@ fn problems_read_as_sentences() {
 fn groups_built_in_code_get_the_same_checks_as_typed_ones() {
     let fine = group(3, Reps::Fixed(5), Load::Open, None);
     let checks = [
-        (SetGroup { sets: Sets::Count(0), ..fine }, GroupProblem::Sets),
-        (SetGroup { sets: Sets::Count(100), ..fine }, GroupProblem::Sets),
-        (SetGroup { sets: Sets::UpTo(100), rpe: rpe(9.0), ..fine }, GroupProblem::Sets),
-        (SetGroup { sets: Sets::UpTo(3), ..fine }, GroupProblem::UpToWithoutRpe),
-        (SetGroup { reps: Reps::Fixed(0), ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Fixed(1000), ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Amrap { min: 0, cap: None }, ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Amrap { min: 1000, cap: None }, ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Amrap { min: 5, cap: Some(1000) }, ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Amrap { min: 5, cap: Some(5) }, ..fine }, GroupProblem::RepRange),
-        (SetGroup { reps: Reps::Range { min: 0, max: 5 }, ..fine }, GroupProblem::Reps),
-        (SetGroup { reps: Reps::Range { min: 6, max: 5 }, ..fine }, GroupProblem::RepRange),
-        (SetGroup { reps: Reps::Seconds(0), ..fine }, GroupProblem::Seconds),
-        (SetGroup { reps: Reps::Seconds(3601), ..fine }, GroupProblem::Seconds),
-        (SetGroup { load: Load::OfMax(pct(0.0)), ..fine }, GroupProblem::ZeroShare),
-        (SetGroup { load: Load::OfWorking(pct(0.0)), ..fine }, GroupProblem::ZeroShare),
-        (SetGroup { load: Load::OfTopSet(pct(0.0)), ..fine }, GroupProblem::ZeroShare),
-        (SetGroup { load: Load::OfTopSet(pct(100.0)), ..fine }, GroupProblem::BackOffNotLighter),
-        (SetGroup { load: Load::OfTopSet(pct(120.0)), ..fine }, GroupProblem::BackOffNotLighter),
+        (SetGroup { sets: Sets::Count(0), ..fine.clone() }, GroupProblem::Sets),
+        (SetGroup { sets: Sets::Count(100), ..fine.clone() }, GroupProblem::Sets),
+        (SetGroup { sets: Sets::UpTo(100), rpe: rpe(9.0), ..fine.clone() }, GroupProblem::Sets),
+        (SetGroup { sets: Sets::UpTo(3), ..fine.clone() }, GroupProblem::UpToWithoutRpe),
+        (SetGroup { reps: Reps::Fixed(0), ..fine.clone() }, GroupProblem::Reps),
+        (SetGroup { reps: Reps::Fixed(1000), ..fine.clone() }, GroupProblem::Reps),
+        (SetGroup { reps: Reps::Amrap { min: 0, cap: None }, ..fine.clone() }, GroupProblem::Reps),
+        (
+            SetGroup { reps: Reps::Amrap { min: 1000, cap: None }, ..fine.clone() },
+            GroupProblem::Reps,
+        ),
+        (
+            SetGroup { reps: Reps::Amrap { min: 5, cap: Some(1000) }, ..fine.clone() },
+            GroupProblem::Reps,
+        ),
+        (
+            SetGroup { reps: Reps::Amrap { min: 5, cap: Some(5) }, ..fine.clone() },
+            GroupProblem::RepRange,
+        ),
+        (SetGroup { reps: Reps::Range { min: 0, max: 5 }, ..fine.clone() }, GroupProblem::Reps),
+        (SetGroup { reps: Reps::Range { min: 6, max: 5 }, ..fine.clone() }, GroupProblem::RepRange),
+        (SetGroup { reps: Reps::Seconds(0), ..fine.clone() }, GroupProblem::Seconds),
+        (SetGroup { reps: Reps::Seconds(3601), ..fine.clone() }, GroupProblem::Seconds),
+        (SetGroup { load: Load::OfMax(pct(0.0)), ..fine.clone() }, GroupProblem::ZeroShare),
+        (SetGroup { load: Load::OfWorking(pct(0.0)), ..fine.clone() }, GroupProblem::ZeroShare),
+        (SetGroup { load: Load::OfTopSet(pct(0.0)), ..fine.clone() }, GroupProblem::ZeroShare),
+        (
+            SetGroup { load: Load::OfTopSet(pct(100.0)), ..fine.clone() },
+            GroupProblem::BackOffNotLighter,
+        ),
+        (
+            SetGroup { load: Load::OfTopSet(pct(120.0)), ..fine.clone() },
+            GroupProblem::BackOffNotLighter,
+        ),
     ];
     for (group, expected) in checks {
         assert_eq!(group.problem(), Some(expected), "{group:?}");
     }
     let edges = [
-        SetGroup { sets: Sets::Count(1), ..fine },
-        SetGroup { sets: Sets::Count(99), ..fine },
-        SetGroup { sets: Sets::UpTo(99), rpe: rpe(9.0), ..fine },
-        SetGroup { reps: Reps::Fixed(1), ..fine },
-        SetGroup { reps: Reps::Fixed(999), ..fine },
-        SetGroup { reps: Reps::Range { min: 1, max: 2 }, ..fine },
-        SetGroup { reps: Reps::Range { min: 998, max: 999 }, ..fine },
-        SetGroup { reps: Reps::Amrap { min: 999, cap: None }, ..fine },
-        SetGroup { reps: Reps::Seconds(1), ..fine },
-        SetGroup { load: Load::OfMax(pct(100.0)), ..fine },
-        SetGroup { load: Load::OfWorking(pct(120.0)), ..fine },
-        SetGroup { load: Load::OfTopSet(pct(99.9999)), ..fine },
+        SetGroup { sets: Sets::Count(1), ..fine.clone() },
+        SetGroup { sets: Sets::Count(99), ..fine.clone() },
+        SetGroup { sets: Sets::UpTo(99), rpe: rpe(9.0), ..fine.clone() },
+        SetGroup { reps: Reps::Fixed(1), ..fine.clone() },
+        SetGroup { reps: Reps::Fixed(999), ..fine.clone() },
+        SetGroup { reps: Reps::Range { min: 1, max: 2 }, ..fine.clone() },
+        SetGroup { reps: Reps::Range { min: 998, max: 999 }, ..fine.clone() },
+        SetGroup { reps: Reps::Amrap { min: 999, cap: None }, ..fine.clone() },
+        SetGroup { reps: Reps::Seconds(1), ..fine.clone() },
+        SetGroup { load: Load::OfMax(pct(100.0)), ..fine.clone() },
+        SetGroup { load: Load::OfWorking(pct(120.0)), ..fine.clone() },
+        SetGroup { load: Load::OfTopSet(pct(99.9999)), ..fine.clone() },
     ];
     for group in edges {
         assert_eq!(group.problem(), None, "{group:?}");
@@ -297,6 +358,15 @@ impl Random {
             2500 * (1 + self.below(most / 2500))
         };
         Ratio::from_millionths(millionths).unwrap()
+    }
+
+    fn drop(&mut self) -> Drop {
+        let load = match self.below(3) {
+            0 => DropLoad::Fixed(Weight::kg(f64::from(self.below(10_000_001)) / 1000.0).unwrap()),
+            1 => DropLoad::Fixed(Weight::lbs(f64::from(self.below(10_000_001)) / 1000.0).unwrap()),
+            _ => DropLoad::OfBefore(self.share(999_999)),
+        };
+        Drop { reps: 1 + self.below(999), load }
     }
 
     fn group(&mut self) -> SetGroup {
@@ -328,7 +398,11 @@ impl Random {
             _ => Sets::Count(1 + self.below(99)),
         };
         let role = if self.below(4) == 0 { Role::Warmup } else { Role::Work };
-        SetGroup { role, sets, reps, load, rpe }
+        let drops = match self.below(4) {
+            0 => (0..1 + self.below(3)).map(|_| self.drop()).collect(),
+            _ => vec![],
+        };
+        SetGroup { role, sets, reps, load, rpe, drops }
     }
 }
 

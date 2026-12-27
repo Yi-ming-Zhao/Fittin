@@ -53,7 +53,7 @@ pub(crate) fn timed(entry: &Entry) -> bool {
 /// The estimated one-rep max of a set of an exercise that counts seconds or not: only a
 /// work set that is done has one.
 pub(crate) fn set_e1rm(timed: bool, set: &Set, formula: OneRepMaxFormula) -> Option<Weight> {
-    if timed || set.role != Role::Work {
+    if timed || set.role != Role::Work || !set.observed.is_comparable() {
         return None;
     }
     e1rm(&set.done?, formula)
@@ -83,6 +83,23 @@ pub(crate) fn difference(nanograms: i128, unit: WeightUnit) -> wire::Weight {
     wire::Weight { value, ..size }
 }
 
+/// Weight times reps, in nanograms, so that kilograms and pounds add up exactly.
+fn times(weight: Option<Weight>, reps: u32) -> i128 {
+    weight.map_or(0, |weight| i128::from(weight.mass().nanograms())) * i128::from(reps)
+}
+
+/// What followed a set without a rest. A set that counts seconds has no volume.
+pub(crate) fn drops_volume(timed: bool, set: &Set) -> i128 {
+    let drops = set.dropped.iter().filter(|_| !timed);
+    drops.map(|drop| times(drop.weight, drop.reps)).sum()
+}
+
+/// The volume of a set as it was done, with its drops.
+pub(crate) fn set_volume(timed: bool, set: &Set) -> i128 {
+    let own = set.done.filter(|_| !timed).map_or(0, |done| times(done.weight, done.reps));
+    own + drops_volume(timed, set)
+}
+
 /// What a workout adds up to, before it is shown.
 struct Tally<'w> {
     volume: i128,
@@ -101,9 +118,7 @@ fn tally(workout: &Workout, formula: OneRepMaxFormula) -> Tally<'_> {
             tally.sets_planned += 1;
             let Some(done) = set.done else { continue };
             tally.sets_done += 1;
-            if let Some(lifted) = done.weight.filter(|_| !timed) {
-                tally.volume += i128::from(lifted.mass().nanograms()) * i128::from(done.reps);
-            }
+            tally.volume += set_volume(timed, set);
             let Some(estimate) = set_e1rm(timed, set, formula) else { continue };
             // Of equal ones, the first counts.
             if tally.best.is_none_or(|(_, _, best)| estimate.mass() > best.mass()) {
@@ -121,7 +136,7 @@ pub(crate) fn totals(workout: &Workout, shown: &Shown) -> Totals {
         volume: total(tally.volume, shown.unit),
         sets_done: tally.sets_done,
         sets_planned: tally.sets_planned,
-        duration: duration.filter(|duration| *duration >= 0).map(ms),
+        duration: duration.filter(|duration| *duration > 0).map(ms),
         best: tally.best.map(|(entry, set, e1rm)| BestSet {
             exercise: shown.exercise_name(&entry.exercise),
             done: done(set),

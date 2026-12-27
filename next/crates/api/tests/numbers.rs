@@ -300,11 +300,11 @@ fn a_workout_adds_up_its_work_sets_in_the_unit_of_the_settings() {
     let moved = send(&mut core, "w", "moved", vec![Change::StartedAt { at: started - 2.0 * DAY }]);
     assert_eq!(moved.finished_at, Some(started - 2.0 * DAY + HOUR));
     assert_eq!(moved.totals.duration, Some(HOUR));
-    // While it is open its start alone moves: to the finish, no time at all; past it, none.
+    // While it is open its start alone moves: to the finish or past it nobody knows how long it took.
     let open = |at| vec![Change::Reopen, Change::StartedAt { at }, Change::Finish];
     let now = clock();
     send(&mut core, "w", "same", open(now));
-    assert_eq!(totals_of(&mut core, "w").duration, Some(0.0));
+    assert_eq!(totals_of(&mut core, "w").duration, None);
     send(&mut core, "w", "later", open(now + 1.0));
     assert_eq!(totals_of(&mut core, "w").duration, None);
     send(&mut core, "w", "again", vec![Change::Reopen]);

@@ -1,11 +1,11 @@
 //! Values of the requests and answers about programs the lifter owns (step T2).
 
 use fittin_api::wire::{
-    ActionForm, BlockForm, CodePreview, CodeProblem, Condition, DayForm, EditText, EquipmentKind,
-    GroupForm, ImportNote, LiftForm, LiftMaxForm, LoadForm, MaxKind, ProgramCode, ProgramFault,
-    ProgramForm, ProgramPart, ProgramPlace, ProgramProblem, ProgramView, Reps, Request, Response,
-    ReviewForm, Role, RuleForm, SavedProgram, SlotForm, StageForm, StartForm, TextFault,
-    TextProblem, TrackForm, WeekForm, WeekKind,
+    ActionForm, BlockForm, CodePreview, CodeProblem, Condition, DayForm, DropForm, DropLoadForm,
+    EditText, EquipmentKind, GroupForm, ImportNote, LiftForm, LiftMaxForm, LoadForm, MaxKind,
+    ProgramCode, ProgramFault, ProgramForm, ProgramPart, ProgramPlace, ProgramProblem, ProgramView,
+    Reps, Request, Response, ReviewForm, Role, RuleForm, SavedProgram, SlotForm, StageForm,
+    StartForm, TextFault, TextProblem, TrackForm, WeekForm, WeekKind,
 };
 use serde_reflection::Tracer;
 
@@ -34,8 +34,18 @@ fn both(text: &str, zh: &str) -> EditText {
 }
 
 fn groups() -> Vec<GroupForm> {
-    let group =
-        |role, until_rpe, reps, rpe, load| GroupForm { role, sets: 3, until_rpe, reps, rpe, load };
+    let group = |role, until_rpe, reps, rpe, load| GroupForm {
+        role,
+        sets: 3,
+        until_rpe,
+        reps,
+        rpe,
+        load,
+        drops: vec![
+            DropForm { reps: 8, load: DropLoadForm::Less { percent: 25.0 } },
+            DropForm { reps: 12, load: DropLoadForm::Fixed { weight: kg(15.0) } },
+        ],
+    };
     vec![
         group(
             Role::Warmup,
@@ -224,6 +234,8 @@ fn faults() -> Vec<ProgramFault> {
         F::RepRange,
         F::BackOffNotLighter,
         F::UntilNeedsRpe,
+        F::Drops { most: 20 },
+        F::DropNotLighter,
         F::Percent,
         F::Weight,
         F::Rpe,
@@ -261,7 +273,6 @@ pub fn responses(view: ProgramView) -> Vec<(&'static str, Response)> {
     let refused = |name: &'static str, problem| (name, Response::CodeProblem(problem));
     let notes = vec![
         ImportNote::EmptyParts,
-        ImportNote::DropSetsLeftOut,
         ImportNote::NumbersMoved,
         ImportNote::CableStackInKilograms,
         ImportNote::RulesLeftOut,
@@ -282,6 +293,7 @@ pub fn responses(view: ProgramView) -> Vec<(&'static str, Response)> {
         text("text-problem-load", TextFault::NotALoad { word: word() }),
         text("text-problem-rpe", TextFault::NotAnRpe { word: word() }),
         text("text-problem-more", TextFault::OneTooMany { word: word() }),
+        text("text-problem-drop", TextFault::NotADrop { word: word() }),
         text("text-problem-group", TextFault::Group { problem: ProgramFault::RepRange }),
         ("day-form", Response::DayForm(day())),
         (

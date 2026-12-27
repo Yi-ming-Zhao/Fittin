@@ -17,4 +17,6 @@ pub use model::{
     AtEnd, Block, Day, Exercise, Lift, MaxChange, MaxKind, MaxSource, Program, Rule, Slot, Stage,
     Start, Text, Then, Track, Week, WeekKind, When,
 };
-pub use sets::{GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem};
+pub use sets::{
+    Drop, DropLoad, GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
+};

@@ -38,7 +38,7 @@ pub fn points<'a>(
     formula: OneRepMaxFormula,
 ) -> Vec<Point<'a>> {
     let point = |session: &'a Session<'a>| {
-        let sets = session.sets_of(exercise).filter(|set| !set.timed);
+        let sets = session.sets_of(exercise).filter(|set| !set.timed && set.comparable);
         let estimates = sets.filter_map(|&set| {
             let estimate = estimate(set.weight, set.reps, set.rpe, formula)?;
             Some(Point { session: session.id, at: session.at, day: session.day, set, estimate })

@@ -45,7 +45,7 @@ pub struct NewRecord<'a> {
 
 fn lifted<'a>(session: &'a Session<'a>, exercise: &'a str) -> impl Iterator<Item = Lifted<'a>> {
     session.sets_of(exercise).filter_map(|&set| {
-        let weight = set.load()?;
+        let weight = set.proof()?;
         Some(Lifted { session: session.id, at: session.at, day: session.day, set, weight })
     })
 }
