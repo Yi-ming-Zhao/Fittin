@@ -230,9 +230,11 @@ fn why(why: fittin_core::Why) -> Why {
         Core::Rpe { reps, rpe, share: of, max } => {
             Why::Rpe { reps, rpe: rpe.value(), share: share(of), max: weight(max) }
         }
-        Core::PercentOfTopSet { share: of, top_set } => {
-            Why::PercentOfTopSet { share: share(of), top_set: weight(top_set) }
-        }
+        Core::PercentOfTopSet { share: of, top_set, rpe } => Why::PercentOfTopSet {
+            share: share(of),
+            top_set: weight(top_set),
+            rpe: rpe.map(fittin_core::Rpe::value),
+        },
         Core::Step { last, by, heavier } => {
             Why::Step { last: weight(last), by: weight(by), heavier }
         }
@@ -308,6 +310,16 @@ fn loaded(equipment: Option<&Equipment>, suggestion: &Suggestion) -> Load {
     }
 }
 
+/// A load with what there is here to make it.
+pub(crate) fn explained(equipment: Option<&Equipment>, load: WorkingLoad) -> Load {
+    match equipment {
+        Some(here) => loaded(equipment, &load.on(here)),
+        None => {
+            Load { weight: exact(load), exact: exact(load), why: why(load.why()), plates: None }
+        }
+    }
+}
+
 pub(crate) fn target(equipment: Option<&Equipment>, target: &run::Target) -> Target {
     match target {
         run::Target::Open => Target::Open,
@@ -318,12 +330,7 @@ pub(crate) fn target(equipment: Option<&Equipment>, target: &run::Target) -> Tar
                 run::Missing::TopSet => Missing::TopSet,
             },
         },
-        run::Target::Exact(load) => Target::Load(Load {
-            weight: exact(*load),
-            exact: exact(*load),
-            why: why(load.why()),
-            plates: None,
-        }),
+        run::Target::Exact(load) => Target::Load(explained(None, *load)),
         run::Target::Loaded(suggestion) => Target::Load(loaded(equipment, suggestion)),
     }
 }

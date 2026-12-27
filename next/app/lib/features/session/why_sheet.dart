@@ -48,7 +48,11 @@ class _WhyBody extends StatelessWidget {
     final set = this.set;
     final aim = set?.aimWeight;
     final done = set?.done;
-    final aimDiffers = aim != null && (load == null || !sameWeight(aim, load.weight));
+    // The top set as it was lifted and rated says more than what was planned.
+    final from = done == null ? set?.aimFrom : null;
+    final aimDiffers =
+        aim != null &&
+        (load == null || !sameWeight(aim, load.weight) || from != null && from.why != load.why);
     // What to load: what was done, else the aim, else the suggestion.
     final plates = done != null
         ? (done.weight != null && aim != null && sameWeight(done.weight!, aim) ? set!.plates : null)
@@ -63,13 +67,16 @@ class _WhyBody extends StatelessWidget {
         text: load == null
             ? (set != null && set.planned == null ? s.t('whyAdded') : targetHint(s, target))
             : whyText(s, load),
-        more: set?.backOff == null ? null : s.t('backOffOf', {'pct': percent(set!.backOff!)}),
+        more: set?.backOff == null || from != null
+            ? null
+            : s.t('backOffOf', {'pct': percent(set!.backOff!)}),
       ),
       if (aimDiffers && done == null)
         _Row(
           label: s.t('yourAim'),
           value: weightText(aim),
-          text: s.t(set?.backOff != null ? 'aimByTop' : 'aimByYou'),
+          text: from == null ? s.t('aimByYou') : whyText(s, from),
+          more: from == null ? null : s.t('aimByTop'),
         ),
       if (done != null)
         _Row(

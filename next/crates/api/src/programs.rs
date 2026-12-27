@@ -302,7 +302,7 @@ fn free_name(name: &Text, taken: &[Arc<Program>]) -> Text {
     };
     let is_free = |name: &Text| !taken.iter().any(|other| other.name.text == name.text);
     // Each of the taken names can rule out one number only.
-    (1..=taken.len() + 1).map(numbered).find(is_free).unwrap_or_else(|| name.clone())
+    (1..).map(numbered).find(is_free).expect("some number is free")
 }
 
 /// The exercise the lifter means by a name.

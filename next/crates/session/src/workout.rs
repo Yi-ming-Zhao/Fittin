@@ -2,10 +2,10 @@
 
 use std::collections::BTreeSet;
 
-use fittin_core::{Ratio, Weight};
+use fittin_core::{Ratio, Rpe, Weight};
 use fittin_engine::run::{self, Performed, PlannedCopy, SetDone, SlotDone};
 use fittin_plan::program::sets::MAX_DROPS;
-use fittin_plan::program::{Drop, Exercise, Role, Text};
+use fittin_plan::program::{Drop, Exercise, Rated, Role, Text};
 use serde::{Deserialize, Serialize};
 
 use crate::record::{Change, Command, On, Record, Source};
@@ -95,6 +95,10 @@ pub struct Set {
     /// A back-off: this share of the top set of its exercise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub back_off: Option<Ratio>,
+    /// The share once the top set is rated. Without `back_off` the set weighs what was
+    /// planned until then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rated: Option<Rated>,
     /// What the program wants to follow the set without a rest.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub drops: Vec<Drop>,
@@ -122,6 +126,18 @@ impl Set {
     /// Neither done nor left out today.
     pub fn is_open(&self) -> bool {
         self.done.is_none() && !self.skipped
+    }
+
+    /// Whether its weight follows a top set, always or once that is rated.
+    pub fn follows_top_set(&self) -> bool {
+        self.back_off.is_some() || self.rated.is_some()
+    }
+
+    /// How hard the lifter said it was. As in 1.7.1, that of a set that did not go as it
+    /// should moves no other set.
+    fn rating(&self) -> Option<Rpe> {
+        let well = self.observed.outcome.is_none() && self.observed.standard_met != Some(false);
+        self.done.and_then(|done| done.rpe).filter(|_| well)
     }
 }
 
@@ -265,7 +281,7 @@ impl Workout {
         let Some((entry, this)) = self.set(set) else { return Vec::new() };
         let plan = |set: &Set| {
             let planned = set.planned.map(|planned| PlannedCopy { optional: false, ..planned });
-            (set.role, planned, set.back_off)
+            (set.role, planned, set.back_off, set.rated)
         };
         let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
         after
@@ -281,30 +297,38 @@ impl Workout {
     pub fn top_set_of(&self, back_off: &str) -> Option<&Set> {
         let (entry, this) = self.set(back_off)?;
         // Only a back-off has a top set.
-        this.back_off?;
+        if !this.follows_top_set() {
+            return None;
+        }
         let weight = |set: &Set| match set.done {
             Some(done) => done.weight,
             None => set.aim.weight,
         };
         let before = entry.sets.iter().take_while(|other| other.id != back_off);
         before
-            .filter(|other| other.role == Role::Work && other.back_off.is_none())
+            .filter(|other| other.role == Role::Work && !other.follows_top_set())
             .filter_map(|other| Some((other, weight(other)?)))
             .max_by_key(|(_, weight)| weight.mass())
             .map(|(top, _)| top)
     }
 
     /// The back-offs that are not done and take their weight from `set` (see
-    /// [`Workout::top_set_of`]), with their shares.
-    pub fn back_offs_of(&self, set: &str) -> Vec<(&Set, Ratio)> {
+    /// [`Workout::top_set_of`]).
+    pub fn back_offs_of(&self, set: &str) -> Vec<&Set> {
         let Some((entry, _)) = self.set(set) else { return Vec::new() };
         let of_this = |other: &Set| self.top_set_of(&other.id).is_some_and(|top| top.id == set);
-        entry
-            .sets
-            .iter()
-            .filter(|other| other.done.is_none() && of_this(other))
-            .filter_map(|other| Some((other, other.back_off?)))
-            .collect()
+        entry.sets.iter().filter(|other| other.done.is_none() && of_this(other)).collect()
+    }
+
+    /// The share a back-off takes of its top set now, and the rating when that decided it.
+    /// `None` for a set that weighs what was planned.
+    pub fn share_of_top_set(&self, back_off: &str) -> Option<(Ratio, Option<Rpe>)> {
+        let (_, this) = self.set(back_off)?;
+        let rating = self.top_set_of(back_off)?.rating();
+        match this.rated.zip(rating) {
+            Some((rated, rpe)) => Some((rated.after(rpe), Some(rpe))),
+            None => Some((this.back_off?, None)),
+        }
     }
 
     /// The rest since the set done last, as long as there is a set left to do. It is meant
@@ -424,6 +448,7 @@ impl Workout {
                     role: *role,
                     planned: None,
                     back_off: None,
+                    rated: None,
                     drops: Vec::new(),
                     aim: Aim { weight: *weight, reps: *reps },
                     done: None,
@@ -601,6 +626,7 @@ impl Workout {
         let unplanned = |mut set: Set| {
             // The reps still make sense for another exercise; the weights do not.
             (set.planned, set.back_off, set.aim.weight) = (None, None, None);
+            set.rated = None;
             set.drops.clear();
             set
         };

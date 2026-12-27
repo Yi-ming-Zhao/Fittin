@@ -393,7 +393,8 @@ pub const MOST_NEW_WEEKS: usize = 24;
 const DAY_TEXT: &str = "Every exercise on a line of its own with its sets: `Squat: wu 1x5 50%, \
     4x3 85%`. Sets x reps; reps can be 5, 8-12, 5+ (as many as possible, at least 5) or 30s. \
     After it the load: 85% of the lift's max, w the working weight, 60%w a share of it, -10% \
-    less than today's top set, 100kg, or nothing when the lifter chooses. @8 is an RPE, wu a \
+    less than today's top set, -10%/-12% the same but 12% after a top set of RPE 9 or more, \
+    100kg, or nothing when the lifter chooses. @8 is an RPE, wu a \
     warm-up. Only exercises from find_exercises. A line without sets keeps the ones of its \
     progression.";
 /// The most weeks a trend goes back.

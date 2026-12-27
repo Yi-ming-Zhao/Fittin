@@ -413,6 +413,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionLoad(Load? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static Load? deserializeOptionLoad(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return Load.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionLoggingMode(LoggingMode? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -624,6 +642,42 @@ class TraitHelpers {
     final tag = deserializer.deserializeOptionTag();
     if (tag) {
         return ProgramForm.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionRated(Rated? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static Rated? deserializeOptionRated(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return Rated.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionRatedForm(RatedForm? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static RatedForm? deserializeOptionRatedForm(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return RatedForm.deserialize(deserializer);
     } else {
         return null;
     }

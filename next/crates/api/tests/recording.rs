@@ -457,3 +457,21 @@ fn a_position_of_a_broken_receiver_is_refused_or_passed_over() {
     let view = app.send("run", vec![fix(at, Some(f64::NAN))]);
     assert_eq!(view.card.km, Some(0.0));
 }
+
+#[test]
+fn a_rower_reads_the_time_for_500_metres() {
+    let mut app = App::new();
+    let form = CardioActivityForm {
+        name_en: "Lake rowing".into(),
+        name_zh: String::new(),
+        icon: CardioIcon::Row,
+        gps: true,
+        required: vec![],
+        optional: vec![],
+    };
+    let made = app.core.answer(Request::SaveCardioActivity { id: "user-cardio:lake".into(), form });
+    let Response::CardioActivity(made) = made else { panic!("{made:?}") };
+    view(app.start("run", &made.id, false));
+    // At 4 m/s.
+    close(app.run(0.0, 200.0).pace, 125.0);
+}

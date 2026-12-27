@@ -124,7 +124,7 @@ fn explained(why: &Why, unit: WeightUnit) -> Option<Weight> {
         Why::PercentOfOneRepMax { share, max }
         | Why::PercentOfTrainingMax { share, max }
         | Why::Rpe { share, max, .. } => times(*share, max),
-        Why::PercentOfTopSet { share, top_set } => times(*share, top_set),
+        Why::PercentOfTopSet { share, top_set, .. } => times(*share, top_set),
         Why::PercentOfWorking { share, working } => times(*share, working),
         Why::EmptyBar => bar,
         Why::WarmUp { share, work } => times(*share, work),

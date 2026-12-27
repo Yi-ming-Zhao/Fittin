@@ -430,7 +430,7 @@ fn planned_day() -> wire::PlannedDay {
         Why::PercentOfOneRepMax { share: 0.8, max: kg(150.0) },
         Why::PercentOfTrainingMax { share: 0.85, max: kg(140.0) },
         Why::Rpe { reps: 3, rpe: 8.0, share: 0.86, max: kg(160.0) },
-        Why::PercentOfTopSet { share: 0.9, top_set: kg(150.0) },
+        Why::PercentOfTopSet { share: 0.9, top_set: kg(150.0), rpe: Some(8.5) },
         Why::Step { last: kg(80.0), by: kg(2.5), heavier: true },
         Why::PercentOfWorking { share: 0.5, working: lbs(185.0) },
         Why::EmptyBar,
@@ -600,6 +600,12 @@ fn workout_view() -> wire::WorkoutView {
         planned: Some(planned),
         back_off: Some(0.9),
         aim_weight: Some(kg(102.5)),
+        aim_from: Some(wire::Load {
+            weight: kg(102.5),
+            exact: kg(103.4),
+            why: wire::Why::PercentOfTopSet { share: 0.88, top_set: kg(117.5), rpe: Some(9.0) },
+            plates: Some(plates()),
+        }),
         aim_reps: Some(5),
         plates: Some(plates()),
         done: Some(wire::DoneSet { weight: Some(kg(102.5)), reps: 5, rpe: Some(9.0) }),
@@ -622,6 +628,7 @@ fn workout_view() -> wire::WorkoutView {
         planned: None,
         back_off: None,
         aim_weight: None,
+        aim_from: None,
         aim_reps: None,
         plates: None,
         done: None,
@@ -698,6 +705,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         reps,
         rpe,
         load,
+        rated: (sets > 1).then_some(wire::Rated { share: 0.9, hard: 0.88 }),
         drops: vec![wire::DropForm { reps: 8, load: wire::DropLoadForm::Less { percent: 25.0 } }],
     };
     let groups = vec![

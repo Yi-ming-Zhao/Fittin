@@ -289,10 +289,12 @@ pub enum Why {
         share: Ratio,
         max: Weight,
     },
-    /// A back-off from the top set lifted today.
+    /// A back-off from the top set lifted today. `rpe` is how hard that was, when the share
+    /// depends on it.
     PercentOfTopSet {
         share: Ratio,
         top_set: Weight,
+        rpe: Option<Rpe>,
     },
     /// The last weight for this lift, moved by one step.
     Step {
@@ -331,8 +333,8 @@ impl WorkingLoad {
         Self { exact: weight.mass(), unit: weight.unit(), why: Why::Fixed }
     }
 
-    pub fn percent_of_top_set(top_set: Weight, share: Ratio) -> Self {
-        Self::share_of(top_set, share, Why::PercentOfTopSet { share, top_set })
+    pub fn percent_of_top_set(top_set: Weight, share: Ratio, rpe: Option<Rpe>) -> Self {
+        Self::share_of(top_set, share, Why::PercentOfTopSet { share, top_set, rpe })
     }
 
     pub fn percent_of_working(working: Weight, share: Ratio) -> Self {
@@ -415,8 +417,12 @@ impl fmt::Display for Suggestion {
             Why::Rpe { reps, rpe, share, max } => {
                 write!(f, "{reps} reps at RPE {rpe} is {share} of {max} one-rep max = {exact}")?;
             }
-            Why::PercentOfTopSet { share, top_set } => {
-                write!(f, "{share} of the {top_set} top set = {exact}")?;
+            Why::PercentOfTopSet { share, top_set, rpe } => {
+                write!(f, "{share} of the {top_set} top set")?;
+                if let Some(rpe) = rpe {
+                    write!(f, " at RPE {rpe}")?;
+                }
+                write!(f, " = {exact}")?;
             }
             Why::Step { last, by, heavier } => {
                 let sign = if heavier { '+' } else { '-' };

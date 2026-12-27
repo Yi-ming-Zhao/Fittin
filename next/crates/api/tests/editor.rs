@@ -238,6 +238,7 @@ fn every_pattern_can_be_chosen_and_is_read_back() {
     let Response::Patterned(made) = apply(&mut core, &on, add) else { panic!() };
     let track = made.track.unwrap();
     assert_eq!((track.id.as_str(), &track.start), ("t9", &StartForm::Ask));
+    assert_eq!(made.slot.track.as_deref(), Some("t9"));
     assert_eq!(made.slot.groups[0].load, LoadForm::Open);
     let done = RuleForm {
         when: vec![Condition::AllSetsDone],

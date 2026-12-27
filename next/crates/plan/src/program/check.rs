@@ -449,10 +449,12 @@ impl Check<'_> {
             match group.load {
                 Load::OfMax(_) if !has_lift => self.add(at, What::PercentWithoutLift),
                 Load::OfWorking(_) if !has_track => self.add(at, What::WorkingWithoutTrack),
-                Load::OfTopSet(_) if !top_set_seen => self.add(at, What::BackOffWithoutTopSet),
+                _ if group.follows_top_set() && !top_set_seen => {
+                    self.add(at, What::BackOffWithoutTopSet);
+                }
                 _ => {}
             }
-            if group.role == Role::Work && !matches!(group.load, Load::OfTopSet(_)) {
+            if group.role == Role::Work && !group.follows_top_set() {
                 top_set_seen = true;
             }
         }

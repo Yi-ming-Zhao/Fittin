@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use fittin_core::{Loads, Ratio, Unusual, Weight, unusual};
+use fittin_core::{Equipment, Ratio, Unusual, Weight, WorkingLoad, unusual};
 use fittin_engine::run::{self, Correction, DayRef, State, correction};
 use fittin_library::Library;
 use fittin_plan::program::{Exercise, Load, Program, Role as PlanRole, Then};
@@ -12,8 +12,8 @@ use fittin_store::workouts::Pushed;
 
 use crate::convert::{
     bad, core_day_place, core_dropped, core_ms, core_observed, core_role, core_weight,
-    core_weight_or_none, done, dropped, ms, observed, performed, plate_changes, plates_for, reps,
-    role, share, step_at, target, target_of_copy, weight,
+    core_weight_or_none, done, dropped, explained, ms, observed, performed, plate_changes,
+    plates_for, reps, role, share, step_at, target, target_of_copy, weight,
 };
 use crate::exercises::chosen;
 use crate::home::{Running, day_of, drop_sets, proposal_view, waits};
@@ -152,40 +152,64 @@ fn weight_of(set: &session::Set) -> Option<Weight> {
     set.done.map_or(set.aim.weight, |done| done.weight)
 }
 
+/// What a back-off should weigh by its top set as it is, not rounded. `None` for a set that
+/// weighs what was planned.
+fn from_top_set(workout: &Workout, set: &session::Set) -> Option<WorkingLoad> {
+    let (share, rpe) = workout.share_of_top_set(&set.id)?;
+    let top = weight_of(workout.top_set_of(&set.id)?)?;
+    Some(WorkingLoad::percent_of_top_set(top, share, rpe))
+}
+
+/// The weight for a load, with what there is here.
+fn made(load: WorkingLoad, equipment: Option<&Equipment>) -> Weight {
+    match equipment {
+        Some(equipment) => load.on(equipment).total(),
+        None => load.exact().to_weight(load.unit()),
+    }
+}
+
 /// The sets a change is about, for finding the back-offs to move with them.
 fn touched(change: &session::Change) -> Option<&str> {
     use session::Change as C;
     match change {
-        C::Record { set, .. } | C::Clear { set } | C::Aim { set, .. } => Some(set),
+        C::Record { set, .. } | C::Clear { set } | C::Aim { set, .. } | C::Observe { set, .. } => {
+            Some(set)
+        }
         _ => None,
     }
 }
 
 /// A back-off follows the top set as it was lifted: the changes that move the aim of the
 /// back-offs of every top set this command touches. They go into the same command, so one
-/// undo takes all of it back.
+/// undo takes all of it back. A back-off that also depends on the rating goes back to its
+/// planned weight with it, and is left alone once the lifter gave it another weight.
 fn back_off_aims(record: &Record, command: &Command, place: &Place) -> Vec<session::Change> {
     let mut after = record.clone();
     if !after.push(command.clone()) {
         return Vec::new();
     }
-    let workout = after.workout();
+    let (before, workout) = (record.workout(), after.workout());
     let mut aims = Vec::new();
     for top in command.changes.iter().filter_map(touched) {
         let Some((entry, _)) = workout.set(top) else { continue };
-        for (back_off, of_top) in workout.back_offs_of(top) {
-            let Some(top_set) = workout.top_set_of(&back_off.id) else { continue };
-            let lifted = top_set.done.map_or(top_set.aim.weight, |done| done.weight);
-            let Some(lifted) = lifted else { continue };
-            let exact = of_top.of(lifted.mass());
-            let to = match place.equipment_for(&entry.exercise) {
-                Some(equipment) => equipment.nearest(exact).weight(),
-                None => exact.to_weight(lifted.unit()),
-            };
-            if back_off.aim.weight != Some(to) {
+        let equipment = place.equipment_for(&entry.exercise);
+        // What it should weigh, in the workout as it was or is.
+        let meant = |workout: &Workout, set: &session::Set| match from_top_set(workout, set) {
+            Some(load) => Some(made(load, equipment)),
+            None => set.planned.and_then(|planned| planned.weight),
+        };
+        for back_off in workout.back_offs_of(top) {
+            let own = back_off.rated.is_some() && back_off.aim.weight != meant(&before, back_off);
+            // Without a weight the top set moves nothing.
+            let known = back_off.rated.is_some() || from_top_set(&workout, back_off).is_some();
+            if own || !known {
+                continue;
+            }
+            let to = meant(&workout, back_off);
+            if back_off.aim.weight != to {
                 aims.push(session::Change::Aim {
                     set: back_off.id.clone(),
-                    weight: Some(to),
+                    weight: to,
                     reps: back_off.aim.reps,
                 });
             }
@@ -435,9 +459,8 @@ impl Core {
     ) -> Result<WorkoutView, Failure> {
         let record = self.record(workout)?;
         let command = self.whole_command(&record, id, &[Change::Discard])?;
-        let done_already = record.commands.iter().any(|known| known.id == id);
         match self.source_of(&record.workout())? {
-            Some(running) if !done_already => {
+            Some(running) => {
                 let changes = release_changes(&running, workout);
                 self.push_with(&command, &record, &running, changes)?;
                 self.workout_view(workout, Some(id))
@@ -466,13 +489,9 @@ impl Core {
         }
         let today = entry.sets.iter().filter(|its| its.role != Role::Warmup && its.id != set);
         let done = entry.last_time.iter().chain(today.filter_map(|its| its.done.as_ref()));
-        let mut last: Option<Weight> = None;
-        for done in done.filter_map(|done| done.weight) {
-            let done = core_weight(done)?;
-            if last.is_none_or(|last| done.mass() > last.mass()) {
-                last = Some(done);
-            }
-        }
+        let done = done.filter_map(|done| done.weight).map(core_weight);
+        let done = done.collect::<Result<Vec<_>, _>>()?;
+        let last = done.into_iter().max_by_key(|done| done.mass());
         Ok(last.and_then(|last| {
             let Unusual { times, instead } = unusual(typed, last)?;
             Some(UnusualWeight { last: weight(last), times, instead: instead.map(weight) })
@@ -551,8 +570,11 @@ impl Core {
                     },
                     drops: drop_sets(weight_of(set), &set.drops, equipment),
                 }),
-                back_off: set.back_off.map(share),
+                back_off: workout.share_of_top_set(&set.id).map(|(of, _)| share(of)),
                 aim_weight: set.aim.weight.map(weight),
+                aim_from: from_top_set(workout, set)
+                    .map(|load| explained(equipment, load))
+                    .filter(|load| set.aim.weight.map(weight) == Some(load.weight)),
                 aim_reps: set.aim.reps,
                 plates: set.aim.weight.and_then(|aim| plates_for(equipment, aim)),
                 done: set.done.map(done),

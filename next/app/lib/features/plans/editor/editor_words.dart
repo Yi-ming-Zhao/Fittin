@@ -8,6 +8,7 @@ import '../plan_words.dart';
 import '../plans_strings.dart';
 import 'editor_strings.dart';
 import 'plan_draft.dart';
+import 'slot_changes.dart';
 
 // ---- Weeks ----
 
@@ -123,6 +124,22 @@ String loadLine(Strings s, PlanDraft draft, SlotForm slot, GroupForm group) => s
   _ => s.es('yourChoice'),
 };
 
+/// "90%, or 88% after RPE 9 or more".
+String ratedRule(Strings s, RatedForm rated) => s.es('ratedRule', {
+  'a': number1(shareLeft(rated.percent)),
+  'b': number1(shareLeft(rated.hard)),
+});
+
+/// [loadLine], and what the rating of the top set makes of it.
+String _loadLine(Strings s, PlanDraft draft, SlotForm slot, GroupForm group) {
+  final line = loadLine(s, draft, slot, group);
+  final rated = group.rated;
+  if (rated == null) return line;
+  final shares = {'a': number1(shareLeft(rated.percent)), 'b': number1(shareLeft(rated.hard))};
+  if (isPlainRated(group)) return s.ps('loadRated', shares);
+  return '$line · ${s.ps('loadOnceRated', shares)}';
+}
+
 bool isWork(GroupForm group) => group.role is RoleWork;
 
 /// The work sets in one line each, as "3 × 5+" and "85% of 5RM @8". Fixed sets with a last
@@ -145,6 +162,7 @@ List<({String sets, String load})> workLines(
           next.reps == RepsAmrap(min: fixed) &&
           next.sets == 1 &&
           next.load == group.load &&
+          next.rated == group.rated &&
           next.rpe == group.rpe &&
           group.drops.isEmpty &&
           next.drops.isEmpty) {
@@ -159,7 +177,8 @@ List<({String sets, String load})> workLines(
       sets: '${group.untilRpe ? '≤ ' : ''}$sets × ${repsForm(s, reps)}',
       load: [
         // With an RPE nobody needs to read that the weight is open.
-        if (group.load is! LoadFormOpen || rpe == null) loadLine(s, draft, slot, group),
+        if (group.load is! LoadFormOpen || rpe == null || group.rated != null)
+          _loadLine(s, draft, slot, group),
         if (rpe != null) s.ps(group.untilRpe ? 'untilRpe' : 'rpe', {'rpe': number(rpe)}),
         ?drops,
       ].join(' · '),

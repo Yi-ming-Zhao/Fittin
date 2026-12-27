@@ -479,3 +479,23 @@ fn day_card(running: &Running, at: DayRef, day: &Day, shown: &Shown) -> DayCard 
             .map_or(0, |planned| day_minutes(&planned, day)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_run_is_replayed_again_only_when_something_of_it_changed() {
+        let core = Core::in_memory(|| 1_766_000_000_000.0).unwrap();
+        let (program, _) = core.startable_one("gzclp-4day-12week").unwrap().unwrap();
+        let timeline = Arc::new(Timeline::default());
+        let start = Checkpoint::default();
+        let replayed = Replayed::default();
+        let first = replayed.of(&timeline, &program, &start);
+        assert!(Arc::ptr_eq(&first, &replayed.of(&timeline, &program, &start)));
+        let further = Checkpoint { done_days: BTreeSet::from([0]), ..start };
+        let second = replayed.of(&timeline, &program, &further);
+        assert!(!Arc::ptr_eq(&first, &second));
+        assert_eq!(*second, timeline.replay(&program, &further));
+    }
+}

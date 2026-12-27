@@ -20,5 +20,5 @@ pub use model::{
 };
 pub use pattern::{Pattern, StepBack};
 pub use sets::{
-    Drop, DropLoad, GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
+    Drop, DropLoad, GroupProblem, Load, Rated, Reps, Role, SetGroup, Sets, TextError, TextProblem,
 };

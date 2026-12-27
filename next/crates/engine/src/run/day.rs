@@ -2,7 +2,7 @@
 
 use fittin_core::{Loads, Rack, Ratio, Rpe, Suggestion, Weight, WorkingLoad};
 use fittin_plan::program::{
-    Drop, DropLoad, Exercise, Load, Program, Reps, Role, SetGroup, Sets, Slot,
+    Drop, DropLoad, Exercise, Load, Program, Rated, Reps, Role, SetGroup, Sets, Slot,
 };
 
 use super::lookup::{self, Max, max_of, working_weight};
@@ -60,6 +60,8 @@ pub struct PlannedSet {
     /// A back-off: this share of the top set. `target` then rests on the planned top set
     /// and is to be calculated again from the one that was lifted.
     pub back_off: Option<Ratio>,
+    /// The share of the top set once that is rated; until then `target` is what to lift.
+    pub rated: Option<Rated>,
     pub target: Target,
     /// What follows the set without a rest ([`drop_weights`]).
     pub drops: Vec<Drop>,
@@ -191,6 +193,7 @@ fn plan_slot(
                     Load::OfTopSet(share) => Some(share),
                     _ => None,
                 },
+                rated: group.rated,
                 target: target.clone(),
                 drops: group.drops.clone(),
             });
@@ -249,10 +252,10 @@ fn load(
         Load::OfMax(share) => max().map(|max| Some(max.percent(share))).ok_or(Missing::Max),
         Load::OfTopSet(share) => before
             .iter()
-            .filter(|set| set.role == Role::Work && set.back_off.is_none())
+            .filter(|set| set.role == Role::Work && set.back_off.is_none() && set.rated.is_none())
             .filter_map(|set| set.target.weight())
             .max_by_key(|weight| weight.mass())
-            .map(|top| Some(WorkingLoad::percent_of_top_set(top, share)))
+            .map(|top| Some(WorkingLoad::percent_of_top_set(top, share, None)))
             .ok_or(Missing::TopSet),
         Load::OfWorking(share) => {
             let track = slot.track.as_deref().ok_or(Missing::WorkingWeight)?;

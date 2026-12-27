@@ -69,3 +69,34 @@ impl Core {
         Ok(groups.map(|(group, exercises)| Choices { group, exercises }).collect())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use fittin_core::Kind;
+    use fittin_library::{Movement, Muscle, built_in};
+
+    use super::*;
+
+    fn exercise(movement: Movement, primary: &[Muscle]) -> Exercise {
+        let mut one = built_in()[0].clone();
+        (one.movement, one.equipment) = (movement, Kind::Barbell);
+        one.muscles.primary = primary.to_vec();
+        one
+    }
+
+    #[test]
+    fn a_stand_in_moves_alike_or_trains_the_same_muscle_first() {
+        use Movement::{HorizontalPress as Press, Squat};
+        use Muscle::{Chest, Glutes, Quadriceps, Triceps};
+        let press = exercise(Press, &[Chest, Triceps]);
+        let like = |movement, primary: &[Muscle]| likeness(&press, &exercise(movement, primary));
+        assert_eq!(like(Press, &[Chest, Triceps]), Some((false, 0, false)));
+        // The same movement needs one muscle in common, whichever comes first.
+        assert_eq!(like(Press, &[Triceps]), Some((false, 1, false)));
+        assert_eq!(like(Press, &[Glutes]), None);
+        // Another movement needs the same first muscle.
+        assert_eq!(like(Squat, &[Chest]), Some((true, 1, false)));
+        assert_eq!(like(Squat, &[Triceps]), None);
+        assert_eq!(like(Squat, &[Quadriceps]), None);
+    }
+}

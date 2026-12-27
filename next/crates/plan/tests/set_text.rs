@@ -3,7 +3,7 @@
 use fittin_core::{Ratio, Rpe, Weight};
 use fittin_plan::program::sets::{parse, print};
 use fittin_plan::program::{
-    Drop, DropLoad, GroupProblem, Load, Reps, Role, SetGroup, Sets, TextError, TextProblem,
+    Drop, DropLoad, GroupProblem, Load, Rated, Reps, Role, SetGroup, Sets, TextError, TextProblem,
 };
 
 fn pct(percent: f64) -> Ratio {
@@ -15,7 +15,15 @@ fn rpe(value: f64) -> Option<Rpe> {
 }
 
 fn group(sets: u32, reps: Reps, load: Load, rpe: Option<Rpe>) -> SetGroup {
-    SetGroup { role: Role::Work, sets: Sets::Count(sets), reps, load, rpe, drops: vec![] }
+    SetGroup {
+        role: Role::Work,
+        sets: Sets::Count(sets),
+        reps,
+        load,
+        rated: None,
+        rpe,
+        drops: vec![],
+    }
 }
 
 fn problem(text: &str) -> (usize, TextProblem) {
@@ -170,6 +178,42 @@ fn text_that_is_not_a_group_says_which_group_and_why() {
     ];
     for (text, group, expected) in cases {
         assert_eq!(problem(text), (group, expected), "{text:?}");
+    }
+}
+
+#[test]
+fn a_back_off_can_be_lighter_after_a_hard_top_set() {
+    let rule = Rated { share: pct(90.0), hard: pct(88.0) };
+    let of = |load| SetGroup { rated: Some(rule), ..group(4, Reps::Fixed(5), load, rpe(8.0)) };
+    let cases = [
+        ("4x5 -10%/-12% @8", Load::OfTopSet(pct(90.0))),
+        ("4x5 75% r-10%/-12% @8", Load::OfMax(pct(75.0))),
+        ("4x5 -5% r-10%/-12% @8", Load::OfTopSet(pct(95.0))),
+        // Without the r it would weigh 90% before the top set is rated.
+        ("4x5 r-10%/-12% @8", Load::Open),
+    ];
+    for (text, load) in cases {
+        assert_eq!(parse(text), Ok(vec![of(load)]), "{text}");
+        assert_eq!(print(&[of(load)]), text);
+    }
+    let problem = |text: &str| {
+        let error = parse(text).unwrap_err();
+        (error.column, error.problem)
+    };
+    let not_a_load = |word: &str| TextProblem::NotALoad(word.into());
+    assert_eq!(problem("4x5 -10%/12%"), (5, not_a_load("-10%/12%")));
+    assert_eq!(problem("4x5 10%/-12%"), (5, not_a_load("10%/-12%")));
+    let much = |word: &str| TextProblem::TooMuch(word.into());
+    assert_eq!(problem("4x5 75% -10%/-12%"), (9, much("-10%/-12%")));
+    assert_eq!(problem("4x5 -10%/-12% 75%"), (15, much("75%")));
+    assert_eq!(problem("4x5 r-10%/-12% r-10%/-12%"), (16, much("r-10%/-12%")));
+    let lighter = TextProblem::Group(GroupProblem::BackOffNotLighter);
+    assert_eq!(problem("4x5 -10%/-10%"), (5, lighter.clone()));
+    assert_eq!(problem("4x5 75% r-0%/-10%"), (9, lighter));
+    assert_eq!(problem("4x5 75% r-10%/-100%"), (9, GroupProblem::ZeroShare.into()));
+
+    for (rating, share) in [(8.5, 90.0), (9.0, 88.0), (10.0, 88.0)] {
+        assert_eq!(rule.after(Rpe::new(rating).unwrap()), pct(share), "@{rating}");
     }
 }
 
@@ -403,7 +447,16 @@ impl Random {
             0 => (0..1 + self.below(3)).map(|_| self.drop()).collect(),
             _ => vec![],
         };
-        SetGroup { role, sets, reps, load, rpe, drops }
+        let rated = (self.below(4) == 0).then(|| {
+            let share = self.share(999_998);
+            let hard = 1 + self.below(share.millionths() - 1);
+            Rated { share, hard: Ratio::percent(f64::from(hard) / 10_000.0).unwrap() }
+        });
+        let load = match rated {
+            Some(rated) if self.below(2) == 0 => Load::OfTopSet(rated.share),
+            _ => load,
+        };
+        SetGroup { role, sets, reps, load, rated, rpe, drops }
     }
 }
 
