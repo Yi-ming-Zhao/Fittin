@@ -16,11 +16,12 @@ class NiceScale {
       low = 0;
       if (high <= 0) high = 1;
     } else {
-      // Air above and below, and more of it when all are alike: a change of half a kilogram
-      // must not look like a jump.
-      final air = math.max((high - low) * 0.12, math.max(high.abs() * 0.015, 0.5));
-      low = math.max(0, low - air);
-      high += air;
+      // At least 3% of the value from bottom to top: half a kilogram must not look like a jump.
+      final air = (math.max(high.abs() * 0.03, 1) - (high - low)) / 2;
+      if (air > 0) {
+        low = math.max(0, low - air);
+        high += air;
+      }
     }
     final step = _nice((high - low) / math.max(1, lines - 1));
     final first = (low / step).floorToDouble() * step;

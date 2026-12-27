@@ -73,7 +73,7 @@ void main() {
     await app.tap(
       find.descendant(
         of: find.byKey(const Key('when-hour')),
-        matching: find.byTooltip(app.state.s.su('hourMore')),
+        matching: find.byIcon(Icons.add_rounded),
       ),
     );
     await app.tap(save);

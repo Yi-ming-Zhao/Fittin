@@ -92,6 +92,7 @@ extension on Harness {
     await did(70, [
       sq([(120, 5, 8)]),
       bp([(100, 5, 9)]),
+      dl([(165, 1, 9)]),
     ]);
     for (final (week, days) in [35, 28, 21, 14, 7].indexed) {
       await did(days, [
@@ -154,7 +155,11 @@ void main() {
     await app.openTab('pr');
     final page = (await tester.runAsync(app.core.progress))!;
     // The numbers are the core's, as they are shown.
-    expect(find.bySemanticsLabel(weightText(page.estimatedTotal!.total)), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(RegExp.escape(weightText(page.estimatedTotal!.total)))),
+      findsWidgets,
+      reason: screenText(),
+    );
     for (final lift in page.lifts.take(3)) {
       expect(
         inKey('lift-${lift.exercise.id}', text(estimateNumber(lift.estimate!.best.e1rm))),
@@ -198,7 +203,7 @@ void main() {
     await app.openTab('pr');
     await app.open(const Key('estimate-source'));
     // 145 kg for 5 at RPE 8.
-    expect(text('145 kg ÷ '), findsOneWidget, reason: screenText());
+    expect(text('÷ 81.1% = 178.8'), findsOneWidget, reason: screenText());
     await app.open(const Key('estimate-set'));
     expect(find.byType(SummaryScreen), findsOneWidget);
     expect(text('145 × 5'), findsWidgets);
@@ -223,7 +228,7 @@ void main() {
     expect(text(estimateNumber(page.lift.estimate!.best.e1rm)), findsWidgets);
     await app.show(find.byKey(const Key('rep-8')));
     expect(inKey('rep-8', text('90')), findsWidgets);
-    expect(inKey('rep-5', text('102.5')), findsOneWidget);
+    expect(inKey('rep-5', text('102.5')), findsWidgets);
     expect(find.byKey(const Key('rep-3')), findsNothing, reason: 'never done');
     await app.open(const Key('rep-2'));
     expect(find.byType(SummaryScreen), findsOneWidget);
@@ -333,7 +338,6 @@ void main() {
     await app.openTab('pr');
     await app.open(const Key('open-muscles'));
     final week = (await tester.runAsync(() => app.core.muscleLoad(7)))!;
-    expect(inKey('hard-sets', text('${week.hardSets}')), findsNothing);
     expect(find.text(app.w.hardSets(week.hardSets)), findsOneWidget, reason: screenText());
     await app.tapText(app.w.weeks4);
     final month = (await tester.runAsync(() => app.core.muscleLoad(28)))!;

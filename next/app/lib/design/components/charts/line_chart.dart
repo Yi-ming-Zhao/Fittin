@@ -150,12 +150,18 @@ class _LineChartState extends State<LineChart> with SingleTickerProviderStateMix
           scaler,
         );
         final chosen = _chosen;
+        // A screen reader steps through the points; it starts at the newest one.
+        final newest = widget.dates.length - 1;
+        final after = math.min(newest, (chosen ?? newest - 1) + 1);
+        final before = math.max(0, (chosen ?? newest + 1) - 1);
         return Semantics(
           container: true,
           label: widget.semanticsLabel,
           value: chosen == null ? null : _noteText(widget.note(chosen)),
-          onIncrease: () => _choose(math.min(widget.dates.length - 1, (chosen ?? -1) + 1)),
-          onDecrease: () => _choose(math.max(0, (chosen ?? widget.dates.length) - 1)),
+          increasedValue: chosen == null ? null : _noteText(widget.note(after)),
+          decreasedValue: chosen == null ? null : _noteText(widget.note(before)),
+          onIncrease: () => _choose(after),
+          onDecrease: () => _choose(before),
           child: SizedBox(
             height: layout.size.height,
             child: Stack(

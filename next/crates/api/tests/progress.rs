@@ -397,18 +397,18 @@ fn the_page_of_an_exercise_has_its_records_its_formulas_and_its_workouts() {
     let expected =
         [(3, kg(110.0), "b", false), (5, kg(100.0), "a", false), (8, kg(95.0), "d", false)];
     assert_eq!(records, expected);
-    // 95 x 8 is the best of now and of all time: 120.333 kg.
-    assert_eq!(page.best.as_ref().unwrap().e1rm, kg(120.333));
+    // 110 x 3 is the best of now and of all time: 121 kg.
+    assert_eq!(page.best.as_ref().unwrap().e1rm, kg(121.0));
     let maxes: Vec<_> = page.rep_maxes.iter().map(|max| (max.reps, max.weight)).collect();
     assert_eq!(maxes.len(), 10);
-    assert_eq!((maxes[0], maxes[2]), ((1, kg(120.333)), (3, kg(109.394))));
-    assert_eq!((maxes[7], maxes[9]), ((8, kg(95.0)), (10, kg(90.25))));
-    // Each formula picks its own best set: 95 x 8 with all of them.
+    assert_eq!((maxes[0], maxes[2]), ((1, kg(121.0)), (3, kg(110.0))));
+    assert_eq!((maxes[7], maxes[9]), ((8, kg(95.526)), (10, kg(90.75))));
+    // Each formula picks its own best set: 95 x 8 with Brzycki, 110 x 3 with the others.
     let formulas: Vec<_> = page.formulas.iter().map(|one| (one.formula, one.e1rm)).collect();
     assert_eq!(formulas.len(), 7);
-    assert_eq!(formulas[0], (Formula::Epley, kg(120.333)));
+    assert_eq!(formulas[0], (Formula::Epley, kg(121.0)));
     assert_eq!(formulas[1], (Formula::Brzycki, kg(117.931)));
-    assert_eq!(formulas[5], (Formula::Oconner, kg(114.0)));
+    assert_eq!(formulas[5], (Formula::Oconner, kg(118.25)));
     // The workouts that have it, the newest first.
     let days: Vec<_> = page
         .history

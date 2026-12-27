@@ -491,10 +491,10 @@ mod tests {
         assert_eq!(
             trends,
             [
-                ("squat", 173.812, 9.977),
-                ("bench_press", 120.865, 4.175),
-                ("deadlift", 212.766, 9.204),
-                ("overhead_press", 72.422, -0.733),
+                ("squat", 173.812, 10.0),
+                ("bench_press", 120.865, 4.5),
+                ("deadlift", 212.766, 9.5),
+                ("overhead_press", 70.588, -0.5),
             ]
         );
         assert_eq!(

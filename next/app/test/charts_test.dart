@@ -98,13 +98,14 @@ void main() {
         note: (i) => ChartNote(value: '${_values[i]}', unit: 'kg', lines: const []),
       ),
     );
-    final node = tester.getSemantics(find.bySemanticsLabel('Squat'));
-    tester.semantics.performAction(find.semantics.byLabel('Squat'), SemanticsAction.decrease);
+    final line = find.semantics.byLabel(RegExp('^Squat'));
+    String value() => line.evaluate().single.getSemanticsData().value;
+    tester.semantics.performAction(line, SemanticsAction.decrease);
     await tester.pump();
-    expect(node.getSemanticsData().value, '110.0 kg');
-    tester.semantics.performAction(find.semantics.byLabel('Squat'), SemanticsAction.decrease);
+    expect(value(), '110.0 kg');
+    tester.semantics.performAction(line, SemanticsAction.decrease);
     await tester.pump();
-    expect(node.getSemanticsData().value, '102.5 kg');
+    expect(value(), '102.5 kg');
     semantics.dispose();
   });
 

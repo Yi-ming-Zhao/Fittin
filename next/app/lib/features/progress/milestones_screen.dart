@@ -46,7 +46,8 @@ class _MilestonesScreenState extends State<MilestonesScreen>
     return feed;
   }
 
-  static String _id(Milestone one) => '${one.set.set} ${one.kind.runtimeType}';
+  /// A set is named by its workout and its own id; one set can be two milestones.
+  static String _id(Milestone one) => '${one.set.workout} ${one.set.set} ${one.kind.runtimeType}';
 
   bool _shows(Milestone one) {
     final estimated = one.kind is RecordKindEstimatedMax;

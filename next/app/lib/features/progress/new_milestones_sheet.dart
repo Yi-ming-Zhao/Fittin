@@ -35,9 +35,9 @@ Future<void> showNewMilestones(BuildContext context, List<Milestone> milestones)
           RowsCard(
             inset: Space.x4 + DayBlock.widthOf(sheet) + Space.x3,
             children: [
-              for (final one in fresh.take(_shown))
+              for (final (at, one) in fresh.take(_shown).indexed)
                 MilestoneRow(
-                  key: Key('new-${one.set.set}'),
+                  key: Key('new-$at'),
                   milestone: one,
                   unread: false,
                   onTap: () => Navigator.of(sheet).pop(
