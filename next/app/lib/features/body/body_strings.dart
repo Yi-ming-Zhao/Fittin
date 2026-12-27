@@ -116,8 +116,8 @@ class BodyStrings {
   String get addPhoto => _('Add photo', '添加照片');
   String get photosEmpty => _('See what the scale cannot show', '看见体重秤看不到的变化');
   String get photosEmptyBody => _(
-    'One photo every few weeks, same place and light. They stay on this device.',
-    '每隔几周在同样的位置和光线下拍一张。照片只保存在这台设备上。',
+    'One photo every few weeks, same place and light. Fittin sends them nowhere.',
+    '每隔几周在同样的位置和光线下拍一张。Fittin 不会上传它们。',
   );
   String get photosOne => _(
     'Take the next one in a few weeks, in the same place and light, to compare.',
@@ -142,7 +142,7 @@ class BodyStrings {
     'Fittin may not open your photos. You can allow it in the system settings.',
     'Fittin 无法打开相册。你可以在系统设置中允许。',
   );
-  String get onlyHere => _('Only on this device', '仅保存在这台设备上');
+  String get onlyHere => _('Not uploaded', '不会上传');
 
   /// "10 weeks apart".
   String apart(int days) {
