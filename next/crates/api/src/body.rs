@@ -6,8 +6,8 @@ use fittin_core::Weight;
 use crate::convert::{bad, core_ms, core_unit, core_weight, ms, same_words, weight, wire_unit};
 use crate::numbers::offset_ms;
 use crate::wire::{
-    self, BodyPoint, BodyValue, BodyView, Failure, MeasurementForm, MeasurementProblem,
-    MeasurementView, PhotoCard, Response, WeightUnit,
+    self, BodyPoint, BodyValue, BodyView, ConflictShows, Failure, MeasurementForm,
+    MeasurementProblem, MeasurementView, PhotoCard, Response, WeightUnit,
 };
 use crate::{Core, unit_text};
 
@@ -176,6 +176,24 @@ impl Core {
             log: log.collect(),
             near: last
                 .map_or_else(Vec::new, |last| STEPS.map(|step| tenth(last + step / 10.0)).to_vec()),
+        })
+    }
+
+    /// One of two versions of a measurement.
+    pub(crate) fn measurement_beside(
+        &self,
+        measurement: &Measurement,
+    ) -> Result<ConflictShows, Failure> {
+        let units = self.body_units()?;
+        let shown = view(measurement, None, units, false);
+        Ok(ConflictShows::Measurement {
+            at: shown.at,
+            weight: shown.weight,
+            weight_unit: wire_unit(units.weight),
+            body_fat: shown.body_fat,
+            waist: shown.waist,
+            waist_unit: units.waist.into(),
+            note: shown.note,
         })
     }
 

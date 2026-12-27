@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/demo.dart';
+import 'app/demo_account.dart';
 import 'app/licences.dart';
 import 'app/preview.dart';
 import 'app/state.dart';
@@ -39,16 +40,24 @@ Future<void> main() async {
         ? LoadingChannel(channel, failing: preview.failing)
         : channel,
   );
+  final language = deviceLanguage();
+  final link = demo == null ? null : DemoLink(preview.account);
   runApp(
     FittinApp(
       preview: preview,
       state: AppState(
         core: core,
         device: device,
-        deviceLanguage: deviceLanguage(),
+        deviceLanguage: language,
         forcedLanguage: preview.language,
         forcedPalette: preview.palette,
-        prepare: demo == null ? null : () => fillDemo(demo, core),
+        link: link,
+        prepare: demo == null
+            ? null
+            : () async {
+                await fillDemo(demo, core);
+                await link!.fill(core, device, preview.language ?? language);
+              },
       ),
     ),
   );

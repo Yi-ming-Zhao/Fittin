@@ -264,6 +264,14 @@ fn a_set_can_have_a_time_of_day_no_weight_and_seconds() {
 }
 
 #[test]
+fn seconds_can_stand_in_place_of_a_column_of_reps() {
+    let found = workouts("date,exercise,weight kg,seconds\n2025-03-01,Plank,10,60\n");
+    assert_eq!(found[0].exercises[0].sets[0].amount, Amount::Seconds(60));
+    let neither = issues("date,exercise,weight kg\n2025-03-01,Plank,10\n");
+    assert_eq!(neither, [(1, Wrong::Column(Field::Reps))]);
+}
+
+#[test]
 fn a_row_can_stand_for_more_sets() {
     let found =
         workouts("date,exercise,sets,kg,reps\n2025-03-01,Squat,3,100,5\n2025-03-01,Squat,2,90,8\n");

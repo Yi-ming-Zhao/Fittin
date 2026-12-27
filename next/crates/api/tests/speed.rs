@@ -122,6 +122,13 @@ fn requests_on_a_run_of_three_hundred_workouts() {
             println!("{:>24} {spent:>6.1}", name);
         }
     }
+    // The first requests after the app was opened: nothing is remembered yet.
+    for request in [Request::Home, Request::StartWorkout { id: "cold".into(), day: Some(0) }] {
+        drop(core);
+        core = Core::open(dir.file("fittin.db"), clock).unwrap();
+        let (spent, _) = timed(&mut core, request);
+        println!("first after opening: {:.1}", spent.as_secs_f64() * 1000.0);
+    }
 }
 
 /// The oldest workout and the id of its first set.

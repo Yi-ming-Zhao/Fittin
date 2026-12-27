@@ -9,6 +9,7 @@ import 'package:fittin_api/fittin_api.dart';
 export 'package:fittin_api/fittin_api.dart';
 
 export 'core_me.dart';
+export 'core_sync.dart';
 
 /// Carries one encoded request to the core and brings back its encoded response.
 abstract interface class CoreChannel {
@@ -47,6 +48,9 @@ class Core {
   int get pending => _pending;
   int _pending = 0;
 
+  /// Hears of every request, after it was answered: the account looks for what is new then.
+  void Function(Request request)? onAnswered;
+
   /// Sends [request]. A failure answer is thrown as [CoreFailed].
   Future<Response> ask(Request request) async {
     _pending++;
@@ -54,6 +58,7 @@ class Core {
       final bytes = await _channel.send(request.bincodeSerialize());
       final response = Response.bincodeDeserialize(bytes);
       if (response is ResponseFailed) throw CoreFailed(response.value);
+      onAnswered?.call(request);
       return response;
     } finally {
       _pending--;

@@ -48,7 +48,8 @@ ALLOWED: dict[str, set[str]] = {
     "agent": set(),
     "sync-protocol": {"core", "plan", "library", "body", "cardio", "history"},
     "store": DOMAIN | {"sync-protocol"},
-    "sync": {"store", "sync-protocol"},
+    # The domain is only for its tests, which train on several devices.
+    "sync": {"store", "sync-protocol", "core", "plan", "engine", "session", "body", "cardio"},
     "media": {"store", "sync-protocol"},
     "api": CLIENT,
     # Shells: they move bytes between the app and `api`, and hold no logic (fittin-2-0 D8).
