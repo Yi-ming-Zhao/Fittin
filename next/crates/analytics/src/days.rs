@@ -61,9 +61,6 @@ impl Day {
 impl Date {
     /// The day it is. `None` for a day no month has, such as 30 February.
     pub fn day(self) -> Option<Day> {
-        if !(1..=12).contains(&self.month) || !(1..=31).contains(&self.day) {
-            return None;
-        }
         let year = i64::from(self.year) - i64::from(self.month <= 2);
         let era = year.div_euclid(400);
         let year_of_era = year.rem_euclid(400);
@@ -71,6 +68,7 @@ impl Date {
         let of_year = (153 * from_march + 2) / 5 + i64::from(self.day) - 1;
         let of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + of_year;
         let day = Day(era * ERA + of_era - TO_1970);
+        // A day or a month that is not there gives another date.
         (day.date() == self).then_some(day)
     }
 }

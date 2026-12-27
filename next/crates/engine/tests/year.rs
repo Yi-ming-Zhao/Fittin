@@ -156,7 +156,8 @@ fn a_new_end_moves_what_is_still_to_come() {
     // Not to before the phase begins.
     assert_eq!(year.with_end("b", TODAY + 14, TODAY), Err(YearProblem::Overlap));
     let end = |id: &str, to: CivilDay| year.with_end(id, TODAY + to, TODAY);
-    // Today's session would move before today.
+    // Today's session can stay today, but not move before it.
+    assert!(end("a", 2).is_ok());
     assert_eq!(end("a", 1), Err(YearProblem::Past));
     assert_eq!(end("a", -1), Err(YearProblem::Past));
     assert_eq!(end("x", 5), Err(YearProblem::NoSuchPhase));

@@ -440,3 +440,25 @@ fn a_hard_set_counts_in_full_for_the_main_muscles_and_half_for_the_others() {
     // The row was done later, and did more.
     assert_eq!((first.exercise, first.halves()), ("barbell_row", 2));
 }
+
+#[test]
+fn a_record_beats_the_first_of_two_equal_sets() {
+    let sessions = squats(&[(1, 100.0, 5), (2, 100.0, 5), (3, 105.0, 5)]);
+    let found = new_records(&sessions, SQUAT);
+    assert_eq!((found.len(), found[0].from.day.0), (1, 1));
+}
+
+#[test]
+fn an_exercise_twice_in_a_workout_is_one_workout_of_it() {
+    let squat = || lift(SQUAT, &[set(100.0, 5)]);
+    let other = || lift("bench_press", &[set(80.0, 5)]);
+    let sessions = [
+        on(1, vec![squat(), squat()]),
+        // Another exercise before it does not count for it, nor does itself without a set.
+        on(2, vec![other(), squat()]),
+        on(3, vec![lift(SQUAT, &[]), squat()]),
+    ];
+    let week = period(&sessions);
+    let of_squat = week.parts.iter().find(|part| part.exercise == SQUAT).unwrap();
+    assert_eq!((of_squat.sessions, of_squat.amount.hard_sets), (3, 4));
+}

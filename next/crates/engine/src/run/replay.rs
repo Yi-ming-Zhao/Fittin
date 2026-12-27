@@ -57,9 +57,13 @@ pub fn apply(program: &Program, state: &mut State, event: &Event) -> Vec<Effect>
 }
 
 /// The state after all `events`, in the order given.
-pub fn replay(program: &Program, checkpoint: &Checkpoint, events: &[Event]) -> Replay {
+pub fn replay<'e>(
+    program: &Program,
+    checkpoint: &Checkpoint,
+    events: impl IntoIterator<Item = &'e Event>,
+) -> Replay {
     let mut state = start(program, checkpoint);
-    let log = events.iter().map(|event| apply(program, &mut state, event)).collect();
+    let log = events.into_iter().map(|event| apply(program, &mut state, event)).collect();
     Replay { state, log }
 }
 
