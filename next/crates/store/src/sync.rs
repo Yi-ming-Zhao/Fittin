@@ -735,11 +735,10 @@ impl Syncing<'_> {
         let mut body = body.clone();
         for name in ["updated_at_ms", "created_at_ms"] {
             // A palette keeps its place in the list, by when it was made.
-            if kind != Kind::Palette || name == "updated_at_ms" {
-                if let Some(time) = body.get_mut(name) {
+            if (kind != Kind::Palette || name == "updated_at_ms")
+                && let Some(time) = body.get_mut(name) {
                     *time = now_ms.into();
                 }
-            }
         }
         if kind == Kind::Program {
             self.add_version(key, &body, None)?;
