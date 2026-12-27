@@ -79,6 +79,8 @@ void main() {
     await app.show(find.byKey(Key('set-${work[2].id}')));
     expect(of(work[0], find.text('100 × 5')), findsOneWidget, reason: screenText());
     expect(of(work[0], find.text('8.5')), findsOneWidget);
+    // What followed it has a line of its own under the set.
+    expect(of(work[0], find.text('↳ 80 × 8')), findsOneWidget);
     expect(of(work[0], best), findsOneWidget);
     expect(of(work[1], best), findsNothing);
     expect(of(work[1], find.text('90 × 5')), findsOneWidget);

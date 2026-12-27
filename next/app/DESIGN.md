@@ -522,6 +522,14 @@ place: three things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
   a work set". Under the grid: Add exercise, Workout note and
   Kilograms and pounds (Me's converter, whose answer the set can take over), then Card or List, and
   apart from them, last, Discard workout.
+- Once a work set is done, two more rows stand under the grid, for the set on the card or else for
+  the one just done, and they say what is there: **Drops** (a weight and reps for each, or "As
+  planned") and **How it went** (what happened, to standard or not, reps left, machine or setup;
+  a second tap takes a choice away). Neither is asked for: logging stays one tap. When the plan has
+  drops, the plan line says "then 40 × 8" and the message after logging takes them with one tap.
+  The correction of a finished workout has the same two rows.
+- In the sheet of a warm-up: whether this exercise gets warm-ups at all (also on its own page), and
+  "Leave out the open warm-ups today".
 - "Skip" is no button of its own any more: swipe down, or the first tile.
 
 **RPE** is one 56 px ruler (`RpeRuler`) instead of ten chips: ticks from 6 to 10 in halves, whole
