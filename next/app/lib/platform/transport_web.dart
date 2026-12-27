@@ -16,7 +16,7 @@ class _FetchTransport implements Transport {
     String? body,
   ]) async {
     final sent = web.Headers();
-    headers.forEach(sent.set);
+    headers.forEach((name, value) => sent.set(name, value));
     final request = web.RequestInit(
       method: method,
       headers: sent,

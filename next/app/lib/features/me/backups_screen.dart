@@ -13,11 +13,12 @@ import 'me_strings.dart';
 import 'me_widgets.dart';
 
 /// "Today, 06:12" or "Tue, 22 Dec, 06:12".
-String recentText(Strings s, double ms) {
+/// [inside] a sentence it does not begin with a capital: "Synced today, 21:11".
+String recentText(Strings s, double ms, {bool inside = false}) {
   final day = at(ms), now = DateTime.now();
   final today = day.year == now.year && day.month == now.month && day.day == now.day;
   return today
-      ? s.ms('todayAt', {'time': timeText(ms)})
+      ? s.ms(inside ? 'todayAtInside' : 'todayAt', {'time': timeText(ms)})
       : s.ms('dayAt', {'day': dateText(s, ms), 'time': timeText(ms)});
 }
 

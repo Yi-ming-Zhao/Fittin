@@ -140,13 +140,14 @@ impl Live {
 
 fn what(event: RecordingEvent) -> Result<What, Failure> {
     Ok(match event {
-        RecordingEvent::Fix { lat, lon, at, accuracy, altitude } => What::Fix(Fix {
-            lat,
-            lon,
-            at: core_ms(at)?,
-            accuracy,
-            altitude: altitude.filter(|metres| metres.is_finite()),
-        }),
+        RecordingEvent::Fix { lat, lon, at, accuracy, altitude } => {
+            // What is no number cannot be written, and the whole recording would be lost with
+            // it. An accuracy below 0 says the same: there is a receiver, but no position.
+            let known = [lat, lon, accuracy].iter().all(|number| number.is_finite());
+            let (lat, lon, accuracy) = if known { (lat, lon, accuracy) } else { (0.0, 0.0, -1.0) };
+            let altitude = altitude.filter(|metres| metres.is_finite());
+            What::Fix(Fix { lat, lon, at: core_ms(at)?, accuracy, altitude })
+        }
         RecordingEvent::Pause => What::Pause,
         RecordingEvent::Resume => What::Resume,
         RecordingEvent::Interrupt => What::Interrupt,

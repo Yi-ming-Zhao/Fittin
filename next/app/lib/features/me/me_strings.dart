@@ -62,6 +62,7 @@ const meEn = <String, String>{
   'dataPrivacy': 'Data and privacy',
   'about': 'About Fittin',
   'todayAt': 'Today, {time}',
+  'todayAtInside': 'today, {time}',
   // Name
   'nameTitle': 'Your name',
   'nameBody': 'Today greets you with it. It stays on this device.',
@@ -433,6 +434,7 @@ const meZh = <String, String>{
   'dataPrivacy': '数据与隐私',
   'about': '关于 Fittin',
   'todayAt': '今天 {time}',
+  'todayAtInside': '今天 {time}',
   'nameTitle': '你的名字',
   'nameBody': '“今天”页面会用它问候你。只保存在这台设备上。',
   'nameHint': '名字',
