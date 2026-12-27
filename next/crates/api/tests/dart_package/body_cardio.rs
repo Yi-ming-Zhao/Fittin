@@ -6,6 +6,7 @@ use serde_reflection::Tracer;
 /// Enums first: the tracer must see every variant before a type that contains them.
 pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<LengthUnit>().unwrap();
+    tracer.trace_simple_type::<ClipFound>().unwrap();
     tracer.trace_simple_type::<MeasurementProblem>().unwrap();
     tracer.trace_simple_type::<CardioIcon>().unwrap();
     tracer.trace_simple_type::<Tempo>().unwrap();
@@ -122,6 +123,15 @@ fn clip() -> SetClip {
         seconds: 21.5,
         from: Some(2.0),
         to: Some(17.25),
+        aspect: 0.5625,
+        notes: vec![ClipNote {
+            at: 3.034,
+            text: "Knees in".into(),
+            points: [(0.5, 0.75), (0.625, 0.5), (0.25, 0.5)]
+                .map(|(x, y)| ClipPoint { x, y })
+                .to_vec(),
+            angle: Some(56.0),
+        }],
     }
 }
 
@@ -288,6 +298,19 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ("save-set-clip", Request::SaveSetClip { clip: clip() }),
         ("delete-set-clip", Request::DeleteSetClip { id: "c1".into() }),
         ("loose-clips", Request::LooseClips),
+        (
+            "clip-angle",
+            Request::ClipAngle { aspect: 0.5625, points: clip().notes.remove(0).points },
+        ),
+        ("clip-heads", Request::ClipHeads { id: None }),
+        (
+            "find-clips",
+            Request::FindClips {
+                heads: vec!["{}".into()],
+                into: Some(ClipPlace { workout: "w1".into(), set: "e1s4".into() }),
+                id: "c2".into(),
+            },
+        ),
         ("save-photo", Request::SavePhoto { photo: photo() }),
         ("delete-photo", Request::DeletePhoto { id: "p1".into() }),
         ("cardio", Request::Cardio { offset_minutes: 540 }),
@@ -400,6 +423,24 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         ("photos", Response::Photos(vec![photo()])),
         ("set-clips", Response::SetClips(vec![clip()])),
         ("loose-clips", Response::LooseClips(vec!["c1.mp4".into()])),
+        ("clip-angle", Response::ClipAngle(Some(56.0))),
+        (
+            "clip-heads",
+            Response::ClipHeads(vec![ClipHead {
+                file: "c1.mp4".into(),
+                bytes: 4_210_000.0,
+                text: "{}".into(),
+            }]),
+        ),
+        (
+            "found-clips",
+            Response::FoundClips(vec![
+                FoundClip { found: ClipFound::Fresh, clip: Some(clip()) },
+                FoundClip { found: ClipFound::There, clip: None },
+                FoundClip { found: ClipFound::NoSet, clip: None },
+                FoundClip { found: ClipFound::Unreadable, clip: None },
+            ]),
+        ),
         (
             "cardio",
             Response::Cardio(CardioHub {

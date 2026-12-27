@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
+import '../../platform/clip_pack.dart';
 import '../../platform/clips.dart';
 
 extension ClipCore on Core {
@@ -23,6 +24,16 @@ extension ClipCore on Core {
 
   Future<List<String>> looseClips() async =>
       (await ask(const RequestLooseClips()) as ResponseLooseClips).value;
+
+  Future<double?> clipAngle(double aspect, List<ClipPoint> points) async =>
+      (await ask(RequestClipAngle(aspect: aspect, points: points)) as ResponseClipAngle).value;
+
+  Future<List<ClipHead>> clipHeads([String? id]) async =>
+      (await ask(RequestClipHeads(id: id)) as ResponseClipHeads).value;
+
+  Future<List<FoundClip>> findClips(List<String> heads, {ClipPlace? into}) async => (await ask(
+    RequestFindClips(heads: heads, into: into, id: newId()),
+  ) as ResponseFoundClips).value;
 }
 
 class SetClips extends ChangeNotifier {
@@ -97,6 +108,8 @@ class SetClips extends ChangeNotifier {
         file: file,
         bytes: picked.bytes.toDouble(),
         seconds: player.length.inMilliseconds / 1000,
+        aspect: player.aspect,
+        notes: const [],
       );
       _show(workout, await app.core.saveSetClip(clip));
       return true;
@@ -108,23 +121,60 @@ class SetClips extends ChangeNotifier {
     }
   }
 
-  /// The part to play: both, or neither for the whole video.
-  Future<SetClip?> mark(SetClip clip, double? from, double? to) async {
-    final marked = SetClip(
-      id: clip.id,
-      workout: clip.workout,
-      set: clip.set,
-      at: clip.at,
-      file: clip.file,
-      bytes: clip.bytes,
-      seconds: clip.seconds,
-      from: from,
-      to: to,
-    );
-    final clips = await app.attempt(() => app.core.saveSetClip(marked));
+  /// Saves what the lifter changed: the part to play, the notes.
+  Future<SetClip?> change(SetClip clip) async {
+    final clips = await app.attempt(() => app.core.saveSetClip(clip));
     if (clips == null) return null;
     _show(clip.workout, clips);
-    return marked;
+    return clips.firstWhere((one) => one.id == clip.id);
+  }
+
+  /// Gives a file away with [clip] and its notes, or with all videos. How many are in it.
+  Future<int> pack({SetClip? clip, required String name, required Rect origin}) async {
+    final files = app.phone.clips, packed = <PackedClip>[];
+    for (final head in await app.core.clipHeads(clip?.id)) {
+      final video = await files.read(head.file);
+      // The words say how long it is.
+      if (video != null && video.length == head.bytes) {
+        packed.add((words: head.text, video: video));
+      }
+    }
+    if (packed.isNotEmpty) await files.givePack(packClips(packed), name: name, origin: origin);
+    return packed.length;
+  }
+
+  /// Brings the videos of a [file] back, each to its set or the only one to [into]. What
+  /// became of them, in their order. Throws a [FormatException] for a file without videos.
+  Future<List<ClipFound>> unpack(ClipBytes file, {ClipPlace? into}) async {
+    final packed = await openClips(file);
+    final found = await app.core.findClips([for (final one in packed) one.words], into: into);
+    for (final (i, one) in found.indexed) {
+      if (one.clip case final clip?) await _bringBack(clip, packed[i].video);
+    }
+    return [for (final one in found) one.found];
+  }
+
+  Future<void> _bringBack(SetClip clip, ClipBytes video) async {
+    final files = app.phone.clips;
+    var (seconds, aspect) = (clip.seconds, clip.aspect);
+    try {
+      await files.saveBytes(clip.file, video);
+      if (seconds == 0) {
+        // 1.7 did not write it down.
+        final player = app.phone.newPlayer();
+        try {
+          await player.open((await files.find(clip.file))!);
+          (seconds, aspect) = (player.length.inMilliseconds / 1000, player.aspect);
+        } finally {
+          player.dispose();
+        }
+      }
+      final kept = clip.copyWith(bytes: video.length.toDouble(), seconds: seconds, aspect: aspect);
+      _show(clip.workout, await app.core.saveSetClip(kept));
+    } on Object {
+      await files.delete(clip.file).catchError((Object _) {});
+      rethrow;
+    }
   }
 
   Future<bool> delete(SetClip clip) async {

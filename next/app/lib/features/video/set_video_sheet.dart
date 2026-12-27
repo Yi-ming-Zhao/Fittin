@@ -8,51 +8,45 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import '../../platform/clips.dart';
-import '../../platform/phone.dart';
 import 'set_clips.dart';
 import 'video_screen.dart';
+import 'video_sheet.dart';
 import 'video_still.dart';
 import 'video_strings.dart';
 
-/// Records or chooses a video and keeps it for the set. Asks for the camera only now.
+enum _From { camera, gallery, file }
+
+/// Records or chooses a video, or takes it out of a file, and keeps it for the set.
 Future<void> _add(BuildContext context, String workout, String set) async {
   final app = context.appRead;
   final w = VideoStrings(app.s);
-  final files = app.phone.clips;
-  var camera = false;
-  if (files.hasCamera) {
-    final chosen = await showFittinSheet<bool>(
-      context,
-      title: w.addShort,
-      builder: (sheet) => RowGroup(
-        children: [
+  final from = await showFittinSheet<_From>(
+    context,
+    title: w.addShort,
+    builder: (sheet) => RowGroup(
+      children: [
+        for (final (from, icon, label) in [
+          if (app.phone.clips.hasCamera) (_From.camera, Icons.videocam_outlined, w.camera),
+          (_From.gallery, Icons.video_library_outlined, w.gallery),
+          (_From.file, Icons.inventory_2_outlined, w.fromFile),
+        ])
           SettingsRow(
-            key: const Key('video-camera'),
-            icon: Icons.videocam_outlined,
-            label: w.camera,
-            onTap: () => Navigator.of(sheet).pop(true),
+            key: Key('video-${from.name}'),
+            icon: icon,
+            label: label,
+            onTap: () => Navigator.of(sheet).pop(from),
           ),
-          SettingsRow(
-            key: const Key('video-gallery'),
-            icon: Icons.video_library_outlined,
-            label: w.gallery,
-            onTap: () => Navigator.of(sheet).pop(false),
-          ),
-        ],
-      ),
+      ],
+    ),
+  );
+  if (from == null) return;
+  if (from == _From.file) {
+    return bringVideosBack(
+      app,
+      into: ClipPlace(workout: workout, set: set),
     );
-    if (chosen == null) return;
-    camera = chosen;
   }
-  final PickedClip? picked;
-  try {
-    picked = await files.pick(camera: camera);
-  } on PhotoDenied {
-    return app.say(camera ? w.cameraDenied : w.videosDenied);
-  } on Exception {
-    return app.say(w.cannotAdd);
-  }
+  final picked = await pickVideo(app, camera: from == _From.camera);
   if (picked == null) return;
   if (!await SetClips.of(app).keep(workout, set, picked)) app.say(w.cannotAdd);
 }

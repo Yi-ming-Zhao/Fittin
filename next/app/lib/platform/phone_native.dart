@@ -77,8 +77,7 @@ class _FileClips with PluginClips implements ClipFiles {
     // Under another name first, so a kill in the middle leaves no half video.
     final next = await File(clip.path).copy('${to.path}.new');
     await next.rename(to.path);
-    // The picker's copy; a video of the gallery is never at this place.
-    if (hasCamera) await File(clip.path).delete().catchError((Object _) => File(clip.path));
+    await drop(clip);
   }
 
   @override
@@ -100,8 +99,50 @@ class _FileClips with PluginClips implements ClipFiles {
   }
 
   @override
-  Future<void> give(String file, {required String name, required Rect origin}) async {
-    final path = (await _file(file)).path;
+  Uri place(PickedClip clip) => Uri.file(clip.path);
+
+  @override
+  Future<void> drop(PickedClip clip) async {
+    // On a phone it is the picker's own copy.
+    if (hasCamera) await File(clip.path).delete().catchError((Object _) => File(clip.path));
+  }
+
+  @override
+  Future<ClipBytes?> read(String file) async {
+    final found = await _file(file);
+    if (!await found.exists()) return null;
+    return ClipBytes(await found.length(), found.openRead);
+  }
+
+  @override
+  Future<void> saveBytes(String file, ClipBytes video) async {
+    final to = await _file(file);
+    await to.parent.create(recursive: true);
+    final next = File('${to.path}.new');
+    await video.read(0, video.length).pipe(next.openWrite());
+    await next.rename(to.path);
+  }
+
+  @override
+  Future<void> givePack(
+    Stream<List<int>> bytes, {
+    required String name,
+    required Rect origin,
+  }) async {
+    // The last one is deleted now: the app it was given to may have read it late.
+    final folder = Directory('${(await getTemporaryDirectory()).path}/clip-pack');
+    if (await folder.exists()) await folder.delete(recursive: true);
+    await folder.create(recursive: true);
+    final file = File('${folder.path}/$name');
+    await bytes.pipe(file.openWrite());
+    await _giveFile(file.path, name, origin);
+  }
+
+  @override
+  Future<void> give(String file, {required String name, required Rect origin}) async =>
+      _giveFile((await _file(file)).path, name, origin);
+
+  Future<void> _giveFile(String path, String name, Rect origin) async {
     if (!hasShareSheet) {
       final place = await getSaveLocation(suggestedName: name);
       if (place != null) await File(path).copy(place.path);

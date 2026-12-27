@@ -433,6 +433,8 @@ fn v9(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             file       TEXT NOT NULL,
             bytes      INTEGER NOT NULL,
             seconds    REAL NOT NULL,
+            aspect     REAL NOT NULL,               -- width by height
+            notes      TEXT NOT NULL,               -- JSON: a list of ClipNote
             from_s     REAL,                        -- the part to play; NULL: all of it
             to_s       REAL,
             UNIQUE (workout_id, set_id)

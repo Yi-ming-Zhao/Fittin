@@ -11,15 +11,16 @@ use base64::engine::general_purpose::STANDARD;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AccountOwner, BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change, Date,
-    DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
-    ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm, HistoryTable, ImportColumn,
-    ImportColumns, ImportField, Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning,
-    LoggingMode, Measurement, MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome,
-    Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs,
-    Position, ProgramForm, QueueFilter, RecordingEvent, Request, Response, ReviewedOnly, Role,
-    SetClip, StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight,
-    WeightRow, WeightUnit, WorkoutView, YearChange, decode, encode,
+    AccountOwner, BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change,
+    ClipNote, ClipPlace, ClipPoint, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText,
+    EquipmentKind, ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip,
+    GymForm, HistoryTable, ImportColumn, ImportColumns, ImportField, Laterality, Length,
+    LengthUnit, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, MeasurementForm,
+    MetricValue, Movement, Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart,
+    PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs, Position, ProgramForm, QueueFilter,
+    RecordingEvent, Request, Response, ReviewedOnly, Role, SetClip, StartForm, Status,
+    StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView,
+    YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -404,10 +405,34 @@ fn import_file(random: &mut Random) -> Request {
 }
 
 /// A request about the videos of sets.
+fn corners(random: &mut Random) -> Vec<ClipPoint> {
+    let count = mostly(random, 3, &[0, 1, 2, 4]);
+    (0..count)
+        .map(|_| ClipPoint {
+            x: mostly(random, 0.25, &[0.5, 0.0, 2.0, f64::NAN]),
+            y: mostly(random, 0.5, &[0.75, 1.0, -0.1]),
+        })
+        .collect()
+}
+
 fn of_clips(random: &mut Random, world: &World) -> Request {
     let workout = world.workout(random);
     let id = mostly(random, "clip1", &["clip2", ""]).to_string();
-    match random.below(5) {
+    match random.below(8) {
+        5 => Request::ClipAngle { aspect: 0.5625, points: corners(random) },
+        6 => Request::ClipHeads { id: mostly(random, None, &[Some(id)]) },
+        7 => {
+            let own = "{\"id\":\"clip2\",\"workout\":\"w1\",\"set\":\"e1s1\",\"at\":5,\"seconds\":9.5,\"aspect\":0.5,\"part\":null}";
+            let head = format!(
+                "{{\"mime\":\"video/mp4\",\"notes\":[\"5\\tup\"],\"marks\":[],\"bytes\":7,\"fittin\":{own}}}"
+            );
+            let into = ClipPlace { workout, set: "e1s1".into() };
+            Request::FindClips {
+                heads: vec![mostly(random, head, &[String::new(), "{}".into()])],
+                into: mostly(random, None, &[Some(into)]),
+                id,
+            }
+        }
         0 => Request::SetClips { workout },
         1 => Request::DeleteSetClip { id },
         2 => Request::LooseClips,
@@ -426,6 +451,13 @@ fn of_clips(random: &mut Random, world: &World) -> Request {
                     seconds: mostly(random, 21.5, &[0.0, f64::NAN, 1e9]),
                     from: mostly(random, None, &[Some(1.0), Some(f64::NAN)]),
                     to: mostly(random, None, &[Some(9.0), Some(0.5)]),
+                    aspect: mostly(random, 0.5625, &[0.0, f64::NAN]),
+                    notes: vec![ClipNote {
+                        at: mostly(random, 3.5, &[f64::NAN, -1.0]),
+                        text: mostly(random, "Knees in", &["", "\u{1f3cb}\t\n"]).into(),
+                        points: corners(random),
+                        angle: None,
+                    }],
                 },
             }
         }
@@ -441,7 +473,10 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let own = random.pick(&["user-cardio:1", "user-cardio:1", "cardio:running"]).to_string();
     let record = mostly(random, "r1", &["r2", "rec1", ""]).to_string();
     // Those of a file have a route.
-    let imported = world.imported.last().cloned().unwrap_or_default();
+    let imported = match &world.imported[..] {
+        [] => String::new(),
+        all => random.pick(all),
+    };
     let route = mostly(random, imported.clone(), &[recording.clone(), record.clone()]);
     let record = if random.one_in(4) { imported } else { record };
     match random.below(35) {
@@ -1322,6 +1357,9 @@ fn name(request: &Request) -> &'static str {
         Request::SaveSetClip { .. } => "SaveSetClip",
         Request::DeleteSetClip { .. } => "DeleteSetClip",
         Request::LooseClips => "LooseClips",
+        Request::ClipAngle { .. } => "ClipAngle",
+        Request::ClipHeads { .. } => "ClipHeads",
+        Request::FindClips { .. } => "FindClips",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1607,6 +1645,12 @@ fn random_requests_never_break_the_core() {
                     .map(|run| run.released.iter().map(|day| day.at).collect())
                     .unwrap_or_default();
             }
+            // It has no route any more.
+            Response::CardioRecord(_) => {
+                if let Request::DeleteRoute { id } = &request {
+                    world.imported.retain(|imported| imported != id);
+                }
+            }
             Response::ProgramForm(form) => world.form = Some(form.clone()),
             Response::ProgramCode(code) => world.code = code.text.clone(),
             Response::Import(view) => {
@@ -1629,7 +1673,7 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 147, "{requests:?}");
+    assert_eq!(requests.len(), 150, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

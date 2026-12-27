@@ -13,6 +13,8 @@ class SetClip {
     required this.seconds,
     this.from,
     this.to,
+    required this.aspect,
+    required this.notes,
   });
 
   static SetClip deserialize(BinaryDeserializer deserializer) {
@@ -27,6 +29,8 @@ class SetClip {
       seconds: deserializer.deserializeFloat64(),
       from: TraitHelpers.deserializeOptionF64(deserializer),
       to: TraitHelpers.deserializeOptionF64(deserializer),
+      aspect: deserializer.deserializeFloat64(),
+      notes: TraitHelpers.deserializeVectorClipNote(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -50,6 +54,8 @@ class SetClip {
   final double seconds;
   final double? from;
   final double? to;
+  final double aspect;
+  final List<ClipNote> notes;
 
   SetClip copyWith({
     String? id,
@@ -61,6 +67,8 @@ class SetClip {
     double? seconds,
     double? Function()? from,
     double? Function()? to,
+    double? aspect,
+    List<ClipNote>? notes,
   }) {
     return SetClip(
       id: id ?? this.id,
@@ -72,6 +80,8 @@ class SetClip {
       seconds: seconds ?? this.seconds,
       from: from == null ? this.from : from(),
       to: to == null ? this.to : to(),
+      aspect: aspect ?? this.aspect,
+      notes: notes ?? this.notes,
     );
   }
 
@@ -86,6 +96,8 @@ class SetClip {
     serializer.serializeFloat64(seconds);
     TraitHelpers.serializeOptionF64(from, serializer);
     TraitHelpers.serializeOptionF64(to, serializer);
+    serializer.serializeFloat64(aspect);
+    TraitHelpers.serializeVectorClipNote(notes, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -109,7 +121,9 @@ class SetClip {
       && bytes == other.bytes
       && seconds == other.seconds
       && from == other.from
-      && to == other.to;
+      && to == other.to
+      && aspect == other.aspect
+      && listEquals(notes, other.notes);
   }
 
   @override
@@ -123,6 +137,8 @@ class SetClip {
         seconds,
         from,
         to,
+        aspect,
+        notes,
       );
 
   @override
@@ -139,7 +155,9 @@ class SetClip {
         'bytes: $bytes, '
         'seconds: $seconds, '
         'from: $from, '
-        'to: $to'
+        'to: $to, '
+        'aspect: $aspect, '
+        'notes: $notes'
         ')';
       return true;
     }());

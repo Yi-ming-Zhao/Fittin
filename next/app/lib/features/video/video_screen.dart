@@ -1,5 +1,5 @@
-/// The player: play, one picture on or back, slow, and which part to play. The file is
-/// never changed; "start here" and "end here" are only marks.
+/// The player: play, one picture on or back, slow, which part to play, and what was written
+/// or drawn at a moment. The file is never changed; all of that is kept beside it.
 library;
 
 import 'dart:async';
@@ -11,12 +11,18 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../platform/clips.dart';
 import '../../widgets/set_sheets.dart';
+import 'compare_screen.dart';
+import 'drawing.dart';
 import 'set_clips.dart';
+import 'video_sheet.dart';
 import 'video_still.dart';
 import 'video_strings.dart';
 
 /// A thirtieth of a second: phones record at 30 or 60.
-const _frame = Duration(milliseconds: 34);
+const oneFrame = Duration(milliseconds: 34);
+
+/// What the buttons at the bottom are for.
+enum _Tool { play, part, draw }
 
 class VideoScreen extends StatefulWidget {
   const VideoScreen({super.key, required this.title, required this.clip});
@@ -33,6 +39,15 @@ class _VideoScreenState extends State<VideoScreen> {
   ClipPlayer? _player;
   bool _ready = false, _gone = false;
   double _speed = 1;
+  _Tool _tool = _Tool.play;
+
+  /// The note that is shown, by its place in the list.
+  int? _note;
+
+  /// What is being drawn, and which of its points a finger holds.
+  List<ClipPoint> _points = const [];
+  double? _angle;
+  int _held = 0;
 
   Duration get _from => startOf(_clip);
   Duration get _to => endOf(_clip);
@@ -74,13 +89,15 @@ class _VideoScreenState extends State<VideoScreen> {
 
   Future<void> _toggle() async {
     final player = _player!;
+    setState(() => _note = null);
     if (player.playing) return player.pause();
-    if (player.position >= _to - _frame || player.position < _from) await player.seek(_from);
+    if (player.position >= _to - oneFrame || player.position < _from) await player.seek(_from);
     await player.play();
   }
 
   Future<void> _step(Duration by) async {
     final player = _player!;
+    setState(() => _note = null);
     await player.pause();
     final to = player.position + by;
     await player.seek(
@@ -92,8 +109,11 @@ class _VideoScreenState extends State<VideoScreen> {
     );
   }
 
+  /// Where the video stands, in seconds.
+  double get _here => _player!.position.inMilliseconds / 1000;
+
   Future<void> _mark({bool start = false, bool end = false}) async {
-    final here = _player!.position.inMilliseconds / 1000, last = _clip.seconds;
+    final here = _here, last = _clip.seconds;
     var (double? from, double? to) = (null, null);
     if (start) {
       from = here;
@@ -104,29 +124,174 @@ class _VideoScreenState extends State<VideoScreen> {
     }
     // A part of no length is no part.
     if (from != null && to != null && to - from < 0.1) return;
-    final marked = await SetClips.of(context.appRead).mark(_clip, from, to);
-    if (marked != null && mounted) setState(() => _clip = marked);
+    await _save(from: from, to: to, notes: _clip.notes);
   }
 
-  Future<void> _share() async {
+  Future<void> _save({double? from, double? to, required List<ClipNote> notes}) async {
+    final clip = SetClip(
+      id: _clip.id,
+      workout: _clip.workout,
+      set: _clip.set,
+      at: _clip.at,
+      file: _clip.file,
+      bytes: _clip.bytes,
+      seconds: _clip.seconds,
+      aspect: _clip.aspect,
+      from: from,
+      to: to,
+      notes: notes,
+    );
+    final saved = await SetClips.of(context.appRead).change(clip);
+    if (saved != null && mounted) setState(() => _clip = saved);
+  }
+
+  /// Changes the note that is shown, or adds one here.
+  Future<void> _saveNote({String? text, List<ClipPoint>? points}) async {
+    final old = _note == null ? null : _clip.notes[_note!];
+    final note = ClipNote(
+      at: old?.at ?? _here,
+      text: text ?? old?.text ?? '',
+      points: points ?? old?.points ?? const [],
+    );
+    final notes = [
+      for (final one in _clip.notes)
+        if (one != old) one,
+      if (note.text.isNotEmpty || note.points.isNotEmpty) note,
+    ];
+    await _save(from: _clip.from, to: _clip.to, notes: notes);
+    if (!mounted) return;
+    final at = _clip.notes.indexWhere(
+      (one) =>
+          one.at == note.at && one.text == note.text && one.points.length == note.points.length,
+    );
+    setState(() => _note = at < 0 ? null : at);
+  }
+
+  Future<void> _write() async {
+    final w = VideoStrings(context.appRead.s);
+    await _player!.pause();
+    if (!mounted) return;
+    final text = await askClipNote(
+      context,
+      title: w.noteAt(placeText(_player!.position)),
+      text: _note == null ? '' : _clip.notes[_note!].text,
+    );
+    if (text != null && mounted) await _saveNote(text: text);
+  }
+
+  Future<void> _draw() async {
+    await _player!.pause();
+    if (!mounted) return;
+    setState(() {
+      _tool = _Tool.draw;
+      _points = _note == null ? const [] : _clip.notes[_note!].points;
+      _angle = _note == null ? null : _clip.notes[_note!].angle;
+    });
+  }
+
+  /// A finger comes down: on a point, which it then moves, or on the picture, where the
+  /// next point is put.
+  void _down(Offset at, Size size) {
+    var nearest = 32.0;
+    var held = -1;
+    for (final (i, point) in _points.indexed) {
+      final far = (Offset(point.x * size.width, point.y * size.height) - at).distance;
+      if (far < nearest) (nearest, held) = (far, i);
+    }
+    if (held < 0) {
+      if (_points.length == 3) return setState(() => _held = -1);
+      held = _points.length;
+    }
+    _held = held;
+    _put(at, size);
+  }
+
+  void _put(Offset at, Size size) {
+    if (_held < 0) return;
+    final point = ClipPoint(
+      x: (at.dx / size.width).clamp(0, 1).toDouble(),
+      y: (at.dy / size.height).clamp(0, 1).toDouble(),
+    );
+    _show([..._points.take(_held), point, ..._points.skip(_held + 1)]);
+  }
+
+  Future<void> _show(List<ClipPoint> points) async {
+    setState(() {
+      _points = points;
+      if (points.length < 3) _angle = null;
+    });
+    if (points.length < 3) return;
+    final angle = await context.appRead.core.clipAngle(_clip.aspect, points);
+    // Another one may have been drawn since.
+    if (mounted && _points == points) setState(() => _angle = angle);
+  }
+
+  Future<void> _keepDrawing() async {
+    await _saveNote(points: _points);
+    if (mounted) setState(() => _tool = _Tool.play);
+  }
+
+  /// Goes to a note. The one that is shown already can be changed.
+  Future<void> _toNote(int which) async {
+    final note = _clip.notes[which], player = _player!;
+    if (_note != which) {
+      setState(() => _note = which);
+      await player.pause();
+      return player.seek(Duration(milliseconds: (note.at * 1000).round()));
+    }
+    final w = VideoStrings(context.appRead.s);
+    await showMenuSheet(
+      context,
+      title: w.noteAt(placeText(player.position)),
+      lines: [
+        menuLine(Icons.notes_rounded, note.text.isEmpty ? w.write : w.changeText, _write),
+        menuLine(Icons.polyline_outlined, note.points.isEmpty ? w.draw : w.changeDrawing, _draw),
+        menuLine(
+          Icons.delete_outline_rounded,
+          w.deleteNote,
+          () => _saveNote(text: '', points: const []),
+          danger: true,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _compare() async {
+    final app = context.appRead;
+    await _player!.pause();
+    final other = await pickVideo(app, camera: false);
+    if (other == null) return;
+    if (!mounted) return app.phone.clips.drop(other);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CompareScreen(title: widget.title, clip: _clip, other: other),
+      ),
+    );
+    await app.phone.clips.drop(other).catchError((Object _) {});
+  }
+
+  /// The video alone, or a file that brings it and its notes back.
+  Future<void> _share({bool withNotes = false}) async {
     final app = context.appRead;
     final w = VideoStrings(app.s);
     unawaited(_player?.pause());
     final sure = await showFittinDialog<bool>(
       context,
-      title: w.shareTitle,
-      body: w.shareBody,
+      title: withNotes ? w.packTitle : w.shareTitle,
+      body: withNotes ? w.packBody : w.shareBody,
       actions: [
         DialogAction(app.s.t('cancel'), false),
-        DialogAction(w.shareYes, true, primary: true),
+        DialogAction(withNotes ? w.packYes : w.shareYes, true, primary: true),
       ],
     );
     if (sure != true || !mounted) return;
     final box = context.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & const Size(1, 1);
+    if (withNotes) return backUpVideos(app, clip: _clip, origin: origin);
     await app.phone.clips.give(
       _clip.file,
       name: 'fittin-set.${_clip.file.split('.').last}',
-      origin: box.localToGlobal(Offset.zero) & const Size(1, 1),
+      origin: origin,
     );
   }
 
@@ -153,7 +318,15 @@ class _VideoScreenState extends State<VideoScreen> {
       context,
       title: w.video,
       lines: [
-        if (!_gone) menuLine(Icons.ios_share_rounded, w.share, _share),
+        if (!_gone) ...[
+          menuLine(Icons.ios_share_rounded, w.share, _share),
+          menuLine(
+            Icons.inventory_2_outlined,
+            w.pack,
+            () => _share(withNotes: true),
+            sub: w.packSub,
+          ),
+        ],
         menuLine(Icons.delete_outline_rounded, w.delete, _delete, danger: true),
       ],
     );
@@ -162,7 +335,6 @@ class _VideoScreenState extends State<VideoScreen> {
   @override
   Widget build(BuildContext context) {
     final w = VideoStrings(context.s);
-    final t = context.tokens;
     final side = Space.side(MediaQuery.sizeOf(context).width);
     final player = _player;
     return PageScaffold.body(
@@ -212,22 +384,8 @@ class _VideoScreenState extends State<VideoScreen> {
                   )
                 : !_ready
                 ? const Center(child: CircularProgressIndicator())
-                : Pressable(
-                    key: const Key('video-picture'),
-                    onTap: _toggle,
-                    overlay: false,
-                    pressedScale: 1,
-                    semanticLabel: player!.playing ? w.pause : w.play,
-                    excludeChildSemantics: true,
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio: player.aspect,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(Radii.inner),
-                          child: ColoredBox(color: t.bgDeep, child: player.view()),
-                        ),
-                      ),
-                    ),
+                : Center(
+                    child: AspectRatio(aspectRatio: player!.aspect, child: _picture(w, player)),
                   ),
           ),
           if (_ready && !_gone) _controls(context, w, player!),
@@ -236,7 +394,104 @@ class _VideoScreenState extends State<VideoScreen> {
     );
   }
 
+  Widget _picture(VideoStrings w, ClipPlayer player) {
+    final t = context.tokens;
+    final drawing = _tool == _Tool.draw;
+    final note = _note == null ? null : _clip.notes[_note!];
+    final picture = ClipRRect(
+      borderRadius: BorderRadius.circular(Radii.inner),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(color: t.bgDeep, child: player.view()),
+          if (drawing)
+            ClipDrawing(points: _points, angle: _angle, handles: true)
+          else if (note != null)
+            ClipDrawing(points: note.points, angle: note.angle),
+          if (!drawing && note != null && note.text.isNotEmpty)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                width: double.infinity,
+                color: t.bgDeep.withValues(alpha: 0.82),
+                padding: const EdgeInsets.all(Space.x3),
+                child: Text(
+                  note.text,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.label.copyWith(color: t.fg),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (drawing) {
+      return LayoutBuilder(
+        builder: (context, room) => Semantics(
+          label: w.drawHint,
+          child: GestureDetector(
+            key: const Key('video-draw-on'),
+            behavior: HitTestBehavior.opaque,
+            onPanDown: (at) => _down(at.localPosition, room.biggest),
+            onPanUpdate: (at) => _put(at.localPosition, room.biggest),
+            child: picture,
+          ),
+        ),
+      );
+    }
+    return Pressable(
+      key: const Key('video-picture'),
+      onTap: _toggle,
+      overlay: false,
+      pressedScale: 1,
+      semanticLabel: player.playing ? w.pause : w.play,
+      excludeChildSemantics: true,
+      child: picture,
+    );
+  }
+
+  /// One line of small buttons.
+  Widget _tools(List<(String, String, VoidCallback?)> tools) => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: Space.x1,
+    children: [
+      for (final (key, label, tap) in tools)
+        TextAction(key: Key('video-$key'), label: label, onPressed: tap),
+    ],
+  );
+
+  Widget _drawControls(VideoStrings w) => PageBottom(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _points.length < 2 ? w.drawHint : w.moveHint,
+          textAlign: TextAlign.center,
+          style: context.type.label.copyWith(color: context.tokens.fgDim),
+        ),
+        const SizedBox(height: Space.x1),
+        _tools([
+          (
+            'undo',
+            w.undoPoint,
+            _points.isEmpty ? null : () => _show(_points.sublist(0, _points.length - 1)),
+          ),
+          ('draw-cancel', context.s.t('cancel'), () => setState(() => _tool = _Tool.play)),
+        ]),
+        const SizedBox(height: Space.x1),
+        PrimaryButton(
+          key: const Key('video-draw-save'),
+          label: w.keepDrawing,
+          onPressed: _points.length < 2 ? null : _keepDrawing,
+        ),
+      ],
+    ),
+  );
+
   Widget _controls(BuildContext context, VideoStrings w, ClipPlayer player) {
+    if (_tool == _Tool.draw) return _drawControls(w);
     final t = context.tokens;
     final marked = _clip.from != null;
     return PageBottom(
@@ -244,13 +499,21 @@ class _VideoScreenState extends State<VideoScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_clip.notes.isNotEmpty) ...[
+            _Notes(notes: _clip.notes, shown: _note, onTap: _toNote),
+            const SizedBox(height: Space.x1),
+          ],
           VideoBar(
+            notes: [
+              for (final note in _clip.notes) Duration(milliseconds: (note.at * 1000).round()),
+            ],
             position: player.position,
             length: player.length,
             from: _from,
             to: _to,
             label: w.place,
             onSeek: (to) {
+              setState(() => _note = null);
               unawaited(player.pause());
               unawaited(player.seek(to));
             },
@@ -263,7 +526,7 @@ class _VideoScreenState extends State<VideoScreen> {
                 key: const Key('video-frame-back'),
                 icon: Icons.keyboard_arrow_left_rounded,
                 tooltip: w.frameBack,
-                onPressed: () => _step(-_frame),
+                onPressed: () => _step(-oneFrame),
               ),
               Pressable(
                 key: const Key('video-play'),
@@ -287,7 +550,7 @@ class _VideoScreenState extends State<VideoScreen> {
                 key: const Key('video-frame-on'),
                 icon: Icons.keyboard_arrow_right_rounded,
                 tooltip: w.frameOn,
-                onPressed: () => _step(_frame),
+                onPressed: () => _step(oneFrame),
               ),
             ],
           ),
@@ -302,28 +565,54 @@ class _VideoScreenState extends State<VideoScreen> {
             },
           ),
           const SizedBox(height: Space.x1),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Space.x2,
-            children: [
-              TextAction(
-                key: const Key('video-start-here'),
-                label: w.startHere,
-                onPressed: () => _mark(start: true),
-              ),
-              TextAction(
-                key: const Key('video-end-here'),
-                label: w.endHere,
-                onPressed: () => _mark(end: true),
-              ),
-              if (marked)
-                TextAction(key: const Key('video-whole'), label: w.whole, onPressed: _mark),
-            ],
+          _tools(
+            _tool == _Tool.part
+                ? [
+                    ('start-here', w.startHere, () => _mark(start: true)),
+                    ('end-here', w.endHere, () => _mark(end: true)),
+                    if (marked) ('whole', w.whole, _mark),
+                    ('part-done', context.s.t('done'), () => setState(() => _tool = _Tool.play)),
+                  ]
+                : [
+                    ('write', w.note, _write),
+                    ('draw', w.draw, _draw),
+                    ('compare', w.compare, _compare),
+                    ('part', w.part, () => setState(() => _tool = _Tool.part)),
+                  ],
           ),
         ],
       ),
     );
   }
+}
+
+/// What was written and drawn, in one line that scrolls.
+class _Notes extends StatelessWidget {
+  const _Notes({required this.notes, required this.shown, required this.onTap});
+
+  final List<ClipNote> notes;
+  final int? shown;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final (i, note) in notes.indexed) ...[
+          if (i > 0) const SizedBox(width: Space.x2),
+          FittinChip(
+            key: Key('video-note-$i'),
+            icon: note.points.isEmpty ? Icons.notes_rounded : Icons.polyline_outlined,
+            label: placeText(Duration(milliseconds: (note.at * 1000).round())),
+            number: true,
+            selected: i == shown,
+            onTap: () => onTap(i),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// "0:07.4".
@@ -341,9 +630,13 @@ class VideoBar extends StatelessWidget {
     required this.to,
     required this.label,
     required this.onSeek,
+    this.notes = const [],
   });
 
   final Duration position, length, from, to;
+
+  /// Moments with a note: a dot over the bar.
+  final List<Duration> notes;
   final String label;
   final ValueChanged<Duration> onSeek;
 
@@ -383,6 +676,7 @@ class VideoBar extends StatelessWidget {
                     at: _share(position),
                     from: _share(from),
                     to: _share(to),
+                    notes: [for (final note in notes) _share(note)],
                     rest: t.inkFill,
                     part: t.accentDim,
                     done: t.accent,
@@ -412,6 +706,7 @@ class _BarPainter extends CustomPainter {
     required this.at,
     required this.from,
     required this.to,
+    required this.notes,
     required this.rest,
     required this.part,
     required this.done,
@@ -419,6 +714,7 @@ class _BarPainter extends CustomPainter {
   });
 
   final double at, from, to;
+  final List<double> notes;
   final Color rest, part, done, knob;
 
   @override
@@ -454,6 +750,13 @@ class _BarPainter extends CustomPainter {
         );
       }
     }
+    for (final note in notes) {
+      canvas.drawCircle(
+        Offset((note * size.width).clamp(3, size.width - 3), middle - 16),
+        3,
+        Paint()..color = knob,
+      );
+    }
     canvas.drawCircle(
       Offset((at * size.width).clamp(8, size.width - 8), middle),
       8,
@@ -463,6 +766,7 @@ class _BarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarPainter old) =>
+      !listEquals(old.notes, notes) ||
       (old.at, old.from, old.to, old.rest, old.part, old.done, old.knob) !=
-      (at, from, to, rest, part, done, knob);
+          (at, from, to, rest, part, done, knob);
 }

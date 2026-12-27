@@ -50,6 +50,29 @@ mixin PluginClips {
       rethrow;
     }
   }
+
+  Future<ClipBytes?> pickPack() async {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        // No type of its own on iOS: any file, and its first bytes say what it is.
+        XTypeGroup(extensions: ['fittinclip'], uniformTypeIdentifiers: ['public.data']),
+      ],
+    );
+    if (file == null) return null;
+    return ClipBytes(await file.length(), (from, to) => inPieces(from, to, file.openRead));
+  }
+}
+
+/// A browser reads all that it is asked for at once: it is asked for 4 MB at a time.
+Stream<List<int>> inPieces(
+  int from,
+  int to,
+  Stream<List<int>> Function(int from, int to) read,
+) async* {
+  const piece = 4 * 1024 * 1024;
+  for (var at = from; at < to; at += piece) {
+    yield* read(at, at + piece < to ? at + piece : to);
+  }
 }
 
 class PluginLocation implements LocationSource {

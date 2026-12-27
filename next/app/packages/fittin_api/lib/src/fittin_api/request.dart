@@ -178,6 +178,9 @@ abstract class Request {
       case 166: return RequestSaveSetClip.load(deserializer);
       case 167: return RequestDeleteSetClip.load(deserializer);
       case 168: return RequestLooseClips.load(deserializer);
+      case 169: return RequestClipAngle.load(deserializer);
+      case 170: return RequestClipHeads.load(deserializer);
+      case 171: return RequestFindClips.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -10995,5 +10998,213 @@ class RequestLooseClips extends Request {
     }());
 
     return fullString ?? 'RequestLooseClips';
+  }
+}
+
+@immutable
+class RequestClipAngle extends Request {
+  const RequestClipAngle({
+    required this.aspect,
+    required this.points,
+  }) : super();
+
+  static RequestClipAngle load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestClipAngle(
+      aspect: deserializer.deserializeFloat64(),
+      points: TraitHelpers.deserializeVectorClipPoint(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double aspect;
+  final List<ClipPoint> points;
+
+  RequestClipAngle copyWith({
+    double? aspect,
+    List<ClipPoint>? points,
+  }) {
+    return RequestClipAngle(
+      aspect: aspect ?? this.aspect,
+      points: points ?? this.points,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(169);
+    serializer.serializeFloat64(aspect);
+    TraitHelpers.serializeVectorClipPoint(points, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestClipAngle
+      && aspect == other.aspect
+      && listEquals(points, other.points);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        aspect,
+        points,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'aspect: $aspect, '
+        'points: $points'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestClipAngle';
+  }
+}
+
+@immutable
+class RequestClipHeads extends Request {
+  const RequestClipHeads({
+    this.id,
+  }) : super();
+
+  static RequestClipHeads load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestClipHeads(
+      id: TraitHelpers.deserializeOptionStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String? id;
+
+  RequestClipHeads copyWith({
+    String? Function()? id,
+  }) {
+    return RequestClipHeads(
+      id: id == null ? this.id : id(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(170);
+    TraitHelpers.serializeOptionStr(id, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestClipHeads
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestClipHeads';
+  }
+}
+
+@immutable
+class RequestFindClips extends Request {
+  const RequestFindClips({
+    required this.heads,
+    this.into,
+    required this.id,
+  }) : super();
+
+  static RequestFindClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFindClips(
+      heads: TraitHelpers.deserializeVectorStr(deserializer),
+      into: TraitHelpers.deserializeOptionClipPlace(deserializer),
+      id: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<String> heads;
+  final ClipPlace? into;
+  final String id;
+
+  RequestFindClips copyWith({
+    List<String>? heads,
+    ClipPlace? Function()? into,
+    String? id,
+  }) {
+    return RequestFindClips(
+      heads: heads ?? this.heads,
+      into: into == null ? this.into : into(),
+      id: id ?? this.id,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(171);
+    TraitHelpers.serializeVectorStr(heads, serializer);
+    TraitHelpers.serializeOptionClipPlace(into, serializer);
+    serializer.serializeString(id);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFindClips
+      && listEquals(heads, other.heads)
+      && into == other.into
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        heads,
+        into,
+        id,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'heads: $heads, '
+        'into: $into, '
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFindClips';
   }
 }

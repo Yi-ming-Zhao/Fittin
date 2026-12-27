@@ -1,9 +1,21 @@
 //! Videos of sets: what is known about them. The videos themselves are files of the app and
 //! never leave the device by themselves.
 
+use rusqlite::types::Type;
 use rusqlite::{OptionalExtension, Row, params};
+use serde::{Deserialize, Serialize};
 
 use crate::{Result, Store};
+
+/// What was written or drawn at one moment of a video.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClipNote {
+    /// In seconds from the start.
+    pub at: f64,
+    pub text: String,
+    /// The corners of a line or an angle, in shares of the picture.
+    pub points: Vec<(f64, f64)>,
+}
 
 /// The video of one set.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,14 +29,20 @@ pub struct Clip {
     pub file: String,
     pub bytes: u64,
     pub seconds: f64,
+    /// The width of the picture by its height.
+    pub aspect: f64,
+    pub notes: Vec<ClipNote>,
     /// What to play: the seconds it begins and ends at. The file stays whole.
     pub part: Option<(f64, f64)>,
 }
 
-const COLUMNS: &str = "id, workout_id, set_id, at_ms, file, bytes, seconds, from_s, to_s";
+const COLUMNS: &str =
+    "id, workout_id, set_id, at_ms, file, bytes, seconds, from_s, to_s, aspect, notes";
 
 fn clip(row: &Row<'_>) -> rusqlite::Result<Clip> {
     let (from, to): (Option<f64>, Option<f64>) = (row.get(7)?, row.get(8)?);
+    let notes = serde_json::from_str(&row.get::<_, String>(10)?)
+        .map_err(|e| rusqlite::Error::FromSqlConversionFailure(10, Type::Text, Box::new(e)))?;
     Ok(Clip {
         id: row.get(0)?,
         workout: row.get(1)?,
@@ -34,6 +52,8 @@ fn clip(row: &Row<'_>) -> rusqlite::Result<Clip> {
         bytes: row.get::<_, i64>(5)? as u64,
         seconds: row.get(6)?,
         part: from.zip(to),
+        aspect: row.get(9)?,
+        notes,
     })
 }
 
@@ -43,7 +63,8 @@ impl Store {
         let (from, to) = clip.part.unzip();
         self.conn.execute(
             &format!(
-                "INSERT OR REPLACE INTO set_clips ({COLUMNS}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)"
+                "INSERT OR REPLACE INTO set_clips ({COLUMNS})
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)"
             ),
             params![
                 clip.id,
@@ -54,7 +75,9 @@ impl Store {
                 clip.bytes as i64,
                 clip.seconds,
                 from,
-                to
+                to,
+                clip.aspect,
+                serde_json::to_string(&clip.notes)?
             ],
         )?;
         Ok(())

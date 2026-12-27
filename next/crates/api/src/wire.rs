@@ -976,6 +976,26 @@ pub enum Request {
     /// Forgets the videos of sets and workouts that were deleted for good. Answered with
     /// [`Response::LooseClips`].
     LooseClips,
+    /// The angle at the second of three points. Answered with [`Response::ClipAngle`].
+    ClipAngle {
+        /// Of the picture: its width by its height.
+        aspect: f64,
+        points: Vec<ClipPoint>,
+    },
+    /// What a file with videos says about each of them: one, or all. Answered with
+    /// [`Response::ClipHeads`].
+    ClipHeads {
+        id: Option<String>,
+    },
+    /// What to do with the videos of a file, in its order. Nothing is saved: the app keeps
+    /// the new ones with [`Request::SaveSetClip`]. Answered with [`Response::FoundClips`].
+    FindClips {
+        heads: Vec<String>,
+        /// The set that the only video of a file is for. Without it each goes to its own.
+        into: Option<ClipPlace>,
+        /// An id for a video that has none, or whose own is taken.
+        id: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1119,6 +1139,10 @@ pub enum Response {
     SetClips(Vec<SetClip>),
     /// The files the app can delete now.
     LooseClips(Vec<String>),
+    /// In whole degrees. `None` when two of the points are one.
+    ClipAngle(Option<f64>),
+    ClipHeads(Vec<ClipHead>),
+    FoundClips(Vec<FoundClip>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -2495,4 +2519,63 @@ pub struct SetClip {
     /// The part to play, in seconds from the start. Both or neither.
     pub from: Option<f64>,
     pub to: Option<f64>,
+    /// The width of the picture by its height.
+    pub aspect: f64,
+    /// In the order of their moments.
+    pub notes: Vec<ClipNote>,
+}
+
+/// A place in a picture: shares of its width and its height, from the top left.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ClipPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// What was written or drawn at one moment of a video.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ClipNote {
+    /// In seconds from the start.
+    pub at: f64,
+    /// Empty when something is only drawn.
+    pub text: String,
+    /// Two make a line, three an angle at the second. None when something is only written.
+    pub points: Vec<ClipPoint>,
+    /// In whole degrees. The core says it; it is passed over in a request.
+    pub angle: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ClipPlace {
+    pub workout: String,
+    pub set: String,
+}
+
+/// The part before a video in a file with videos.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ClipHead {
+    pub file: String,
+    pub bytes: f64,
+    /// JSON, as it is written into the file.
+    pub text: String,
+}
+
+/// What became of a video of a file.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipFound {
+    /// Its set has no video yet.
+    Fresh,
+    /// It is here, or its set has another one.
+    There,
+    /// Its set is not on this device, or the file does not say which it is.
+    NoSet,
+    Unreadable,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct FoundClip {
+    pub found: ClipFound,
+    /// What to save when it is new. Files of 1.7 say neither how long the video is nor its
+    /// shape: `seconds` and `aspect` are 0 then, and the app looks.
+    pub clip: Option<SetClip>,
 }

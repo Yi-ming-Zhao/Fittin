@@ -28,12 +28,37 @@ void main() => shots('video', (s) async {
   await s.picture('player');
   final player = app.phone.players.all.last;
   await player.seek(const Duration(seconds: 4));
+  await app.tap(find.byKey(const Key('video-part')));
   await app.tap(find.byKey(const Key('video-start-here')));
   await player.seek(const Duration(seconds: 16));
   await app.tap(find.byKey(const Key('video-end-here')));
   await player.seek(const Duration(seconds: 9));
-  await app.tap(find.byKey(const Key('video-play')));
+  await app.settle();
   await s.picture('player-part');
+  await app.tap(find.byKey(const Key('video-part-done')));
+  await app.tap(find.byKey(const Key('video-draw')));
+  await s.picture('draw-empty');
+  final picture = s.tester.getRect(find.byKey(const Key('video-draw-on')));
+  for (final (x, y) in [(0.52, 0.44), (0.36, 0.63), (0.64, 0.64)]) {
+    await s.tester.tapAt(picture.topLeft + Offset(x * picture.width, y * picture.height));
+    await app.settle();
+  }
+  await s.picture('draw');
+  await app.tap(find.byKey(const Key('video-draw-save')));
+  await app.tap(find.byKey(const Key('video-write')));
+  await s.tester.enterText(
+    find.byKey(const Key('video-words')),
+    app.state.s.zh ? '底部躯干前倾，起立时先抬臀部。' : 'Chest drops at the bottom, hips come up first.',
+  );
+  await app.settle();
+  await s.picture('note-sheet');
+  await app.tap(find.byKey(const Key('video-words-save')));
+  await s.picture('note');
+  await app.tap(find.byKey(const Key('video-compare')));
+  await s.tester.tapAt(s.tester.getCenter(find.byKey(const Key('compare-bar-1'))));
+  await app.settle();
+  await s.picture('compare');
+  await app.tap(find.byKey(const Key('compare-back')));
   await app.tap(find.byKey(const Key('video-menu')));
   await s.picture('player-menu');
   await s.closeSheet();

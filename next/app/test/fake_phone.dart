@@ -162,6 +162,45 @@ class FakeClips implements ClipFiles {
   @override
   Future<void> give(String file, {required String name, required Rect origin}) async =>
       given.add(name);
+  @override
+  Uri place(PickedClip clip) => Uri.file(clip.path);
+  @override
+  Future<void> drop(PickedClip clip) async => dropped.add(clip.path);
+
+  final dropped = <String>[];
+
+  /// The last file with videos that was given away, and the next one that is chosen.
+  Uint8List? pack;
+
+  @override
+  Future<ClipBytes?> read(String file) async => switch (files[file]) {
+    final clip? => ClipBytes(clip.bytes, (from, to) async* {
+      yield Uint8List(to - from);
+    }),
+    null => null,
+  };
+  @override
+  Future<void> saveBytes(String file, ClipBytes video) async {
+    final bytes = await video.all(0, video.length);
+    files[file] = PickedClip(name: file, bytes: bytes.length, path: '/$file');
+  }
+
+  @override
+  Future<ClipBytes?> pickPack() async => switch (pack) {
+    final pack? => ClipBytes(pack.length, (from, to) => Stream.value(pack.sublist(from, to))),
+    null => null,
+  };
+  @override
+  Future<void> givePack(
+    Stream<List<int>> bytes, {
+    required String name,
+    required Rect origin,
+  }) async {
+    given.add(name);
+    final all = BytesBuilder();
+    await bytes.forEach(all.add);
+    pack = all.takeBytes();
+  }
 }
 
 /// Plays nothing: a test moves it with [seek]. [picture]: what it shows.
@@ -171,7 +210,10 @@ class FakePlayer extends ClipPlayer {
   final bool broken;
   final Widget Function()? picture;
   double speed = 1;
-  bool closed = false;
+  bool closed = false, muted = false;
+
+  @override
+  Future<void> mute() async => muted = true;
 
   @override
   Duration length = Duration.zero, position = Duration.zero;
