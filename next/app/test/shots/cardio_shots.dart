@@ -109,7 +109,7 @@ void main() {
     await s.tester.runAsync(() => _older(app.core));
     app.state.bodyChanged();
     await app.settle();
-    await app.tapText(w.all);
+    await app.tap(find.byKey(const Key('records-all')));
     await s.picture('records');
     await s.leave();
     await app.tap(find.byKey(const Key('cardio-routes')));

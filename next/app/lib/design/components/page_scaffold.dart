@@ -104,6 +104,20 @@ class PageScaffold extends StatelessWidget {
   }
 }
 
+/// Buttons or keys pinned at the bottom of a page: with the margins of its list, and a little
+/// air under them. What is glass from edge to edge does without.
+class PageBottom extends StatelessWidget {
+  const PageBottom({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = Space.side(MediaQuery.sizeOf(context).width);
+    return Padding(padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x3), child: child);
+  }
+}
+
 /// The list fades out over a pinned bar instead of being cut off.
 class PageFade extends StatelessWidget {
   const PageFade({super.key});

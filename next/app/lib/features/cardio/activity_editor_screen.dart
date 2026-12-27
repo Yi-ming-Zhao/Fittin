@@ -123,11 +123,13 @@ class _ActivityEditorScreenState extends State<ActivityEditorScreen> {
     ];
     return PageScaffold(
       layout: PageLayout.detail,
-      bottomBar: PrimaryButton(
-        key: const Key('activity-save'),
-        label: w.save,
-        loading: _saving,
-        onPressed: _saving ? null : _save,
+      bottomBar: PageBottom(
+        child: PrimaryButton(
+          key: const Key('activity-save'),
+          label: w.save,
+          loading: _saving,
+          onPressed: _saving ? null : _save,
+        ),
       ),
       children: [
         ScreenHeader(eyebrow: w.cardio, title: widget.isNew ? w.newActivity : w.edit, back: true),

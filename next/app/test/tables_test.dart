@@ -135,6 +135,7 @@ void main() {
     await app.choose('old.csv', _log);
     expect(find.text(app.w.ready), findsOneWidget, reason: screenText());
     expect(find.text('Zercher Hold'), findsOneWidget);
+    expect(find.textContaining('2025'), findsOneWidget, reason: 'the months, with their year');
     expect(await app.workouts(), before, reason: 'nothing is saved yet');
     await app.show(app.key('table-import'));
     expect(find.text(app.w.import(2)), findsOneWidget);
@@ -185,6 +186,7 @@ void main() {
     await app.settle();
     expect(find.text(app.w.dates), findsOneWidget, reason: screenText());
     expect(app.key('table-import'), findsNothing);
+    expect(find.text(app.w.answerFirst), findsOneWidget, reason: 'the file has no fault');
     await app.tapText(app.w.monthFirst);
     expect(find.text(app.w.dateExample(day: false)), findsOneWidget);
     expect(find.text(app.w.unit), findsOneWidget, reason: screenText());

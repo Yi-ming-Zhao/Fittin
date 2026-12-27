@@ -12,6 +12,9 @@ void main() => shots('me', (s) async {
   Finder key(String name) => find.byKey(Key(name));
   Future<T> ask<T>(Future<T> Function() action) async => (await tester.runAsync(action)) as T;
   Future<void> open(String page) async {
+    // From wherever the last picture was.
+    app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await app.settle(frames: const Duration(milliseconds: 900));
     await app.openTab('me');
     await app.show(key(page));
     await app.tap(key(page));
