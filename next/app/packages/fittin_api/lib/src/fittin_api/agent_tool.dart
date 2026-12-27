@@ -20,6 +20,8 @@ abstract class AgentTool {
       case 8: return AgentToolChart.load(deserializer);
       case 9: return AgentToolProposal.load(deserializer);
       case 10: return AgentToolUnknown.load(deserializer);
+      case 11: return AgentToolVolume.load(deserializer);
+      case 12: return AgentToolBody.load(deserializer);
       default: throw Exception('Unknown variant index for AgentTool: ' + index.toString());
     }
   }
@@ -522,5 +524,93 @@ class AgentToolUnknown extends AgentTool {
     }());
 
     return fullString ?? 'AgentToolUnknown';
+  }
+}
+
+@immutable
+class AgentToolVolume extends AgentTool {
+  const AgentToolVolume(
+  ) : super();
+
+  static AgentToolVolume load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = AgentToolVolume(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(11);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is AgentToolVolume;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'AgentToolVolume';
+  }
+}
+
+@immutable
+class AgentToolBody extends AgentTool {
+  const AgentToolBody(
+  ) : super();
+
+  static AgentToolBody load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = AgentToolBody(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(12);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is AgentToolBody;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'AgentToolBody';
   }
 }

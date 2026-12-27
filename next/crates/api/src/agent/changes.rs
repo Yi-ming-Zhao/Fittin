@@ -97,6 +97,14 @@ pub(super) enum Undo {
         #[serde(default)]
         worn: Option<String>,
     },
+    /// A measurement of the body that was added.
+    NewMeasurement {
+        id: String,
+    },
+    /// The measurement as it was before it was changed or deleted.
+    Measurement {
+        before: Box<fittin_body::Measurement>,
+    },
 }
 
 /// The proposal as the app shows it. `None` when it was written by another version and
@@ -161,6 +169,8 @@ impl Core {
             Ask::ProposeDeleteExercise(args) => self.propose_delete_exercise(args)?,
             Ask::ProposePalette(args) => self.propose_palette(id, args)?,
             Ask::ProposeDeletePalette(args) => self.propose_delete_palette(args)?,
+            Ask::ProposeMeasurement(args) => self.propose_measurement(args, offset_minutes)?,
+            Ask::ProposeDeleteMeasurement(args) => self.propose_delete_measurement(args)?,
             _ => return no("this tool does not propose"),
         };
         let effects = serde_json::to_value(effects).unwrap_or_default();
@@ -244,6 +254,12 @@ impl Core {
             }
             Ask::ProposePalette(args) => self.make_palette(args, id)?,
             Ask::ProposeDeletePalette(args) => self.drop_palette(&args.palette)?,
+            Ask::ProposeMeasurement(args) => self.make_measurement(args, id, offset_minutes)?,
+            Ask::ProposeDeleteMeasurement(args) => {
+                let undo = self.measurement_before(&args.measurement)?;
+                self.delete_measurement(&args.measurement, true)?;
+                undo
+            }
             _ => return Err(bad("this tool does not propose")),
         };
         Ok(Some(json!(undo)))
@@ -286,6 +302,10 @@ impl Core {
                 let made = self.store.palettes()?.iter().any(|palette| palette.id == id);
                 Ok(made.then_some(Undo::Palette { id, before: None, worn: None }))
             }
+            Ask::ProposeMeasurement(args) if args.measurement.is_none() => {
+                let made = self.store.measurement(id)?.is_some();
+                Ok(made.then(|| Undo::NewMeasurement { id: id.to_string() }))
+            }
             _ => Ok(None),
         }
     }
@@ -326,6 +346,13 @@ impl Core {
             }
             Undo::Palette { id, before, worn } => {
                 self.palette_back(&id, before.as_deref(), worn.as_deref())?;
+            }
+            Undo::NewMeasurement { id } => {
+                self.delete_measurement(&id, true)?;
+            }
+            Undo::Measurement { before } => {
+                let now = self.now_ms();
+                self.store.save_measurement(&before, now)?;
             }
         }
         Ok(())

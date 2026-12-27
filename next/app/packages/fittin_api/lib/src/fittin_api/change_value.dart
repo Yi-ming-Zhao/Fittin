@@ -20,6 +20,8 @@ abstract class ChangeValue {
       case 8: return ChangeValueMuscles.load(deserializer);
       case 9: return ChangeValueDark.load(deserializer);
       case 10: return ChangeValueColor.load(deserializer);
+      case 11: return ChangeValuePercent.load(deserializer);
+      case 12: return ChangeValueLength.load(deserializer);
       default: throw Exception('Unknown variant index for ChangeValue: ' + index.toString());
     }
   }
@@ -668,5 +670,123 @@ class ChangeValueColor extends ChangeValue {
     }());
 
     return fullString ?? 'ChangeValueColor';
+  }
+}
+
+@immutable
+class ChangeValuePercent extends ChangeValue {
+  const ChangeValuePercent({
+    required this.value,
+  }) : super();
+
+  static ChangeValuePercent load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeValuePercent(
+      value: deserializer.deserializeFloat64(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double value;
+
+  ChangeValuePercent copyWith({
+    double? value,
+  }) {
+    return ChangeValuePercent(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(11);
+    serializer.serializeFloat64(value);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeValuePercent
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeValuePercent';
+  }
+}
+
+@immutable
+class ChangeValueLength extends ChangeValue {
+  const ChangeValueLength({
+    required this.value,
+  }) : super();
+
+  static ChangeValueLength load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeValueLength(
+      value: Length.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Length value;
+
+  ChangeValueLength copyWith({
+    Length? value,
+  }) {
+    return ChangeValueLength(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(12);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeValueLength
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeValueLength';
   }
 }

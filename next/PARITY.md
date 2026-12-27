@@ -37,7 +37,7 @@ Not in this file:
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| SH-01 | Splash: animated barbell (the plates slide on), "FITTIN" wordmark, status "preparing" or "load failed" | screens/startup_splash_screen.dart | app/startup | — | M | | |
+| SH-01 | Splash: animated barbell (the plates slide on), "FITTIN" wordmark, status "preparing" or "load failed" | screens/startup_splash_screen.dart | app/startup | — | M | `app/test/settings_test.dart::"the bar and the name, words only when it takes long"`; `app/test/screens_test.dart::"a core that cannot be reached is said once, over everything (web: $web)"` | ✓ |
 | SH-02 | A startup error offers Retry and "Continue locally" | screens/app_startup_gate.dart | app/startup | `Response::Failed` (`Failure::Storage`) | M | `crates/ffi/tests/ffi.rs::a_database_that_cannot_be_opened_is_reported_on_every_request_until_it_can`; `app/test/screens_test.dart::"a core that cannot be reached is said once, over everything (web: $web)"` | |
 | SH-03 | Startup loads the preferences, the language and the logging mode before the first screen | lib/main.dart | app/startup | `Request::Settings` | M | `app/test/settings_test.dart::"the logging mode and the signals of a rest are kept in the core"`; `app/test/settings_test.dart::"what the alpha kept on the device goes to the core once"` | ✓ |
 | SH-04 | An account switch shows a loading screen, or "account unavailable" with Retry | screens/app_startup_gate.dart | app/startup | planned: sync account switch | S | | |
@@ -416,8 +416,8 @@ Not in this file:
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| ME-14 | Language English or 中文: every word changes and the choice is kept; the first launch follows the system language | lib/src/application/app_locale_provider.dart | me/appearance | `Request::SetLanguage` | M | `app/test/settings_test.dart::"the language changes every word, and the choice is kept"` | |
-| ME-15 | Every string exists in English and Chinese | localization/app_strings.dart | app/strings | — | M | `app/test/kinds_test.dart::"both languages have every string"` | |
+| ME-14 | Language English or 中文: every word changes and the choice is kept; the first launch follows the system language | lib/src/application/app_locale_provider.dart | me/appearance | `Request::SetLanguage` | M | `app/test/settings_test.dart::"the language changes every word, and the choice is kept"`; `app/test/settings_test.dart::"every page of Me fits 320 px at 1.3 times the text: $language"` | ✓ |
+| ME-15 | Every string exists in English and Chinese | localization/app_strings.dart | app/strings | — | M | `app/test/kinds_test.dart::"both languages have every string"`; `app/test/settings_test.dart::"both languages have every string of Me and the finder"` | ✓ |
 
 ### Appearance
 
@@ -530,7 +530,7 @@ whose feature belongs to another step names that step.
 | XT-27 | Grid editing: edit a cell range, fill down, add a row, validate and preview; "Append exercises from a table" in the editor | widgets/plan_table_import.dart @1.7.1, lib/src/domain/plan_grid_range.dart @1.7.1 | plans/editor | planned: plan table import | X | | |
 | XT-28 | Import history tables: CSV, TSV or XLSX, several files and sheets, or pasted cells; map the columns, the short date order (DD/MM/YYYY, MM/DD/YYYY, ISO) and the unit of unlabelled weights | widgets/history_table_import.dart @1.7.1, lib/src/domain/history_table.dart @1.7.1 | me/privacy | `RequestPreviewHistory` (`HistoryTable`); `fittin-tables` | X | `crates/tables/tests/tables.rs`; `crates/api/tests/history_tables.rs::a_spreadsheet_and_columns_the_lifter_chose` | |
 | XT-29 | History import preview and reconcile: duplicates are skipped; conflicting or deleted workouts are not overwritten; unknown names are kept; same-name equipment with another id or unit stays apart | widgets/history_table_import.dart @1.7.1 | me/privacy | `HistoryPreview.new/same/kept/unknown`; `RequestImportHistory` | X | `crates/api/tests/history_tables.rs::what_is_there_is_never_written_over` | |
-| XT-30 | Back up the strength history and the clips to a file, and restore it on a new device without duplicates | widgets/personal_training_files.dart @1.7.1, lib/src/domain/strength_archive.dart @1.7.1 | me/privacy | planned: store portable export | X | | |
+| XT-30 | Back up the strength history and the clips to a file, and restore it on a new device without duplicates | widgets/personal_training_files.dart @1.7.1, lib/src/domain/strength_archive.dart @1.7.1 | me/privacy | `Request::Export`, `Request::FileContents`, `Request::TakeFile` | X | `crates/api/tests/taken.rs::a_new_app_shows_the_same_as_the_old_one`; `crates/api/tests/taken.rs::adding_keeps_what_is_here_and_counts_what_is_new`; `app/test/settings_test.dart::"a file is added to what is here, and that can be undone"` (the clips are open) | |
 
 ### Plan editor and annual schedule
 

@@ -25,6 +25,9 @@ abstract class AgentChange {
       case 13: return AgentChangeNewPalette.load(deserializer);
       case 14: return AgentChangePaletteChange.load(deserializer);
       case 15: return AgentChangeDeletePalette.load(deserializer);
+      case 16: return AgentChangeNewMeasurement.load(deserializer);
+      case 17: return AgentChangeMeasurementChange.load(deserializer);
+      case 18: return AgentChangeDeleteMeasurement.load(deserializer);
       default: throw Exception('Unknown variant index for AgentChange: ' + index.toString());
     }
   }
@@ -747,5 +750,137 @@ class AgentChangeDeletePalette extends AgentChange {
     }());
 
     return fullString ?? 'AgentChangeDeletePalette';
+  }
+}
+
+@immutable
+class AgentChangeNewMeasurement extends AgentChange {
+  const AgentChangeNewMeasurement(
+  ) : super();
+
+  static AgentChangeNewMeasurement load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = AgentChangeNewMeasurement(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(16);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is AgentChangeNewMeasurement;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'AgentChangeNewMeasurement';
+  }
+}
+
+@immutable
+class AgentChangeMeasurementChange extends AgentChange {
+  const AgentChangeMeasurementChange(
+  ) : super();
+
+  static AgentChangeMeasurementChange load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = AgentChangeMeasurementChange(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(17);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is AgentChangeMeasurementChange;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'AgentChangeMeasurementChange';
+  }
+}
+
+@immutable
+class AgentChangeDeleteMeasurement extends AgentChange {
+  const AgentChangeDeleteMeasurement(
+  ) : super();
+
+  static AgentChangeDeleteMeasurement load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = AgentChangeDeleteMeasurement(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(18);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is AgentChangeDeleteMeasurement;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'AgentChangeDeleteMeasurement';
   }
 }

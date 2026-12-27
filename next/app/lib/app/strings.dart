@@ -341,9 +341,6 @@ const enStrings = <String, String>{
   'tabBody': 'Body',
   'tabMe': 'Me',
   'comingTag': 'Coming in 2.0',
-  'comingBodyTitle': 'Body and cardio',
-  'comingBodyBody':
-      'Bodyweight, measurements and cardio sessions in one place. This tab is being built.',
   'perSideShort': 'Per side',
   'onTheBar': 'On the bar',
   'barLabel': 'bar {w}',
@@ -376,10 +373,6 @@ const enStrings = <String, String>{
   'palette_oliveManuscript': 'Olive Manuscript',
   'eyebrowPlans': 'Programs',
   'titlePlans': 'Training plans',
-  'eyebrowAi': 'Assistant',
-  'titleAi': 'Fittin AI',
-  'eyebrowBody': 'Body',
-  'titleBody': 'Body & cardio',
   'designGallery': 'Design gallery',
 };
 
@@ -687,8 +680,6 @@ const zhStrings = <String, String>{
   'tabBody': '身体',
   'tabMe': '我的',
   'comingTag': '2.0 即将推出',
-  'comingBodyTitle': '身体与有氧',
-  'comingBodyBody': '体重、围度和有氧训练都在这里。这一页正在制作中。',
   'perSideShort': '每侧',
   'onTheBar': '杠上',
   'barLabel': '杠 {w}',
@@ -721,9 +712,5 @@ const zhStrings = <String, String>{
   'palette_oliveManuscript': '橄榄手稿',
   'eyebrowPlans': '计划',
   'titlePlans': '训练计划',
-  'eyebrowAi': '助手',
-  'titleAi': 'Fittin AI',
-  'eyebrowBody': '身体',
-  'titleBody': '身体与有氧',
   'designGallery': '设计组件库',
 };

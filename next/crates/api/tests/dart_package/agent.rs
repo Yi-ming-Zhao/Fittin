@@ -4,7 +4,7 @@ use fittin_api::wire::{
     AgentCall, AgentChange, AgentEnd, AgentFault, AgentFaultKind, AgentPreference, AgentProposal,
     AgentSetup, AgentSetupProblem, AgentTest, AgentTestResult, AgentTested, AgentTool, AgentView,
     AnswerEnd, ChangeLabel, ChangeRow, ChangeValue, ChartPoint, ChatCard, ChatChart, ChatItem,
-    ChatPhase, ChatSpan, ChatTurn, ChatView, Difference, DoneSet, EquipmentKind, MaxKind, Muscle,
+    ChatPhase, ChatSpan, ChatTurn, ChatView, Difference, DoneSet, EquipmentKind, Length, LengthUnit, MaxKind, Muscle,
     PalettePart, ProgramCopy, ProposalState, Request, Response, TextBlock, TextCell, TextKind,
     TextRow, ToolLine, WeekKind, WeightUnit,
 };
@@ -149,6 +149,9 @@ fn proposal(kind: AgentChange, state: ProposalState) -> AgentProposal {
         ChangeLabel::MoreMuscles,
         ChangeLabel::Brightness,
         ChangeLabel::Color { part: PalettePart::Accent },
+        ChangeLabel::BodyWeight,
+        ChangeLabel::BodyFat,
+        ChangeLabel::Waist,
     ];
     let values = [
         ChangeValue::Weight(kg(120.0)),
@@ -162,6 +165,8 @@ fn proposal(kind: AgentChange, state: ProposalState) -> AgentProposal {
         ChangeValue::Muscles(vec![Muscle::Quadriceps, Muscle::Glutes]),
         ChangeValue::Dark(true),
         ChangeValue::Color("#E2B23C".into()),
+        ChangeValue::Percent(14.5),
+        ChangeValue::Length(Length { value: 84.0, unit: LengthUnit::Cm }),
     ];
     let rows = labels.into_iter().zip(values.into_iter().cycle());
     AgentProposal {
@@ -202,6 +207,8 @@ fn items() -> Vec<ChatItem> {
         AgentTool::Chart,
         AgentTool::Proposal,
         AgentTool::Unknown,
+        AgentTool::Volume,
+        AgentTool::Body,
     ];
     let kinds = [
         AgentChange::WorkingWeight,
@@ -220,6 +227,9 @@ fn items() -> Vec<ChatItem> {
         AgentChange::NewPalette,
         AgentChange::PaletteChange,
         AgentChange::DeletePalette,
+        AgentChange::NewMeasurement,
+        AgentChange::MeasurementChange,
+        AgentChange::DeleteMeasurement,
     ];
     let states = [
         ProposalState::Waiting,

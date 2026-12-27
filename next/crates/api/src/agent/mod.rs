@@ -5,6 +5,7 @@
 //! * [`reads`]: the tools that read, as JSON for the model.
 //! * [`changes`]: the tools that propose, and making and undoing what was confirmed.
 //! * [`plans`] and [`own`]: the longer ones of them, for programs, exercises and palettes.
+//! * [`body`]: what it reads and proposes about the body, and the volume of each muscle.
 //! * [`show`]: a conversation as the app shows it.
 //! * [`test`]: whether a connection works.
 //!
@@ -12,6 +13,7 @@
 //! nothing changes without [`Request::DecideProposal`](crate::wire::Request::DecideProposal),
 //! and every change that was confirmed can be taken back.
 
+mod body;
 mod changes;
 mod dates;
 mod own;

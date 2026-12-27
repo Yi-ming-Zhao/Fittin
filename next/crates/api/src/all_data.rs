@@ -15,7 +15,7 @@ const DAY_MS: i64 = 86_400_000;
 const MINUTE_MS: i64 = 60_000;
 /// The version of the file with everything. It grows when an older app could no longer read
 /// the file.
-const FILE_VERSION: u32 = 1;
+pub(crate) const FILE_VERSION: u32 = 1;
 
 /// `2026-12-27` and `18:05`, of a local time.
 fn date_and_time(local_ms: i64) -> (String, String) {
@@ -149,6 +149,8 @@ impl Core {
 
     pub(crate) fn delete_everything(&mut self) -> Result<(), Failure> {
         self.store.erase()?;
+        // What is being recorded, or was about to be imported, is in memory too.
+        (self.live, self.upload) = (None, None);
         // The data first: when something fails after it, a backup is still there.
         self.delete_backups()?;
         self.add_built_in_plans()

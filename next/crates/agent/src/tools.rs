@@ -50,6 +50,8 @@ pub enum Ask {
     Progress(ProgressArgs),
     Exercises(ExercisesArgs),
     Settings,
+    Volume(VolumeArgs),
+    Body(BodyArgs),
     Chart(ProgressArgs),
     ProposeWorking(WorkingArgs),
     ProposeMax(MaxArgs),
@@ -65,6 +67,8 @@ pub enum Ask {
     ProposeDeleteExercise(DeleteExerciseArgs),
     ProposePalette(PaletteArgs),
     ProposeDeletePalette(DeletePaletteArgs),
+    ProposeMeasurement(MeasurementArgs),
+    ProposeDeleteMeasurement(DeleteMeasurementArgs),
 }
 
 #[derive(Deserialize, Debug, Clone, PartialEq)]
@@ -292,6 +296,40 @@ pub struct DeletePaletteArgs {
     pub why: String,
 }
 
+#[derive(Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct VolumeArgs {
+    pub weeks: Option<u32>,
+}
+
+#[derive(Deserialize, Debug, Clone, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BodyArgs {
+    pub days: Option<u32>,
+}
+
+/// What was measured. What is not given to one that is changed stays as it is.
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MeasurementArgs {
+    /// The one to change. Left out: a new one.
+    pub measurement: Option<String>,
+    pub date: Option<String>,
+    pub time: Option<String>,
+    pub weight: Option<f64>,
+    pub body_fat: Option<f64>,
+    pub waist: Option<f64>,
+    pub note: Option<String>,
+    pub why: String,
+}
+
+#[derive(Deserialize, Debug, Clone, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteMeasurementArgs {
+    pub measurement: String,
+    pub why: String,
+}
+
 /// A set as it was really done. What is not given stays as it is logged.
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -392,6 +430,10 @@ pub fn read(tool: &str, arguments: &str) -> Result<Ask, String> {
         "propose_delete_exercise" => Ask::ProposeDeleteExercise(args(arguments)?),
         "propose_palette" => Ask::ProposePalette(args(arguments)?),
         "propose_delete_palette" => Ask::ProposeDeletePalette(args(arguments)?),
+        "get_volume" => Ask::Volume(args(arguments)?),
+        "get_body" => Ask::Body(args(arguments)?),
+        "propose_measurement" => Ask::ProposeMeasurement(args(arguments)?),
+        "propose_delete_measurement" => Ask::ProposeDeleteMeasurement(args(arguments)?),
         _ => return Err(format!("there is no tool {tool}")),
     })
 }
@@ -518,6 +560,17 @@ pub fn all(offered: Offered) -> Vec<Tool> {
                 }),
                 &["exercise"],
             ),
+        ),
+        tool(
+            "get_volume",
+            "The hard sets and the volume of each week, by lift, and the hard sets a week of \
+             each muscle. For how much is done, and whether it is even.",
+            object(json!({ "weeks": whole_number(1, 12, "Left out: 4.") }), &[]),
+        ),
+        tool(
+            "get_body",
+            "Body weight, body fat and waist: the newest, the trend, and each measurement.",
+            object(json!({ "days": whole_number(1, 3650, "Left out: 90.") }), &[]),
         ),
         tool(
             "show_chart",
@@ -661,6 +714,33 @@ pub fn all(offered: Offered) -> Vec<Tool> {
             object(
                 json!({ "workout": text("An id from get_history."), "why": why() }),
                 &["workout", "why"],
+            ),
+        ),
+        tool(
+            "propose_measurement",
+            "Proposes to write down a body weight, body fat or waist the lifter told, or to \
+             correct one. Only their own numbers.",
+            object(
+                json!({
+                    "measurement": text("An id from get_body, to correct it. Left out: a new \
+                                         one, which needs a date."),
+                    "date": text("The day, as 2026-12-31."),
+                    "time": text("As 07:30. Left out: noon."),
+                    "weight": number("In the unit of get_body."),
+                    "body_fat": number("In percent."),
+                    "waist": number("In the unit of get_body."),
+                    "note": text("A note of the lifter."),
+                    "why": why(),
+                }),
+                &["why"],
+            ),
+        ),
+        tool(
+            "propose_delete_measurement",
+            "Proposes to delete a measurement of the body.",
+            object(
+                json!({ "measurement": text("An id from get_body."), "why": why() }),
+                &["measurement", "why"],
             ),
         ),
         tool(

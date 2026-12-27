@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Difference, DoneSet, EquipmentKind, ExerciseName, MaxKind, Muscle, PalettePart, WeekKind,
+    Difference, DoneSet, EquipmentKind, ExerciseName, Length, MaxKind, Muscle, PalettePart, WeekKind,
     Weight, WeightUnit,
 };
 
@@ -262,6 +262,9 @@ pub enum AgentTool {
     Proposal,
     /// The model asked for a tool there is not.
     Unknown,
+    /// Hard sets a week and for each muscle, over `count` weeks.
+    Volume,
+    Body,
 }
 
 /// The text of an answer.
@@ -386,6 +389,10 @@ pub enum AgentChange {
     NewPalette,
     PaletteChange,
     DeletePalette,
+    /// Body weight, body fat or waist.
+    NewMeasurement,
+    MeasurementChange,
+    DeleteMeasurement,
 }
 
 /// A changed program that is saved as a new one of the lifter's own.
@@ -471,6 +478,9 @@ pub enum ChangeLabel {
     Color {
         part: PalettePart,
     },
+    BodyWeight,
+    BodyFat,
+    Waist,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -498,4 +508,6 @@ pub enum ChangeValue {
     Dark(bool),
     /// `#RRGGBB`.
     Color(String),
+    Percent(f64),
+    Length(Length),
 }

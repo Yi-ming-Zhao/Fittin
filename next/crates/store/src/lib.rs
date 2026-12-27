@@ -1,8 +1,9 @@
 //! `fittin-store`: the only crate that writes SQL on the device.
 //!
 //! * [`Store::open`] applies pragmas and runs pending [`migrations`] in one transaction.
-//! * One module per aggregate ([`agent`], [`exercises`], [`gyms`], [`palettes`], [`plans`],
-//!   [`programs`], [`runs`], [`workouts`], [`settings`]) owns that aggregate's tables.
+//! * One module per aggregate ([`agent`], [`body`], [`cardio`], [`exercises`], [`gyms`],
+//!   [`palettes`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`]) owns that
+//!   aggregate's tables.
 //!   Every write that touches more than one row runs in a single transaction.
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
 //!   start plus its commands, a run is its checkpoint plus its events. Writing is adding a
@@ -10,11 +11,15 @@
 //! * What has been read is kept in memory (`known`), as parsing it is the slow part.
 //! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
 //! * [`whole`] writes everything out for the lifter, or deletes everything.
+//! * [`taken`] reads back in what `whole` wrote.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
 pub mod agent;
 pub mod backup;
+pub mod body;
+pub mod cardio;
+mod documents;
 pub mod exercises;
 pub mod gyms;
 mod known;
@@ -24,12 +29,15 @@ pub mod plans;
 pub mod programs;
 pub mod runs;
 pub mod settings;
+pub mod taken;
 pub mod whole;
 pub mod workouts;
 
 use std::path::Path;
 
 use rusqlite::Connection;
+
+pub use documents::Kept;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {

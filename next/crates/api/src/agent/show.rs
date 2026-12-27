@@ -56,6 +56,8 @@ pub(super) fn tool(name: &str) -> AgentTool {
         "find_exercises" => AgentTool::Exercises,
         "get_settings" => AgentTool::Settings,
         "show_chart" => AgentTool::Chart,
+        "get_volume" => AgentTool::Volume,
+        "get_body" => AgentTool::Body,
         name if name.starts_with("propose_") => AgentTool::Proposal,
         _ => AgentTool::Unknown,
     }

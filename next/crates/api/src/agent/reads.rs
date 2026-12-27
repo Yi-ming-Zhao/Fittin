@@ -28,7 +28,7 @@ use crate::wire::{
 };
 use crate::{Core, Shown as Names};
 
-type Read = Result<(Value, Shown), No>;
+pub(super) type Read = Result<(Value, Shown), No>;
 
 /// How far a chart and a trend go back when the model does not say.
 const USUAL_WEEKS: u32 = 12;
@@ -54,6 +54,8 @@ impl Core {
             Ask::Progress(args) => self.read_progress(args, offset_minutes),
             Ask::Exercises(args) => self.read_exercises(args, offset_minutes, room),
             Ask::Settings => self.read_settings(),
+            Ask::Volume(args) => self.read_volume(args, offset_minutes),
+            Ask::Body(args) => self.read_body(args, offset_minutes),
             Ask::Chart(args) => self.read_chart(args, offset_minutes),
             // What proposes is handled before this.
             _ => no("this tool does not read"),
@@ -629,7 +631,7 @@ impl Core {
 }
 
 /// Adds a field, when there is something to say.
-fn put(object: &mut Value, key: &str, value: Option<impl Into<Value>>) {
+pub(super) fn put(object: &mut Value, key: &str, value: Option<impl Into<Value>>) {
     let object: Option<&mut Map<String, Value>> = object.as_object_mut();
     if let (Some(object), Some(value)) = (object, value) {
         object.insert(key.to_string(), value.into());
@@ -664,14 +666,14 @@ pub(super) fn snake(word: &str) -> String {
     snake
 }
 
-fn unit(unit: WeightUnit) -> &'static str {
+pub(super) fn unit(unit: WeightUnit) -> &'static str {
     match unit {
         WeightUnit::Kg => "kg",
         WeightUnit::Lbs => "lb",
     }
 }
 
-fn text(weight: Weight) -> String {
+pub(super) fn text(weight: Weight) -> String {
     // To the thousandth at most, without zeros at the end.
     let value = (weight.value * 1000.0).round() / 1000.0;
     format!("{value} {}", unit(weight.unit))

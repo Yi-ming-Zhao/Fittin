@@ -28,6 +28,9 @@ abstract class ChangeLabel {
       case 16: return ChangeLabelMoreMuscles.load(deserializer);
       case 17: return ChangeLabelBrightness.load(deserializer);
       case 18: return ChangeLabelColor.load(deserializer);
+      case 19: return ChangeLabelBodyWeight.load(deserializer);
+      case 20: return ChangeLabelBodyFat.load(deserializer);
+      case 21: return ChangeLabelWaist.load(deserializer);
       default: throw Exception('Unknown variant index for ChangeLabel: ' + index.toString());
     }
   }
@@ -1082,5 +1085,137 @@ class ChangeLabelColor extends ChangeLabel {
     }());
 
     return fullString ?? 'ChangeLabelColor';
+  }
+}
+
+@immutable
+class ChangeLabelBodyWeight extends ChangeLabel {
+  const ChangeLabelBodyWeight(
+  ) : super();
+
+  static ChangeLabelBodyWeight load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeLabelBodyWeight(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(19);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeLabelBodyWeight;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeLabelBodyWeight';
+  }
+}
+
+@immutable
+class ChangeLabelBodyFat extends ChangeLabel {
+  const ChangeLabelBodyFat(
+  ) : super();
+
+  static ChangeLabelBodyFat load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeLabelBodyFat(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(20);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeLabelBodyFat;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeLabelBodyFat';
+  }
+}
+
+@immutable
+class ChangeLabelWaist extends ChangeLabel {
+  const ChangeLabelWaist(
+  ) : super();
+
+  static ChangeLabelWaist load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeLabelWaist(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(21);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeLabelWaist;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeLabelWaist';
   }
 }
