@@ -98,7 +98,7 @@ def heading(page, start):
 
 
 def rest_button(page):
-    return page.get_by_role("button", name=re.compile(r"^Rest\s+\d+:\d\d")).first
+    return page.get_by_role("button", name=re.compile(r"Rest\s+\d+:\d\d")).first
 
 
 def rest_seconds(page):

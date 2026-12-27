@@ -6,8 +6,8 @@ use fittin_core::Weight;
 use crate::convert::{bad, core_ms, core_unit, core_weight, ms, same_words, weight, wire_unit};
 use crate::numbers::offset_ms;
 use crate::wire::{
-    self, BodyPoint, BodyValue, BodyView, Failure, MeasurementForm, MeasurementProblem,
-    MeasurementView, PhotoCard, Response, WeightUnit,
+    self, BodyPoint, BodyValue, BodyView, ConflictShows, Failure, MeasurementForm,
+    MeasurementProblem, MeasurementView, PhotoCard, Response, WeightUnit,
 };
 use crate::{Core, unit_text};
 

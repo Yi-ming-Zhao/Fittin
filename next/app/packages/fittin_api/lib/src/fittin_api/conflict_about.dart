@@ -16,6 +16,9 @@ abstract class ConflictAbout {
       case 4: return ConflictAboutExercise.load(deserializer);
       case 5: return ConflictAboutGym.load(deserializer);
       case 6: return ConflictAboutPalette.load(deserializer);
+      case 7: return ConflictAboutMeasurement.load(deserializer);
+      case 8: return ConflictAboutCardio.load(deserializer);
+      case 9: return ConflictAboutActivity.load(deserializer);
       default: throw Exception('Unknown variant index for ConflictAbout: ' + index.toString());
     }
   }
@@ -472,5 +475,193 @@ class ConflictAboutPalette extends ConflictAbout {
     }());
 
     return fullString ?? 'ConflictAboutPalette';
+  }
+}
+
+@immutable
+class ConflictAboutMeasurement extends ConflictAbout {
+  const ConflictAboutMeasurement({
+    required this.at,
+  }) : super();
+
+  static ConflictAboutMeasurement load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictAboutMeasurement(
+      at: deserializer.deserializeFloat64(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double at;
+
+  ConflictAboutMeasurement copyWith({
+    double? at,
+  }) {
+    return ConflictAboutMeasurement(
+      at: at ?? this.at,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(7);
+    serializer.serializeFloat64(at);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictAboutMeasurement
+      && at == other.at;
+  }
+
+  @override
+  int get hashCode => at.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'at: $at'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictAboutMeasurement';
+  }
+}
+
+@immutable
+class ConflictAboutCardio extends ConflictAbout {
+  const ConflictAboutCardio({
+    required this.name,
+    required this.at,
+  }) : super();
+
+  static ConflictAboutCardio load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictAboutCardio(
+      name: deserializer.deserializeString(),
+      at: deserializer.deserializeFloat64(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String name;
+  final double at;
+
+  ConflictAboutCardio copyWith({
+    String? name,
+    double? at,
+  }) {
+    return ConflictAboutCardio(
+      name: name ?? this.name,
+      at: at ?? this.at,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(8);
+    serializer.serializeString(name);
+    serializer.serializeFloat64(at);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictAboutCardio
+      && name == other.name
+      && at == other.at;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        name,
+        at,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'name: $name, '
+        'at: $at'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictAboutCardio';
+  }
+}
+
+@immutable
+class ConflictAboutActivity extends ConflictAbout {
+  const ConflictAboutActivity({
+    required this.name,
+  }) : super();
+
+  static ConflictAboutActivity load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictAboutActivity(
+      name: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String name;
+
+  ConflictAboutActivity copyWith({
+    String? name,
+  }) {
+    return ConflictAboutActivity(
+      name: name ?? this.name,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(9);
+    serializer.serializeString(name);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictAboutActivity
+      && name == other.name;
+  }
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'name: $name'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictAboutActivity';
   }
 }

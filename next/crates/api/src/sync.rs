@@ -351,8 +351,7 @@ impl Core {
         };
         // One is trained with, and the lifter weighed or ran once.
         let one = matches!(kind, Kind::ActiveRun | Kind::Measurement | Kind::CardioRecord);
-        let both = !one
-            && versions.iter().all(|version| version.shows != ConflictShows::Nothing);
+        let both = !one && versions.iter().all(|version| version.shows != ConflictShows::Nothing);
         let mut means = vec![Means::Stay];
         means.extend(beside.into_iter().map(|version| Means::Document(version.body)));
         let id = format!("{}:{key}", kind.word());

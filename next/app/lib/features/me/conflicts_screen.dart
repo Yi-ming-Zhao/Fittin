@@ -137,6 +137,8 @@ class _ConflictsScreenState extends State<ConflictsScreen> {
     ConflictAboutActiveProgram() || ConflictAboutProgram() => Icons.calendar_month_rounded,
     ConflictAboutExercise() => Icons.sports_gymnastics_rounded,
     ConflictAboutGym() => Icons.warehouse_outlined,
+    ConflictAboutMeasurement() => Icons.monitor_weight_outlined,
+    ConflictAboutCardio() || ConflictAboutActivity() => Icons.directions_run_rounded,
     _ => Icons.palette_outlined,
   };
 }
@@ -152,7 +154,10 @@ String conflictText(Strings s, ConflictAbout about) => switch (about) {
   ConflictAboutActiveProgram() => s.ac('aProgram'),
   ConflictAboutProgram(:final name) ||
   ConflictAboutGym(:final name) ||
-  ConflictAboutPalette(:final name) => name,
+  ConflictAboutPalette(:final name) ||
+  ConflictAboutActivity(:final name) => name,
+  ConflictAboutMeasurement(:final at) => s.ac('aWeighIn', {'date': dateText(s, at)}),
+  ConflictAboutCardio(:final name, :final at) => '$name, ${dateText(s, at)}',
   ConflictAboutExercise(:final name) => liftName(name),
   _ => '',
 };
@@ -165,7 +170,27 @@ String versionText(Strings s, ConflictShows shows) => switch (shows) {
   ConflictShowsActiveProgram(:final name) => name,
   ConflictShowsProgram(:final name) || ConflictShowsGym(:final name) => name,
   ConflictShowsExercise(:final name) => liftName(name),
-  ConflictShowsPalette(:final name) => name,
+  ConflictShowsPalette(:final name) || ConflictShowsActivity(:final name) => name,
+  ConflictShowsMeasurement(
+    :final weight,
+    :final weightUnit,
+    :final bodyFat,
+    :final waist,
+    :final waistUnit,
+    :final note,
+  ) =>
+    [
+      if (weight != null) '${number(weight)} ${unitText(weightUnit)}',
+      if (bodyFat != null) s.ac('fat', {'n': number(bodyFat)}),
+      if (waist != null)
+        s.ac('waist', {'n': '${number(waist)} ${waistUnit is LengthUnitCm ? 'cm' : 'in'}'}),
+      if (note.isNotEmpty) '“$note”',
+    ].join(', '),
+  ConflictShowsCardio(:final card, :final note) => [
+    if (card.km case final km?) '${number(km)} km',
+    clock(card.seconds.round()),
+    if (note.isNotEmpty) '“$note”',
+  ].join(', '),
   _ => '',
 };
 

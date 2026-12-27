@@ -1,8 +1,9 @@
 //! Values of the requests and answers about the account and what is in it.
 
 use fittin_api::wire::{
-    AccountDevice, AccountOwner, AccountView, Conflict, ConflictAbout, ConflictShows,
-    ConflictVersion, ConflictWorkout, DoneSet, OtherAccount, Request, Response, ServerCall, Synced,
+    AccountDevice, AccountOwner, AccountView, CardioCard, CardioIcon, CardioSource, Conflict,
+    ConflictAbout, ConflictShows, ConflictVersion, ConflictWorkout, DoneSet, LengthUnit,
+    OtherAccount, Request, Response, ServerCall, Synced, Tempo, WeightUnit,
 };
 use serde_reflection::Tracer;
 
@@ -87,6 +88,31 @@ fn conflicts() -> Vec<Conflict> {
         name: name(),
         bars: bars.iter().map(ToString::to_string).collect(),
     };
+    let measurement = |weight_unit, waist_unit| ConflictShows::Measurement {
+        at: 1_766_000_000_000.0,
+        weight: Some(82.4),
+        weight_unit,
+        body_fat: None,
+        waist: Some(84.5),
+        waist_unit,
+        note: String::new(),
+    };
+    let run = |km| ConflictShows::Cardio {
+        card: CardioCard {
+            id: "r1".into(),
+            activity: "running".into(),
+            name: name(),
+            icon: CardioIcon::Run,
+            tempo: Tempo::PerKm,
+            at: 1_766_000_000_000.0,
+            seconds: 1690.0,
+            km,
+            pace: None,
+            speed: None,
+            source: CardioSource::Manual,
+        },
+        note: "Easy".into(),
+    };
     let palette =
         |color: &str| ConflictShows::Palette { name: name(), colors: vec![color.to_string()] };
     vec![
@@ -105,6 +131,21 @@ fn conflicts() -> Vec<Conflict> {
         ),
         conflict(ConflictAbout::Gym { name: name() }, gym(&[]), gym(&["Power bar"])),
         conflict(ConflictAbout::Palette { name: name() }, palette("#101010"), palette("#F0F0F0")),
+        conflict(
+            ConflictAbout::Measurement { at: 1_766_000_000_000.0 },
+            measurement(WeightUnit::Kg, LengthUnit::Cm),
+            measurement(WeightUnit::Lbs, LengthUnit::Inch),
+        ),
+        conflict(
+            ConflictAbout::Cardio { name: name(), at: 1_766_000_000_000.0 },
+            run(Some(5.29)),
+            run(None),
+        ),
+        conflict(
+            ConflictAbout::Activity { name: name() },
+            ConflictShows::Activity { name: name() },
+            ConflictShows::Activity { name: "Rucking".into() },
+        ),
     ]
 }
 

@@ -1,8 +1,6 @@
 import 'package:fittin/app/demo_account.dart';
-import 'package:fittin/app/demo_server.dart';
 import 'package:fittin/app/preview.dart';
 import 'package:fittin/platform/transport.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

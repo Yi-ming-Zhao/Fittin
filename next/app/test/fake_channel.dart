@@ -89,3 +89,25 @@ class FakeChannel implements CoreChannel {
   @override
   Future<void> close() async => unavailable = 'the channel was closed';
 }
+
+/// The real core, made to fail on purpose.
+class FailingChannel implements CoreChannel {
+  FailingChannel(this.real);
+
+  final CoreChannel real;
+
+  /// How many of the next requests are answered with a storage failure.
+  int failures = 0;
+
+  @override
+  Future<Uint8List> send(Uint8List request) async {
+    if (failures > 0) {
+      failures--;
+      return const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize();
+    }
+    return real.send(request);
+  }
+
+  @override
+  Future<void> close() => real.close();
+}

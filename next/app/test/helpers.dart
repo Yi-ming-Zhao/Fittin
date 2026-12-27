@@ -81,7 +81,9 @@ class TestDevice implements Device {
     if (type == 'image/png') {
       pictures[name] = bytes;
     } else {
-      files[name] = utf8.decode(bytes);
+      // The decoder drops the mark at the start, which spreadsheets need.
+      final marked = bytes.length > 2 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf;
+      files[name] = '${marked ? '\u{feff}' : ''}${utf8.decode(bytes)}';
     }
     return true;
   }

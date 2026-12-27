@@ -85,6 +85,12 @@ int runWeek(ProgramView program, RunView run) {
   return before + run.week + 1;
 }
 
+/// The week of a place, counted over all blocks, from 1.
+int placeWeek(ProgramView program, DayPlace place) =>
+    program.blocks.take(place.block).fold(0, (sum, block) => sum + block.weeks.length) +
+    place.week +
+    1;
+
 // ---- Maxes ----
 
 String shortKind(Strings s, MaxKind kind) => s.ps(switch (kind) {
@@ -208,6 +214,30 @@ String? missingMax(Strings s, ProgramView program, SlotView slot, List<LiftMax> 
     PlanLoadOfMax(:final lift, :final kind) => missing(lift, kind),
     PlanLoadOfWorking() => ofTrack(slot.track, {}),
     _ => null,
+  };
+}
+
+/// Where a first weight that the plan does not give comes from: "From 100 kg × 5 on 3 Dec,
+/// 10 % lighter". Null when the plan gives it, or when there is nothing to say.
+String? firstWeightText(Strings s, FirstWeight first) => switch (first.source) {
+  FirstWeightSourceSuggested(:final value) => _suggestionText(s, value),
+  FirstWeightSourceUnknown(why: NoSuggestionMachine()) => s.ps('noMachine'),
+  _ => null,
+};
+
+String _suggestionText(Strings s, Suggestion from) {
+  final less = number(from.lessPercent);
+  return switch (from.basis) {
+    SuggestionBasisSameReps() => s.ps('sugSet', {
+      'set': shortSet(s, from.done),
+      'date': shortDateText(s, at(from.doneAt)),
+      'p': less,
+    }),
+    SuggestionBasisMainLift(:final lift) => s.ps('sugLift', {'lift': lift.name, 'p': less}),
+    _ => s.ps('sugMax', {
+      'max': from.max == null ? shortSet(s, from.done) : estimateText(from.max!),
+      'p': less,
+    }),
   };
 }
 

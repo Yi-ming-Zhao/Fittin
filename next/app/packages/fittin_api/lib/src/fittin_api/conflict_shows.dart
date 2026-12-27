@@ -17,6 +17,9 @@ abstract class ConflictShows {
       case 5: return ConflictShowsExercise.load(deserializer);
       case 6: return ConflictShowsGym.load(deserializer);
       case 7: return ConflictShowsPalette.load(deserializer);
+      case 8: return ConflictShowsMeasurement.load(deserializer);
+      case 9: return ConflictShowsCardio.load(deserializer);
+      case 10: return ConflictShowsActivity.load(deserializer);
       default: throw Exception('Unknown variant index for ConflictShows: ' + index.toString());
     }
   }
@@ -545,5 +548,249 @@ class ConflictShowsPalette extends ConflictShows {
     }());
 
     return fullString ?? 'ConflictShowsPalette';
+  }
+}
+
+@immutable
+class ConflictShowsMeasurement extends ConflictShows {
+  const ConflictShowsMeasurement({
+    required this.at,
+    this.weight,
+    required this.weightUnit,
+    this.bodyFat,
+    this.waist,
+    required this.waistUnit,
+    required this.note,
+  }) : super();
+
+  static ConflictShowsMeasurement load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictShowsMeasurement(
+      at: deserializer.deserializeFloat64(),
+      weight: TraitHelpers.deserializeOptionF64(deserializer),
+      weightUnit: WeightUnit.deserialize(deserializer),
+      bodyFat: TraitHelpers.deserializeOptionF64(deserializer),
+      waist: TraitHelpers.deserializeOptionF64(deserializer),
+      waistUnit: LengthUnit.deserialize(deserializer),
+      note: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final double at;
+  final double? weight;
+  final WeightUnit weightUnit;
+  final double? bodyFat;
+  final double? waist;
+  final LengthUnit waistUnit;
+  final String note;
+
+  ConflictShowsMeasurement copyWith({
+    double? at,
+    double? Function()? weight,
+    WeightUnit? weightUnit,
+    double? Function()? bodyFat,
+    double? Function()? waist,
+    LengthUnit? waistUnit,
+    String? note,
+  }) {
+    return ConflictShowsMeasurement(
+      at: at ?? this.at,
+      weight: weight == null ? this.weight : weight(),
+      weightUnit: weightUnit ?? this.weightUnit,
+      bodyFat: bodyFat == null ? this.bodyFat : bodyFat(),
+      waist: waist == null ? this.waist : waist(),
+      waistUnit: waistUnit ?? this.waistUnit,
+      note: note ?? this.note,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(8);
+    serializer.serializeFloat64(at);
+    TraitHelpers.serializeOptionF64(weight, serializer);
+    weightUnit.serialize(serializer);
+    TraitHelpers.serializeOptionF64(bodyFat, serializer);
+    TraitHelpers.serializeOptionF64(waist, serializer);
+    waistUnit.serialize(serializer);
+    serializer.serializeString(note);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictShowsMeasurement
+      && at == other.at
+      && weight == other.weight
+      && weightUnit == other.weightUnit
+      && bodyFat == other.bodyFat
+      && waist == other.waist
+      && waistUnit == other.waistUnit
+      && note == other.note;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        at,
+        weight,
+        weightUnit,
+        bodyFat,
+        waist,
+        waistUnit,
+        note,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'at: $at, '
+        'weight: $weight, '
+        'weightUnit: $weightUnit, '
+        'bodyFat: $bodyFat, '
+        'waist: $waist, '
+        'waistUnit: $waistUnit, '
+        'note: $note'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictShowsMeasurement';
+  }
+}
+
+@immutable
+class ConflictShowsCardio extends ConflictShows {
+  const ConflictShowsCardio({
+    required this.card,
+    required this.note,
+  }) : super();
+
+  static ConflictShowsCardio load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictShowsCardio(
+      card: CardioCard.deserialize(deserializer),
+      note: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final CardioCard card;
+  final String note;
+
+  ConflictShowsCardio copyWith({
+    CardioCard? card,
+    String? note,
+  }) {
+    return ConflictShowsCardio(
+      card: card ?? this.card,
+      note: note ?? this.note,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(9);
+    card.serialize(serializer);
+    serializer.serializeString(note);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictShowsCardio
+      && card == other.card
+      && note == other.note;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        card,
+        note,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'card: $card, '
+        'note: $note'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictShowsCardio';
+  }
+}
+
+@immutable
+class ConflictShowsActivity extends ConflictShows {
+  const ConflictShowsActivity({
+    required this.name,
+  }) : super();
+
+  static ConflictShowsActivity load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ConflictShowsActivity(
+      name: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String name;
+
+  ConflictShowsActivity copyWith({
+    String? name,
+  }) {
+    return ConflictShowsActivity(
+      name: name ?? this.name,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(10);
+    serializer.serializeString(name);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ConflictShowsActivity
+      && name == other.name;
+  }
+
+  @override
+  int get hashCode => name.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'name: $name'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ConflictShowsActivity';
   }
 }
