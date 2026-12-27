@@ -116,7 +116,11 @@ class _SlotCard extends StatelessWidget {
                 const SizedBox(width: Space.x2),
                 Expanded(
                   child: Text(
-                    [loadText(s, program, slot, group), ?rpe].join(' · '),
+                    [
+                      loadText(s, program, slot, group),
+                      ?rpe,
+                      ?dropsText(s, group.drops),
+                    ].join(' · '),
                     style: type.label.copyWith(color: warm ? t.fgMuted : t.fgDim),
                   ),
                 ),

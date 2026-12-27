@@ -197,6 +197,7 @@ class _PlanTextState<T> extends State<PlanText<T>> {
       ('code7', s.es('code7Says')),
       ('code8', s.es('code8Says')),
       ('code9', s.es('code9Says')),
+      ('code10', s.es('code10Says')),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

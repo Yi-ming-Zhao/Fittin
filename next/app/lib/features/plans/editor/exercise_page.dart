@@ -13,6 +13,7 @@ import '../plan_words.dart';
 import '../plans_strings.dart';
 import '../plans_widgets.dart';
 import 'day_page.dart';
+import 'drops_sheet.dart';
 import 'editor_api.dart';
 import 'editor_frame.dart';
 import 'editor_strings.dart';
@@ -110,6 +111,17 @@ class _ExercisePageState extends State<ExercisePage> {
     });
   }
 
+  List<GroupForm> get _groups => _editor.draft!.groupsOf(_editor.draft!.slot(_at)!, stage: _stage);
+
+  void _dropsOf(int at) => showDropsSheet(
+    context,
+    group: _groups[at],
+    onChanged: (drops) {
+      final groups = _groups;
+      _setGroups(replaced(groups, at, groups[at].copyWith(drops: drops)));
+    },
+  );
+
   void _rowOptions(List<GroupForm> groups) {
     final s = _editor.s;
     final at = _cursor!.group;
@@ -133,6 +145,14 @@ class _ExercisePageState extends State<ExercisePage> {
           ),
           key: const Key('row-role'),
           sub: s.es(isWork(group) ? 'toWarmupSub' : 'toWorkSub'),
+        ),
+        RowOf(
+          Icons.south_east_rounded,
+          s.es('drops'),
+          () => _dropsOf(at),
+          key: const Key('row-drops'),
+          sub: s.es('dropsSub'),
+          more: true,
         ),
         RowOf(Icons.control_point_duplicate_rounded, s.es('duplicate'), () {
           _setGroups(inserted(groups, at + 1, [group]));
@@ -321,6 +341,7 @@ class _ExercisePageState extends State<ExercisePage> {
               wrong: {for (final one in here) ?one.place.group},
               activeRow: _activeRow,
               onCell: _moveTo,
+              onDrops: _dropsOf,
               onMore: () {
                 _setGroups(withMoreSets(groups));
                 _moveTo(SetCursor(groups.length, SetField.sets));
@@ -369,8 +390,7 @@ class _ExercisePageState extends State<ExercisePage> {
               cursor: _cursor!,
               unit: context.app.unit,
               onGroup: (group) {
-                final groups = _editor.draft!.groupsOf(_editor.draft!.slot(_at)!, stage: _stage);
-                _setGroups(replaced(groups, _cursor!.group, group));
+                _setGroups(replaced(_groups, _cursor!.group, group));
               },
               onCursor: _moveTo,
               onOptions: () => _rowOptions(groups),

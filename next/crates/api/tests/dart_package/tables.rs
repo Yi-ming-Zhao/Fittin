@@ -101,13 +101,18 @@ pub fn responses(card: WorkoutCard) -> Vec<(&'static str, Response)> {
     };
     let found = HistoryPreview {
         tables: vec![TableCheck { issues: vec![], issue_count: 0, ..check.clone() }],
-        new: vec![card.clone()],
+        added: vec![card.clone()],
         same: 12,
         kept: vec![card],
         unknown: vec!["Zercher Hold".into()],
     };
-    let refused =
-        HistoryPreview { tables: vec![check], new: vec![], same: 0, kept: vec![], unknown: vec![] };
+    let refused = HistoryPreview {
+        tables: vec![check],
+        added: vec![],
+        same: 0,
+        kept: vec![],
+        unknown: vec![],
+    };
     vec![
         ("history-preview", Response::HistoryPreview(found)),
         ("history-preview-issues", Response::HistoryPreview(refused)),

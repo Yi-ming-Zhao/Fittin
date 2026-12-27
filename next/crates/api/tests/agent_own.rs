@@ -8,7 +8,8 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     AgentChange, AgentProposal, ChangeLabel, ChangeValue, EquipmentKind, ExerciseCard,
-    ExerciseView, MeasurementView, Muscle, Palette, PalettePart, ProposalState, Request, Response, Settings,
+    ExerciseView, MeasurementView, Muscle, Palette, PalettePart, ProposalState, Request, Response,
+    Settings,
 };
 use model::*;
 use serde_json::{Value, json};

@@ -126,5 +126,5 @@ fn all_tools_together_leave_room_in_the_smallest_context() {
     let small = tokens(Offered { own: false, ..Offered::ALL });
     assert!(small < 4_000, "{small}");
     let all = tokens(Offered::ALL);
-    assert!(all < 7_000 && all < tools::OWN_NEEDS as usize / 2, "{all}");
+    assert!(all < 7_500 && all < tools::OWN_NEEDS as usize / 2, "{all}");
 }

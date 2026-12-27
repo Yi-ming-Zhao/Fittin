@@ -145,6 +145,20 @@ extension CoreMe on Core {
     return (response as ResponseHome).value;
   }
 
+  /// What an import of old workouts from these tables would do. Nothing is saved.
+  Future<HistoryPreview> previewHistory(List<HistoryTable> tables) async =>
+      (await _as<ResponseHistoryPreview>(
+        RequestPreviewHistory(tables: tables, offsetMinutes: _offset),
+      )).value;
+
+  /// Imports the new workouts, all or none, and says what was done.
+  Future<HistoryPreview> importHistory(List<HistoryTable> tables) async =>
+      (await _as<ResponseHistoryPreview>(
+        RequestImportHistory(tables: tables, offsetMinutes: _offset),
+      )).value;
+
+  int get _offset => DateTime.now().timeZoneOffset.inMinutes;
+
   Future<Home> deleteEverything() async =>
       (await _as<ResponseHome>(const RequestDeleteEverything())).value;
 }
