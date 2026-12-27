@@ -12,8 +12,8 @@ import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'backups_screen.dart';
+import '../../widgets/table_parts.dart';
 import 'me_strings.dart';
-import 'me_widgets.dart';
 
 /// Asks for a file and goes through with it. [busy] is told while the file is read.
 Future<void> importFile(BuildContext context, {void Function(bool busy)? busy}) async {

@@ -1018,6 +1018,12 @@ pub enum Request {
         offset_minutes: i32,
     },
 
+    /// Cardio week by week, as far back as [`Request::Volume`] by week. Answered with
+    /// [`Response::CardioWeeks`].
+    CardioWeeks {
+        offset_minutes: i32,
+    },
+
     // Videos of sets.
     /// The videos of a workout, oldest first. Answered with [`Response::SetClips`].
     SetClips {
@@ -1201,6 +1207,9 @@ pub enum Response {
     // The private check-in.
     CheckIn(CheckInView),
     CheckInProblems(Vec<CheckInProblem>),
+
+    /// The oldest first, up to this week. Empty when there was no cardio yet.
+    CardioWeeks(Vec<CardioWeekView>),
 
     // Videos of sets.
     SetClips(Vec<SetClip>),
@@ -1891,6 +1900,16 @@ pub struct WorkoutView {
     pub records: Vec<NewRecord>,
     /// While the workout is open, a set is done and another is left to do.
     pub rest: Option<RestView>,
+    /// The program it was started from, as it was then. `None` for a workout of the lifter's
+    /// own.
+    pub program: Option<WorkoutProgram>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct WorkoutProgram {
+    pub name: String,
+    /// Every edit of a program is a new version; the first is 1.
+    pub version: u32,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do

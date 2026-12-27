@@ -527,6 +527,7 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
             },
         },
         6 => Request::DeletePhoto { id: random.pick(&["p1", "p2"]).into() },
+        7 if random.one_in(2) => Request::CardioWeeks { offset_minutes },
         7 => Request::Cardio { offset_minutes },
         8 => Request::CardioActivities,
         9 => Request::SaveCardioActivity {
@@ -1402,6 +1403,7 @@ fn name(request: &Request) -> &'static str {
         Request::SavePhoto { .. } => "SavePhoto",
         Request::DeletePhoto { .. } => "DeletePhoto",
         Request::Cardio { .. } => "Cardio",
+        Request::CardioWeeks { .. } => "CardioWeeks",
         Request::CardioActivities => "CardioActivities",
         Request::SaveCardioActivity { .. } => "SaveCardioActivity",
         Request::DeleteCardioActivity { .. } => "DeleteCardioActivity",
@@ -1621,6 +1623,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
         Request::Home,
         Request::Body { offset_minutes: 0, days: None },
         Request::Cardio { offset_minutes: 0 },
+        Request::CardioWeeks { offset_minutes: 0 },
         Request::Photos,
         Request::Routes,
         Request::CheckIn { day: Some(Date { year: 2020, month: 1, day: 1 }), offset_minutes: 0 },
@@ -1630,7 +1633,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 160;
+const REQUESTS: usize = 161;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.

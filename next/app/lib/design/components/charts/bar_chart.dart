@@ -32,6 +32,7 @@ class BarChart extends StatelessWidget {
     required this.chosen,
     required this.onChosen,
     this.unit,
+    this.color,
     this.height = 180,
   });
 
@@ -39,6 +40,9 @@ class BarChart extends StatelessWidget {
   final int chosen;
   final ValueChanged<int> onChosen;
   final String? unit;
+
+  /// Of the bars; the accent without it.
+  final Color? color;
   final double height;
 
   @override
@@ -59,6 +63,7 @@ class BarChart extends StatelessWidget {
           bars: bars,
           chosen: chosen,
           unit: unit,
+          color: color ?? t.accent,
           tokens: t,
           axis: axis,
           scaler: scaler,
@@ -101,6 +106,7 @@ class _BarPainter extends CustomPainter {
     required this.bars,
     required this.chosen,
     required this.unit,
+    required this.color,
     required this.tokens,
     required this.axis,
     required this.scaler,
@@ -109,6 +115,7 @@ class _BarPainter extends CustomPainter {
   final List<ChartBar> bars;
   final int chosen;
   final String? unit;
+  final Color color;
   final FittinTheme tokens;
   final TextStyle axis;
   final TextScaler scaler;
@@ -186,7 +193,7 @@ class _BarPainter extends CustomPainter {
             topLeft: const Radius.circular(4),
             topRight: const Radius.circular(4),
           ),
-          Paint()..color = on ? t.accent : t.accent.withValues(alpha: t.isDark ? 0.34 : 0.30),
+          Paint()..color = on ? color : color.withValues(alpha: t.isDark ? 0.34 : 0.30),
         );
       }
       final far = (i - chosen).abs();
@@ -204,6 +211,7 @@ class _BarPainter extends CustomPainter {
       old.bars != bars ||
       old.chosen != chosen ||
       old.unit != unit ||
+      old.color != color ||
       old.scaler != scaler ||
       !identical(old.tokens, tokens);
 }

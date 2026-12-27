@@ -112,11 +112,12 @@ abstract class Response {
       case 100: return ResponseWeightCheck.load(deserializer);
       case 101: return ResponseCheckIn.load(deserializer);
       case 102: return ResponseCheckInProblems.load(deserializer);
-      case 103: return ResponseSetClips.load(deserializer);
-      case 104: return ResponseLooseClips.load(deserializer);
-      case 105: return ResponseClipAngle.load(deserializer);
-      case 106: return ResponseClipHeads.load(deserializer);
-      case 107: return ResponseFoundClips.load(deserializer);
+      case 103: return ResponseCardioWeeks.load(deserializer);
+      case 104: return ResponseSetClips.load(deserializer);
+      case 105: return ResponseLooseClips.load(deserializer);
+      case 106: return ResponseClipAngle.load(deserializer);
+      case 107: return ResponseClipHeads.load(deserializer);
+      case 108: return ResponseFoundClips.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -6216,6 +6217,65 @@ class ResponseCheckInProblems extends Response {
 }
 
 @immutable
+class ResponseCardioWeeks extends Response {
+  const ResponseCardioWeeks({
+    required this.value,
+  }) : super();
+
+  static ResponseCardioWeeks load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCardioWeeks(
+      value: TraitHelpers.deserializeVectorCardioWeekView(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<CardioWeekView> value;
+
+  ResponseCardioWeeks copyWith({
+    List<CardioWeekView>? value,
+  }) {
+    return ResponseCardioWeeks(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(103);
+    TraitHelpers.serializeVectorCardioWeekView(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCardioWeeks
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCardioWeeks';
+  }
+}
+
+@immutable
 class ResponseSetClips extends Response {
   const ResponseSetClips({
     required this.value,
@@ -6242,7 +6302,7 @@ class ResponseSetClips extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(103);
+    serializer.serializeVariantIndex(104);
     TraitHelpers.serializeVectorSetClip(value, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -6301,7 +6361,7 @@ class ResponseLooseClips extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(104);
+    serializer.serializeVariantIndex(105);
     TraitHelpers.serializeVectorStr(value, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -6360,7 +6420,7 @@ class ResponseClipAngle extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(105);
+    serializer.serializeVariantIndex(106);
     TraitHelpers.serializeOptionF64(value, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -6419,7 +6479,7 @@ class ResponseClipHeads extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(106);
+    serializer.serializeVariantIndex(107);
     TraitHelpers.serializeVectorClipHead(value, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -6478,7 +6538,7 @@ class ResponseFoundClips extends Response {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(107);
+    serializer.serializeVariantIndex(108);
     TraitHelpers.serializeVectorFoundClip(value, serializer);
     serializer.decreaseContainerDepth();
   }

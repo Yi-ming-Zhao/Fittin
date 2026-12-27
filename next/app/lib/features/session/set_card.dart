@@ -144,19 +144,32 @@ class SetCardBody extends StatelessWidget {
         : LayoutBuilder(
             builder: (context, box) {
               final low = box.maxHeight < 330;
-              final body = _body(context, compact: box.maxHeight < 440, low: low);
+              final body = _body(
+                context,
+                compact: box.maxHeight < 440,
+                low: low,
+                tight: box.maxHeight < 330 + Targets.min,
+              );
               return low ? SingleChildScrollView(child: body) : body;
             },
           ),
   );
 
-  Widget _body(BuildContext context, {required bool compact, required bool low}) {
+  /// [tight]: no room for the plan and "Same as last set" both. The lifter has left the plan
+  /// then, so the last set is what counts.
+  Widget _body(
+    BuildContext context, {
+    required bool compact,
+    required bool low,
+    bool tight = false,
+  }) {
     final set = found.set;
     final offer = state.offer?.set == set.id ? state.offer : null;
     final side = compact ? Space.x4 : Space.card;
     final numbers = SetNumbers(state: state, found: found, height: compact ? 60 : 72);
     final region = _region();
     final draws = !low && _drawing(context, 0) != null;
+    final repeats = !panel && state.repeatable(found) != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         side,
@@ -172,8 +185,8 @@ class SetCardBody extends StatelessWidget {
             height: Targets.min,
             child: _Head(state: state, found: found, rest: rest),
           ),
-          if (!panel) _PlanAndLast(state: state, found: found),
-          if (!panel && state.repeatable(found) != null) _Repeat(state: state, found: found),
+          if (!panel && !(repeats && tight)) _PlanAndLast(state: state, found: found),
+          if (repeats) _Repeat(state: state, found: found),
           if (draws)
             Expanded(
               child: _Stage(

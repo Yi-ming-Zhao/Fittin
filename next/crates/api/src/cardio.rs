@@ -3,6 +3,7 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, HashMap};
 
+use fittin_analytics::Day;
 use fittin_cardio::{
     self as cardio, Activity, Icon, Lap, Metric, Metrics, Names, Record, RecordWrong, Route,
     Source, Sport, built_in, drawing, gpx, map,
@@ -13,11 +14,13 @@ use crate::Core;
 use crate::body::new_id;
 use crate::convert::{bad, core_ms, ms, same_words};
 use crate::numbers::offset_ms;
+use crate::progress::wire_date;
+use crate::training::VOLUME_WEEKS;
 use crate::wire::{
     CardioActivityForm, CardioActivityProblem, CardioActivityView, CardioCard, CardioForm,
     CardioHub, CardioIcon, CardioMetric, CardioProblem, CardioRecordView, CardioSource, CardioWeek,
-    Failure, LapView, MetricField, MetricValue, Response, RouteCard, RouteFile, RouteMapView,
-    RouteMark, RoutePlace, RouteView, Tempo,
+    CardioWeekView, Failure, LapView, MetricField, MetricValue, Response, RouteCard, RouteFile,
+    RouteMapView, RouteMark, RoutePlace, RouteView, Tempo,
 };
 
 /// What the ids of the lifter's own activities start with.
@@ -28,6 +31,20 @@ const QUICK: usize = 4;
 /// What a lifter does most often, for the places nothing was done for yet.
 const COMMON: [&str; QUICK] =
     ["cardio:incline-walking", "cardio:indoor-cycling", "cardio:running", "cardio:rowing"];
+
+/// The Monday of the week of a day, both counted from 1970-01-01, which was a Thursday.
+fn monday_of(day: i64) -> i64 {
+    day - (day + 3).rem_euclid(7)
+}
+
+fn total(week: &[&Record]) -> CardioWeek {
+    let far: Vec<f64> = week.iter().filter_map(|record| record.metres()).collect();
+    CardioWeek {
+        activities: week.len() as u32,
+        seconds: week.iter().map(|record| record.seconds()).sum(),
+        km: (!far.is_empty()).then(|| far.iter().sum::<f64>() / 1000.0),
+    }
+}
 
 /// The activities there are, in the language of the app.
 pub(crate) struct Activities {
@@ -404,14 +421,12 @@ impl Core {
 
         let now = self.now_ms();
         let today = (now + offset).div_euclid(DAY_MS);
-        // 1970-01-01 was a Thursday.
-        let monday = (today - (today + 3).rem_euclid(7)) * DAY_MS - offset;
+        let monday = monday_of(today) * DAY_MS - offset;
         let week: Vec<&Record> = records
             .iter()
             .map(|kept| &kept.doc)
             .filter(|record| record.at >= monday && record.at <= now)
             .collect();
-        let far: Vec<f64> = week.iter().filter_map(|record| record.metres()).collect();
         Ok(CardioHub {
             open: self.open_recordings(&activities)?,
             quick: lately
@@ -419,14 +434,42 @@ impl Core {
                 .take(QUICK)
                 .map(|kept| self.activity_view(&activities, kept, &last))
                 .collect(),
-            week: CardioWeek {
-                activities: week.len() as u32,
-                seconds: week.iter().map(|record| record.seconds()).sum(),
-                km: (!far.is_empty()).then(|| far.iter().sum::<f64>() / 1000.0),
-            },
+            week: total(&week),
             recent: records.iter().take(RECENT).map(|kept| activities.card(&kept.doc)).collect(),
             records: records.len() as u32,
         })
+    }
+
+    /// The weeks since the first record, at most as many as the volume page shows. What lies
+    /// in the future, after the clock was set back, is in none of them.
+    pub(crate) fn cardio_weeks(&self, offset_minutes: i32) -> Result<Vec<CardioWeekView>, Failure> {
+        let offset = offset_ms(offset_minutes)?;
+        let activities = self.activities()?;
+        let now = self.now_ms();
+        let mut records = self.store.cardio_records()?;
+        records.retain(|kept| !kept.deleted && kept.doc.at <= now);
+        let day = |at: i64| (at + offset).div_euclid(DAY_MS);
+        let Some(oldest) = records.iter().map(|kept| kept.doc.at).min() else {
+            return Ok(Vec::new());
+        };
+        let this = monday_of(day(now));
+        let first = monday_of(day(oldest)).max(this - 7 * (VOLUME_WEEKS - 1));
+        let week = |monday: i64| {
+            let days = monday..monday + 7;
+            let of_week: Vec<&Record> = records
+                .iter()
+                .map(|kept| &kept.doc)
+                .filter(|record| days.contains(&day(record.at)))
+                .collect();
+            CardioWeekView {
+                first: wire_date(Day(monday)),
+                last: wire_date(Day(monday + 6)),
+                current: monday == this,
+                total: total(&of_week),
+                cards: of_week.iter().map(|record| activities.card(record)).collect(),
+            }
+        };
+        Ok((0..=(this - first) / 7).map(|n| week(first + 7 * n)).collect())
     }
 
     pub(crate) fn cardio_records(

@@ -60,7 +60,7 @@ class MonthGrid extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Arrow(
+              StepArrow(
                 key: const Key('month-before'),
                 icon: Icons.chevron_left_rounded,
                 label: _earlier(s),
@@ -87,7 +87,7 @@ class MonthGrid extends StatelessWidget {
                   ],
                 ),
               ),
-              _Arrow(
+              StepArrow(
                 key: const Key('month-after'),
                 icon: Icons.chevron_right_rounded,
                 label: _later(s),
@@ -140,8 +140,9 @@ class WeekdayLetters extends StatelessWidget {
   );
 }
 
-class _Arrow extends StatelessWidget {
-  const _Arrow({super.key, required this.icon, required this.label, required this.onTap});
+/// A way to the days before or after.
+class StepArrow extends StatelessWidget {
+  const StepArrow({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
@@ -162,6 +163,25 @@ class _Arrow extends StatelessWidget {
   }
 }
 
+/// A small mark in the corner of a day, cut out of what is under it.
+class DayMark extends StatelessWidget {
+  const DayMark(this.color, {super.key, this.size = 8});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size + 4,
+    height: size + 4,
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      border: Border.all(color: context.tokens.surfaceSolid, width: 2),
+    ),
+  );
+}
+
 /// A day of the grid: its number on [fill], ringed when it is chosen, outlined today.
 class DayCell extends StatelessWidget {
   const DayCell({
@@ -169,6 +189,7 @@ class DayCell extends StatelessWidget {
     required this.day,
     this.fill,
     this.ink,
+    this.mark,
     required this.today,
     required this.selected,
     required this.label,
@@ -179,6 +200,9 @@ class DayCell extends StatelessWidget {
 
   /// The colour of the day and the ink on it; without them a quiet number.
   final Color? fill, ink;
+
+  /// The colour of something else that was done on this day: a dot in the corner.
+  final Color? mark;
   final bool today, selected;
   final String label;
 
@@ -199,35 +223,43 @@ class DayCell extends StatelessWidget {
       child: SizedBox(
         height: Targets.min,
         child: Center(
-          child: AnimatedContainer(
-            duration: Motion.of(context, Motion.small),
-            width: 40,
-            height: 40,
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
-              border: Border.all(color: selected ? t.fg : t.fg.withValues(alpha: 0), width: 1.5),
-            ),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: BorderRadius.circular(Radii.inner),
-                border: today ? Border.all(color: t.accent, width: 1.5) : null,
-              ),
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: Text(
-                  '${day.day}',
-                  style: context.type.numInline.copyWith(
-                    fontSize: 15,
-                    height: 1.2,
-                    color: ink ?? (today ? t.accent : quiet),
-                    fontWeight: fill == null ? FontWeight.w400 : FontWeight.w600,
+          child: Stack(
+            children: [
+              AnimatedContainer(
+                duration: Motion.of(context, Motion.small),
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: selected ? t.fg : t.fg.withValues(alpha: 0),
+                    width: 1.5,
+                  ),
+                ),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(Radii.inner),
+                    border: today ? Border.all(color: t.accent, width: 1.5) : null,
+                  ),
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: Text(
+                      '${day.day}',
+                      style: context.type.numInline.copyWith(
+                        fontSize: 15,
+                        height: 1.2,
+                        color: ink ?? (today ? t.accent : quiet),
+                        fontWeight: fill == null ? FontWeight.w400 : FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              if (mark != null) Positioned(right: 0, top: 0, child: DayMark(mark!)),
+            ],
           ),
         ),
       ),

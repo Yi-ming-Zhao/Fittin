@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/format.dart';
 import '../../app/ids.dart';
 import '../../app/state.dart';
+import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/question_card.dart';
@@ -221,6 +222,9 @@ class SummaryScreenState extends State<SummaryScreen> {
           subtitle: [
             if (record) timeText(view.startedAt) else day,
             if (duration != null) durationText(s, duration),
+            if (record)
+              if (view.program case WorkoutProgram(:final name, :final version))
+                s.su('planVersion', {'name': name, 'n': version}),
           ].join(' · '),
           trailing: [
             if (finished && view.totals.setsDone > 0)
@@ -849,6 +853,7 @@ class _SetLine extends StatelessWidget {
                       ),
               ),
               for (final more in [
+                ?_target(s, set),
                 for (final drop in set.drops) '↳ ${dropText(drop)}',
                 if (observedText(s, set.observed) case final seen when seen.isNotEmpty) seen,
               ])
@@ -882,6 +887,29 @@ class _SetLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the plan asked for, where another weight or other reps were done.
+String? _target(Strings s, SetView set) {
+  final planned = set.planned, done = set.done;
+  if (planned == null || done == null) return null;
+  final weight = switch (planned.target) {
+    TargetLoad(:final value) => value.weight,
+    _ => null,
+  };
+  final asked = minReps(planned.reps);
+  final same =
+      (weight == null || (done.weight != null && sameWeight(weight, done.weight!))) &&
+      (planned.reps is RepsFixed && asked == done.reps) &&
+      (planned.rpe == null || planned.rpe == done.rpe);
+  if (same) return null;
+  final reps = repsText(s, planned.reps);
+  return s.su('planned', {
+    'what': [
+      weight == null ? reps : '${number(weight.value)} × $reps',
+      if (planned.rpe != null) '@${number(planned.rpe!)}',
+    ].join(' '),
+  });
 }
 
 class _SummarySkeleton extends StatelessWidget {

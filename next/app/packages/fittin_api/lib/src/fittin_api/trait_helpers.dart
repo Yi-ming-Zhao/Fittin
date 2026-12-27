@@ -953,6 +953,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionWorkoutProgram(WorkoutProgram? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static WorkoutProgram? deserializeOptionWorkoutProgram(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return WorkoutProgram.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionBool(bool? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -1263,6 +1281,18 @@ class TraitHelpers {
   static List<CardioProblem> deserializeVectorCardioProblem(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => CardioProblem.deserialize(deserializer));
+  }
+
+  static void serializeVectorCardioWeekView(List<CardioWeekView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<CardioWeekView> deserializeVectorCardioWeekView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => CardioWeekView.deserialize(deserializer));
   }
 
   static void serializeVectorChange(List<Change> value, BinarySerializer serializer) {
