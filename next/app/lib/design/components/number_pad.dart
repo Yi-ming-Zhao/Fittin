@@ -187,10 +187,16 @@ class _NumberPadState extends State<NumberPad> {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.x2),
             child: compact
-                // One line, scaled down when it does not fit.
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(spacing: Space.x2, mainAxisSize: MainAxisSize.min, children: chips),
+                // One line that scrolls when it does not fit.
+                ? Center(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        spacing: Space.x2,
+                        mainAxisSize: MainAxisSize.min,
+                        children: chips,
+                      ),
+                    ),
                   )
                 : Wrap(alignment: WrapAlignment.center, spacing: Space.x2, children: chips),
           ),

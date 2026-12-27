@@ -43,6 +43,18 @@ class Shooter {
   final String look;
   final Directory folder;
 
+  /// Leaves the page that is open.
+  Future<void> leave() async {
+    await app.state.navigator.currentState!.maybePop();
+    await app.settle();
+  }
+
+  /// Taps beside the sheet that is open.
+  Future<void> closeSheet() async {
+    await tester.tapAt(const Offset(20, 10));
+    await app.settle();
+  }
+
   /// Saves what is on screen now, at twice the size. [tall]: on a screen that is this high,
   /// so that a whole page is on one picture.
   Future<void> picture(String name, {double? tall}) async {
