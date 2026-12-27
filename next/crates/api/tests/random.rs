@@ -69,8 +69,10 @@ struct World {
     released: Vec<DayPlace>,
     /// Every run that was started.
     runs: Vec<String>,
-    /// The cardio activities of the last file that was looked at, and all of them so far.
+    /// The cardio activities of the last file that was looked at, whether they have routes,
+    /// and all of them with a route that were saved.
     found: Vec<String>,
+    routes: bool,
     imported: Vec<String>,
     next: usize,
 }
@@ -310,34 +312,39 @@ fn lately(random: &mut Random) -> f64 {
     clock() - random.below(100) as f64 * HOUR
 }
 
+/// The first most of the time, else one of the others.
+fn mostly<T: Clone>(random: &mut Random, good: T, others: &[T]) -> T {
+    if random.one_in(6) { random.pick(others) } else { good }
+}
+
 fn metrics(random: &mut Random) -> Vec<MetricValue> {
     let mut metrics = vec![
         MetricValue {
             metric: CardioMetric::Duration,
-            value: random.pick(&[1800.0, 2700.0, 60.0, 0.0, f64::NAN, 1e9]),
+            value: mostly(random, 1800.0, &[60.0, 0.0, f64::NAN, 1e9]),
         },
         MetricValue {
             metric: CardioMetric::Distance,
-            value: random.pick(&[5.0, 10.0, 0.4, -1.0, f64::INFINITY]),
+            value: mostly(random, 5.0, &[0.4, -1.0, f64::INFINITY]),
         },
         MetricValue {
             metric: CardioMetric::HeartRate,
-            value: random.pick(&[131.0, 150.0, 12.0, 400.0]),
+            value: mostly(random, 131.0, &[161.0, 12.0, 400.0]),
         },
         MetricValue { metric: CardioMetric::MaxHeartRate, value: 160.0 },
     ];
-    metrics.truncate(1 + random.below(4));
+    metrics.truncate(mostly(random, 2 + random.0 as usize % 3, &[0, 1]));
     metrics
 }
 
 fn cardio_form(random: &mut Random) -> CardioForm {
-    let activities = ["cardio:running", "cardio:cycling", "user-cardio:1", "cardio:nope", ""];
+    let others = ["cardio:cycling", "user-cardio:1", "cardio:nope", ""];
     CardioForm {
-        activity: random.pick(&activities).into(),
+        activity: mostly(random, "cardio:running", &others).into(),
         at: lately(random),
         metrics: metrics(random),
-        elapsed: random.pick(&[None, None, Some(4000.0), Some(1.0), Some(f64::NAN)]),
-        note: text(random),
+        elapsed: mostly(random, None, &[Some(4000.0), Some(1.0), Some(f64::NAN)]),
+        note: mostly(random, String::new(), &["x".repeat(5_000), "easy".into()]),
     }
 }
 
@@ -350,7 +357,7 @@ fn recording_events(random: &mut Random) -> Vec<RecordingEvent> {
         2 => RecordingEvent::Interrupt,
         3 => RecordingEvent::Lap,
         4 => RecordingEvent::AutoPause { on: random.one_in(2) },
-        5 if random.one_in(2) => RecordingEvent::Finish,
+        5 | 6 => RecordingEvent::Finish,
         _ => RecordingEvent::Fix {
             lat: if random.one_in(20) { random.pick(&[f64::NAN, 91.0]) } else { 0.0 },
             lon: at as f64 * 0.0001,
@@ -380,55 +387,55 @@ fn import_file(random: &mut Random) -> Request {
         ("run.fit", "not a file of a watch".to_string()),
         ("empty.tcx", String::new()),
     ]);
-    let data = if random.one_in(10) { "no base64".into() } else { STANDARD.encode(text) };
-    let (part, parts) = random.pick(&[(0, 1), (0, 1), (0, 1), (0, 1), (0, 2), (1, 2), (3, 2)]);
+    let data = if random.one_in(12) { "no base64".into() } else { STANDARD.encode(text) };
+    let (part, parts) = mostly(random, (0, 1), &[(0, 2), (1, 2), (3, 2)]);
     Request::ImportFile {
         id: "file".into(),
         name: name.into(),
         part,
         parts,
         data,
-        offset_minutes: random.pick(&[0, 540, i32::MIN]),
+        offset_minutes: mostly(random, 0, &[540, i32::MIN]),
     }
 }
 
 /// A request of the pages "Body" and "Cardio".
 fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
-    let offset_minutes = random.pick(&[0, 540, -300, i32::MIN]);
+    let offset_minutes = mostly(random, 0, &[540, -300, i32::MIN]);
     let deleted = random.one_in(2);
-    let measurement = random.pick(&["m1", "m2", "m3", ""]).to_string();
-    let recording = random.pick(&["rec1", "rec1", "rec2", ""]).to_string();
+    let measurement = mostly(random, "m1", &["m2", "m3", ""]).to_string();
+    let recording = mostly(random, "rec1", &["rec2", "rec3", ""]).to_string();
     let own = random.pick(&["user-cardio:1", "user-cardio:1", "cardio:running"]).to_string();
-    let mut records = vec!["r1".to_string(), "r2".into(), "rec1".into(), String::new()];
-    let of_files = world.imported.iter().rev().take(4).cloned();
-    records.extend(of_files.clone());
-    let record = random.pick(&records);
-    let route = if random.one_in(4) { recording.clone() } else { record.clone() };
-    match random.below(34) {
+    let record = mostly(random, "r1", &["r2", "rec1", ""]).to_string();
+    // Those of a file have a route.
+    let imported = world.imported.last().cloned().unwrap_or_default();
+    let route = mostly(random, imported.clone(), &[recording.clone(), record.clone()]);
+    let record = if random.one_in(4) { imported } else { record };
+    match random.below(35) {
         0 => Request::Body { offset_minutes, days: random.pick(&[None, Some(0), Some(30)]) },
         1 => Request::SetBodyUnit { unit: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]) },
         2 => Request::SaveMeasurement {
             id: measurement,
             form: MeasurementForm {
                 at: lately(random),
-                weight: random.one_in(2).then(|| weight(random)),
-                body_fat: random.pick(&[None, Some(14.5), Some(140.0), Some(f64::NAN)]),
-                waist: random.one_in(2).then(|| Length {
+                weight: random.one_in(4).then(|| weight(random)),
+                body_fat: mostly(random, Some(14.5), &[None, Some(140.0), Some(f64::NAN)]),
+                waist: random.one_in(4).then(|| Length {
                     value: random.pick(&[84.0, 33.0, -1.0, f64::NAN]),
                     unit: random.pick(&[LengthUnit::Cm, LengthUnit::Inch]),
                 }),
-                note: text(random),
+                note: mostly(random, String::new(), &["x".repeat(5_000), "easy".into()]),
             },
         },
         3 => Request::DeleteMeasurement { id: measurement, deleted },
         4 => Request::Photos,
         5 => Request::SavePhoto {
             photo: PhotoCard {
-                id: random.pick(&["p1", "p2", ""]).into(),
+                id: mostly(random, "p1", &["p2", ""]).into(),
                 at: lately(random),
-                bytes: random.pick(&[120_000.0, 0.0, f64::NAN]),
-                digest: random.pick(&["ab", "xy"]).repeat(32),
-                width: random.pick(&[900, 900, 0]),
+                bytes: mostly(random, 120_000.0, &[0.0, f64::NAN]),
+                digest: mostly(random, "ab", &["xy", ""]).repeat(32),
+                width: mostly(random, 900, &[0]),
                 height: 1200,
                 weight: None,
             },
@@ -457,7 +464,7 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
         15 => Request::DeleteCardioRecord { id: record, deleted },
         16 | 17 => Request::StartRecording {
             id: recording,
-            activity: random.pick(&["cardio:running", "cardio:cycling", "cardio:nope"]).into(),
+            activity: mostly(random, "cardio:running", &["cardio:cycling", "cardio:nope"]).into(),
             at: clock(),
             ticks: clock(),
             auto_pause: random.one_in(2),
@@ -480,20 +487,20 @@ fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
         26 => Request::ExportRoute { id: route },
         27 => Request::DeleteRoute { id: route },
         28 => Request::Routes,
-        29 | 30 => import_file(random),
-        31 => Request::ImportColumns {
-            file: random.pick(&["file", "file", "file", "nope"]).into(),
+        29..=31 => import_file(random),
+        32 => Request::ImportColumns {
+            file: mostly(random, "file", &["nope"]).into(),
             columns: ImportColumns {
                 columns: [ImportField::Start, ImportField::Duration, ImportField::Distance]
                     .into_iter()
-                    .zip([0, 1, random.pick(&[2, 2, 9])])
+                    .zip([0, 1, mostly(random, 2, &[9])])
                     .map(|(field, column)| ImportColumn { field, column })
                     .collect(),
                 seconds: random.one_in(2),
             },
         },
         _ => Request::ImportRecords {
-            file: random.pick(&["file", "file", "file", "nope"]).into(),
+            file: mostly(random, "file", &["nope"]).into(),
             records: if random.one_in(6) { vec!["nope".into()] } else { world.found.clone() },
         },
     }
@@ -1364,6 +1371,7 @@ fn random_requests_never_break_the_core() {
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
         let response = ask(&mut core, &request);
+        if name(&request).contains("Record") { println!("{request:?} => {}", &format!("{response:?}").chars().take(150).collect::<String>()); }
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
@@ -1407,6 +1415,9 @@ fn random_requests_never_break_the_core() {
             Response::ProgramCode(code) => world.code = code.text.clone(),
             Response::Import(view) => {
                 world.found = view.activities.iter().map(|card| card.record.id.clone()).collect();
+                world.routes = view.activities.iter().any(|card| card.route);
+            }
+            Response::Imported { records } if *records > 0 && world.routes => {
                 world.imported.extend(world.found.clone());
             }
             _ => {}
