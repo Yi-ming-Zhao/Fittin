@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/ids.dart';
 import '../../app/open_workout.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
@@ -14,6 +15,8 @@ import '../../widgets/workout_row.dart';
 import '../../widgets/workout_strings.dart';
 import '../history/history_screen.dart';
 import '../history/put_away_screen.dart';
+import '../plans/free_training_screen.dart';
+import '../plans/plan_share_sheet.dart';
 import '../progress/new_milestones_sheet.dart';
 import '../summary/summary_screen.dart';
 import 'hero_card.dart';
@@ -145,13 +148,65 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Future<void> _choose(RunView run) async {
-    final day = await chooseDay(context, run: run, shown: _shown);
-    if (day == null || !mounted) return;
-    setState(() {
-      _shown = day;
-      _chosen = true;
-    });
-    await _loadDay();
+    final choice = await chooseDay(context, run: run, shown: _shown);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case ShowDay(:final day):
+        setState(() {
+          _shown = day;
+          _chosen = true;
+        });
+        await _loadDay();
+      case SkipThisDay(:final day):
+        final w = TodayStrings(context.appRead.s);
+        final name = day.name.isEmpty ? w.day(day.day + 1) : day.name;
+        await _leaveOut(
+          title: w.skipTitle(name),
+          body: w.skipBody,
+          yes: w.skipYes,
+          said: w.skipped(name),
+          ask: (core, id) => core.skipDay(id: id, day: day.day),
+        );
+      case ReleasedChoice(:final day, train: true):
+        await _starter.start(context, released: day.at);
+      case ReleasedChoice(:final day):
+        final w = TodayStrings(context.appRead.s);
+        await _leaveOut(
+          title: w.leaveTitle,
+          body: w.leaveBody,
+          yes: w.leaveOut,
+          said: w.skipped(day.card.name),
+          ask: (core, id) => core.skipReleased(id: id, at: day.at),
+        );
+    }
+  }
+
+  /// Asks once, then leaves out a day.
+  Future<void> _leaveOut({
+    required String title,
+    required String body,
+    required String yes,
+    required String said,
+    required Future<Home> Function(Core core, String id) ask,
+  }) async {
+    final app = context.appRead;
+    final sure = await showFittinDialog<bool>(
+      context,
+      title: title,
+      body: body,
+      actions: [DialogAction(app.s.t('cancel'), false), DialogAction(yes, true, primary: true)],
+    );
+    if (sure != true) return;
+    // Made once: asked again, it is one skip.
+    final id = newId();
+    Future<void> send() async {
+      final home = await app.attempt(() => ask(app.core, id), retry: again(send));
+      if (home == null) return;
+      app.showHome(home);
+      app.say(said);
+    }
+
+    await send();
   }
 
   Future<void> _go(Widget screen) async {
@@ -161,7 +216,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
   void _browse() => context.appRead.openTab('plans');
 
-  void _cardio() => context.appRead.say(TodayStrings(context.appRead.s).cardioComing);
+  /// Cardio has its own page on the Body tab.
+  void _cardio() => context.appRead
+    ..openBodyPage(BodyTabPage.cardio)
+    ..openTab('body');
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +245,7 @@ class _TodayScreenState extends State<TodayScreen> {
       hero = ChooseHero(
         finished: run?.program,
         onBrowse: _browse,
-        onFree: () => _starter.start(context),
+        onFree: () => openFreeTraining(context),
         onCardio: _cardio,
       );
     } else {
@@ -236,6 +294,13 @@ class _TodayScreenState extends State<TodayScreen> {
                 tooltip: w.newMilestones,
                 dot: true,
                 onPressed: _showMilestones,
+              ),
+            if (run != null)
+              GlassIconButton(
+                key: const Key('today-share'),
+                icon: Icons.ios_share_rounded,
+                tooltip: w.sharePlan,
+                onPressed: () => showPlanShare(context, name: run.program, id: run.programId),
               ),
           ],
         ),
@@ -295,15 +360,15 @@ class _TodayScreenState extends State<TodayScreen> {
                     key: const Key('free-training'),
                     icon: Icons.fitness_center_rounded,
                     label: w.freeTraining,
-                    onTap: () => _starter.start(context),
+                    onTap: () => openFreeTraining(context),
                   ),
                 ),
                 const SizedBox(width: Space.cardGap),
                 Expanded(
                   child: _QuickTile(
+                    key: const Key('record-cardio'),
                     icon: Icons.directions_run_rounded,
                     label: w.cardio,
-                    sub: w.coming,
                     onTap: _cardio,
                   ),
                 ),
@@ -332,19 +397,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
 /// A shortcut (1.6's two tiles under the stats).
 class _QuickTile extends StatelessWidget {
-  const _QuickTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    this.sub,
-    required this.onTap,
-  });
+  const _QuickTile({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
-
-  /// It is not there yet: said here, and the tile is quieter.
-  final String? sub;
   final VoidCallback onTap;
 
   @override
@@ -357,17 +413,12 @@ class _QuickTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 22, color: sub == null ? t.accent : t.fgFaint),
+          Icon(icon, size: 22, color: t.accent),
           const SizedBox(height: Space.x3),
           Text(
             label,
-            style: type.heading.copyWith(
-              fontSize: 15,
-              height: 20 / 15,
-              color: sub == null ? t.fg : t.fgDim,
-            ),
+            style: type.heading.copyWith(fontSize: 15, height: 20 / 15, color: t.fg),
           ),
-          if (sub != null) Text(sub!, style: type.label.copyWith(color: t.fgMuted)),
         ],
       ),
     );

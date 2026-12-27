@@ -30,7 +30,8 @@ class ExerciseFinder extends StatefulWidget {
   final Widget? header;
   final ValueChanged<ExerciseCard> onTap;
 
-  /// Choosing: these are marked, and stand first while nothing is searched.
+  /// Choosing: these are marked. Those chosen from the start stand first while nothing is
+  /// searched; the others stay where they were tapped.
   final List<ExerciseName>? chosen;
 
   /// The filter it opens with.
@@ -55,6 +56,7 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
   late EquipmentKind? _equipment = widget.equipment;
   Muscle? _muscle;
   bool _own = false;
+  late final _chosenBefore = {for (final one in widget.chosen ?? const <ExerciseName>[]) one.id};
   List<ExerciseCard>? _found;
   Failure? _failure;
 
@@ -300,19 +302,18 @@ class _ExerciseFinderState extends State<ExerciseFinder> {
     final first = [
       if (!typed)
         for (final card in found)
-          if (marked.contains(card.id)) card,
+          if (_chosenBefore.contains(card.id)) card,
     ];
     final lately = [
-      if (!typed && chosen == null)
+      if (!typed)
         for (final card in found)
-          if (card.lastAt != null && !like.contains(card.id)) card,
+          if (card.lastAt != null && !_chosenBefore.contains(card.id) && !like.contains(card.id))
+            card,
     ];
     final others = [
       for (final card in found)
         if (typed ||
-            !(marked.contains(card.id) ||
-                like.contains(card.id) ||
-                chosen == null && card.lastAt != null))
+            !(_chosenBefore.contains(card.id) || like.contains(card.id) || card.lastAt != null))
           card,
     ];
     return SliverMainAxisGroup(

@@ -50,20 +50,7 @@ pub(crate) fn program_form(program: &Program, version: u32, shown: &Shown) -> Pr
             }
         },
     });
-    let tracks = program.tracks.iter().map(|track| TrackForm {
-        id: track.id.clone(),
-        start: match &track.start {
-            Start::Ask => StartForm::Ask,
-            Start::Weight(start) => StartForm::Weight { weight: weight(*start) },
-            Start::OfMax { lift, share } => {
-                StartForm::OfMax { lift: lift.clone(), percent: share.as_percent() }
-            }
-            Start::OfTrack { track, share } => {
-                StartForm::OfTrack { track: track.clone(), percent: share.as_percent() }
-            }
-        },
-        stages: track.stages.iter().map(|stage| stage_form(stage, language)).collect(),
-    });
+    let tracks = program.tracks.iter().map(|track| track_form(track, language));
     let blocks = program.blocks.iter().map(|block| BlockForm {
         name: edit(&block.name, language),
         weeks: block
@@ -109,6 +96,23 @@ pub(crate) fn empty_form(language: &str) -> ProgramForm {
         lifts: Vec::new(),
         tracks: Vec::new(),
         blocks: vec![BlockForm { name: new_text(""), weeks: vec![week], review: Vec::new() }],
+    }
+}
+
+pub(crate) fn track_form(track: &Track, language: &str) -> TrackForm {
+    TrackForm {
+        id: track.id.clone(),
+        start: match &track.start {
+            Start::Ask => StartForm::Ask,
+            Start::Weight(start) => StartForm::Weight { weight: weight(*start) },
+            Start::OfMax { lift, share } => {
+                StartForm::OfMax { lift: lift.clone(), percent: share.as_percent() }
+            }
+            Start::OfTrack { track, share } => {
+                StartForm::OfTrack { track: track.clone(), percent: share.as_percent() }
+            }
+        },
+        stages: track.stages.iter().map(|stage| stage_form(stage, language)).collect(),
     }
 }
 
@@ -175,7 +179,7 @@ pub(crate) fn drop_form(drop: &Drop) -> DropForm {
     }
 }
 
-fn rule_form(rule: &Rule) -> RuleForm {
+pub(crate) fn rule_form(rule: &Rule) -> RuleForm {
     let mut when = Vec::new();
     conditions(&rule.when, &mut when);
     let then = rule.then.iter().map(|then| match then {
@@ -205,6 +209,17 @@ pub(crate) fn read_form(form: &ProgramForm, shown: &Shown) -> (Program, Vec<Prog
         }),
     );
     (program, problems)
+}
+
+/// An exercise and its track. What is wrong in them is told by [`read_form`].
+pub(crate) fn read_slot(
+    slot: &SlotForm,
+    track: Option<&TrackForm>,
+    shown: &Shown,
+) -> (Slot, Option<Track>) {
+    let mut read = Read { shown, problems: Vec::new() };
+    let at = Place::default();
+    (read.slot(at, slot), track.map(|track| read.track(at, track)))
 }
 
 /// The groups of a list of sets, or what is wrong with them on their own.
@@ -364,22 +379,24 @@ impl Read<'_> {
     }
 
     fn day(&mut self, at: Place, form: &DayForm) -> Day {
-        let slots = form.slots.iter().enumerate().map(|(index, slot)| {
-            let at = Place { slot: Some(index), ..at };
-            Slot {
-                exercise: self.exercise(slot),
-                lift: slot.lift.clone(),
-                track: slot.track.clone(),
-                sets: self.groups(at, &slot.groups),
-                rest_seconds: slot.rest_seconds,
-                note: self.text(&slot.note),
-                rules: self.rules(at, &slot.rules),
-                superset: slot.superset.clone(),
-                tier: slot.tier.clone(),
-            }
-        });
+        let slots = form.slots.iter().enumerate();
+        let slots = slots.map(|(index, slot)| self.slot(Place { slot: Some(index), ..at }, slot));
         let slots = slots.collect();
         Day { name: self.text(&form.name), minutes: form.minutes, slots }
+    }
+
+    fn slot(&mut self, at: Place, slot: &SlotForm) -> Slot {
+        Slot {
+            exercise: self.exercise(slot),
+            lift: slot.lift.clone(),
+            track: slot.track.clone(),
+            sets: self.groups(at, &slot.groups),
+            rest_seconds: slot.rest_seconds,
+            note: self.text(&slot.note),
+            rules: self.rules(at, &slot.rules),
+            superset: slot.superset.clone(),
+            tier: slot.tier.clone(),
+        }
     }
 
     fn groups(&mut self, at: Place, forms: &[GroupForm]) -> Vec<SetGroup> {

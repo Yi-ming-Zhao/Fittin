@@ -27,6 +27,9 @@ abstract interface class Device {
   /// it, send it, put it in a cloud). False when it was put away.
   Future<bool> shareFile(String name, Uint8List bytes, {required String type});
 
+  /// The text of a file the lifter chooses. Null when none was chosen.
+  Future<String?> pickTextFile();
+
   /// Opens a page in the browser.
   Future<void> openUrl(Uri url);
 

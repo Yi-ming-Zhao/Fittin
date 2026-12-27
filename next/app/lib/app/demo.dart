@@ -37,7 +37,15 @@ class LoadingChannel implements CoreChannel {
     RequestMuscleLoad() ||
     RequestWorkSets() ||
     RequestTrainingDays() ||
-    RequestWorkoutsBetween() =>
+    RequestWorkoutsBetween() ||
+    RequestBody() ||
+    RequestPhotos() ||
+    RequestCardio() ||
+    RequestCardioActivities() ||
+    RequestCardioRecords() ||
+    RequestCardioRecord() ||
+    RequestRoute() ||
+    RequestRoutes() =>
       failing
           ? Future.value(
               const ResponseFailed(value: FailureStorage(detail: 'preview')).bincodeSerialize(),
@@ -105,6 +113,11 @@ Future<void> fillDemo(Demo demo, Core core) async {
   final now = DateTime.now();
   final ms = now.millisecondsSinceEpoch;
   await core.ask(RequestDemo(now: ms.toDouble(), offsetMinutes: now.timeZoneOffset.inMinutes));
+  await dressDemo(demo, core);
+}
+
+/// What the app adds to the core's made-up lifter.
+Future<void> dressDemo(Demo demo, Core core) async {
   await _fillMe(core);
   if (demo == Demo.next) {
     await core.ask(

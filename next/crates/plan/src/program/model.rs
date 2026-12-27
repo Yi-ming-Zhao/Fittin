@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use fittin_core::{Kind, Ratio, Rpe, Weight};
 use serde::{Deserialize, Serialize};
 
-use super::sets::SetGroup;
+use super::sets::{Reps, Role, SetGroup, Sets};
 
 /// Text with optional translations by language code (`zh`, `en`).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -132,10 +132,37 @@ pub struct Stage {
 }
 
 impl Stage {
-    /// What to call the stage: its name, or its id when it has none.
-    pub fn title(&self, language: &str) -> &str {
+    /// What to call the stage: its name; without one, its work sets, as in "4×3+"; without
+    /// those, its id.
+    pub fn title(&self, language: &str) -> String {
         let name = self.translations.get(language).unwrap_or(&self.name);
-        if name.is_empty() { &self.id } else { name }
+        if !name.is_empty() {
+            return name.clone();
+        }
+        let mut sets: Vec<(u32, Reps)> = Vec::new();
+        for group in self.groups.iter().filter(|group| group.role == Role::Work) {
+            let (Sets::Count(more) | Sets::UpTo(more)) = group.sets;
+            match sets.last_mut() {
+                // Equal sets, and a last one of as many reps as possible, are said once.
+                Some((sets, reps)) if goes_on(*reps, group.reps) => {
+                    (*sets, *reps) = (*sets + more, group.reps);
+                }
+                _ => sets.push((more, group.reps)),
+            }
+        }
+        if sets.is_empty() {
+            return self.id.clone();
+        }
+        let sets: Vec<String> = sets.iter().map(|(sets, reps)| format!("{sets}×{reps}")).collect();
+        sets.join(" + ")
+    }
+}
+
+/// Whether sets of `next` read as more of the sets before them: 2×5 and 1×5+ are 3×5+.
+fn goes_on(before: Reps, next: Reps) -> bool {
+    match (before, next) {
+        (Reps::Fixed(reps), Reps::Amrap { min, cap: None }) => reps == min,
+        _ => before == next,
     }
 }
 

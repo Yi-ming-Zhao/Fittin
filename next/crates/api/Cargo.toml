@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 fittin-analytics.workspace = true
+fittin-body.workspace = true
+fittin-cardio.workspace = true
 fittin-core.workspace = true
 fittin-engine.workspace = true
 fittin-library.workspace = true
@@ -16,8 +18,10 @@ fittin-look.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 fittin-store.workspace = true
+base64 = "0.22"
 fittin-tables.workspace = true
 bincode.workspace = true
+qrcodegen.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
@@ -26,7 +30,12 @@ serde_json.workspace = true
 # unit tests of this crate always have it.
 demo = []
 
+[[example]]
+name = "demo_db"
+required-features = ["demo"]
+
 [dev-dependencies]
+rqrr = { version = "0.10", default-features = false }
 serde-generate = { version = "0.35", default-features = false, features = ["dart"] }
 serde-reflection = "0.7"
 
