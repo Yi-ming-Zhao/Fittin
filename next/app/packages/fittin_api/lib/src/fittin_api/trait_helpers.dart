@@ -35,6 +35,24 @@ class TraitHelpers {
     return obj;
   }
 
+  static void serializeOptionAccountOwner(AccountOwner? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static AccountOwner? deserializeOptionAccountOwner(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return AccountOwner.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionAgentCall(AgentCall? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -935,6 +953,18 @@ class TraitHelpers {
     }
   }
 
+  static void serializeVectorAccountDevice(List<AccountDevice> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<AccountDevice> deserializeVectorAccountDevice(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => AccountDevice.deserialize(deserializer));
+  }
+
   static void serializeVectorAction(List<Action> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -1221,6 +1251,30 @@ class TraitHelpers {
   static List<Condition> deserializeVectorCondition(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => Condition.deserialize(deserializer));
+  }
+
+  static void serializeVectorConflict(List<Conflict> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<Conflict> deserializeVectorConflict(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => Conflict.deserialize(deserializer));
+  }
+
+  static void serializeVectorConflictVersion(List<ConflictVersion> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<ConflictVersion> deserializeVectorConflictVersion(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => ConflictVersion.deserialize(deserializer));
   }
 
   static void serializeVectorDayCard(List<DayCard> value, BinarySerializer serializer) {

@@ -163,7 +163,10 @@ impl Core {
         self.backup_before_taking()?;
         match how {
             TakeHow::Add => self.store.add_from(&file.core.store)?,
-            TakeHow::Replace => self.store.replace_with(&file.core.store)?,
+            TakeHow::Replace => {
+                self.store.replace_with(&file.core.store)?;
+                fittin_sync::replaced(&mut self.store)?;
+            }
         }
         Ok(Response::Home(self.home()?))
     }

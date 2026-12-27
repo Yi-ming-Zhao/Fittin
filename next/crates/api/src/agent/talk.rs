@@ -174,7 +174,7 @@ impl Core {
             if let Some(proposal) = self.store.agent_proposal(&id)?
                 && proposal.state == State::Waiting
             {
-                self.settle(proposal, State::Rejected, None)?;
+                self.settle_proposal(proposal, State::Rejected, None)?;
                 let words = json!({
                     "status": "not confirmed",
                     "note": "The lifter wrote something else instead.",
@@ -395,7 +395,7 @@ impl Core {
         } else {
             (State::Rejected, None)
         };
-        self.settle(proposal, state, undo)?;
+        self.settle_proposal(proposal, state, undo)?;
         let words = match state {
             State::Confirmed => json!({ "status": "confirmed", "note": "It is done now." }),
             State::Outdated => json!({
@@ -452,7 +452,7 @@ impl Core {
     }
 
     /// Notes what became of a proposal.
-    fn settle(
+    fn settle_proposal(
         &mut self,
         proposal: Proposal,
         state: State,

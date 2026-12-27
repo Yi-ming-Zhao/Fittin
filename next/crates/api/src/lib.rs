@@ -34,6 +34,7 @@ mod qr;
 mod recording;
 mod review;
 mod start;
+mod sync;
 mod taken;
 mod training;
 mod warm_ups;
@@ -439,7 +440,6 @@ impl Core {
             Request::MarkReviewed { keys, show } => {
                 Response::ReviewQueue(self.mark_reviewed(keys.as_deref(), show)?)
             }
-
             // Me: a file with everything, read back in.
             Request::FileContents { text } => self.file_contents(&text)?,
             Request::TakeFile { text, how } => self.take_file(&text, how)?,
@@ -553,6 +553,25 @@ impl Core {
                 Response::Agent(self.delete_agent_preference(id.as_deref())?)
             }
             Request::AgentDiagnostics => Response::Text(self.agent_diagnostics()?),
+
+            // Account and sync.
+            Request::Account => Response::Account(self.account()?),
+            Request::OpenAccount { account, device, device_name } => {
+                self.open_account(&account, &device, &device_name)?
+            }
+            Request::SwitchAccount { account, device, device_name } => {
+                self.switch_account(&account, &device, &device_name)?
+            }
+            Request::LeaveAccount => Response::Account(self.leave_account()?),
+            Request::SyncCall => Response::ServerCall(self.sync_call()?),
+            Request::SyncAnswer { status, body } => {
+                Response::Synced(self.sync_answer(status, &body)?)
+            }
+            Request::Conflicts => Response::Conflicts(self.conflicts()?),
+            Request::Settle { conflict, keep, both, new_id } => {
+                self.settle(&conflict, &keep, both, &new_id)?;
+                Response::Conflicts(self.conflicts()?)
+            }
         })
     }
 

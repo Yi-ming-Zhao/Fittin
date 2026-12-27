@@ -26,6 +26,7 @@
 //! was swapped or added is not part of it, so it moves nothing in the program. A planned
 //! set the lifter removed is part of it, as not done, in its place.
 
+pub mod merge;
 mod record;
 mod start;
 mod workout;
