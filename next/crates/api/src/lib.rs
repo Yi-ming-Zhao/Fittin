@@ -12,10 +12,12 @@ mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
+mod editor;
 mod exercise_use;
 mod exercises;
 mod first_weights;
 mod form;
+mod free;
 mod gyms;
 mod history_tables;
 mod home;
@@ -27,6 +29,7 @@ mod place;
 mod program;
 mod programs;
 mod progress;
+mod qr;
 mod recording;
 mod review;
 mod start;
@@ -491,6 +494,28 @@ impl Core {
             Request::ImportColumns { file, columns } => self.import_columns(&file, columns)?,
             Request::ImportRecords { file, records } => {
                 Response::Imported { records: self.import_records(&file, &records)? }
+            }
+            Request::FormView { form } => Response::FormView(self.form_view(&form)?),
+            Request::KeepDraft { form } => Response::Draft(self.keep_draft(&form)?),
+            Request::Draft { id } => Response::Draft(self.draft(id.as_deref())?),
+            Request::Drafts => Response::Drafts(self.drafts()?),
+            Request::DropDraft { id } => {
+                self.drop_draft(id.as_deref().unwrap_or_default())?;
+                Response::Drafts(self.drafts()?)
+            }
+            Request::Pattern { slot, track } => {
+                Response::Pattern(self.pattern(&slot, track.as_ref())?)
+            }
+            Request::ApplyPattern { slot, track, pattern, new_track } => Response::Patterned(
+                self.apply_pattern(&slot, track.as_ref(), &pattern, &new_track)?,
+            ),
+            Request::QrCode { text } => Response::QrCode(qr::qr_code(&text)?),
+            Request::FreeSuggestions { exercises } => {
+                Response::FreeSuggestions(self.free_suggestions(&exercises)?)
+            }
+            Request::StartFree { id, exercises } => {
+                self.start_free(&id, &exercises)?;
+                Response::Workout(self.workout_view(&id, None)?)
             }
         })
     }

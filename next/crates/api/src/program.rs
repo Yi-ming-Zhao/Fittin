@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 use fittin_core::Rpe;
 use fittin_engine::run::{State, working_weight};
 use fittin_plan::program::{
-    Day, Load, MaxSource, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track, When,
+    Day, Load, MaxSource, Pattern, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Then, Track,
+    When,
 };
 
 use crate::convert::{bad, reps, role, share, weight};
+use crate::editor::pattern_form;
 use crate::form::drop_form;
 use crate::home::{card, maxes};
 use crate::numbers::minutes;
@@ -139,7 +141,7 @@ fn slot_view(program: &Program, slot: &Slot, shown: &Shown, place: &Place) -> Sl
         superset: slot.superset.clone(),
         tier: slot.tier.clone(),
         track: slot.track.clone(),
-        stage: stage.map(|stage| stage.title(language).to_string()),
+        stage: stage.map(|stage| stage.title(language)),
         groups: groups.iter().map(|group| group_view(program, lift, group, language)).collect(),
         rules: slot.rules.iter().map(|rule| rule_view(program, track, rule, language)).collect(),
     }
@@ -206,7 +208,9 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
     let on_it = slots.find(|slot| slot.track.as_deref() == Some(track.id.as_str()));
     let lift = on_it.and_then(|slot| slot.lift.as_deref());
     let id = Some(track.id.as_str());
+    let own_sets = on_it.is_some_and(|slot| !slot.sets.is_empty());
     TrackView {
+        pattern: Pattern::of_track(track, own_sets).map(pattern_form),
         id: track.id.clone(),
         name: track_name(program, &track.id, shown),
         start: match &track.start {
@@ -227,7 +231,7 @@ fn track_view(program: &Program, track: &Track, shown: &Shown) -> TrackView {
             .iter()
             .map(|stage| StageView {
                 id: stage.id.clone(),
-                name: stage.title(language).to_string(),
+                name: stage.title(language),
                 groups: stage
                     .groups
                     .iter()

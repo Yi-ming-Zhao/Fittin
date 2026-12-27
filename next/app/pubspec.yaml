@@ -19,6 +19,7 @@ dependencies:
   http: ^1.6.0
   image_picker: ^1.2.4
   material_ui: ^1.1.0
+  mobile_scanner: ^7.2.0
   native_toolchain_rust: ^1.1.2
   path_provider: ^2.1.7
   share_plus: ^13.3.1

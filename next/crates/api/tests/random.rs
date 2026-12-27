@@ -10,12 +10,12 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     BarForm, Change, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
-    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, HistoryTable,
-    Laterality, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, Movement, Muscle,
-    Observed, Outcome, Palette, PaletteColor, PalettePart, PhaseContent, Pick, PlatePairs,
-    Position, ProgramForm, QueueFilter, Request, Response, ReviewedOnly, Role, StartForm, Status,
-    TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit, WorkoutView, YearChange,
-    decode, encode,
+    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm,
+    HistoryTable, Laterality, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, Movement,
+    Muscle, Observed, Outcome, Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, Pick,
+    PlatePairs, Position, ProgramForm, QueueFilter, Request, Response, ReviewedOnly, Role,
+    StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow,
+    WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -305,6 +305,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     if random.one_in(10) {
         return of_me(random);
     }
+    if random.one_in(14) {
+        return of_editor(random, world);
+    }
     if random.one_in(20) {
         return of_progress(random, world);
     }
@@ -521,6 +524,64 @@ fn palette(random: &mut Random) -> Palette {
         base: random.pick(&["obsidianBrass", "obsidianBrass", "neon"]).into(),
         dark: true,
         colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
+    }
+}
+
+/// A request of the plan editor and of training without a plan.
+fn of_editor(random: &mut Random, world: &mut World) -> Request {
+    let draft = random.pick(&[None, Some("user-program:1".to_string()), Some(GZCLP.to_string())]);
+    match random.below(11) {
+        0 => Request::FormView { form: program_form(random, world) },
+        1 | 2 => Request::KeepDraft { form: program_form(random, world) },
+        3 => Request::Draft { id: draft },
+        4 => Request::Drafts,
+        5 => Request::DropDraft { id: draft },
+        which @ (6 | 7) => {
+            let form = program_form(random, world);
+            let track = form.tracks.first().cloned();
+            let weeks = form.blocks.into_iter().flat_map(|block| block.weeks);
+            let mut slots = weeks.flat_map(|week| week.days).flat_map(|day| day.slots);
+            let Some(slot) = slots.next() else { return Request::Drafts };
+            if which == 6 {
+                return Request::Pattern { slot, track };
+            }
+            let add = weight(random);
+            let pattern = match random.below(7) {
+                0 => PatternForm::Choose,
+                1 => PatternForm::OfMax { raise: Some(add).filter(|_| random.one_in(2)) },
+                2 => PatternForm::Stay,
+                3 => PatternForm::AddWeight {
+                    add,
+                    back: random.one_in(2).then(|| StepBackForm {
+                        misses: random.pick(&[1, 3, 9]),
+                        less_percent: random.pick(&[10.0, f64::NAN]),
+                    }),
+                },
+                4 => PatternForm::RepsFirst { add },
+                5 => PatternForm::ByRpe { add },
+                _ => PatternForm::Steps { add, less_percent: random.pick(&[15.0, 200.0]) },
+            };
+            Request::ApplyPattern { slot, track, pattern, new_track: "track:new".into() }
+        }
+        8 => Request::QrCode {
+            text: random
+                .pick(&["fittin-plan:@gzclp-4day-12week", "膝", "", &"x".repeat(4_000)])
+                .into(),
+        },
+        9 => Request::FreeSuggestions {
+            exercises: (0..random.below(4)).map(|_| exercise(random)).collect(),
+        },
+        _ => {
+            let exercises = (0..random.below(3))
+                .map(|_| FreeExercise {
+                    exercise: exercise(random),
+                    sets: random.pick(&[3, 3, 5, 0, u32::MAX]),
+                    reps: random.pick(&[12, 12, 30, 0]),
+                    weight: Some(weight(random)).filter(|_| random.one_in(2)),
+                })
+                .collect();
+            Request::StartFree { id: world.fresh("w"), exercises }
+        }
     }
 }
 
@@ -902,6 +963,44 @@ fn name(request: &Request) -> &'static str {
         Request::RelativeIntensity { .. } => "RelativeIntensity",
         Request::ReviewQueue { .. } => "ReviewQueue",
         Request::MarkReviewed { .. } => "MarkReviewed",
+        Request::FormView { .. } => "FormView",
+        Request::KeepDraft { .. } => "KeepDraft",
+        Request::Draft { .. } => "Draft",
+        Request::Drafts => "Drafts",
+        Request::DropDraft { .. } => "DropDraft",
+        Request::Pattern { .. } => "Pattern",
+        Request::ApplyPattern { .. } => "ApplyPattern",
+        Request::QrCode { .. } => "QrCode",
+        Request::FreeSuggestions { .. } => "FreeSuggestions",
+        Request::StartFree { .. } => "StartFree",
+        Request::Body { .. } => "Body",
+        Request::SetBodyUnit { .. } => "SetBodyUnit",
+        Request::SaveMeasurement { .. } => "SaveMeasurement",
+        Request::DeleteMeasurement { .. } => "DeleteMeasurement",
+        Request::Photos => "Photos",
+        Request::SavePhoto { .. } => "SavePhoto",
+        Request::DeletePhoto { .. } => "DeletePhoto",
+        Request::Cardio { .. } => "Cardio",
+        Request::CardioActivities => "CardioActivities",
+        Request::SaveCardioActivity { .. } => "SaveCardioActivity",
+        Request::DeleteCardioActivity { .. } => "DeleteCardioActivity",
+        Request::CardioRecords { .. } => "CardioRecords",
+        Request::CardioRecord { .. } => "CardioRecord",
+        Request::SaveCardioRecord { .. } => "SaveCardioRecord",
+        Request::DeleteCardioRecord { .. } => "DeleteCardioRecord",
+        Request::StartRecording { .. } => "StartRecording",
+        Request::Record { .. } => "Record",
+        Request::Recording { .. } => "Recording",
+        Request::DiscardRecording { .. } => "DiscardRecording",
+        Request::SaveRecording { .. } => "SaveRecording",
+        Request::Route { .. } => "Route",
+        Request::RouteMap { .. } => "RouteMap",
+        Request::ExportRoute { .. } => "ExportRoute",
+        Request::DeleteRoute { .. } => "DeleteRoute",
+        Request::Routes => "Routes",
+        Request::ImportFile { .. } => "ImportFile",
+        Request::ImportColumns { .. } => "ImportColumns",
+        Request::ImportRecords { .. } => "ImportRecords",
     }
 }
 
@@ -1028,6 +1127,8 @@ fn random_requests_never_break_the_core() {
                 | Request::ChangeYear { .. }
                 | Request::MarkReviewed { .. }
                 | Request::MilestonesSeen { .. }
+                | Request::KeepDraft { .. }
+                | Request::StartFree { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -1090,7 +1191,7 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 97, "{requests:?}");
+    assert_eq!(requests.len(), 107, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

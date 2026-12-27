@@ -8,7 +8,9 @@
 
 mod body;
 mod cardio;
+mod editor;
 mod form;
+mod free;
 mod me;
 mod progress;
 mod review;
@@ -18,7 +20,9 @@ mod year;
 
 pub use body::*;
 pub use cardio::*;
+pub use editor::*;
 pub use form::*;
+pub use free::*;
 pub use me::*;
 pub use progress::*;
 pub use review::*;
@@ -753,6 +757,60 @@ pub enum Request {
         file: String,
         records: Vec<String>,
     },
+
+    // The plan editor.
+    /// A form as the page of the program will show it, and what is wrong with it. Nothing is
+    /// saved. Answered with [`Response::FormView`].
+    FormView {
+        form: ProgramForm,
+    },
+    /// Keeps a form that is not saved yet, one for each program and one for a new program,
+    /// until it is saved or dropped. Answered with [`Response::Draft`], without the form.
+    KeepDraft {
+        form: ProgramForm,
+    },
+    /// The form that was kept for a program; `None` is the new one. Answered with
+    /// [`Response::Draft`].
+    Draft {
+        id: Option<String>,
+    },
+    /// Every form that is kept, the one changed last first. Answered with
+    /// [`Response::Drafts`].
+    Drafts,
+    /// Answered with [`Response::Drafts`].
+    DropDraft {
+        id: Option<String>,
+    },
+    /// How the weight of an exercise moves, when that is one of the patterns. Answered with
+    /// [`Response::Pattern`].
+    Pattern {
+        slot: SlotForm,
+        track: Option<TrackForm>,
+    },
+    /// The exercise and its track with this pattern; its sets stay, and their weights are
+    /// written so that they fit it. Nothing is saved. An exercise without a track gets one
+    /// with the id `new_track`. Answered with [`Response::Patterned`].
+    ApplyPattern {
+        slot: SlotForm,
+        track: Option<TrackForm>,
+        pattern: PatternForm,
+        new_track: String,
+    },
+    /// The squares of the QR code of a text. Answered with [`Response::QrCode`].
+    QrCode {
+        text: String,
+    },
+    /// What to start with on each of these exercises, trained without a plan. Answered with
+    /// [`Response::FreeSuggestions`].
+    FreeSuggestions {
+        exercises: Vec<ExerciseName>,
+    },
+    /// Starts a workout of the lifter's own. No program moves by it. Asked twice with the
+    /// same id, it starts one. Answered with [`Response::Workout`].
+    StartFree {
+        id: String,
+        exercises: Vec<FreeExercise>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -864,6 +922,17 @@ pub enum Response {
     Imported {
         records: u32,
     },
+
+    // The plan editor.
+    FormView(FormView),
+    Draft(Draft),
+    Drafts(Vec<DraftCard>),
+    /// `None`: the lifter's own rules.
+    Pattern(Option<PatternForm>),
+    Patterned(Patterned),
+    QrCode(QrCode),
+    /// In the order they were asked for.
+    FreeSuggestions(Vec<FreeSuggestion>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1203,6 +1272,9 @@ pub struct TrackView {
     pub stage: Option<String>,
     /// At least one; a track without a ladder has one.
     pub stages: Vec<StageView>,
+    /// How it moves, when that is one of the patterns of the editor; otherwise the rules of
+    /// its stages say it.
+    pub pattern: Option<PatternForm>,
 }
 
 /// The first working weight of a track.
