@@ -176,7 +176,11 @@ void main() {
       ..next = null;
     await app.tap(find.byKey(const Key('set-video')));
     // The sheet is as high as its lines.
-    expect(tester.getSize(find.byType(SheetFrame)).height, lessThan(300));
+    final sheet = find.ancestor(
+      of: find.byKey(const Key('video-gallery')),
+      matching: find.byType(SheetFrame),
+    );
+    expect(tester.getSize(sheet.first).height, lessThan(300));
     expect(find.byKey(const Key('video-camera')), findsNothing);
     await app.tap(find.byKey(const Key('video-gallery')));
     expect(app.phone.clips.asked.last, isFalse);
