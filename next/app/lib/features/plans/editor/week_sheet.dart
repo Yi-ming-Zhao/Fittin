@@ -10,6 +10,7 @@ import '../../../bridge/core.dart';
 import '../../../design/design.dart';
 import '../plans_strings.dart';
 import 'choice_card.dart';
+import 'day_page.dart' show copyBlock;
 import 'editor_strings.dart';
 import 'editor_words.dart';
 import 'plan_draft.dart';
@@ -125,6 +126,10 @@ class _WeekSheetState extends State<_WeekSheet> {
     ]),
     go: RunAt(_at.block + 1, 0),
   );
+
+  /// The whole block once more after this one, with working weights of its own, so that a
+  /// change to one of them does not reach the other.
+  void _copyBlock() => _change((draft) => copyBlock(draft, _at.block), go: RunAt(_at.block + 1, 0));
 
   void _delete() {
     final s = _editor.s;
@@ -276,6 +281,14 @@ class _WeekSheetState extends State<_WeekSheet> {
                 chevron: false,
                 onTap: _newBlock,
               ),
+            SettingsRow(
+              key: const Key('block-copy'),
+              icon: Icons.library_add_outlined,
+              label: s.es('copyBlock'),
+              sub: s.es('copyBlockSub'),
+              chevron: false,
+              onTap: _copyBlock,
+            ),
             if (!alone)
               SettingsRow(
                 key: const Key('week-delete'),

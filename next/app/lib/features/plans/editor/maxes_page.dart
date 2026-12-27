@@ -179,6 +179,7 @@ class MaxesPage extends StatelessWidget {
       final lifts = draft.base.lifts;
       final problems = editor.shownProblems.where((one) => one.isMax);
       return EditorPage(
+        editor: editor,
         crumbs: [
           Crumb(s.es('plan'), () => Navigator.of(context).pop(), icon: Icons.layers_outlined),
         ],

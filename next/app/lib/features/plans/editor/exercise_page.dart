@@ -276,6 +276,7 @@ class _ExercisePageState extends State<ExercisePage> {
     final sharing = draft.sharing(_at).length;
     final day = draft.day(_at.day)!;
     return EditorPage(
+      editor: _editor,
       controller: _scroll,
       crumbs: [
         Crumb(s.es('plan'), () => _up(2), icon: Icons.layers_outlined),

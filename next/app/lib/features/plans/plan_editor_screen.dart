@@ -15,6 +15,7 @@ import 'editor/editor_strings.dart';
 import 'editor/editor_words.dart';
 import 'editor/exercise_page.dart';
 import 'editor/maxes_page.dart';
+import 'editor/plan_compare.dart';
 import 'editor/plan_draft.dart';
 import 'editor/plan_editor.dart';
 import 'editor/week_sheet.dart';
@@ -59,8 +60,26 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
   Future<void> _load() async {
     await _editor.load();
     if (!mounted || !_editor.wasKept) return;
+    if (_editor.stale) return _stale();
     final s = _editor.s;
     _editor.app.say(s.es('wasKept'), action: s.es('startOver'), onAction: _editor.startOver);
+  }
+
+  /// Saved elsewhere since the draft was begun: the lifter compares, and nothing is written
+  /// over or thrown away without a yes.
+  Future<void> _stale() async {
+    final saved = await _editor.readSaved();
+    if (saved == null || !mounted) return;
+    final choice = await showStale(context, _editor.draft!, saved);
+    if (!mounted) return;
+    switch (choice) {
+      case StaleChoice.copy:
+        await _save(asCopy: true);
+      case StaleChoice.reload:
+        await _drop();
+      case null:
+        break;
+    }
   }
 
   @override
@@ -125,6 +144,17 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
             () => _save(asCopy: true),
             key: const Key('editor-save-copy'),
           ),
+        if (_editor.canRedo)
+          RowOf(Icons.redo_rounded, s.es('redo'), _editor.redo, key: const Key('editor-redo')),
+        if (_editor.canUndo || _editor.canRedo)
+          RowOf(
+            Icons.history_rounded,
+            s.es('history'),
+            () => showSteps(context, _editor),
+            key: const Key('editor-history'),
+            sub: s.es('historySub'),
+            more: true,
+          ),
         if (_editor.changed)
           RowOf(
             Icons.replay_rounded,
@@ -138,16 +168,12 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     );
   }
 
-  void _drop() {
-    final before = _editor.draft!;
-    _editor.startOver();
+  Future<void> _drop() async {
+    await _editor.startOver();
+    if (!mounted) return;
     setState(() => _at = const RunAt(0, 0));
     final s = _editor.s;
-    _editor.app.say(
-      s.es('dropped'),
-      action: s.es('undo'),
-      onAction: () => _editor.change((_) => before),
-    );
+    _editor.app.say(s.es('dropped'), action: s.es('undo'), onAction: _editor.undo);
   }
 
   Future<void> _save({bool asCopy = false}) async {
@@ -164,17 +190,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     );
     if (!mounted) return;
     if (_editor.newer) {
-      final copy = await showFittinDialog<bool>(
-        context,
-        title: s.es('newerTitle'),
-        body: s.es('newerBody'),
-        actions: [
-          DialogAction(s.t('cancel'), false),
-          DialogAction(s.es('saveAsCopy'), true, primary: true),
-        ],
-      );
-      if (copy == true && mounted) await _save(asCopy: true);
-      return;
+      return _stale();
     }
     if (saved == null) {
       if (_editor.problems.isNotEmpty) _goTo(_editor.problems.first);
@@ -278,6 +294,7 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
     final problems = _editor.shownProblems;
     final noName = problems.any((one) => one.fault is ProgramFaultNoName && _isWhole(one));
     return EditorPage(
+      editor: _editor,
       eyebrow: eyebrow,
       menu: _menu,
       slivers: [
