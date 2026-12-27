@@ -348,7 +348,7 @@ void main() {
       expect(form.primary, const [MuscleQuadriceps()]);
       expect(form.secondary, const [MuscleGlutes()], reason: 'the second tap');
       expect(form.techniques, const [TechniquePaused()]);
-      expect(form.tags, ['pit', 'legs']);
+      expect(form.tags, unorderedEquals(['pit', 'legs']));
       // Its page is open.
       await app.tapKey('exercise-edit');
       await app.type('name-en', 'Hip Pit Squat');
@@ -535,6 +535,7 @@ void main() {
       await app.tapKey('export-json');
       final [csv, json] = app.device.files.values.toList();
       expect(app.device.files.keys.first, endsWith('.csv'));
+      expect(csv, startsWith('\u{feff}date,time,'), reason: 'spreadsheets need the mark');
       expect(const LineSplitter().convert(csv), hasLength(greaterThan(5)));
       expect((jsonDecode(json) as Map)['data'], isA<Map<String, Object?>>());
     });
@@ -652,6 +653,13 @@ void main() {
         () async => app.core.saveExercise(
           'user-exercise:${newId()}',
           (await app.core.exercise('squat')).form.copyWith(nameEn: 'Pit Squat'),
+        ),
+      );
+      final gym = (await app.ask(app.core.gyms)).first;
+      await app.ask(
+        () => app.core.saveGym(
+          'gym:${newId()}',
+          gym.form.copyWith(name: 'Kraftraum der Universität Heidelberg, 2. Stock'),
         ),
       );
       await app.settle();

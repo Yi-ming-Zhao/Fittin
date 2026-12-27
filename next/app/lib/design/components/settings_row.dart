@@ -54,7 +54,8 @@ class SettingsRow extends StatelessWidget {
   /// A quieter line under the label.
   final String? sub;
 
-  /// On the right in `fgMuted` ("kg", "3 backups").
+  /// On the right in `fgMuted` ("kg", "3 backups"). A long one (the name of a gym) has at
+  /// most half of the row and two lines.
   final String? value;
 
   /// Instead of the chevron (a switch, a segmented control).
@@ -72,49 +73,57 @@ class SettingsRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: Targets.gym),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x3, Space.x2),
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 22, color: danger ? t.danger : t.fgDim),
-              const SizedBox(width: 14),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: type.body.copyWith(color: ink, fontWeight: FontWeight.w500),
-                  ),
-                  if (sub != null) ...[
-                    const SizedBox(height: 2),
+        child: LayoutBuilder(
+          builder: (context, room) => Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 22, color: danger ? t.danger : t.fgDim),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      sub!,
-                      style: type.label.copyWith(color: t.fgMuted, fontWeight: FontWeight.w400),
+                      label,
+                      style: type.body.copyWith(color: ink, fontWeight: FontWeight.w500),
                     ),
+                    if (sub != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub!,
+                        style: type.label.copyWith(color: t.fgMuted, fontWeight: FontWeight.w400),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            if (value != null) ...[
-              const SizedBox(width: Space.x2),
-              Text(
-                value!,
-                style: type.label.copyWith(
-                  color: t.fgMuted,
-                  fontFeatures: type.numInline.fontFeatures,
                 ),
               ),
+              if (value != null) ...[
+                const SizedBox(width: Space.x2),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: room.maxWidth / 2),
+                  child: Text(
+                    value!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: type.label.copyWith(
+                      color: t.fgMuted,
+                      fontFeatures: type.numInline.fontFeatures,
+                    ),
+                  ),
+                ),
+              ],
+              if (trailing != null) ...[
+                const SizedBox(width: Space.x2),
+                trailing!,
+              ] else if (onTap != null && chevron) ...[
+                const SizedBox(width: Space.x1),
+                Icon(Icons.chevron_right_rounded, size: 22, color: t.fgFaint),
+              ],
             ],
-            if (trailing != null) ...[
-              const SizedBox(width: Space.x2),
-              trailing!,
-            ] else if (onTap != null && chevron) ...[
-              const SizedBox(width: Space.x1),
-              Icon(Icons.chevron_right_rounded, size: 22, color: t.fgFaint),
-            ],
-          ],
+          ),
         ),
       ),
     );
