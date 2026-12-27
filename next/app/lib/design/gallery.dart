@@ -1,6 +1,6 @@
 /// Every component in every state, in the chosen palette and language: for design review
 /// and screenshots. Reached with `?screen=gallery` on the web (one section with
-/// `&section=type|surfaces|actions|numbers|logging|equipment|overlays|states`) and from
+/// `&section=type|surfaces|actions|numbers|charts|logging|equipment|overlays|states`) and from
 /// Me in debug builds. Preview only: it needs no core.
 library;
 
@@ -73,6 +73,7 @@ const gallerySections = [
   'surfaces',
   'actions',
   'numbers',
+  'charts',
   'logging',
   'equipment',
   'overlays',
@@ -113,6 +114,7 @@ class GalleryScreen extends StatelessWidget {
             'surfaces' => _surfaces(context, g),
             'actions' => _actions(context, g),
             'numbers' => _numbers(context, g),
+            'charts' => _charts(context, g),
             'logging' => _logging(context, g),
             'equipment' => _equipment(context, g),
             'overlays' => _overlays(context, g),
@@ -726,6 +728,80 @@ class _RollingDemoState extends State<_RollingDemo> {
       unit: 'kg',
       roll: true,
     ),
+  );
+}
+
+// ---- Charts ----
+
+List<Widget> _charts(BuildContext context, _G g) {
+  final days = [
+    for (final day in const [1, 5, 9, 12, 19, 24, 30]) DateTime(2026, 11, day),
+  ];
+  const best = [150.0, 152.5, 151.0, 155.0, 154.0, 158.5, 160.0];
+  String date(DateTime day) => g('${day.day} Nov', '11月${day.day}日');
+  LineChart line(List<ChartLine> lines, {int points = 7}) => LineChart(
+    dates: days.sublist(7 - points),
+    lines: lines,
+    marks: points > 5 ? const {1, 3, 5} : const {},
+    unit: 'kg',
+    height: 180,
+    dateText: date,
+    semanticsLabel: g('A line of $points points', '$points 个点的折线'),
+    note: (i) => ChartNote(
+      value: '${best[7 - points + i]}',
+      unit: 'kg',
+      lines: [date(days[7 - points + i])],
+      others: [for (final line in lines.skip(1)) '${line.values[i]}'],
+    ),
+  );
+  return [
+    SectionLabel(g('Charts', '图表')),
+    _Sample('LineChart', FittinCard(child: line(const [ChartLine(values: best)])), top: 0),
+    _Sample(
+      'LineChart · three lines',
+      FittinCard(
+        child: line([
+          const ChartLine(values: best, label: '1RM'),
+          ChartLine(values: [for (final value in best) value - 12], label: '3RM'),
+          ChartLine(values: [for (final value in best) value - 22], label: '5RM'),
+        ]),
+      ),
+    ),
+    _Sample(
+      'LineChart · one point',
+      FittinCard(
+        child: line(const [
+          ChartLine(values: [160.0]),
+        ], points: 1),
+      ),
+    ),
+    _Sample(
+      'EmptyChart',
+      FittinCard(child: EmptyChart(height: 120, text: g('Nothing yet.', '还没有数据。'))),
+    ),
+    _Sample('Sparkline', const Sparkline(values: best)),
+    _Sample('BarChart', const FittinCard(child: _BarsDemo())),
+  ];
+}
+
+class _BarsDemo extends StatefulWidget {
+  const _BarsDemo();
+
+  @override
+  State<_BarsDemo> createState() => _BarsDemoState();
+}
+
+class _BarsDemoState extends State<_BarsDemo> {
+  int _chosen = 5;
+
+  @override
+  Widget build(BuildContext context) => BarChart(
+    chosen: _chosen,
+    onChosen: (week) => setState(() => _chosen = week),
+    bars: [
+      for (final (i, sets) in const [38.0, 41.0, 44.0, 0.0, 46.0, 31.0].indexed)
+        ChartBar(value: sets, label: 'W${i + 1}', semanticsLabel: 'W${i + 1}: ${sets.round()}'),
+    ],
   );
 }
 

@@ -1,19 +1,18 @@
 //! Numbers worked out from workouts: estimated one-rep maxes, how long a day takes, what a
-//! workout adds up to, the months of the history and the trends of the milestone lifts
+//! workout adds up to, the months of the history and which lifts are the milestone lifts
 //! (`openspec/changes/fittin-2-0/design.md`, "Numbers for the screens"). A number that
 //! cannot be known is left out, never made up.
 
 use std::collections::BTreeMap;
 
-use fittin_core::load::chart;
-use fittin_core::{Mass, OneRepMaxFormula, Weight, WeightUnit, estimate_one_rep_max};
+use fittin_analytics::{Day, estimate};
+use fittin_core::{OneRepMaxFormula, Weight, WeightUnit};
 use fittin_engine::run::{Performed, PlannedCopy};
 use fittin_plan::program::{MaxSource, Program, Reps, Role, Slot, Start};
 use fittin_session::{Entry, REST_AFTER_WARMUP, Set, Workout};
 
-use crate::convert::{bad, done, ms, share, weight, wire_unit};
-use crate::home::Running;
-use crate::wire::{self, BestSet, ExerciseName, Failure, LiftTrend, MonthView, Totals};
+use crate::convert::{bad, done, ms, weight, wire_unit};
+use crate::wire::{self, BestSet, Failure, MonthView, Totals};
 use crate::{Core, Shown};
 
 /// Seconds to do one set.
@@ -38,26 +37,9 @@ pub(crate) fn minutes(sets: impl IntoIterator<Item = (Role, Option<u32>)>) -> u3
     (seconds.div_ceil(300) * 5) as u32
 }
 
-/// No estimate is made from more reps than this.
-const MAX_E1RM_REPS: u32 = 12;
-
-/// The estimated one-rep max of a set as it was done, in the unit of its weight (design
-/// D5): none without a weight or outside 1 to 12 reps; a single is its own max; with an
-/// RPE the lifter entered, the RPE chart; otherwise `formula`. None when the chart has no
-/// value for the reps at that RPE: the formula would take the set for one to failure.
+/// The estimated one-rep max of a set as it was done, in the unit of its weight.
 pub(crate) fn e1rm(done: &Performed, formula: OneRepMaxFormula) -> Option<Weight> {
-    let lifted = done.weight.filter(|weight| !weight.is_zero())?;
-    if !(1..=MAX_E1RM_REPS).contains(&done.reps) {
-        return None;
-    }
-    if done.reps == 1 {
-        return Some(lifted);
-    }
-    let value = match done.rpe {
-        Some(rpe) => lifted.value() / share(chart(done.reps, rpe)?),
-        None => estimate_one_rep_max(formula, lifted.value(), i64::from(done.reps))?,
-    };
-    Weight::new(value, lifted.unit())
+    estimate(done.weight, done.reps, done.rpe, formula).map(|estimate| estimate.weight)
 }
 
 /// Whether the sets of an exercise count seconds: one of them is planned so. A set the
@@ -149,7 +131,6 @@ pub(crate) fn totals(workout: &Workout, shown: &Shown) -> Totals {
 }
 
 const MINUTE_MS: i64 = 60_000;
-const DAY_MS: i64 = 86_400_000;
 /// The furthest a time zone is from UTC, in minutes, as far as dates of the app go.
 const MAX_OFFSET_MINUTES: u32 = 18 * 60;
 
@@ -159,21 +140,6 @@ pub(crate) fn offset_ms(minutes: i32) -> Result<i64, Failure> {
         return Err(bad(format!("{minutes} minutes is not the offset of a time zone")));
     }
     Ok(i64::from(minutes) * MINUTE_MS)
-}
-
-/// The year and the month (from 1) of a day counted from 1970-01-01, in the calendar
-/// used today, also before it was. Howard Hinnant's `civil_from_days`, without the day.
-pub(crate) fn civil(days: i64) -> (i32, u32) {
-    let days = days + 719_468;
-    let era = days.div_euclid(146_097);
-    let of_era = days.rem_euclid(146_097);
-    let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    // Months from March.
-    let from_march = (5 * of_year + 2) / 153;
-    let month = if from_march < 10 { from_march + 3 } else { from_march - 9 };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    (year as i32, month as u32)
 }
 
 /// The lifts 1.x kept a max for. When a program has some of them, only they are
@@ -216,18 +182,6 @@ pub(crate) fn main_exercises(program: &Program, shown: &Shown) -> Vec<String> {
     exercises
 }
 
-/// What is found about a milestone lift, newest workout first.
-struct Found {
-    name: ExerciseName,
-    last_at: i64,
-    sessions: u32,
-    recent: Option<Mass>,
-    before: Option<Mass>,
-}
-
-/// A trend looks this far back, twice: the last 30 days and the 30 days before.
-const WINDOW_MS: i64 = 30 * DAY_MS;
-
 impl Core {
     pub(crate) fn months(&self, offset_minutes: i32) -> Result<Vec<MonthView>, Failure> {
         let offset = offset_ms(offset_minutes)?;
@@ -235,8 +189,8 @@ impl Core {
         let mut months: BTreeMap<(i32, u32), (u32, i128)> = BTreeMap::new();
         for row in self.store.finished_workouts()? {
             let Some(workout) = self.store.workout_now(&row.id)? else { continue };
-            let local = workout.started_at + offset;
-            let month = months.entry(civil(local.div_euclid(DAY_MS))).or_default();
+            let day = Day::at(workout.started_at, offset).date();
+            let month = months.entry((day.year, day.month)).or_default();
             month.0 += 1;
             month.1 += tally(&workout, shown.formula).volume;
         }
@@ -250,107 +204,11 @@ impl Core {
             })
             .collect())
     }
-
-    /// The trends of the milestone lifts of `running`'s program that have an estimate in
-    /// the last 30 days.
-    pub(crate) fn trends(
-        &self,
-        running: Option<&Running>,
-        shown: &Shown,
-    ) -> Result<Vec<LiftTrend>, Failure> {
-        let wanted = self.milestone_ids(running.map(|running| running.program.as_ref()), shown)?;
-        let now = self.now_ms();
-        let mut found: BTreeMap<String, Found> = BTreeMap::new();
-        let rows = self.store.finished_workouts()?;
-        let rows = rows.iter().rev().take_while(|row| row.started_at_ms >= now - 2 * WINDOW_MS);
-        for row in rows {
-            let Some(workout) = self.store.workout_now(&row.id)? else { continue };
-            // The best estimate of each milestone in this workout.
-            let mut best: BTreeMap<String, (&Entry, Mass)> = BTreeMap::new();
-            for entry in workout.entries.iter().filter(|entry| !entry.skipped) {
-                let id = shown.known_id(&entry.exercise);
-                if !wanted.contains(&id) {
-                    continue;
-                }
-                let timed = timed(entry);
-                let estimates =
-                    entry.sets.iter().filter_map(|set| set_e1rm(timed, set, shown.formula));
-                let Some(top) = estimates.map(Weight::mass).max() else { continue };
-                let at = best.entry(id).or_insert((entry, top));
-                at.1 = at.1.max(top);
-            }
-            let recent = workout.started_at >= now - WINDOW_MS;
-            for (id, (entry, top)) in best {
-                let trend = found.entry(id.clone()).or_insert_with(|| Found {
-                    name: ExerciseName { id, name: shown.title(&entry.exercise) },
-                    last_at: workout.started_at,
-                    sessions: 0,
-                    recent: None,
-                    before: None,
-                });
-                let window = if recent { &mut trend.recent } else { &mut trend.before };
-                *window = Some(window.map_or(top, |known| known.max(top)));
-                trend.sessions += u32::from(recent);
-            }
-        }
-        let trends = wanted.iter().filter_map(|id| {
-            let found = found.remove(id)?;
-            let recent = found.recent?;
-            let change = |before: Mass| {
-                let change = i128::from(recent.nanograms()) - i128::from(before.nanograms());
-                difference(change, shown.unit)
-            };
-            Some(LiftTrend {
-                exercise: found.name,
-                e1rm: weight(recent.to_weight(shown.unit)),
-                change_30d: found.before.map(change),
-                sessions: found.sessions,
-                last_at: ms(found.last_at),
-            })
-        });
-        Ok(trends.collect())
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn is_leap(year: i64) -> bool {
-        (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
-    }
-
-    fn days_in(year: i64, month: u32) -> u32 {
-        match month {
-            2 if is_leap(year) => 29,
-            2 => 28,
-            4 | 6 | 9 | 11 => 30,
-            _ => 31,
-        }
-    }
-
-    /// Day by day from 1 March 1200 to the end of 2799, both sides of 1970, every day is
-    /// in the month a calendar counted by hand says.
-    #[test]
-    fn every_day_of_sixteen_centuries_is_in_its_month() {
-        // 1 March 1200 is 281,177 days before 1 January 1970.
-        let (mut year, mut month, mut day) = (1200_i64, 3_u32, 1_u32);
-        for days in -281_177..=303_150 {
-            assert_eq!(civil(days), (year as i32, month), "day {days}");
-            day += 1;
-            if day > days_in(year, month) {
-                day = 1;
-                month += 1;
-                if month > 12 {
-                    month = 1;
-                    year += 1;
-                }
-            }
-        }
-        assert_eq!((year, month, day), (2800, 1, 1));
-        assert_eq!(civil(0), (1970, 1));
-        assert_eq!(civil(-1), (1969, 12));
-    }
 
     #[test]
     fn a_day_with_no_sets_takes_no_time_and_the_rest_after_the_last_set_does_not_count() {

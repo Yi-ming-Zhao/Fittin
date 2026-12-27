@@ -29,7 +29,15 @@ class LoadingChannel implements CoreChannel {
     RequestMilestones() ||
     RequestGyms() ||
     RequestData() ||
-    RequestBackups() =>
+    RequestBackups() ||
+    RequestProgress() ||
+    RequestExerciseProgress() ||
+    RequestMilestoneFeed() ||
+    RequestVolume() ||
+    RequestMuscleLoad() ||
+    RequestWorkSets() ||
+    RequestTrainingDays() ||
+    RequestWorkoutsBetween() =>
       failing
           ? Future.value(
               const ResponseFailed(value: FailureStorage(detail: 'preview')).bincodeSerialize(),

@@ -19,6 +19,7 @@ import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
 import 'correct_sheet.dart';
 import 'share_sheet.dart';
+import 'past_sheets.dart';
 import 'summary_strings.dart';
 
 /// [finished]: just now, after Finish. [record]: from the history.
@@ -108,30 +109,20 @@ class SummaryScreenState extends State<SummaryScreen> {
     if (opened != null) await _toSession(opened);
   }
 
-  Future<void> delete({String? id}) async {
+  Future<void> delete() async {
     final app = context.appRead;
-    final s = app.s;
-    if (id == null) {
-      final yes = await showFittinDialog<bool>(
-        context,
-        title: s.su('putAwayQ'),
-        body: s.su('putAwayBody'),
-        actions: [
-          DialogAction(s.t('cancel'), false),
-          DialogAction(s.su('putAwayYes'), true, destructive: true),
-        ],
-      );
-      if (yes != true || !mounted) return;
-    }
-    final made = id ?? newId();
-    final gone = await _command(
-      const ChangeDiscard(),
-      id: made,
-      again: again(() => delete(id: made)),
-    );
-    if (gone == null || !mounted) return;
+    if (!await showDeleteWorkout(context, view!) || !mounted) return;
     Navigator.of(context).pop();
-    app.say(s.su('deleted'));
+    app.say(app.s.su('deleted'));
+    unawaited(app.refreshHome());
+  }
+
+  Future<void> move() async {
+    final moved = await showWhen(context, view!);
+    if (moved == null || !mounted) return;
+    setState(() => view = moved);
+    final app = context.appRead;
+    app.say(app.s.su('whenMoved', {'day': dateText(app.s, moved.startedAt)}));
     unawaited(app.refreshHome());
   }
 
@@ -158,6 +149,7 @@ class SummaryScreenState extends State<SummaryScreen> {
           continueIt,
           sub: s.t('continueThisSub'),
         ),
+        menuLine(Icons.event_rounded, s.su('when'), move, sub: s.su('whenSub')),
         menuLine(
           Icons.delete_outline_rounded,
           s.su('putAway'),

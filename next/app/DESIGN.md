@@ -282,6 +282,13 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
+- `LineChart`, `BarChart`, `Sparkline` (`charts/`) — values over time on hairlines, the unit
+  over the axis, dates in words under it. A line is 2 px, smooth, and never swings past its
+  points; more than one line is named at its end. A tap or a drag chooses a point: a
+  hairline, a ring, and a glass card with the number, its set and its day, which opens the
+  workout. Bars are thin, from zero, the chosen one in the `accent`. One point stands alone
+  with its value; without any, `EmptyChart` says what is missing. For a screen reader the
+  chart is one value that goes up and down through its points.
 - `EmptyState` — a fine-line illustration (32 px stroke icon in a 72 px hairline circle),
   `heading`, one `body` line, one action.
 - `ErrorState` — same shape with `warning` icon, what failed in plain words, Try again.
@@ -555,9 +562,48 @@ line and a set never breaks inside (non-breaking spaces): when both do not fit o
 first is shown. Infinite scroll with skeleton rows inside the last month's card; while the
 first page is read, a skeleton of a month; empty state "Your finished workouts appear here". Discarded workouts are
 reached from the ⋯ menu ("Put away"), with days left and Restore.
-**Record detail** = the summary screen (4.4) for that workout, plus: Edit (opens the session
-in correction mode: change a set → "This would change" preview → Apply / Keep current
-loads, as 2.0), Delete / Delete and release (1.6), Continue (if not finished).
+**Record detail** = the summary screen (4.4) for that workout, plus: a tap on a set corrects it
+("This would change" preview → Apply / Keep current loads). The ⋯ menu has Continue, Change
+date and time (a month and two steppers; the workout keeps its length), and Delete. Delete
+asks in a sheet with two cards that say what each does to the program: "Delete and train it
+again" (with what would change) and "Delete only". A free workout has one button there.
+
+### 4.6 Progress (tab 4) and its pages
+Everything here answers one of four questions: how strong am I, how did it get there, what
+was new, how much work is it. **Every number opens what it is made of**: an estimate its set
+and the sum made with it, a week its exercises and those their sets, a day its workouts.
+
+**Records** (the tab): eyebrow "Progress", title "Records", the calendar button right. Then
+- `Segmented` "Estimated 1RM | Lifted 1RM", and under it the total of squat, bench and
+  deadlift in `numHero` without a card: the number of the page. It is left out when one of
+  the three has no number; nothing is guessed.
+- three cards for the first three milestone lifts (short name, number, change in 30 days);
+  the chosen one has the `accent` hairline and its line stands in the chart card below. A
+  swipe on that card shows the next lift, dots under it, so a drag does not scrub here: a
+  tap on the line chooses a point. "From 150 × 3 @9 on 23 Dec ⓘ" opens the sum.
+- a note for each lift that is stuck or was left alone, always with its reason.
+- the newest three milestones (day, what, what it beat, by how much), new ones with an
+  `accent` dot, and "View all".
+- the other lifts: five rows with a sparkline, "All n lifts".
+- "Your training": Volume, Muscles, Calendar, Training log, each row with its number of now.
+
+**One lift**: the estimate in `numHero` with its change and its source line; best single, best
+set and workouts in one card; the chart with 1RM, 3RM and 5RM named at the line ends, rings
+on workouts with a milestone, 3 months / 1 year / all when they differ; rep records 1–10
+(heaviest, day, and what would go now; a record is grey when as much was lifted for more
+reps); the workouts with it; the formula.
+
+**Volume**: weeks or weeks of the program; chips for all, squat, bench, deadlift, other; one
+card with hard sets and tonnage of the chosen week, and the one that is chosen as thin bars
+over the weeks; below, the exercises it is made of. **Muscles**: 7 or 28 days; the 1.6 body from the
+front, the back and the side (a tap on a name shows one large), the load as one hue from
+pale to full with its legend, then all muscles with bars, since a colour alone is no
+number. **Calendar**: a month (colour by tonnage, today outlined, the chosen day ringed),
+8 weeks, or the weeks of the program; the workouts of the chosen day or week below. A day
+is 48 px high and a seventh of the card wide, so on a 320 px phone it is 40 px wide: the one
+exception to the 48 px rule. **Milestones**: by kind, lift and time, under their months.
+
+A change of the last 30 days is always the difference of the numbers as they are shown.
 
 ### 4.6 Me (tab 6)
 **Hub.** A hub says what is set, so most rows never have to be opened. Four groups, not one
@@ -594,8 +640,7 @@ structure in `~/fittin-ref-shots/` and the inventory in `next/PARITY.md`. Rules:
 - root screens: `PageScaffold.root` + `ScreenHeader` (eyebrow, display title);
 - detail screens: back button + `ScreenHeader`;
 - settings lists: grouped `Card`s with 56 px rows (icon, label, value, chevron);
-- charts: 1.6 `interactive_line_chart` style (smooth, hairline grid, accent series,
-  tap for a glass tooltip), always with axis labels and units;
+- charts: the components of `charts/` (§3), always with axis labels and units;
 - forms: labels above fields, fields are hairline-boxed `surface` 52 px, errors in
   `danger` under the field.
 

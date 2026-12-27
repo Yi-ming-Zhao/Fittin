@@ -658,6 +658,16 @@ fn the_start_moves_for_a_workout_entered_later() {
     assert_eq!(replay.ignored, vec![]);
     assert_eq!(replay.workout.started_at, 500);
     assert_eq!(untouched(&three()).started_at, 1_000);
+    assert_eq!(replay.workout.finished_at, None);
+}
+
+#[test]
+fn a_finished_workout_that_is_moved_keeps_its_length() {
+    // It went from 1,000 to 10,000.
+    for (at, end) in [(500, 9_500), (3_000, 12_000), (-4_000, 5_000), (i64::MAX, i64::MAX)] {
+        let replay = each(&three(), vec![Change::Finish, Change::StartedAt { at }]);
+        assert_eq!((replay.workout.started_at, replay.workout.finished_at), (at, Some(end)));
+    }
 }
 
 #[test]

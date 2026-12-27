@@ -8,10 +8,12 @@
 
 mod form;
 mod me;
+mod progress;
 mod start;
 
 pub use form::*;
 pub use me::*;
+pub use progress::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
@@ -458,6 +460,55 @@ pub enum Request {
         exercise: String,
         on: bool,
     },
+
+    // ---- Progress (wire/progress.rs). `offset_minutes` is as in `Months`. ----
+    /// The first page of the progress: the milestone lifts, the other exercises, the newest
+    /// milestones and what was done lately.
+    Progress {
+        offset_minutes: i32,
+    },
+    /// Everything about how one exercise goes. Refused for one that was never done.
+    ExerciseProgress {
+        exercise: String,
+        offset_minutes: i32,
+    },
+    /// Every step forward of the milestone lifts, the newest first. Which lifts these are
+    /// is asked with [`Request::Milestones`].
+    MilestoneFeed {
+        offset_minutes: i32,
+    },
+    /// The lifter has looked at the milestones: none is new any more. Answered with
+    /// [`Response::MilestoneFeed`].
+    MilestonesSeen {
+        offset_minutes: i32,
+    },
+    /// The work of each week.
+    Volume {
+        by: VolumeBy,
+        offset_minutes: i32,
+    },
+    /// The hard sets each muscle got in the last `days` days, with today: 1 to 366.
+    MuscleLoad {
+        days: u32,
+        offset_minutes: i32,
+    },
+    /// The work sets of an exercise in these workouts, the newest first: what a number of
+    /// [`Response::Volume`] or [`Response::MuscleLoad`] is made of.
+    WorkSets {
+        exercise: String,
+        workouts: Vec<String>,
+    },
+    /// On which days the lifter trained.
+    TrainingDays {
+        offset_minutes: i32,
+    },
+    /// The finished workouts from one day to another, the newest first. Answered with
+    /// [`Response::History`].
+    WorkoutsBetween {
+        first: Date,
+        last: Date,
+        offset_minutes: i32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -517,6 +568,15 @@ pub enum Response {
     Data(DataView),
     BackupContents(BackupContents),
     Export(ExportFile),
+
+    // ---- Progress ----
+    Progress(Progress),
+    ExerciseProgress(ExerciseProgress),
+    MilestoneFeed(Vec<Milestone>),
+    Volume(Vec<VolumeWeek>),
+    MuscleLoad(MuscleLoad),
+    WorkSets(Vec<ExerciseDay>),
+    TrainingDays(TrainingDays),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -630,8 +690,9 @@ pub struct LiftTrend {
     pub exercise: ExerciseName,
     /// The best estimate of the last 30 days, in the unit of the settings.
     pub e1rm: Weight,
-    /// How much more that is than the best of the 30 days before. `None` when those days
-    /// have no estimate. Negative when it is less.
+    /// How much more that is than the best of the 30 days before, both to the nearest half
+    /// kilogram or pound as they are shown. `None` when those days have no estimate.
+    /// Negative when it is less.
     pub change_30d: Option<Weight>,
     /// Workouts of the last 30 days with an estimate for it.
     pub sessions: u32,

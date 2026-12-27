@@ -169,6 +169,24 @@ abstract class Request {
         return RequestDeleteEverything.load(deserializer);
       case 79:
         return RequestSetWarmUps.load(deserializer);
+      case 80:
+        return RequestProgress.load(deserializer);
+      case 81:
+        return RequestExerciseProgress.load(deserializer);
+      case 82:
+        return RequestMilestoneFeed.load(deserializer);
+      case 83:
+        return RequestMilestonesSeen.load(deserializer);
+      case 84:
+        return RequestVolume.load(deserializer);
+      case 85:
+        return RequestMuscleLoad.load(deserializer);
+      case 86:
+        return RequestWorkSets.load(deserializer);
+      case 87:
+        return RequestTrainingDays.load(deserializer);
+      case 88:
+        return RequestWorkoutsBetween.load(deserializer);
       default:
         throw Exception('Unknown variant index for Request: ' + index.toString());
     }
@@ -5121,5 +5139,592 @@ class RequestSetWarmUps extends Request {
     }());
 
     return fullString ?? 'RequestSetWarmUps';
+  }
+}
+
+@immutable
+class RequestProgress extends Request {
+  const RequestProgress({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestProgress load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestProgress(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestProgress copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestProgress(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(80);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestProgress && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestProgress';
+  }
+}
+
+@immutable
+class RequestExerciseProgress extends Request {
+  const RequestExerciseProgress({
+    required this.exercise,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestExerciseProgress load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestExerciseProgress(
+      exercise: deserializer.deserializeString(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String exercise;
+  final int offsetMinutes;
+
+  RequestExerciseProgress copyWith({
+    String? exercise,
+    int? offsetMinutes,
+  }) {
+    return RequestExerciseProgress(
+      exercise: exercise ?? this.exercise,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(81);
+    serializer.serializeString(exercise);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestExerciseProgress &&
+        exercise == other.exercise &&
+        offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        exercise,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'exercise: $exercise, '
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestExerciseProgress';
+  }
+}
+
+@immutable
+class RequestMilestoneFeed extends Request {
+  const RequestMilestoneFeed({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestMilestoneFeed load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestMilestoneFeed(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestMilestoneFeed copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestMilestoneFeed(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(82);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestMilestoneFeed && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestMilestoneFeed';
+  }
+}
+
+@immutable
+class RequestMilestonesSeen extends Request {
+  const RequestMilestonesSeen({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestMilestonesSeen load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestMilestonesSeen(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestMilestonesSeen copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestMilestonesSeen(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(83);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestMilestonesSeen && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestMilestonesSeen';
+  }
+}
+
+@immutable
+class RequestVolume extends Request {
+  const RequestVolume({
+    required this.by,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestVolume load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestVolume(
+      by: VolumeBy.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final VolumeBy by;
+  final int offsetMinutes;
+
+  RequestVolume copyWith({
+    VolumeBy? by,
+    int? offsetMinutes,
+  }) {
+    return RequestVolume(
+      by: by ?? this.by,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(84);
+    by.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestVolume && by == other.by && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        by,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'by: $by, '
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestVolume';
+  }
+}
+
+@immutable
+class RequestMuscleLoad extends Request {
+  const RequestMuscleLoad({
+    required this.days,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestMuscleLoad load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestMuscleLoad(
+      days: deserializer.deserializeUint32(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int days;
+  final int offsetMinutes;
+
+  RequestMuscleLoad copyWith({
+    int? days,
+    int? offsetMinutes,
+  }) {
+    return RequestMuscleLoad(
+      days: days ?? this.days,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(85);
+    serializer.serializeUint32(days);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestMuscleLoad && days == other.days && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        days,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'days: $days, '
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestMuscleLoad';
+  }
+}
+
+@immutable
+class RequestWorkSets extends Request {
+  const RequestWorkSets({
+    required this.exercise,
+    required this.workouts,
+  }) : super();
+
+  static RequestWorkSets load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestWorkSets(
+      exercise: deserializer.deserializeString(),
+      workouts: TraitHelpers.deserializeVectorStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String exercise;
+  final List<String> workouts;
+
+  RequestWorkSets copyWith({
+    String? exercise,
+    List<String>? workouts,
+  }) {
+    return RequestWorkSets(
+      exercise: exercise ?? this.exercise,
+      workouts: workouts ?? this.workouts,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(86);
+    serializer.serializeString(exercise);
+    TraitHelpers.serializeVectorStr(workouts, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestWorkSets &&
+        exercise == other.exercise &&
+        listEquals(workouts, other.workouts);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        exercise,
+        workouts,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'exercise: $exercise, '
+          'workouts: $workouts'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestWorkSets';
+  }
+}
+
+@immutable
+class RequestTrainingDays extends Request {
+  const RequestTrainingDays({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestTrainingDays load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestTrainingDays(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestTrainingDays copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestTrainingDays(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(87);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestTrainingDays && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestTrainingDays';
+  }
+}
+
+@immutable
+class RequestWorkoutsBetween extends Request {
+  const RequestWorkoutsBetween({
+    required this.first,
+    required this.last,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestWorkoutsBetween load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestWorkoutsBetween(
+      first: Date.deserialize(deserializer),
+      last: Date.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date first;
+  final Date last;
+  final int offsetMinutes;
+
+  RequestWorkoutsBetween copyWith({
+    Date? first,
+    Date? last,
+    int? offsetMinutes,
+  }) {
+    return RequestWorkoutsBetween(
+      first: first ?? this.first,
+      last: last ?? this.last,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(88);
+    first.serialize(serializer);
+    last.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestWorkoutsBetween &&
+        first == other.first &&
+        last == other.last &&
+        offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        first,
+        last,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+          'first: $first, '
+          'last: $last, '
+          'offsetMinutes: $offsetMinutes'
+          ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestWorkoutsBetween';
   }
 }

@@ -12,6 +12,7 @@ The 1.x app outside this folder keeps working until the switch (milestone M7).
 | `crates/plan` | Typed plan templates: lenient 1.x decoding, strict validation, lookups, built-in catalog. |
 | `crates/engine` | Program engines (linear, periodized), progression rules, retest weeks, top-set back-off, schedule token. |
 | `crates/library` | Exercises: the built-in ones and the rules for the lifter's own, search, what each is loaded with. No IO. |
+| `crates/analytics` | What the finished workouts say: estimates, records, plateaus, volume, muscles, days. No IO. |
 | `crates/store` | SQLite schema, numbered migrations, one repository per aggregate. The only crate with SQL. |
 | `crates/api` | The only door into the core: one request in, one response out, as bytes. Its types are the source of the Dart classes in `app/packages/fittin_api`. |
 | `crates/ffi` | The core as a C library for phones and desktops. Moves bytes only. The only crate with `unsafe`. |
@@ -70,4 +71,5 @@ tests really test something:
 | A plan fails to load or loses a field | `plan/src/model.rs`, test `plan/tests/builtin_round_trip.rs` |
 | A plan is rejected, or a bad plan is accepted | `plan/src/validate.rs` |
 | Plate math, rounding, e1RM, units | `core/src/` |
+| A wrong record, plateau, week or muscle on the progress pages | `analytics/src/` (one file each); what is read and named: `api/src/progress.rs`, `training.rs` |
 | Data not saved or a schema upgrade fails | `store/src/migrations.rs` and the repository module for that data |

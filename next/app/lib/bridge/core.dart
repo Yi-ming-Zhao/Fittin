@@ -184,6 +184,13 @@ class Core {
   Future<Settings> setRest(String exercise, int? seconds) async =>
       (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds))).value;
 
+  /// What deleting a workout and giving its day back would change in the program.
+  Future<List<Difference>> previewRelease(String workout) async =>
+      (await _expect<ResponsePreview>(RequestPreviewRelease(workout: workout))).value;
+
+  Future<WorkoutView> releaseWorkout({required String workout, required String id}) async =>
+      (await _expect<ResponseWorkout>(RequestReleaseWorkout(workout: workout, id: id))).value;
+
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;
 
@@ -192,6 +199,50 @@ class Core {
 
   Future<Home> restoreBackup(String name) async =>
       (await _expect<ResponseHome>(RequestRestoreBackup(name: name))).value;
+
+  // ---- Progress ----
+
+  static int get _offset => DateTime.now().timeZoneOffset.inMinutes;
+
+  /// The first page of the progress.
+  Future<Progress> progress() async =>
+      (await _expect<ResponseProgress>(RequestProgress(offsetMinutes: _offset))).value;
+
+  Future<ExerciseProgress> exerciseProgress(String exercise) async =>
+      (await _expect<ResponseExerciseProgress>(
+        RequestExerciseProgress(exercise: exercise, offsetMinutes: _offset),
+      )).value;
+
+  /// Every step forward of the milestone lifts, newest first.
+  Future<List<Milestone>> milestoneFeed() async =>
+      (await _expect<ResponseMilestoneFeed>(RequestMilestoneFeed(offsetMinutes: _offset))).value;
+
+  /// The lifter has looked at them: none is new any more.
+  Future<List<Milestone>> milestonesSeen() async =>
+      (await _expect<ResponseMilestoneFeed>(RequestMilestonesSeen(offsetMinutes: _offset))).value;
+
+  Future<List<VolumeWeek>> volume(VolumeBy by) async =>
+      (await _expect<ResponseVolume>(RequestVolume(by: by, offsetMinutes: _offset))).value;
+
+  Future<MuscleLoad> muscleLoad(int days) async =>
+      (await _expect<ResponseMuscleLoad>(RequestMuscleLoad(days: days, offsetMinutes: _offset)))
+          .value;
+
+  /// The sets of [exercise] a number of the volume or the muscles is made of.
+  Future<List<ExerciseDay>> workSets(String exercise, List<String> workouts) async =>
+      (await _expect<ResponseWorkSets>(RequestWorkSets(exercise: exercise, workouts: workouts)))
+          .value;
+
+  Future<TrainingDays> trainingDays() async =>
+      (await _expect<ResponseTrainingDays>(RequestTrainingDays(offsetMinutes: _offset))).value;
+
+  Future<List<WorkoutCard>> workoutsBetween(Date first, Date last) async =>
+      (await _expect<ResponseHistory>(
+        RequestWorkoutsBetween(first: first, last: last, offsetMinutes: _offset),
+      )).value;
+
+  Future<Settings> setFormula(Formula formula) async =>
+      (await _expect<ResponseSettings>(RequestSetFormula(formula: formula))).value;
 
   Future<void> close() => _channel.close();
 
