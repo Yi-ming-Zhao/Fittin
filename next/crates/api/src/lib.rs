@@ -576,6 +576,9 @@ impl Core {
                 self.settle(&conflict, &keep, both, &new_id)?;
                 Response::Conflicts(self.conflicts()?)
             }
+            Request::CheckWeight { workout, set, typed } => {
+                Response::WeightCheck(self.check_weight(&workout, &set, typed)?)
+            }
         })
     }
 

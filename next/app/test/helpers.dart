@@ -68,6 +68,23 @@ class TestDevice implements Device {
   @override
   void keepAwake(bool on) => awake = on;
 
+  @override
+  bool canShowRest = true;
+  bool allowsRest = true;
+  int restAsked = 0;
+
+  @override
+  Future<bool> allowRest() async {
+    restAsked++;
+    return allowsRest;
+  }
+
+  /// What stands on the lock screen.
+  RestNotice? notice;
+
+  @override
+  void showRest(RestNotice? notice) => this.notice = notice;
+
   /// The files the app gave the lifter, and the pages it opened.
   final files = <String, String>{};
   final pictures = <String, Uint8List>{};

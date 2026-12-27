@@ -906,6 +906,12 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             let id = command_id(random, world, &workout);
             Request::ReleaseWorkout { workout, id }
         }
+        23 if random.one_in(2) => {
+            let workout = world.workout(random);
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            let set = one_of(random, &sets.unwrap_or_default());
+            Request::CheckWeight { workout, set, typed: weight(random) }
+        }
         23 => Request::PreviewRelease { workout: world.workout(random) },
         25 => Request::SetWarmUps {
             exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
@@ -1310,6 +1316,7 @@ fn name(request: &Request) -> &'static str {
         Request::SyncAnswer { .. } => "SyncAnswer",
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
+        Request::CheckWeight { .. } => "CheckWeight",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1632,7 +1639,7 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 146, "{requests:?}");
+    assert_eq!(requests.len(), 147, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

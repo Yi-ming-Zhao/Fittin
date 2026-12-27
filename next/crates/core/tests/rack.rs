@@ -419,3 +419,19 @@ fn json_of_a_one_sided_rack_says_so() {
     let error = serde_json::from_str::<Rack>(&json.replace(r#""one""#, r#""two""#)).unwrap_err();
     assert!(error.to_string().contains("unknown variant `two`"), "{error}");
 }
+
+#[test]
+fn from_one_load_to_the_next_plates_come_off_before_others_go_on() {
+    let pairs = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25].map(|plate| (kg(plate), 2));
+    let rack = rack(kg(20.0), kg(0.0), &pairs);
+    let at = |total: f64| rack.nearest(kg(total).mass());
+    let changes = |from: f64, to: f64| at(to).plate_changes(&at(from));
+    assert_eq!(changes(50.0, 70.0), [(kg(15.0), -1), (kg(25.0), 1)]);
+    assert_eq!(
+        changes(107.5, 60.0),
+        [(kg(25.0), -1), (kg(15.0), -1), (kg(2.5), -1), (kg(1.25), -1), (kg(20.0), 1)]
+    );
+    // Only the difference in the number of the same plate.
+    assert_eq!(changes(70.0, 120.0), [(kg(25.0), 1)]);
+    assert_eq!(changes(100.0, 100.0), []);
+}

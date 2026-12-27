@@ -33,6 +33,8 @@ class NumberPad extends StatefulWidget {
     required this.doneLabel,
     required this.onDone,
     this.onQuick,
+    this.onTyped,
+    this.answers,
   });
 
   /// What it shows first; the first key replaces it.
@@ -61,6 +63,12 @@ class NumberPad extends StatefulWidget {
   /// A quick value is chosen: done at once with it. Defaults to [onDone] with its text.
   final ValueChanged<double>? onQuick;
 
+  /// A key was tapped.
+  final VoidCallback? onTyped;
+
+  /// In place of the button, when [message] asks something about the number.
+  final Widget? answers;
+
   @override
   State<NumberPad> createState() => _NumberPadState();
 }
@@ -88,6 +96,7 @@ class _NumberPadState extends State<NumberPad> {
       _buffer = text;
       _fresh = false;
     });
+    widget.onTyped?.call();
   }
 
   @override
@@ -222,7 +231,8 @@ class _NumberPadState extends State<NumberPad> {
             ),
           ),
         const SizedBox(height: Space.x1),
-        PrimaryButton(label: widget.doneLabel, onPressed: () => widget.onDone(_buffer)),
+        widget.answers ??
+            PrimaryButton(label: widget.doneLabel, onPressed: () => widget.onDone(_buffer)),
       ],
     );
   }
