@@ -15,6 +15,7 @@ class SectionLabel extends StatelessWidget {
     super.key,
     this.link,
     this.onLink,
+    this.linkKey,
     this.trailing,
     this.top = Space.section,
   });
@@ -22,6 +23,7 @@ class SectionLabel extends StatelessWidget {
   final String text;
   final String? link;
   final VoidCallback? onLink;
+  final Key? linkKey;
 
   /// Quiet text on the right instead of a link (e.g. "12 sessions · 96 t").
   final String? trailing;
@@ -63,6 +65,7 @@ class SectionLabel extends StatelessWidget {
               bottom: 0,
               height: Targets.min,
               child: Pressable(
+                key: linkKey,
                 onTap: onLink,
                 overlay: false,
                 pressedScale: 0.97,

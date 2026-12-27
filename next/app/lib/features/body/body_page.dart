@@ -155,6 +155,7 @@ class _BodyPageState extends State<BodyPage> {
         if (log.isNotEmpty) ...[
           SectionLabel(
             w.logTitle,
+            linkKey: const Key('log-all'),
             link: log.length > _shown ? w.all : null,
             onLink: log.length > _shown ? _openLog : null,
           ),

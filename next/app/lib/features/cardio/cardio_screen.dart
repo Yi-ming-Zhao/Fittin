@@ -117,6 +117,7 @@ class _CardioPageState extends State<CardioPage> {
         ],
         SectionLabel(
           w.recent,
+          linkKey: const Key('records-all'),
           link: hub.records > hub.recent.length ? w.all : null,
           onLink: hub.records > hub.recent.length ? () => _go(const CardioRecordsScreen()) : null,
         ),
