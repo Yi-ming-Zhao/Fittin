@@ -29,8 +29,11 @@ pub fn from_day(program: &Program, plan: &PlannedDay, run: &str, at: i64) -> Sta
 
 fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {
     let id = format!("e{}", planned.slot + 1);
-    let sets = planned.sets.iter().enumerate().map(|(index, set)| Set {
-        id: format!("{id}s{}", index + 1),
+    // The sets of the program keep their ids, with and without a warm-up before them.
+    let warm_ups = planned.warm_ups.iter().enumerate().map(|(index, set)| ('w', index, set));
+    let sets = planned.sets.iter().enumerate().map(|(index, set)| ('s', index, set));
+    let sets = warm_ups.chain(sets).map(|(kind, index, set)| Set {
+        id: format!("{id}{kind}{}", index + 1),
         role: set.role,
         planned: Some(set.copy()),
         back_off: set.back_off,

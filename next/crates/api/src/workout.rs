@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use fittin_core::{Loads, Weight};
-use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction, plan_day};
+use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction};
 use fittin_library::Library;
 use fittin_plan::program::{Exercise, Program, Role as PlanRole};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
@@ -20,6 +20,7 @@ use crate::last_time::{Sought, work_of};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
 use crate::program::lift_named;
+use crate::warm_ups::Planner;
 use crate::wire::{
     CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
     PlaceView, PlannedSet, SetView, Status, Target, WorkoutCard, WorkoutView,
@@ -187,7 +188,9 @@ impl Core {
             return Err(bad("no program is being run"));
         };
         let at = day(&running)?;
-        let Some(plan) = plan_day(&running.program, running.state(), at, &self.place()?) else {
+        let (place, shown) = (self.place()?, self.shown()?);
+        let plan = self.planner(&place, &shown)?.plan(&running.program, running.state(), at);
+        let Some(plan) = plan else {
             return Err(bad(format!("this week has no day {}", at.day)));
         };
         Ok(from_day(&running.program, &plan, &running.run.id, self.now_ms()))
@@ -372,7 +375,7 @@ impl Core {
         let workout = &replay.workout;
         let running = self.source_of(workout)?;
         let place = self.place()?;
-        let suggested = suggested(workout, running.as_ref(), &place);
+        let suggested = suggested(workout, running.as_ref(), &self.planner(&place, &shown)?);
         let from = running.as_ref().zip(workout.source.as_ref());
         let sought = workout.entries.iter().map(|entry| Sought {
             exercise: shown.known_id(&entry.exercise),
@@ -647,23 +650,27 @@ fn before(running: &Running, workout: &str) -> Timeline {
 fn suggested<'a>(
     workout: &'a Workout,
     running: Option<&Running>,
-    place: &Place,
+    planner: &Planner,
 ) -> BTreeMap<&'a str, Target> {
     let mut found = BTreeMap::new();
     let Some((running, source)) = running.zip(workout.source.as_ref()) else { return found };
     let state =
         before(running, &workout.id).replay(&running.program, &running.run.checkpoint).state;
-    let Some(plan) = plan_day(&running.program, &state, source.day, place) else { return found };
+    let Some(plan) = planner.plan(&running.program, &state, source.day) else { return found };
     for entry in &workout.entries {
         let Some(slot) = entry.slot.and_then(|slot| plan.slots.get(slot as usize)) else {
             continue;
         };
-        let equipment = place.equipment_for(&entry.exercise);
+        let equipment = planner.place.equipment_for(&entry.exercise);
+        // `from_day` names the sets of a slot `e<slot>s<place>`, from 1, and warm-ups with a w.
+        let warm_ups = slot.warm_ups.iter().zip(1..).map(|(set, at)| (('w', at), set));
+        let sets = slot.sets.iter().zip(1..).map(|(set, at)| (('s', at), set));
+        let planned: BTreeMap<String, &run::PlannedSet> = warm_ups
+            .chain(sets)
+            .map(|((kind, at), set)| (format!("e{}{kind}{at}", slot.slot + 1), set))
+            .collect();
         for set in &entry.sets {
-            // `from_day` names the sets of a slot `e<slot>s<place>`, from 1.
-            let prefix = format!("e{}s", slot.slot + 1);
-            let index = set.id.strip_prefix(&prefix).and_then(|n| n.parse::<usize>().ok());
-            let planned = index.and_then(|n| slot.sets.get(n.checked_sub(1)?));
+            let planned = planned.get(&set.id);
             if let (Some(planned), Some(kept)) = (planned, set.planned)
                 && planned.target.weight() == kept.weight
             {
@@ -674,7 +681,6 @@ fn suggested<'a>(
     found
 }
 
-/// What the program did with a finished workout.
 /// The weight of the heaviest work set of `track` in a finished workout: as planned, or as
 /// lifted where the program left it open.
 fn weight_today(program: &Program, workout: &run::Workout, track: &str) -> Option<Weight> {
@@ -729,6 +735,7 @@ fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
     Cow::Owned(state)
 }
 
+/// What the program did with a finished workout.
 fn effects(running: &Running, workout: &str, place: &Place, shown: &Shown) -> Vec<Effect> {
     let language = shown.language.as_str();
     let events = running.timeline.events();

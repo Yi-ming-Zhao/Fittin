@@ -282,6 +282,7 @@ impl Core {
             form: form(&shown, exercise),
             copied_from: source,
             deleted: exercise.origin == Origin::Deleted,
+            warm_ups: self.has_warm_ups(&exercise.id)?,
         })
     }
 

@@ -13,6 +13,7 @@ pub mod rack;
 pub mod rounding;
 pub mod rpe;
 pub mod units;
+pub mod warmup;
 pub mod weight;
 
 pub use e1rm::{OneRepMaxFormula, estimate_one_rep_max, weight_for_reps};
@@ -24,4 +25,5 @@ pub use rack::{Loaded, Pick, PlateStock, Rack, RackError, Sides};
 pub use rounding::round_to_increment;
 pub use rpe::rpe_load_fraction;
 pub use units::{KILOGRAMS_PER_POUND, LoadUnit, WeightUnit, convert_weight};
+pub use warmup::{WarmUp, warm_ups};
 pub use weight::{Mass, Weight};

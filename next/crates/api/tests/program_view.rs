@@ -495,10 +495,12 @@ fn the_view_of_everything() -> ProgramView {
     };
     let only =
         |groups| vec![StageView { id: "only".into(), name: "only".into(), groups, rules: vec![] }];
-    let track = |id: &str, name: &str, start, stages| TrackView {
+    let track = |id: &str, name: &str, start, stages: Vec<StageView>| TrackView {
         id: id.into(),
         name: name.into(),
         start,
+        weight: None,
+        stage: Some(stages[0].id.clone()),
         stages,
     };
     ProgramView {
@@ -523,54 +525,63 @@ fn the_view_of_everything() -> ProgramView {
             ],
         }],
         tracks: vec![
-            track(
-                "row",
-                "Row",
-                TrackStart::Weight { weight: kg(60.0) },
-                vec![
-                    StageView {
-                        id: "a".into(),
-                        name: "a".into(),
-                        groups: row_a,
-                        rules: vec![
-                            rule(
-                                vec![Condition::AllSetsDone, Condition::RpeAtMost { rpe: 8.0 }],
-                                vec![Action::Add { weight: kg(2.5) }],
-                            ),
-                            rule(vec![Condition::TopOfRange], vec![Action::Scale { share: 1.1 }]),
-                            rule(
-                                vec![Condition::Always],
-                                vec![Action::GoToStage { stage: "Heavy".into() }],
-                            ),
-                        ],
-                    },
-                    StageView {
-                        id: "b".into(),
-                        name: "Heavy".into(),
-                        groups: vec![group(Role::Work, 5, fixed(5), working(1.0))],
-                        rules: vec![
-                            rule(
-                                vec![Condition::AnySetMissed],
-                                vec![Action::Subtract { weight: lbs(10.0) }],
-                            ),
-                            rule(
-                                vec![Condition::LastSetReps { at_least: 8 }],
-                                vec![
-                                    Action::TakeLifted { share: 0.9 },
-                                    Action::GoToStage { stage: "a".into() },
-                                ],
-                            ),
-                            rule(vec![Condition::RpeAsPlanned], vec![]),
-                        ],
-                    },
-                ],
-            ),
-            track(
-                "curl",
-                "Curl",
-                TrackStart::OfTrack { share: 0.5, track: "Row".into() },
-                only(vec![group(Role::Work, 3, fixed(10), working(1.0))]),
-            ),
+            TrackView {
+                weight: Some(kg(60.0)),
+                ..track(
+                    "row",
+                    "Row",
+                    TrackStart::Weight { weight: kg(60.0) },
+                    vec![
+                        StageView {
+                            id: "a".into(),
+                            name: "a".into(),
+                            groups: row_a,
+                            rules: vec![
+                                rule(
+                                    vec![Condition::AllSetsDone, Condition::RpeAtMost { rpe: 8.0 }],
+                                    vec![Action::Add { weight: kg(2.5) }],
+                                ),
+                                rule(
+                                    vec![Condition::TopOfRange],
+                                    vec![Action::Scale { share: 1.1 }],
+                                ),
+                                rule(
+                                    vec![Condition::Always],
+                                    vec![Action::GoToStage { stage: "Heavy".into() }],
+                                ),
+                            ],
+                        },
+                        StageView {
+                            id: "b".into(),
+                            name: "Heavy".into(),
+                            groups: vec![group(Role::Work, 5, fixed(5), working(1.0))],
+                            rules: vec![
+                                rule(
+                                    vec![Condition::AnySetMissed],
+                                    vec![Action::Subtract { weight: lbs(10.0) }],
+                                ),
+                                rule(
+                                    vec![Condition::LastSetReps { at_least: 8 }],
+                                    vec![
+                                        Action::TakeLifted { share: 0.9 },
+                                        Action::GoToStage { stage: "a".into() },
+                                    ],
+                                ),
+                                rule(vec![Condition::RpeAsPlanned], vec![]),
+                            ],
+                        },
+                    ],
+                )
+            },
+            TrackView {
+                weight: Some(kg(30.0)),
+                ..track(
+                    "curl",
+                    "Curl",
+                    TrackStart::OfTrack { share: 0.5, track: "Row".into() },
+                    only(vec![group(Role::Work, 3, fixed(10), working(1.0))]),
+                )
+            },
             track(
                 "pull",
                 "Pull-Up",
@@ -597,6 +608,7 @@ fn the_view_of_everything() -> ProgramView {
             MaxView { lift: "bench".into(), name: "Bench".into(), kind: FiveRepMax, max: None },
             MaxView { lift: "press".into(), name: "Press".into(), kind: TrainingMax, max: None },
         ],
+        stopped: None,
     }
 }
 
@@ -612,7 +624,7 @@ fn a_program_of_every_kind_is_shown_in_parts_the_app_puts_into_words() {
     assert_eq!(day(&mut core, 0).minutes, 90);
 
     // A newer version of a program that is not built in is the one shown; the run goes on
-    // with its own.
+    // with its own, under the new name.
     let renamed = Program { name: Text::plain("Everything, again"), ..program };
     let mut store = fittin_store::Store::open(dir.file("fittin.db")).unwrap();
     assert_eq!(store.save_program(&renamed, START as i64).unwrap(), 2);
@@ -620,7 +632,7 @@ fn a_program_of_every_kind_is_shown_in_parts_the_app_puts_into_words() {
     let again = view(&mut core, "everything");
     assert_eq!(again.program.name, "Everything, again");
     assert!(again.program.active);
-    assert_eq!(run(&mut core).program, "Everything");
+    assert_eq!(run(&mut core).program, "Everything, again");
     // Without a run of it, its maxes are not known.
     core.answer(Request::EndRun { run: "r".into() });
     let ended = view(&mut core, "everything");

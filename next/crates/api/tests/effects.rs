@@ -6,12 +6,22 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, Effect, MaxKind, ProposalView, Request, Response, Role, Target, WorkoutView,
+    Change, DoneSet, Effect, Load, MaxKind, ProposalView, Request, Response, Role, Target,
+    WorkoutView,
 };
 use fittin_plan::program::{AtEnd, Then, When};
 
 fn done(weight: f64, reps: u32) -> DoneSet {
     DoneSet { weight: Some(kg(weight)), reps, rpe: None }
+}
+
+/// The first load the program itself has for the first day.
+fn first_load(core: &mut Core) -> Load {
+    let first = day(core, 0);
+    match &of_the_program(&first.slots[0])[0].target {
+        Target::Load(load) => load.clone(),
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]
@@ -254,7 +264,7 @@ fn a_question_about_a_max_waits_for_the_lifters_answer() {
     assert_eq!(maxes(&mut core), [Some(kg(157.5)), Some(kg(100.0))]);
     assert_eq!(run(&mut core).proposals, []);
     // 80% of 157.5 kg is 126 kg: 125 kg.
-    let Target::Load(load) = &day(&mut core, 0).slots[0].sets[0].target else { panic!() };
+    let load = first_load(&mut core);
     assert_eq!((load.weight, load.exact), (kg(125.0), kg(126.0)));
 
     for wrong in ["", "nope", "{}", r#"{"review":{"round":0}}"#] {
@@ -271,11 +281,11 @@ fn a_question_about_a_max_waits_for_the_lifters_answer() {
     assert!(matches!(core.answer(set("m1", "squat", 160.0)), Response::Home(_)));
     assert!(matches!(core.answer(set("m1", "squat", 200.0)), Response::Home(_)));
     assert_eq!(maxes(&mut core), [Some(kg(160.0)), Some(kg(100.0))]);
-    // A lift the program does not have changes nothing.
-    assert!(matches!(core.answer(set("m2", "curl", 50.0)), Response::Home(_)));
+    // A lift the program does not have is refused: nothing would change.
+    refused(core.answer(set("m2", "curl", 50.0)));
     assert_eq!(maxes(&mut core), [Some(kg(160.0)), Some(kg(100.0))]);
     // 80% of 160 kg is 128 kg: 127.5 kg.
-    let Target::Load(load) = &day(&mut core, 0).slots[0].sets[0].target else { panic!() };
+    let load = first_load(&mut core);
     assert_eq!((load.weight, load.exact), (kg(127.5), kg(128.0)));
 
     let w3 = train(&mut core, "w3", 0);
@@ -297,7 +307,7 @@ fn a_max_set_by_hand_changes_the_next_loads_of_a_built_in_program() {
     let Response::Home(home) = core.answer(request) else { panic!() };
     assert_eq!(home.run.unwrap().maxes[0].max, Some(kg(120.0)));
     // 80% of 120 kg is 96 kg: 95 kg.
-    let Target::Load(load) = &day(&mut core, 0).slots[0].sets[0].target else { panic!() };
+    let load = first_load(&mut core);
     assert_eq!((load.weight, load.exact), (kg(95.0), kg(96.0)));
     // A lift that rests on another lift has no max of its own to set.
     let mut core = common::core();
@@ -305,7 +315,7 @@ fn a_max_set_by_hand_changes_the_next_loads_of_a_built_in_program() {
     let before = day(&mut core, 0);
     let request =
         Request::SetMax { id: "m1".into(), lift: "jat-day1-block-pull".into(), max: kg(300.0) };
-    assert!(matches!(core.answer(request), Response::Home(_)));
+    refused(core.answer(request));
     assert_eq!(day(&mut core, 0), before);
 }
 

@@ -19,6 +19,7 @@ mod program;
 mod programs;
 mod records;
 mod start;
+mod warm_ups;
 pub mod wire;
 mod workout;
 
@@ -294,6 +295,9 @@ impl Core {
             Request::SkipReleased { id, at } => {
                 self.skip_released(&id, at)?;
                 Response::Home(self.home()?)
+            }
+            Request::SetWarmUps { exercise, on } => {
+                Response::Exercise(self.set_warm_ups(&exercise, on)?)
             }
         })
     }

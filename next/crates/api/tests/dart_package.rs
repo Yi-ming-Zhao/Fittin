@@ -351,6 +351,8 @@ fn planned_day() -> wire::PlannedDay {
         Why::PercentOfTopSet { share: 0.9, top_set: kg(150.0) },
         Why::Step { last: kg(80.0), by: kg(2.5), heavier: true },
         Why::PercentOfWorking { share: 0.5, working: lbs(185.0) },
+        Why::EmptyBar,
+        Why::WarmUp { share: 0.6, work: kg(140.0) },
     ];
     let mut sets = vec![
         set(Role::Warmup, Reps::Fixed { reps: 5 }, None, Target::Open),
@@ -476,6 +478,7 @@ fn exercise_view() -> wire::ExerciseView {
         form: exercise_form(),
         copied_from: Some(name("squat", "Squat")),
         deleted: true,
+        warm_ups: Some(false),
     }
 }
 
