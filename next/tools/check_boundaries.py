@@ -25,6 +25,7 @@ NEXT = Path(__file__).resolve().parent.parent
 
 DOMAIN = {
     "core", "plan", "engine", "session", "history", "analytics", "library", "look", "body", "cardio",
+    "tables",
 }
 CLIENT = DOMAIN | {"sync-protocol", "store", "sync", "agent", "media"}
 
@@ -35,9 +36,10 @@ ALLOWED: dict[str, set[str]] = {
     "engine": {"core", "plan"},
     "session": {"core", "plan", "engine"},
     "history": {"core", "plan", "engine"},
-    "analytics": {"core", "plan"},
+    "analytics": {"core", "library"},
     "library": {"core"},
     "look": set(),
+    "tables": {"core"},
     "body": {"core"},
     "cardio": {"core"},
     "sync-protocol": {"core", "plan", "library", "body", "cardio", "history"},

@@ -2,12 +2,16 @@
 /// it is, and deleting it.
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../cardio/routes_screen.dart';
+import 'import_sheet.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
 
@@ -24,6 +28,9 @@ class _DataScreenState extends State<DataScreen> {
 
   /// The file that is being made.
   ExportFormat? _making;
+
+  /// A file is being read in.
+  bool _reading = false;
 
   @override
   void initState() {
@@ -53,8 +60,8 @@ class _DataScreenState extends State<DataScreen> {
       try {
         final kept = await app.device.shareFile(
           file.name,
-          file.text,
-          type: format is ExportFormatCsv ? 'text/csv' : 'application/json',
+          utf8.encode(file.text),
+          type: format is ExportFormatCsv ? 'text/csv;charset=utf-8' : 'application/json',
         );
         if (kept) app.say(app.s.ms(app.device.isWeb ? 'downloaded' : 'exported'));
       } on Object {
@@ -63,6 +70,13 @@ class _DataScreenState extends State<DataScreen> {
     }
     if (mounted) setState(() => _making = null);
   }
+
+  Future<void> _import() => importFile(
+    context,
+    busy: (busy) {
+      if (mounted) setState(() => _reading = busy);
+    },
+  );
 
   Future<void> _delete() async {
     final app = context.appRead;
@@ -86,6 +100,11 @@ class _DataScreenState extends State<DataScreen> {
     if (!(really ?? false)) return;
     final home = await app.attempt(app.core.deleteEverything);
     if (home == null) return;
+    try {
+      await app.erased();
+    } on Object {
+      app.say(app.s.ms('errPhotos'));
+    }
     await app.reloadAll(home);
     app.say(app.s.ms('allDeleted'));
   }
@@ -127,6 +146,14 @@ class _DataScreenState extends State<DataScreen> {
               trailing: _mark(const ExportFormatJson()),
               onTap: () => _export(const ExportFormatJson()),
             ),
+            SettingsRow(
+              key: const Key('import'),
+              icon: Icons.drive_folder_upload_rounded,
+              label: s.ms('import'),
+              sub: s.ms('importSub'),
+              trailing: _reading ? const _Turning() : null,
+              onTap: _reading ? null : _import,
+            ),
           ],
         ),
         SectionLabel(s.ms('whereItIs')),
@@ -148,6 +175,18 @@ class _DataScreenState extends State<DataScreen> {
             ],
           ),
         ),
+        const SizedBox(height: Space.cardGap),
+        RowGroup(
+          children: [
+            SettingsRow(
+              key: const Key('data-routes'),
+              icon: Icons.route_outlined,
+              label: s.ms('routes'),
+              sub: s.ms('routesSub'),
+              onTap: () => openPage<void>(context, const RoutesScreen()),
+            ),
+          ],
+        ),
         const SizedBox(height: Space.section),
         RowGroup(
           children: [
@@ -168,18 +207,23 @@ class _DataScreenState extends State<DataScreen> {
 
   Widget _mark(ExportFormat format) {
     final t = context.tokens;
-    if (_making == format) {
-      return SizedBox.square(
-        dimension: 20,
-        child: CircularProgressIndicator(strokeWidth: 2, color: t.accent),
-      );
-    }
+    if (_making == format) return const _Turning();
     return Icon(
       context.app.device.isWeb ? Icons.download_rounded : Icons.ios_share_rounded,
       size: 20,
       color: t.fgMuted,
     );
   }
+}
+
+class _Turning extends StatelessWidget {
+  const _Turning();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 20,
+    child: CircularProgressIndicator(strokeWidth: 2, color: context.tokens.accent),
+  );
 }
 
 /// Workouts, sets, and since when.

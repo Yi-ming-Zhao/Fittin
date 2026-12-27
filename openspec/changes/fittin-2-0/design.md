@@ -139,6 +139,19 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Before a start** (`StartPreview { program, maxes }`): the days of the first week exactly as a run with these maxes would suggest them. Nothing is saved.
 - **Demo data** (`Demo { now, offset_minutes }`, cargo feature `demo`, off in every build of the app): fills an empty database with a made-up lifter nine weeks into GZCLP, for the design page and previews. Only what the lifter enters is made up; it goes through the ordinary requests with a pretended clock, so every number shown is the core's own. The dice are seeded. A build without the feature refuses the request, so the wire is the same for both.
 
+### Progress (P, 2026-12-27)
+
+`fittin-analytics` (no IO, no clock) does the counting over plain sessions; `fittin-api` (`progress.rs`, `training.rs`) reads the finished workouts, asks it, and names what the numbers come from. Every number on the wire has its sets or workouts beside it (`SetRef`, `workouts`), and `WorkSets { exercise, workouts }` answers the sets behind a sum.
+
+- **The estimate now** is the best of the last 30 days, compared with the best of the 30 days before. Without one in the last 30 days it is the best of the 30 days up to the last workout that has one, said so (`recent: false`) and without a change. A change is the difference of the two numbers as they are shown (0.5 kg or 1 lb), also in `LiftTrend`, so a screen always adds up.
+- **Estimated and lifted stay apart.** Lifted one-rep maxes are singles only. The total is squat, bench press and deadlift (else high-bar squat, sumo deadlift), and there is none when one is missing.
+- **Milestones** are kept for the milestone lifts. A new best estimate counts from 0.5 kg over the last one that counted; a weight record is a weight heavier than every earlier set with as many reps or more, at most the heaviest one per exercise and workout. The first workout with an exercise is where the lifter starts. The summary's `records` use the same function. They are not stored: they are found again from the workouts, so a corrected set corrects them. Only when the lifter last looked is stored (`milestones_seen`); before the first look, those of the last 14 days are new.
+- **Stuck** is an exercise with at least 4 workouts since its best estimate, over at least 21 days, none better by 0.5 kg. **Away** is one not done for 42 days (as in 1.6). Both carry their reason.
+- **Rep records** are the heaviest weight for exactly 1 to 10 reps. One is `covered` when as much was lifted for more reps.
+- **Volume** is weight × reps of the work sets; a hard set is one at RPE 6 or more, or without an RPE. Weeks go from Monday where the lifter is; weeks of the program have the workouts of that week however long it took. An exercise belongs to squat, bench or deadlift by its movement (squat, horizontal press, hinge).
+- **Muscles** get 1 for a hard set of an exercise that trains them first and ½ for one that trains them too, from the library; sets of an exercise without muscles are counted apart and said.
+- **A finished workout that is moved** (`StartedAt`) keeps its length: its finish moves with its start.
+
 ### Exercises (T1, 2026-12-25)
 
 - **The library** (`crates/library`, no IO) has the exercises of `assets/exercises/exercise_library.v1.json` (216, and 6 choices such as "Vertical Pull (Choose One)") and the lifter's own ones, which the store keeps in its table `exercises`. The file is checked by tests, not when the app starts.
@@ -170,13 +183,45 @@ What the redesigned screens (`next/app/DESIGN.md` §4) get from the core, all in
 - **Who gets them**: a lift with a bar whose work sets have a weight, when the program has no warm-up of its own for it. Only the first lift of a movement: after squats nobody needs an empty bar for front squats. The lifter can turn them off for an exercise.
 - **The steps**: the empty bar x10, then 40 % x5, 60 % x3, 80 % x2 of the first work set, and 90 % x1 when it has three reps or fewer. A lift from the floor has no empty bar. A step less than 9 kg over the one before it, or less than 4.5 kg under the work set, is left out. Every step is a weight the plates can make.
 - **They belong to the plan of the day**, optional and with their own explanation ("60 % of 80 kg"). They do not count as sets of the program, take no part in its rules, and stay with the workout as they were when it started.
+
+### Drops, and what the lifter saw (1.7.1, 2026-12-27)
+
+- **A drop belongs to its set.** A program writes `3x8 w > 8 -25% > 12 15kg`: after each set, without a rest, 8 more with a quarter less and 12 with 15 kg. A share is of the weight just before it, rounded to what can be loaded. A set with drops is one work set, for the rules of the program and for the count of sets; the volume adds what was lifted in the drops. At most 20, as in 1.7.1, and none may be heavier than the one before.
+- **What was done** is `Change::Drops`, only for a set that is done. Taking back the set takes back its drops.
+- **What the lifter saw** (`Change::Observe`): reps left, missed, failed, assisted, partial, the standard met or not, and the machine. A set that failed, had help, was partial or did not meet the standard says nothing about strength: no estimated max, no record. For the program a set with any of these, or missed, is not a success. Its reps stay in the history as they were.
+- **Drop sets of 1.x** are now imported with the program. They were left out with a note before.
+
+### Old workouts from tables (1.7.1, 2026-12-27)
+
+- **`crates/tables`** (no IO) reads the cells of CSV, tab-separated text or a sheet. The app takes an XLSX file apart and sends the raw text of each cell, so there is one reader of dates and units, with tests.
+- **Nothing is guessed that could be wrong without anyone seeing it.** 03/04/2025 and a weight without a unit are issues until the lifter says what is meant. While a table has one issue nothing is imported, and every issue names its row.
+- **Once.** The id of an imported workout comes from the table (its own id, or date, time and name), so the same table adds nothing the second time. A workout that is there with other sets, one that was deleted, and one that began in the same minute as another are left as they are and listed.
+- **A set of seconds** has the seconds as its plan, because only a plan says that a set counts time. The table this app exports can be read again.
+- **Difference from 1.7.1**: a workout from a table has no duration, because nobody knows it.
+
+### The plan of the year (1.7.1, 2026-12-27)
+
+- **Dates and nothing else** (`fittin-engine::year`). Phases follow one another, each with the days of a program on dates or without sessions. It never says that something was trained and moves no weight, so it is stored as one setting and not as events.
+- **What moves takes everything after it along.** A new start moves the phase; a new end moves its sessions from today on; days to recover cut the phase that is under way in two. What is past stays, and two phases never share a day: such a change is refused with its reason, and `PreviewYear` shows every day that would move.
+- **Days are days of the calendar**, counted, not times: a change of summer time moves nothing.
+- **A plan that cannot be read is kept.** One from a newer version, or a damaged one, is shown as such, and nothing is written over it.
+- **Difference from 1.7.1**: a phase has weeks of a program instead of "cycles". They are the same for a program of one week; for a longer one, a cycle of 12 weeks could not be shortened. Plans of 1.7.1 are not imported yet.
+
+### The lifter's own review (1.7.1, 2026-12-27)
+
+- **It judges nothing.** `ReviewPeriod` counts the work sets of some days next to as many days before them, and every number carries its sets. A set without RPE and without reps left is not rated: it is counted apart, never taken for easy.
+- **Hard** here is what 1.7.1 says: 2 reps left or fewer, or RPE 8 and more. The volume of the progress pages counts from RPE 6, and sets nobody rated: two questions, two rules, and the page names its rule.
+- **Relative intensity** needs a max the lifter measured. It is used for one answer and stored nowhere. INOL adds up reps / (100 - percent); sets that failed, had help, had drops, had no weight or were as heavy as the max are listed with the reason and left out.
+- **The queue** has work sets of the last 90 days that were not done as planned, or have a note. A set is marked by what it says now, so it comes back when it is changed.
+
 ### Gyms, palettes and the lifter's choices (2026-12-27)
 
 - **Gyms** (`store/src/gyms.rs`, `api/src/gyms.rs`). Until one is saved there is the usual gym of the unit, made on the fly (`gym:kg`, `gym:lb`); the first change saves it under that id. One gym is in use. A gym has the unit of its collars; changing the unit of the app moves to a gym of that unit. A workout keeps the gym it was started in, so a finished one is always explained with the plates it was done with, also when the gym is deleted. Going to another gym in the middle of a workout aims the sets that are not done again, as one command that one undo takes back.
 - **Of two ways to load a weight** the one with fewer plates is used, then the one with the heavier plates: 25 + 25 + 10, not 20 + 20 + 20.
 - **Palettes** (`crates/look`, no IO). The contrast rules of 1.6 live only here: 4.5 for text on the background and on cards and for the text on the accent, 3 for quiet text and colours of data, no cyan or teal, strength and cardio far enough apart. A colour that fails comes back with the nearest one that passes. The app asks while a palette is edited; saving asks again.
 - **Settings** (logging mode, signals of a rest, palette, glass) are in the database, so they are part of a backup. What the alpha kept on the device goes there once.
-- **Export**: a table of every set that was done, in local time, and one JSON file with every table as it is stored. The JSON file cannot be read back yet (3.4b).
+- **Export**: a table of every set that was done, in local time, and one JSON file with every table as it is stored. Tables whose name starts with `sync_` are about the device and its account: they are in no file.
+- **Import** (`store/src/taken.rs`, `api/src/taken.rs`). The file becomes a database of its own in memory, at the schema it was written with, and is migrated like any other; then every workout, run, program, gym and setting is read once as the screens do. Only a file that passes is offered. *Add* passes over every id that was ever used here (also what was deleted), keeps the settings and the run that goes on here, and brings a workout only with all its commands; a program that is here in another version stays, and the version of the file is kept hidden for the runs that go by it. *Replace* takes the place of everything in one transaction. Both make a backup first where there are backups; a browser offers to save a file.
 - **Delete everything** empties every table and the file itself (`VACUUM`) and deletes the backups on the device.
 
 ## D6. Sync (A1, A2, A5, A11)

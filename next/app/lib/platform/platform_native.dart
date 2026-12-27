@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'pick_file.dart';
 import 'platform.dart';
 
 Future<Device> openDevice(String? folder, {bool keep = true}) async {
@@ -51,10 +52,10 @@ class _NativeDevice implements Device {
   void keepAwake(bool on) {}
 
   @override
-  Future<bool> shareFile(String name, String text, {required String type}) async {
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
     final folder = await getTemporaryDirectory();
     final file = File('${folder.path}/$name');
-    await file.writeAsString(text, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     try {
       final result = await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: type)]),
@@ -65,6 +66,9 @@ class _NativeDevice implements Device {
       file.delete().ignore();
     }
   }
+
+  @override
+  Future<String?> pickTextFile() => pickText();
 
   @override
   Future<void> openUrl(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);

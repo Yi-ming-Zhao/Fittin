@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use common::*;
 use fittin_api::Core;
-use fittin_api::wire::{Change, DoneSet, Request, Response};
+use fittin_api::wire::{Change, DoneSet, Request, Response, VolumeBy};
 
 /// The middle of five timings of one request, in milliseconds.
 fn time(core: &mut Core, mut ask: impl FnMut(&mut Core, usize) -> (Duration, Response)) -> f64 {
@@ -103,6 +103,24 @@ fn requests_on_a_run_of_three_hundred_workouts() {
             "{size:>8} {home:>6.1} {day:>6.1} {start:>6.1} {command:>8.1} {workout:>8.1} \
              {history:>8.1} {preview:>8.1}"
         );
+        let workouts: Vec<String> = (0..done).map(|at| format!("w{at:03}")).collect();
+        let exercise = || "squat".to_string();
+        for (name, request) in [
+            ("Progress", Request::Progress { offset_minutes: 540 }),
+            (
+                "ExerciseProgress",
+                Request::ExerciseProgress { exercise: exercise(), offset_minutes: 540 },
+            ),
+            ("MilestoneFeed", Request::MilestoneFeed { offset_minutes: 540 }),
+            ("Volume", Request::Volume { by: VolumeBy::Week, offset_minutes: 540 }),
+            ("Volume, plan", Request::Volume { by: VolumeBy::PlanWeek, offset_minutes: 540 }),
+            ("MuscleLoad", Request::MuscleLoad { days: 28, offset_minutes: 540 }),
+            ("WorkSets", Request::WorkSets { exercise: exercise(), workouts }),
+            ("TrainingDays", Request::TrainingDays { offset_minutes: 540 }),
+        ] {
+            let spent = time(&mut core, |core, _| timed(core, request.clone()));
+            println!("{:>24} {spent:>6.1}", name);
+        }
     }
 }
 

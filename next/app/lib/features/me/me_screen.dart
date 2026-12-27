@@ -12,6 +12,7 @@ import '../../app/version.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../design/gallery.dart';
+import '../cardio/activities_screen.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
 import 'backups_screen.dart';
@@ -133,6 +134,12 @@ class _MeScreenState extends State<MeScreen> {
               label: s.ms('restSignal'),
               value: restSignalText(s, app.settings),
               onTap: () => showRestSignalSheet(context),
+            ),
+            SettingsRow(
+              key: const Key('me-cardio'),
+              icon: Icons.directions_run_rounded,
+              label: s.ms('cardioActivities'),
+              onTap: () => _open(const ActivitiesScreen.library()),
             ),
             SettingsRow(
               key: const Key('me-converter'),

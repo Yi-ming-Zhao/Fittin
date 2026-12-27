@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import 'pick_file.dart';
 import 'platform.dart';
 
 const _key = 'fittin.prefs';
@@ -108,8 +110,8 @@ class _WebDevice implements Device {
   }
 
   @override
-  Future<bool> shareFile(String name, String text, {required String type}) async {
-    final blob = web.Blob([text.toJS].toJS, web.BlobPropertyBag(type: '$type;charset=utf-8'));
+  Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
+    final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));
     final url = web.URL.createObjectURL(blob);
     final link = web.document.createElement('a') as web.HTMLAnchorElement
       ..href = url
@@ -122,6 +124,9 @@ class _WebDevice implements Device {
     Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
     return true;
   }
+
+  @override
+  Future<String?> pickTextFile() => pickText();
 
   @override
   Future<void> openUrl(Uri url) async => web.window.open('$url', '_blank', 'noopener');

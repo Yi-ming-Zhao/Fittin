@@ -28,6 +28,7 @@ import 'package:fittin/widgets/finder_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_phone.dart' show onePixel;
 import 'helpers.dart';
 
 extension on Harness {
@@ -62,17 +63,19 @@ extension on Harness {
   Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
 }
 
-/// The core, as slow as a test wants.
-class _SlowChannel implements CoreChannel {
-  _SlowChannel(this.real, this.open);
+/// The core, as slow as a test wants, or refusing everything.
+class _BadChannel implements CoreChannel {
+  _BadChannel(this.real, {this.open});
 
   final CoreChannel real;
-  final Future<void> open;
+  final Future<void>? open;
+  bool failing = false;
 
   @override
   Future<Uint8List> send(Uint8List request) async {
     await open;
-    return real.send(request);
+    if (!failing) return real.send(request);
+    return const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize();
   }
 
   @override
@@ -89,7 +92,7 @@ void main() {
       addTearDown(() => folder.deleteSync(recursive: true));
       final real = openCoreChannel(databasePath: '${folder.path}/fittin.db');
       final state = AppState(
-        core: Core(_SlowChannel(real, open.future)),
+        core: Core(_BadChannel(real, open: open.future)),
         device: TestDevice(),
         deviceLanguage: 'en',
       );
@@ -550,6 +553,98 @@ void main() {
       expect((jsonDecode(json) as Map)['data'], isA<Map<String, Object?>>());
     });
 
+    /// Me > Your data > Import a file, with [file] chosen.
+    Future<void> import(Harness app, String? file) async {
+      app.device.picked = file;
+      if (find.byKey(const Key('import')).evaluate().isEmpty) await app.openMe('me-data');
+      await app.tapKey('import');
+    }
+
+    /// The file of an app with one workout, whose data is deleted then.
+    Future<String> fileOfOne(Harness app) async {
+      await app.startProgram();
+      await app.finishDay();
+      final file = await app.ask(() => app.core.export(const ExportFormatJson()));
+      final home = await app.ask(app.core.deleteEverything);
+      await app.tester.runAsync(() => app.state.reloadAll(home));
+      await app.settle();
+      return file.text;
+    }
+
+    testWidgets('a file with everything brings it all into an empty app', (tester) async {
+      final app = await Harness.start(tester);
+      final file = await fileOfOne(app);
+      expect(app.state.home!.recent, isEmpty);
+      await import(app, null);
+      expect(find.byType(BottomSheet), findsNothing, reason: 'no file was chosen');
+      await import(app, file);
+      expect(find.byKey(const Key('import-add')), findsNothing, reason: 'there is one way only');
+      await app.tapKey('import-all');
+      expect(find.text(app.m('imported')), findsOneWidget, reason: screenText());
+      expect(app.state.home!.recent, hasLength(1));
+      expect(app.state.home!.run, isNotNull, reason: 'the program goes on');
+    });
+
+    testWidgets('a file is added to what is here, and that can be undone', (tester) async {
+      final app = await Harness.start(tester);
+      final file = await fileOfOne(app);
+      await app.startProgram();
+      await app.finishDay();
+      final run = app.state.home!.run!;
+      await import(app, file);
+      expect(find.text(app.m('newOnes', {'n': 1})), findsOneWidget, reason: screenText());
+      await app.tapKey('import-add');
+      expect(find.text(app.m('added1')), findsOneWidget, reason: screenText());
+      expect(app.state.home!.recent, hasLength(2));
+      expect(app.state.home!.run!.id, run.id, reason: 'the program here goes on');
+      await app.tapText(app.t('undo'));
+      expect(app.state.home!.recent, hasLength(1));
+
+      // What is here already is not added twice.
+      final own = await app.ask(() => app.core.export(const ExportFormatJson()));
+      await import(app, own.text);
+      expect(find.text(app.m('nothingNew')), findsOneWidget, reason: screenText());
+      expect(find.byKey(const Key('import-add')), findsNothing);
+    });
+
+    testWidgets('before a file replaces everything, a browser offers to save it', (tester) async {
+      final app = await Harness.start(tester);
+      final file = await fileOfOne(app);
+      await app.startProgram();
+      await app.finishDay();
+      await app.finishDay();
+      app.device.isWeb = true;
+      await import(app, file);
+      await app.tapKey('import-replace');
+      expect(find.text(app.m('goesN', {'n': 2})), findsOneWidget, reason: screenText());
+      await app.tapKey('import-save-first');
+      expect(find.text(app.m('savedFirst')), findsOneWidget);
+      expect(app.device.files.keys.single, startsWith('fittin-everything-'));
+      await app.tapKey('import-replace-yes');
+      expect(find.text(app.m('replaced')), findsOneWidget, reason: screenText());
+      expect(app.state.home!.recent, hasLength(1));
+      // The saved file has what was here.
+      await import(app, app.device.files.values.single);
+      await app.tapKey('import-add');
+      expect(app.state.home!.recent, hasLength(3));
+    });
+
+    testWidgets('a file that cannot be read back says why', (tester) async {
+      final app = await Harness.start(tester);
+      final whole = await app.ask(() => app.core.export(const ExportFormatJson()));
+      final table = await app.ask(() => app.core.export(const ExportFormatCsv()));
+      final newer = whole.text.replaceFirst('"fittin":1', '"fittin":2');
+      for (final (file, reason) in [
+        (table.text, 'refusedNotOurs'),
+        (newer, 'refusedNewer'),
+        (whole.text.substring(0, whole.text.length ~/ 2), 'refusedDamaged'),
+      ]) {
+        await import(app, file);
+        expect(find.text(app.m(reason)), findsOneWidget, reason: screenText());
+        await app.tapText(app.m('fine'));
+      }
+    });
+
     testWidgets('everything is deleted only after two answers', (tester) async {
       final app = await Harness.start(tester);
       await app.startProgram();
@@ -565,11 +660,13 @@ void main() {
       expect(find.text(app.m('deleteReallyQ')), findsOneWidget, reason: screenText());
       await app.tapText(app.m('keepAll'));
       expect((await app.ask(app.core.data)).workouts, 1);
+      app.phone.photos.files['photo'] = onePixel;
       await first();
       await tester.tap(find.text(app.m('deleteAll')).last);
       await app.settle();
       expect((await app.ask(app.core.data)).workouts, 0);
       expect(await app.ask(app.core.backups), isEmpty);
+      expect(app.phone.photos.files, isEmpty);
       expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
     });
   });
@@ -646,6 +743,30 @@ void main() {
     });
   });
 
+  testWidgets('a page that could not be read says so in its place, and can try again', (
+    tester,
+  ) async {
+    late final _BadChannel channel;
+    final app = await Harness.start(tester, wrap: (real) => channel = _BadChannel(real));
+    for (final (page, title) in [
+      ('me-gym', 'errGyms'),
+      ('me-milestones', 'errMilestones'),
+      ('me-backups', 'errBackups'),
+      ('me-data', 'errData'),
+    ]) {
+      await app.openTab('me');
+      await app.show(find.byKey(Key(page)));
+      channel.failing = true;
+      await app.tapKey(page);
+      await app.settle(frames: const Duration(milliseconds: 800));
+      expect(find.text(app.m(title)), findsOneWidget, reason: '$page: ${screenText()}');
+      channel.failing = false;
+      await app.tapText(app.t('retry'));
+      expect(find.text(app.m(title)), findsNothing, reason: page);
+      await app.back();
+    }
+  });
+
   test('both languages have every string of Me and the finder', () {
     expect(meEn.keys.toSet(), meZh.keys.toSet());
     expect(finderEn.keys.toSet(), finderZh.keys.toSet());
@@ -707,6 +828,17 @@ void main() {
         expectTargets(tester, sheet);
         await app.tap(find.byTooltip(app.t('close')).last);
       }
+      // A file read back in, and the question before it replaces everything.
+      app.device.picked = (await app.ask(() => app.core.export(const ExportFormatJson()))).text;
+      app.device.isWeb = true;
+      await app.openMe('me-data');
+      await app.tapKey('import');
+      expectTargets(tester, 'what is in the file');
+      await app.tapKey('import-replace');
+      expectTargets(tester, 'replacing everything');
+      await app.tap(find.byTooltip(app.t('close')).last);
+      await app.back();
+      app.device.isWeb = false;
       // The pages behind the pages.
       await app.openMe('me-exercises');
       await app.type('exercise-search', 'squat');

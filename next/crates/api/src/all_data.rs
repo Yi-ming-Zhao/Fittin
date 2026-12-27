@@ -1,12 +1,13 @@
 //! The lifter's data as a whole: how much there is, a file with all of it, and deleting it.
 
+use fittin_analytics::Day;
 use fittin_library::Origin;
 use fittin_plan::program::Role;
 use fittin_session::Workout;
 use serde_json::{Map, Value, json};
 
 use crate::convert::{ms, weight};
-use crate::numbers::{civil, offset_ms, set_e1rm, timed};
+use crate::numbers::{offset_ms, set_e1rm, timed};
 use crate::wire::{BackupContents, DataView, ExportFile, ExportFormat, Failure, WeightUnit};
 use crate::{Core, Shown, VERSION};
 
@@ -14,17 +15,14 @@ const DAY_MS: i64 = 86_400_000;
 const MINUTE_MS: i64 = 60_000;
 /// The version of the file with everything. It grows when an older app could no longer read
 /// the file.
-const FILE_VERSION: u32 = 1;
+pub(crate) const FILE_VERSION: u32 = 1;
 
 /// `2026-12-27` and `18:05`, of a local time.
 fn date_and_time(local_ms: i64) -> (String, String) {
-    let day = local_ms.div_euclid(DAY_MS);
-    let (year, month) = civil(day);
-    // The day of the month: how many days ago the month before ended.
-    let of_month = (1..=31).find(|back| civil(day - back) != (year, month)).unwrap_or(1);
+    let fittin_analytics::Date { year, month, day } = Day::at(local_ms, 0).date();
     let minutes = local_ms.rem_euclid(DAY_MS) / MINUTE_MS;
     let time = format!("{:02}:{:02}", minutes / 60, minutes % 60);
-    (format!("{year:04}-{month:02}-{of_month:02}"), time)
+    (format!("{year:04}-{month:02}-{day:02}"), time)
 }
 
 /// A field of a table: in quotes when it needs them. A text that a spreadsheet would take
@@ -151,6 +149,8 @@ impl Core {
 
     pub(crate) fn delete_everything(&mut self) -> Result<(), Failure> {
         self.store.erase()?;
+        // What is being recorded, or was about to be imported, is in memory too.
+        (self.live, self.upload) = (None, None);
         // The data first: when something fails after it, a backup is still there.
         self.delete_backups()?;
         self.add_built_in_plans()

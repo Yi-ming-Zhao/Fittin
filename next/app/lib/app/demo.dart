@@ -5,7 +5,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../bridge/core.dart';
-import '../platform/platform.dart';
 import 'preview.dart';
 
 /// `?demo=next&loading=1`: what a screen asks for itself never comes, so its loading state
@@ -30,7 +29,23 @@ class LoadingChannel implements CoreChannel {
     RequestMilestones() ||
     RequestGyms() ||
     RequestData() ||
-    RequestBackups() =>
+    RequestBackups() ||
+    RequestProgress() ||
+    RequestExerciseProgress() ||
+    RequestMilestoneFeed() ||
+    RequestVolume() ||
+    RequestMuscleLoad() ||
+    RequestWorkSets() ||
+    RequestTrainingDays() ||
+    RequestWorkoutsBetween() ||
+    RequestBody() ||
+    RequestPhotos() ||
+    RequestCardio() ||
+    RequestCardioActivities() ||
+    RequestCardioRecords() ||
+    RequestCardioRecord() ||
+    RequestRoute() ||
+    RequestRoutes() =>
       failing
           ? Future.value(
               const ResponseFailed(value: FailureStorage(detail: 'preview')).bincodeSerialize(),
@@ -93,18 +108,20 @@ Future<void> _fillMe(Core core) async {
   );
 }
 
-Future<void> fillDemo(Demo demo, Core core, Device device) async {
+Future<void> fillDemo(Demo demo, Core core) async {
   if (demo == Demo.empty) return;
   final now = DateTime.now();
   final ms = now.millisecondsSinceEpoch;
   await core.ask(RequestDemo(now: ms.toDouble(), offsetMinutes: now.timeZoneOffset.inMinutes));
+  await dressDemo(demo, core);
+}
+
+/// What the app adds to the core's made-up lifter.
+Future<void> dressDemo(Demo demo, Core core) async {
   await _fillMe(core);
   if (demo == Demo.next) {
     await core.ask(
       const RequestCommand(workout: _open, id: 'demo-put-away', changes: [ChangeDiscard()]),
     );
-    return;
   }
-  // The core's last set is a minute old, so its rest is still running.
-  device.prefs['rest'] = {'workout': _open, 'end': ms + 120000, 'seconds': 180};
 }

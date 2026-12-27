@@ -356,7 +356,7 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
     let plates = top.plates.as_ref().unwrap();
     assert_eq!((plates.bar, plates.collar_each, plates.both_sides), (lbs(45.0), lbs(0.0), true));
     let per_side: Vec<_> = plates.per_side.iter().map(|count| (count.plate, count.count)).collect();
-    assert_eq!(per_side, [(lbs(35.0), 1), (lbs(25.0), 1), (lbs(5.0), 1)]);
+    assert_eq!(per_side, [(lbs(45.0), 1), (lbs(10.0), 2)]);
     assert_eq!(top.why, Why::PercentOfOneRepMax { share: 0.8, max: kg(100.0) });
 }
 

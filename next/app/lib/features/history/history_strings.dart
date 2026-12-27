@@ -18,6 +18,7 @@ class HistoryStrings {
   String get emptyBody => _('Your finished workouts appear here.', '完成的训练会显示在这里。');
   String get errorTitle => _('History could not be read', '无法读取历史记录');
   String get errorBody => _('Your workouts are safe. Try again.', '你的训练记录没有丢失，请重试。');
+  String get calendar => _('Calendar', '日历');
   String get more => _('More', '更多');
   String get end => _('That is everything.', '已显示全部记录。');
 

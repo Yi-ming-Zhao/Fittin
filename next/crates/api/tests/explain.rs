@@ -28,10 +28,7 @@ fn a_share_of_a_training_max_is_explained_and_loaded() {
     // 42% of 142.5 kg is 59.85 kg: 60 kg is 20 kg of plates a side on the 20 kg bar.
     assert_eq!(set(&first, 0, 0), (kg(60.0), kg(59.85), of(0.42, 142.5), vec![(20.0, 1)]));
     // 56% is 79.8 kg: 80 kg.
-    assert_eq!(
-        set(&first, 0, 1),
-        (kg(80.0), kg(79.8), of(0.56, 142.5), vec![(20.0, 1), (10.0, 1)])
-    );
+    assert_eq!(set(&first, 0, 1), (kg(80.0), kg(79.8), of(0.56, 142.5), vec![(25.0, 1), (5.0, 1)]));
     // 70% is 99.75 kg: 100 kg, the three work sets alike.
     for index in 2..5 {
         assert_eq!(
@@ -72,7 +69,7 @@ fn a_share_of_a_one_rep_max_and_an_rpe_are_explained_and_loaded() {
         |reps: u32, rpe: f64, share: f64, max: f64| Why::Rpe { reps, rpe, share, max: kg(max) };
     assert_eq!(
         set(&first, 2, 0),
-        (kg(92.5), kg(91.44), rpe(6, 7.0, 0.762, 120.0), vec![(20.0, 1), (15.0, 1), (1.25, 1)])
+        (kg(92.5), kg(91.44), rpe(6, 7.0, 0.762, 120.0), vec![(25.0, 1), (10.0, 1), (1.25, 1)])
     );
     // A supported row is a machine: the nearest step of 2.5 kg, 52.24 kg as 52.5 kg.
     assert_eq!(set(&first, 3, 0), (kg(52.5), kg(52.24), rpe(10, 7.0, 0.653, 80.0), vec![]));
@@ -90,7 +87,7 @@ fn a_working_weight_and_its_step_are_explained_and_loaded() {
     assert_eq!(set(&first, 0, 0), (kg(72.5), kg(71.4), of(0.6, 119.0), vec![(25.0, 1), (1.25, 1)]));
     assert_eq!(
         set(&first, 0, 1),
-        (kg(82.5), kg(83.3), of(0.7, 119.0), vec![(20.0, 1), (10.0, 1), (1.25, 1)])
+        (kg(82.5), kg(83.3), of(0.7, 119.0), vec![(25.0, 1), (5.0, 1), (1.25, 1)])
     );
     assert_eq!(
         set(&first, 0, 2),

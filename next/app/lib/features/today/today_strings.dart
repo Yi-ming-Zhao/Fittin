@@ -32,6 +32,10 @@ class TodayStrings {
   String more(int n) => _('+ $n more', '还有 $n 个动作');
   String sets(int n) => _('$n set${n == 1 ? '' : 's'}', '$n 组');
   String upTo(String sets) => _('up to $sets', '最多 $sets');
+
+  /// The button of the trophy: milestones that were not looked at.
+  String get newMilestones => _('New milestones', '新里程碑');
+
   String get start => _('Start workout', '开始训练');
   String get startAgain => _('Do it again', '再练一次');
   String get doneThisWeek => _('Done this week', '本周已完成');
@@ -55,8 +59,6 @@ class TodayStrings {
   String get browse => _('Browse plans', '浏览计划');
   String get freeTraining => WorkoutStrings(s).freeTraining;
   String get cardio => _('Record cardio', '记录有氧');
-  String get coming => _('Coming in 2.0', '2.0 即将推出');
-  String get cardioComing => _('Cardio recording is still being built for 2.0.', '有氧记录正在为 2.0 开发。');
 
   String get dayFailed => _('The weights could not be read.', '无法读取这天的重量。');
 

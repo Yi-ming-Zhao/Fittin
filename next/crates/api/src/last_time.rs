@@ -16,6 +16,7 @@ use fittin_session::Workout;
 use crate::convert::{done, ms};
 use crate::home::day_of;
 use crate::wire::{DoneSet, Failure};
+use crate::workout::title;
 use crate::{Core, Shown};
 
 /// How many finished workouts are searched.
@@ -76,6 +77,12 @@ impl Core {
         let Some(source) = &workout.source else { return Ok(None) };
         let Some(run) = self.store.run(&source.run)? else { return Ok(None) };
         Ok(self.store.program(&run.program_id, run.program_version)?)
+    }
+
+    /// The name of the day a workout was started from; empty for one of the lifter's own.
+    pub(crate) fn title(&self, workout: &Workout, language: &str) -> Result<String, Failure> {
+        let program = self.program_of(workout)?;
+        Ok(title(workout, program.as_deref(), language))
     }
 
     /// Looks back from the newest finished workout for each of `sought`, and answers in

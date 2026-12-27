@@ -5,6 +5,7 @@ library;
 
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/me/me_strings.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/widgets/set_words.dart';
 import 'package:fittin/features/session/session_screen.dart';
@@ -13,6 +14,7 @@ import 'package:fittin/features/summary/summary_strings.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
@@ -37,12 +39,13 @@ extension on Harness {
     return set;
   }
 
-  SessionState get session => tester.state(find.byType(SessionScreen));
   String? get now => session.current?.set.id;
 }
 
 void main() {
-  testWidgets('a tap on Done logs the set as it shows, the next card is current', (tester) async {
+  testWidgets('a tap on Log set logs the set as it shows, the next card is current', (
+    tester,
+  ) async {
     final app = await Harness.start(tester);
     final workout = await app.openDay();
     final before = await app.sets(workout);
@@ -148,7 +151,7 @@ void main() {
     expect(app.now, sets[2].id);
 
     // Undo opens it again and goes back to it.
-    await app.tap(find.byTooltip(app.t('undo')));
+    await app.tap(find.byKey(const Key('dock-undo')));
     expect((await app.sets(workout))[1].skipped, isFalse);
     expect(app.now, sets[1].id);
   });
@@ -168,22 +171,6 @@ void main() {
     await gesture.up();
     await app.settle();
     expect(find.byKey(const Key('stamp-up')), findsNothing);
-  });
-
-  testWidgets('the rest runs out: said once, the chips come back, and it can be closed', (
-    tester,
-  ) async {
-    final app = await Harness.start(tester);
-    await app.openDay();
-    await app.tap(find.byKey(const Key('done')));
-    expect(find.byKey(const Key('rest-skip')), findsOneWidget);
-    await tester.pump(Duration(seconds: app.state.rest!.seconds + 1));
-    await tester.pump();
-    expect(app.device.beeps, 1);
-    expect(find.byKey(const Key('rest-skip')), findsNothing);
-    await app.tap(find.byKey(const Key('rest-close')));
-    expect(app.state.rest, isNull);
-    expect(find.byKey(const Key('rest')), findsNothing);
   });
 
   testWidgets('nothing is drawn while nothing changes, with a rest once a second', (tester) async {
@@ -228,46 +215,191 @@ void main() {
     await app.tap(find.byKey(const Key('weight-row')));
     await app.pad('102.5');
     expect((await app.sets(workout))[at].aimWeight, kg(102.5));
-    await app.tapText(app.t('onlyThis'));
+    await app.tap(find.byTooltip(app.t('onlyThis')));
     expect((await app.sets(workout))[at + 1].aimWeight, aim);
     await app.tap(find.byKey(const Key('weight-row')));
     await app.tapText('+2.5');
     expect((await app.sets(workout))[at].aimWeight, kg(105));
+
+    // The reps by their pad and one at a time, from 0 to 99.
+    Future<int?> step(IconData icon) async {
+      await app.tap(
+        find.descendant(of: find.byKey(const Key('reps-steps')), matching: find.byIcon(icon)),
+      );
+      return app.session.repsOf(app.session.current!.set);
+    }
+
+    await app.tap(find.byKey(const Key('reps-row')));
+    await app.pad('98');
+    expect([await step(Icons.add_rounded), await step(Icons.add_rounded)], [99, 99]);
+    await app.tap(find.byKey(const Key('reps-row')));
+    await app.pad('1');
+    expect([await step(Icons.remove_rounded), await step(Icons.remove_rounded)], [0, 0]);
   });
 
-  testWidgets('RPE: chosen, cleared by the same tap, and any value from the picker', (
+  testWidgets('a weight in pounds from the converter goes to the set', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    final work = await app.toWork();
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tapText(app.state.s.ss('convertLine'));
+    // The weight of the set, on a bar of the other unit.
+    final found = (await tester.runAsync(
+      () => app.core.convert(work.aimWeight!, const WeightUnitLbs()),
+    ))!;
+    await app.tapText(app.state.s.ms('useForSet'));
+    expect(app.session.weightOf(app.session.current!.set), found.loaded);
+    expect(found.loaded.unit, const WeightUnitLbs());
+  });
+
+  testWidgets('RPE on the ruler: tapped, cleared by the same tap, dragged, and any value', (
     tester,
   ) async {
     final app = await Harness.start(tester);
     final workout = await app.openDay();
-    expect(find.byType(RpeChips), findsNothing, reason: 'a warm-up has no RPE');
+    expect(find.byType(RpeRuler), findsNothing, reason: 'a warm-up has no RPE');
     final id = (await app.toWork()).id;
-    Finder chip(String rpe) => find.descendant(of: find.byType(RpeChips), matching: find.text(rpe));
-    await app.tap(chip('8.5'));
+    await app.rate(8.5);
     expect(app.session.rpe[id], 8.5);
-    await app.tap(chip('8.5'));
+    expect(find.text(app.t('rpe8_5')), findsOneWidget, reason: screenText());
+    await app.rate(8.5);
     expect(app.session.rpe[id], isNull);
-    await app.tap(chip('…'));
+    await app.rate(6);
+    expect(app.session.rpe[id], 6);
+    await app.rate(10, drag: true);
+    expect(app.session.rpe[id], 10);
+    await app.rate(7, drag: true);
+    expect(app.session.rpe[id], 7);
+    expect(app.now, id, reason: 'sliding on the ruler is not a swipe of the card');
+    // Its left end opens the whole scale.
+    await app.rate(5.5);
     await app.tap(find.byKey(const Key('rpe-4.5')));
     expect(app.session.rpe[id], 4.5);
-    await app.tap(chip('4.5'));
+    await app.rate(5.5);
     await app.tap(find.byKey(const Key('rpe-clear')));
     expect(app.session.rpe[id], isNull);
-    await app.tap(chip('9'));
-    await app.tap(find.byKey(const Key('done')));
-    Future<double?> logged() async =>
-        (await app.sets(workout)).firstWhere((set) => set.id == id).done!.rpe;
-    expect(await logged(), 9);
 
-    // During the rest the chips are those of the set just done.
-    expect(app.now, isNot(id));
-    await app.tap(chip('8'));
-    expect(await logged(), 8);
+    // A swipe up that begins on the ruler is one of the card, and logs the set.
+    final ruler = tester.getCenter(find.byKey(const Key('rpe-ruler')));
+    final swipe = await tester.startGesture(ruler);
+    for (var i = 0; i < 10; i++) {
+      await swipe.moveBy(const Offset(0, -14));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await swipe.up();
+    await app.settle();
+    expect((await app.sets(workout)).firstWhere((set) => set.id == id).done, isNotNull);
+    expect(app.session.rpe, isEmpty);
+  });
+
+  testWidgets('the ruler asks about the set just done until it has an answer', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final id = (await app.toWork()).id;
+    Future<double?> rpeOf(String id) async =>
+        (await app.sets(workout)).firstWhere((set) => set.id == id).done?.rpe;
+    String about() => tester.widget<Text>(find.byKey(const Key('rpe-of'))).data!;
+    final thisSet = app.state.s.ss('menuSet');
+    expect(about(), thisSet);
+
+    // Logged first, rated after it: the answer goes to the set done.
+    await app.tap(find.byKey(const Key('done')));
+    final second = app.now!;
+    expect(second, isNot(id));
+    expect(about(), startsWith('Set 1 · '));
+    await app.rate(8);
+    expect(await rpeOf(id), 8);
     expect(app.session.rpe, isEmpty, reason: 'the next set has none yet');
-    expect(find.text('RPE 8 · ${app.t('rpe8')}'), findsOneWidget, reason: screenText());
-    await app.tap(chip('8'));
-    expect(await logged(), isNull);
-    expect(find.text(app.state.s.ss('rpeAsk')), findsOneWidget);
+    // It can still be changed during the rest; after it the ruler is for the next set.
+    expect(about(), startsWith('Set 1 · '));
+    await app.rate(9);
+    expect(await rpeOf(id), 9);
+    final left = app.state.rest!.end! - app.state.nowMs();
+    await tester.pump(Duration(milliseconds: left.ceil() + 50));
+    await app.settle();
+    expect(about(), thisSet);
+    app.setClock();
+
+    // Rated first, then logged: the ruler goes on with the next set at once.
+    await app.rate(8.5);
+    expect(app.session.rpe[second], 8.5);
+    await app.tap(find.byKey(const Key('done')));
+    expect(await rpeOf(second), 8.5);
+    expect(about(), thisSet);
+    // A done set has its own ruler, whatever the rest says.
+    app.session.pick(id);
+    await app.settle();
+    expect(about(), thisSet);
+    await app.rate(9);
+    expect(await rpeOf(id), isNull, reason: 'tapped again');
+  });
+
+  testWidgets('the last set of a workout is asked about too, and the dock finishes', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    final view = (await tester.runAsync(() => app.core.workout(workout)))!;
+    final sets = [for (final entry in view.entries) ...entry.sets];
+    final sent = app.session.send(
+      (_) => [
+        for (final set in sets.take(sets.length - 1)) ChangeSkipSet(set: set.id, skipped: true),
+        ChangeAim(set: sets.last.id, weight: kg(20), reps: 10),
+      ],
+    );
+    await app.settle();
+    await sent;
+    expect(app.now, sets.last.id);
+    await app.tap(find.byKey(const Key('done')));
+    expect(app.now, isNull);
+    await app.rate(9);
+    expect((await app.sets(workout)).last.done!.rpe, 9);
+    await app.tap(find.byKey(const Key('dock-finish')));
+    await app.tap(find.byKey(const Key('finish-yes')));
+    expect(find.text(app.state.s.su('complete')), findsOneWidget, reason: screenText());
+  });
+
+  testWidgets('the sheet of a set keeps every tile in its place, dimmed when it cannot be used', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    Future<Map<String, bool>> tiles() async {
+      await app.tap(find.byKey(const Key('dock-more')));
+      final found = {
+        for (final tile in tester.widgetList<ActionTile>(find.byType(ActionTile)))
+          (tile.key! as ValueKey<String>).value.substring(5): tile.onTap != null,
+      };
+      await app.tap(find.byTooltip(app.t('close')).last);
+      return found;
+    }
+
+    const order = ['skip', 'add', 'note', 'clear', 'last', 'why', 'replace', 'exercises'];
+    final open = await tiles();
+    expect(open.keys, order);
+    expect(
+      [
+        for (final MapEntry(:key, :value) in open.entries)
+          if (!value) key,
+      ],
+      ['clear', 'last'],
+    );
+    await app.more('skip');
+    expect((await app.sets(workout)).first.skipped, isTrue);
+    await app.swipe(SwipeDirection.right);
+    await app.more('skip');
+    expect((await app.sets(workout)).first.skipped, isFalse, reason: 'brought back');
+    await app.tap(find.byKey(const Key('done')));
+    await app.swipe(SwipeDirection.right);
+    final done = await tiles();
+    expect(done.keys, order);
+    expect(
+      [
+        for (final MapEntry(:key, :value) in done.entries)
+          if (!value) key,
+      ],
+      ['skip', 'last'],
+    );
   });
 
   testWidgets('the last set asks for the reps when the plan says as many as possible', (
@@ -285,15 +417,38 @@ void main() {
     // Swiped up without a number: the card comes back and asks.
     await app.swipe(SwipeDirection.up);
     expect((await app.sets(workout))[entry.sets.length - 1].done, isNull);
-    await app.pad('7');
+    expect(find.text(app.state.s.ss('enterReps')), findsWidgets);
+    await app.pad('7', done: app.state.s.ss('logSetShort'));
     expect((await app.sets(workout))[entry.sets.length - 1].done!.reps, 7);
     expect(app.session.current!.entry.id, isNot(entry.id), reason: 'the next exercise');
+  });
+
+  testWidgets('which set it is, how to swipe, the plan and why, and a tap on the rail', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    final view = app.session.view!;
+    final (first, s) = (view.entries.first, app.state.s);
+    expect(find.text(s.ss('exerciseOf', {'i': 1, 'n': view.entries.length})), findsOneWidget);
+    expect(find.byKey(const Key('gesture-hint')), findsOneWidget);
+    final segment = find.byType(SetRail);
+    await tester.tapAt(
+      tester.getCenter(segment) + Offset(tester.getSize(segment).width / 2 - 8, 0),
+    );
+    await app.settle();
+    expect(app.now, first.sets.last.id);
+    final work = first.sets.where((set) => set.role is RoleWork).length;
+    expect(find.text('SET $work / $work'), findsOneWidget, reason: screenText());
+    expect(find.text(s.ss('roleAmrap')), findsOneWidget);
+    await app.tap(find.byKey(const Key('prescribed')));
+    expect(find.text(s.t('sugNeverChanges')), findsOneWidget, reason: screenText());
   });
 
   testWidgets('the classic list logs with the same commands', (tester) async {
     final app = await Harness.start(tester);
     final workout = await app.openDay();
-    await app.tap(find.byTooltip(app.t('menu')));
+    await app.tap(find.byKey(const Key('dock-more')));
     await app.tapText(app.state.s.ss('modeClassic'));
     await app.tap(find.byTooltip(app.t('close')).last);
     expect(app.state.logsInList, isTrue);
@@ -307,7 +462,7 @@ void main() {
     await app.tap(find.byKey(Key('set-row-${sets.first.id}')));
     expect(find.byKey(const Key('next-set')), findsOneWidget);
     await app.tap(find.byKey(Key('set-row-${sets[2].id}')));
-    await app.tap(find.byKey(const Key('skip')));
+    await app.more('skip');
     expect((await app.sets(workout))[2].skipped, isTrue);
   });
 
@@ -345,14 +500,13 @@ void main() {
       await app.pad('97.5');
       expect(find.byKey(const Key('offer')), findsOneWidget);
       await app.tapText(app.t('changeThem'));
-      await app.tap(find.byKey(const Key('rpe-pill')));
-      await app.tap(find.byKey(const Key('rpe-8')));
+      await app.rate(8);
       await app.tap(find.byKey(const Key('done')));
-      expect(find.byKey(const Key('rest-plus')), findsOneWidget);
-      await app.tap(find.byKey(const Key('exercise-title')));
-      await app.tap(find.byTooltip(app.t('close')).last);
-      await app.tap(find.byKey(const Key('rest-skip')));
-      await app.tap(find.byKey(const Key('prescribed')));
+      for (final key in ['rest', 'exercise-title', 'dock-more', 'prescribed']) {
+        await app.tap(find.byKey(Key(key)));
+        await app.tap(find.byTooltip(app.t('close')).last);
+      }
+      await app.more('replace');
       await app.tap(find.byTooltip(app.t('close')).last);
       // Every exercise once, then the classic list.
       for (final entry in app.session.view!.entries) {
@@ -383,13 +537,16 @@ void main() {
         }
       }
 
-      check(['reps-row', 'done', 'skip']);
+      const between = ['reps-row', 'weight-steps', 'reps-steps', 'done', 'dock-undo', 'dock-more'];
+      check(between);
       for (final button in find.byType(StepButton).evaluate()) {
         final box = tester.getSize(find.byWidget(button.widget));
         expect(box.shortestSide, greaterThanOrEqualTo(Targets.gym));
       }
       await app.tap(find.byKey(const Key('done')));
-      check(['reps-row', 'rest-plus', 'rest-skip', 'done', 'skip']);
+      check(between);
+      await app.toWork();
+      check([...between, 'rpe-ruler']);
       // A screen reader can do what the swipes do.
       final node = tester.getSemantics(find.byKey(const Key('set-card')));
       expect(node.getSemanticsData().customSemanticsActionIds, isNotEmpty);

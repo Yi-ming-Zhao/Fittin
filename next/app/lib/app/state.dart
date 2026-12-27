@@ -3,11 +3,13 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../bridge/core.dart';
 import '../design/design.dart';
+import '../platform/phone.dart';
 import '../platform/platform.dart';
 import 'format.dart';
 import 'look.dart';
@@ -15,42 +17,51 @@ import 'strings.dart';
 
 enum Phase { starting, ready, unavailable }
 
-/// A rest between sets. Its end is a time, so it goes on while the screen is left, and
-/// it is kept in the prefs, so it survives a reload.
+/// The two pages of the Body tab.
+enum BodyTabPage { body, cardio }
+
+/// The rest since the set done last in an open workout, counted up until the next one is
+/// done. The core says since when, so it is right after the app was away or closed.
 @immutable
 class RestTimer {
-  const RestTimer({required this.workout, required this.end, required this.seconds, this.set});
+  const RestTimer({
+    required this.workout,
+    required this.entry,
+    required this.set,
+    required this.since,
+    this.planned,
+  });
 
   final String workout;
 
-  /// The set whose end started it: undoing that set ends the rest too.
-  final String? set;
+  /// The set done last, and its exercise.
+  final String entry;
+  final String set;
 
   /// Milliseconds since 1970.
-  final double end;
+  final double since;
 
-  /// How long it was meant to be, for the bar.
-  final int seconds;
+  /// Seconds it is meant to last; null when nothing is planned.
+  final int? planned;
 
-  Map<String, Object?> toJson() => {
-    'workout': workout,
-    'end': end,
-    'seconds': seconds,
-    if (set != null) 'set': set,
-  };
+  /// When the planned rest is over.
+  double? get end => planned == null ? null : since + planned! * 1000;
 
-  static RestTimer? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final workout = json['workout'], end = json['end'], seconds = json['seconds'];
-    if (workout is! String || end is! num || seconds is! num) return null;
-    final set = json['set'];
-    return RestTimer(
-      workout: workout,
-      end: end.toDouble(),
-      seconds: seconds.toInt(),
-      set: set is String ? set : null,
-    );
-  }
+  /// Whole seconds from its start to [now].
+  int secondsAt(double now) => math.max(0, (now - since) ~/ 1000);
+
+  bool overAt(double now) => end != null && now >= end!;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RestTimer &&
+      other.workout == workout &&
+      other.set == set &&
+      other.since == since &&
+      other.planned == planned;
+
+  @override
+  int get hashCode => Object.hash(workout, set, since, planned);
 }
 
 class AppState extends ChangeNotifier implements LookStore {
@@ -61,12 +72,17 @@ class AppState extends ChangeNotifier implements LookStore {
     this.forcedLanguage,
     this.prepare,
     String? forcedPalette,
-  }) : design = DesignController(device, forcedPalette: forcedPalette) {
+    Phone? phone,
+  }) : design = DesignController(device, forcedPalette: forcedPalette),
+       phone = phone ?? openPhone() {
     design.store = this;
   }
 
   final Core core;
   final Device device;
+
+  /// Photos, positions and files.
+  final Phone phone;
 
   /// `en` or `zh`: what the device prefers, used until the lifter chooses.
   final String deviceLanguage;
@@ -101,9 +117,22 @@ class AppState extends ChangeNotifier implements LookStore {
   Strings get s => Strings(language);
   WeightUnit get unit => settings?.unit ?? const WeightUnitKg();
 
-  RestTimer? get rest => RestTimer.fromJson(device.prefs['rest']);
+  /// The time, in milliseconds since 1970. A test has a clock of its own.
+  double Function() nowMs = _now;
+  static double _now() => DateTime.now().millisecondsSinceEpoch.toDouble();
 
-  /// Beeps and vibrates when the rest is over, on whatever screen is open.
+  /// Nobody rests longer than this: the workout was left open. In seconds.
+  static const _restForgotten = 3600;
+
+  RestTimer? _rest;
+
+  /// The rest that is counted now, on every screen.
+  RestTimer? get rest {
+    final rest = _rest;
+    return rest == null || rest.secondsAt(nowMs()) > _restForgotten ? null : rest;
+  }
+
+  /// Sounds and vibrates when the planned rest is over, on whatever screen is open.
   Timer? _restAlarm;
 
   /// Stops what runs on its own, for a test that ends.
@@ -112,17 +141,70 @@ class AppState extends ChangeNotifier implements LookStore {
     _restAlarm = null;
   }
 
+  /// The rest of [workout] as the core just told it; none when it has none.
+  void showRest(String workout, RestView? view) {
+    if (view != null) {
+      _setRest(_timerOf(workout, view));
+    } else if (_rest?.workout == workout) {
+      _setRest(null);
+    }
+  }
+
+  /// The rest starts again now, for a set that was logged late.
+  void restartRest() {
+    final rest = _rest;
+    if (rest == null) return;
+    final from = nowMs();
+    device.prefs[_restFrom] = {'set': rest.set, 'from': from};
+    device.savePrefs();
+    _setRest(
+      RestTimer(
+        workout: rest.workout,
+        entry: rest.entry,
+        set: rest.set,
+        since: from,
+        planned: rest.planned,
+      ),
+    );
+  }
+
+  static const _restFrom = 'restFrom';
+
+  RestTimer _timerOf(String workout, RestView view) {
+    var since = view.since;
+    // Started again by hand after this very set.
+    if (device.prefs[_restFrom] case {'set': final set, 'from': final num from}
+        when set == view.set && from > since) {
+      since = from.toDouble();
+    }
+    return RestTimer(
+      workout: workout,
+      entry: view.entry,
+      set: view.set,
+      since: since,
+      planned: view.planned,
+    );
+  }
+
+  void _setRest(RestTimer? rest, {bool tell = true}) {
+    if (rest == _rest) return;
+    _rest = rest;
+    _setAlarm();
+    if (tell) notifyListeners();
+  }
+
   void _setAlarm() {
     _restAlarm?.cancel();
     _restAlarm = null;
-    final rest = this.rest;
-    if (rest == null) return;
-    final left = rest.end - DateTime.now().millisecondsSinceEpoch;
-    // A rest that ended while the app was closed does not beep now.
+    final end = _rest?.end;
+    if (end == null) return;
+    final left = end - nowMs();
+    // A rest that was over while the app was closed says nothing now.
     if (left <= 0) return;
     _restAlarm = Timer(Duration(milliseconds: left.ceil()), () {
       _restAlarm = null;
-      if (this.rest?.end != rest.end) return;
+      // Nor does one that was over while the phone slept.
+      if (nowMs() - end > 5000) return;
       if (settings?.restSound ?? true) device.beep();
       if (settings?.restVibration ?? true) device.vibrate();
     });
@@ -142,7 +224,6 @@ class AppState extends ChangeNotifier implements LookStore {
       design.adoptSettings(settings);
       _setHome(await core.home());
       phase = Phase.ready;
-      _setAlarm();
     } on CoreUnavailable catch (error) {
       phase = Phase.unavailable;
       unavailableDetail = error.detail;
@@ -180,12 +261,50 @@ class AppState extends ChangeNotifier implements LookStore {
     this.home = home;
     settings = home.settings;
     homeVersion++;
+    // The open workout in which a set was done last.
+    RestTimer? rest;
+    for (final card in home.open) {
+      final view = card.rest;
+      if (view == null) continue;
+      final timer = _timerOf(card.id, view);
+      if (rest == null || timer.since > rest.since) rest = timer;
+    }
+    _setRest(rest, tell: false);
   }
 
   /// Shows a new Home from an answer of the core.
   void showHome(Home home) {
     _setHome(home);
     notifyListeners();
+  }
+
+  /// The page of the Body tab that is open.
+  BodyTabPage get bodyPage =>
+      device.prefs['bodyPage'] == 'cardio' ? BodyTabPage.cardio : BodyTabPage.body;
+
+  void openBodyPage(BodyTabPage page) {
+    device.prefs['bodyPage'] = page.name;
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  /// Grows when something about the body or cardio changed behind the screen that shows it:
+  /// an undo from a message, an activity that was saved.
+  int bodyVersion = 0;
+
+  void bodyChanged() {
+    bodyVersion++;
+    notifyListeners();
+  }
+
+  /// Lets go of what the recorder holds.
+  VoidCallback? onErased;
+
+  /// The core has deleted everything: what is kept beside it goes too.
+  Future<void> erased() async {
+    onErased?.call();
+    await phone.photos.deleteAll();
+    bodyChanged();
   }
 
   /// Switches the shell to a tab from anywhere ("Go to today's workout").
@@ -200,10 +319,8 @@ class AppState extends ChangeNotifier implements LookStore {
   }
 
   /// After a backup was restored: every screen starts again from the first, the settings
-  /// and names are read again in the app's language, and a rest timer of a workout that may
-  /// no longer be there is stopped.
+  /// and names are read again in the app's language.
   Future<void> reloadAll(Home restored) async {
-    stopRest();
     navigator.currentState?.popUntil((route) => route.isFirst);
     tab = 'today';
     showHome(restored);
@@ -297,45 +414,6 @@ class AppState extends ChangeNotifier implements LookStore {
 
   @override
   void glass(double opacity) => change(() => core.setGlass(opacity));
-
-  void startRest(String workout, int seconds, {String? set}) {
-    final end = DateTime.now().millisecondsSinceEpoch + seconds * 1000.0;
-    device.prefs['rest'] = RestTimer(
-      workout: workout,
-      end: end,
-      seconds: seconds,
-      set: set,
-    ).toJson();
-    device.savePrefs();
-    _setAlarm();
-    notifyListeners();
-  }
-
-  void addRest(int seconds) {
-    final rest = this.rest;
-    if (rest == null) return;
-    final now = DateTime.now().millisecondsSinceEpoch.toDouble();
-    final end = (rest.end > now ? rest.end : now) + seconds * 1000;
-    final total = rest.seconds > ((end - now) / 1000).ceil()
-        ? rest.seconds
-        : ((end - now) / 1000).ceil();
-    device.prefs['rest'] = RestTimer(
-      workout: rest.workout,
-      end: end,
-      seconds: total,
-      set: rest.set,
-    ).toJson();
-    device.savePrefs();
-    _setAlarm();
-    notifyListeners();
-  }
-
-  void stopRest() {
-    if (device.prefs.remove('rest') == null) return;
-    device.savePrefs();
-    _setAlarm();
-    notifyListeners();
-  }
 }
 
 extension Again on State {

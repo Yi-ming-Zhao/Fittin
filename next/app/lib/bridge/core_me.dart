@@ -19,6 +19,12 @@ class PaletteRefused implements Exception {
   final List<PaletteCheck> checks;
 }
 
+/// A file that cannot be read back in. Nothing has changed.
+class FileRefused implements Exception {
+  const FileRefused(this.problem);
+  final FileProblem problem;
+}
+
 extension CoreMe on Core {
   Future<T> _as<T extends Response>(Request request) async {
     final response = await ask(request);
@@ -123,6 +129,20 @@ extension CoreMe on Core {
     // Without this mark at the start, a spreadsheet reads Chinese as noise. Dart drops it
     // from every text it reads, so the core cannot send it.
     return file.copyWith(text: '\u{feff}${file.text}');
+  }
+
+  /// What is in a file with everything. Throws [FileRefused] when it is not one.
+  Future<FileContents> fileContents(String text) async {
+    final response = await ask(RequestFileContents(text: text));
+    if (response is ResponseFileProblem) throw FileRefused(response.value);
+    return (response as ResponseFileContents).value;
+  }
+
+  /// Takes the data of such a file over. Throws [FileRefused] when it cannot.
+  Future<Home> takeFile(String text, TakeHow how) async {
+    final response = await ask(RequestTakeFile(text: text, how: how));
+    if (response is ResponseFileProblem) throw FileRefused(response.value);
+    return (response as ResponseHome).value;
   }
 
   Future<Home> deleteEverything() async =>

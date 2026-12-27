@@ -4,6 +4,8 @@
 /// follow the palette.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
@@ -65,6 +67,8 @@ FittinTheme _darkPalette({
   required Color dangerSubtle,
   required Color info,
   required Color infoSubtle,
+  required Color restWithin,
+  required Color restOver,
   required List<Color> chartSeries,
   required Color anatomyBase,
   required Color anatomyStroke,
@@ -108,6 +112,8 @@ FittinTheme _darkPalette({
   dangerSubtle: dangerSubtle,
   info: info,
   infoSubtle: infoSubtle,
+  restWithin: restWithin,
+  restOver: restOver,
   setCompleted: success,
   setSkipped: danger,
   setCurrent: accent,
@@ -169,6 +175,8 @@ final _obsidianBrass = _darkPalette(
   dangerSubtle: const Color(0xFF40201D),
   info: const Color(0xFFA58AD5),
   infoSubtle: const Color(0xFF2B2340),
+  restWithin: const Color(0xFF86CC6E),
+  restOver: const Color(0xFFF08B4C),
   chartSeries: const [
     Color(0xFFD8B56B),
     Color(0xFFA58AD5),
@@ -212,6 +220,8 @@ final _midnightCobalt = _darkPalette(
   dangerSubtle: const Color(0xFF401E21),
   info: const Color(0xFFC6A7FF),
   infoSubtle: const Color(0xFF30264F),
+  restWithin: const Color(0xFF91C97B),
+  restOver: const Color(0xFFF0A050),
   chartSeries: const [
     Color(0xFF8FB4FF),
     Color(0xFFC6A7FF),
@@ -257,6 +267,8 @@ final _bordeauxVelvet = _darkPalette(
   dangerSubtle: const Color(0xFF471E27),
   info: const Color(0xFFB49DDB),
   infoSubtle: const Color(0xFF332744),
+  restWithin: const Color(0xFFA5C77C),
+  restOver: const Color(0xFFEBA047),
   chartSeries: const [
     Color(0xFFE3A3AF),
     Color(0xFFD7B978),
@@ -309,6 +321,8 @@ final _porcelainInk = FittinTheme(
   dangerSubtle: const Color(0xFFF1D6D4),
   info: const Color(0xFF294873),
   infoSubtle: const Color(0xFFD8E0EC),
+  restWithin: const Color(0xFF376B37),
+  restOver: const Color(0xFF8A5B00),
   setCompleted: const Color(0xFF376B37),
   setSkipped: const Color(0xFFA33335),
   setCurrent: const Color(0xFF9E3A32),
@@ -377,6 +391,8 @@ final _espressoEmber = _darkPalette(
   dangerSubtle: const Color(0xFF421F1A),
   info: const Color(0xFFBFA4D8),
   infoSubtle: const Color(0xFF332641),
+  restWithin: const Color(0xFF9BC878),
+  restOver: const Color(0xFFF0CC60),
   chartSeries: const [
     Color(0xFFE98A52),
     Color(0xFFBFA4D8),
@@ -422,6 +438,8 @@ final _graphiteOrchid = _darkPalette(
   dangerSubtle: const Color(0xFF421F26),
   info: const Color(0xFF91A8D8),
   infoSubtle: const Color(0xFF242C45),
+  restWithin: const Color(0xFF9AC57B),
+  restOver: const Color(0xFFEF9E52),
   chartSeries: const [
     Color(0xFFC6A0DF),
     Color(0xFFE1A45F),
@@ -467,6 +485,8 @@ final _inkSaffron = _darkPalette(
   dangerSubtle: const Color(0xFF401E1B),
   info: const Color(0xFFA58AD0),
   infoSubtle: const Color(0xFF2B2340),
+  restWithin: const Color(0xFF88C86A),
+  restOver: const Color(0xFFF08A48),
   chartSeries: const [
     Color(0xFFE2B85D),
     Color(0xFFA58AD0),
@@ -512,6 +532,8 @@ final _oliveManuscript = _darkPalette(
   dangerSubtle: const Color(0xFF3D1F1B),
   info: const Color(0xFFAA8FC9),
   infoSubtle: const Color(0xFF2E2540),
+  restWithin: const Color(0xFF6CC265),
+  restOver: const Color(0xFFEE955A),
   chartSeries: const [
     Color(0xFFBEC17A),
     Color(0xFFD58662),
@@ -527,6 +549,25 @@ final _oliveManuscript = _darkPalette(
   loadLow: const Color(0xFF5C5140),
   loadHigh: const Color(0xFFD9855C),
 );
+
+// The last of each is a teal, for an accent that is green itself.
+const _greens = [Color(0xFF6CC265), Color(0xFFA5C77C), Color(0xFF66C7CF)];
+const _darkGreens = [Color(0xFF376B37), Color(0xFF4F6A1E), Color(0xFF006C7A)];
+const _ambers = [Color(0xFFF08B4C), Color(0xFFF0CC60)];
+const _darkAmbers = [Color(0xFF8A5B00), Color(0xFF9C4A12)];
+
+double _contrast(Color first, Color second) {
+  final a = first.computeLuminance(), b = second.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
+
+/// [wanted], or the first of [others] when it looks like one of [near]: the two colours of
+/// the rest have to differ from each other and from the accent also in a lifter's palette.
+Color _apart(Color wanted, List<Color> near, Color surface, List<Color> others) {
+  bool good(Color color) =>
+      _contrast(color, surface) >= 3 && near.every((one) => looksApart(color, one));
+  return [wanted, ...others].firstWhere(good, orElse: () => wanted);
+}
 
 FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
   final baseId = FittinPaletteRegistry.decode(palette.basePaletteKey);
@@ -547,6 +588,7 @@ FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
   final surfaceHi = mix(surface, fg, dark ? 0.09 : 0.045);
   final border = mix(surface, fg, dark ? 0.22 : 0.18);
   final borderHi = mix(surface, fg, dark ? 0.48 : 0.54);
+  final restWithin = _apart(success, [accent], surface, dark ? _greens : _darkGreens);
   return FittinTheme(
     paletteId: baseId,
     customId: palette.id,
@@ -582,6 +624,8 @@ FittinTheme themeFromCustomPalette(CustomThemePalette palette) {
     dangerSubtle: mix(surface, danger, dark ? 0.20 : 0.12),
     info: cardio,
     infoSubtle: mix(surface, cardio, dark ? 0.18 : 0.10),
+    restWithin: restWithin,
+    restOver: _apart(warning, [accent, restWithin], surface, dark ? _ambers : _darkAmbers),
     setCompleted: success,
     setSkipped: danger,
     setCurrent: accent,
@@ -698,6 +742,29 @@ Color parseHexColor(String source) {
 
 String colorToHex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+/// Whether an eye tells two colours apart at a glance, as lines and numbers on the same
+/// ground: at least 0.095 apart in OKLab.
+bool looksApart(Color first, Color second) {
+  final a = _okLab(first), b = _okLab(second);
+  final dl = a.$1 - b.$1, da = a.$2 - b.$2, db = a.$3 - b.$3;
+  return math.sqrt(dl * dl + da * da + db * db) >= 0.095;
+}
+
+(double, double, double) _okLab(Color color) {
+  double linear(double c) =>
+      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  final r = linear(color.r), g = linear(color.g), b = linear(color.b);
+  double root(double x) => math.pow(x, 1 / 3).toDouble();
+  final l = root(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  final m = root(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  final s = root(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return (
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  );
+}
 
 /// Fixed colours of physical equipment, the same in every palette so plates are
 /// recognised at a glance (1.6 `domain_color_palettes.dart`).
