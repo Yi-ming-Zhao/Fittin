@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    AccountOwner, AccountView, Change, Conflict, ConflictAbout, ConflictShows, DoneSet, GymForm,
-    OtherAccount, Request, Response, Role, Status,
+    AccountOwner, AccountView, BackupCard, BackupWhy, Change, Conflict, ConflictAbout,
+    ConflictShows, DoneSet, Failure, GymForm, OtherAccount, Request, Response, Role, Status,
 };
 
 fn owner(id: &str) -> AccountOwner {
@@ -354,15 +354,6 @@ fn two_accounts_on_one_device_never_mix() {
     assert_eq!(other, Response::OtherAccount(expected));
     assert_eq!(account(&mut core).owner, Some(owner("u1")), "nothing happened yet");
 
-    let switch = |core: &mut Core, to: &str| {
-        let device = format!("of {to}");
-        let request =
-            Request::SwitchAccount { account: owner(to), device, device_name: "Phone".into() };
-        match core.answer(request) {
-            Response::Account(view) => view,
-            other => panic!("{other:?}"),
-        }
-    };
     let view = switch(&mut core, "u2");
     assert_eq!((view.owner, view.waiting_workouts), (Some(owner("u2")), 0));
     let first = home(&mut core);
@@ -392,6 +383,145 @@ fn leaving_the_account_keeps_the_data() {
     let mut next = Server::default();
     next.sync(&mut core);
     assert_eq!(next.events.iter().filter(|event| event["kind"] == "workout").count(), 1);
+}
+
+fn switch(core: &mut Core, to: &str) -> AccountView {
+    let device = format!("of {to}");
+    let request =
+        Request::SwitchAccount { account: owner(to), device, device_name: "Phone".into() };
+    match core.answer(request) {
+        Response::Account(view) => view,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn train(core: &mut Core, id: &str) {
+    let started = core.answer(Request::StartWorkout { id: id.into(), day: None });
+    assert!(matches!(started, Response::Workout(_)), "{started:?}");
+}
+
+fn open_workouts(core: &mut Core) -> Vec<String> {
+    home(core).open.into_iter().map(|card| card.id).collect()
+}
+
+fn backups(core: &mut Core) -> Vec<BackupCard> {
+    let Response::Backups(backups) = core.answer(Request::Backups) else { panic!() };
+    backups
+}
+
+/// `u2` has data aside, and `u1`, who trains here, deletes the account.
+fn left_beside_another(core: &mut Core) {
+    set_clock(START);
+    open(core, "u2", "b");
+    train(core, "of u2");
+    switch(core, "u1");
+    train(core, "of u1");
+    core.answer(Request::LeaveAccount);
+}
+
+#[test]
+fn what_nobody_owns_is_not_given_to_an_account_with_data_of_its_own() {
+    let dir = TempDir::new("nobody");
+    let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
+    left_beside_another(&mut core);
+    let before = backups(&mut core).len();
+
+    assert!(matches!(open(&mut core, "u2", "x"), Response::Account(_)));
+    assert_eq!(account(&mut core).owner, Some(owner("u2")));
+    assert_eq!(open_workouts(&mut core), ["of u2"]);
+    let made = backups(&mut core);
+    assert_eq!((made.len(), &made[0].why), (before + 1, &BackupWhy::BeforeRestore));
+
+    // There and back, as often as they like.
+    for _ in 0..2 {
+        switch(&mut core, "u1");
+        assert!(open_workouts(&mut core).is_empty(), "the account is new here");
+        switch(&mut core, "u2");
+        assert_eq!(open_workouts(&mut core), ["of u2"]);
+    }
+
+    // What was nobody's can be had back, and what `u2` did since is not lost by it.
+    train(&mut core, "later");
+    wait(1_000.0);
+    core.answer(Request::RestoreBackup { name: made[0].name.clone() });
+    assert_eq!(account(&mut core).owner, None);
+    assert_eq!(open_workouts(&mut core), ["of u1"]);
+    wait(1_000.0);
+    open(&mut core, "u2", "y");
+    let mut own = open_workouts(&mut core);
+    own.sort();
+    assert_eq!(own, ["later", "of u2"]);
+}
+
+#[test]
+fn without_a_backup_nobodys_data_stays_where_it_is() {
+    let dir = TempDir::new("nobody-full");
+    let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
+    left_beside_another(&mut core);
+    // Nothing can be written to a folder that is a file.
+    std::fs::remove_dir_all(dir.file("backups")).unwrap();
+    std::fs::write(dir.file("backups"), "").unwrap();
+    let answer = open(&mut core, "u2", "x");
+    assert!(matches!(answer, Response::Failed(Failure::Storage { .. })), "{answer:?}");
+    assert_eq!(account(&mut core).owner, None);
+    assert_eq!(open_workouts(&mut core), ["of u1"]);
+
+    std::fs::remove_file(dir.file("backups")).unwrap();
+    open(&mut core, "u2", "x");
+    assert_eq!(open_workouts(&mut core), ["of u2"]);
+}
+
+#[test]
+fn where_there_are_no_backups_an_account_finds_its_own_data_too() {
+    let mut core = Core::in_memory(clock).unwrap();
+    left_beside_another(&mut core);
+    open(&mut core, "u2", "x");
+    assert_eq!(open_workouts(&mut core), ["of u2"]);
+    switch(&mut core, "u1");
+    switch(&mut core, "u2");
+    assert_eq!(open_workouts(&mut core), ["of u2"]);
+}
+
+#[test]
+fn an_account_without_data_here_gets_what_nobody_owns() {
+    let mut core = Core::in_memory(clock).unwrap();
+    left_beside_another(&mut core);
+    open(&mut core, "u3", "x");
+    assert_eq!(open_workouts(&mut core), ["of u1"]);
+    switch(&mut core, "u2");
+    assert_eq!(open_workouts(&mut core), ["of u2"]);
+}
+
+#[test]
+fn an_account_that_cannot_be_opened_changes_nothing() {
+    let mut core = signed_in("a");
+    train(&mut core, "w1");
+    for id in ["", " u2"] {
+        let device_name = "Phone".to_string();
+        let request =
+            Request::SwitchAccount { account: owner(id), device: "d".into(), device_name };
+        refused(core.answer(request));
+        assert_eq!(account(&mut core).owner, Some(owner("u1")));
+        assert_eq!(open_workouts(&mut core), ["w1"]);
+    }
+}
+
+#[test]
+fn a_recording_stays_with_whoever_makes_it() {
+    let mut core = signed_in("a");
+    set_clock(START);
+    let started = core.answer(Request::StartRecording {
+        id: "rec".into(),
+        activity: "cardio:cycling".into(),
+        at: START,
+        ticks: START,
+        auto_pause: false,
+    });
+    assert!(matches!(started, Response::Recording(_)), "{started:?}");
+    switch(&mut core, "u2");
+    refused(core.answer(Request::Recording { id: "rec".into() }));
+    switch(&mut core, "u1");
+    assert!(matches!(core.answer(Request::Recording { id: "rec".into() }), Response::Recording(_)));
 }
 
 #[test]

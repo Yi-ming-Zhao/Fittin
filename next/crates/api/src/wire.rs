@@ -917,10 +917,11 @@ pub enum Request {
     /// [`Response::Account`], like [`Request::LeaveAccount`].
     Account,
     /// The lifter signed in, or the app starts while they are. The data here becomes part of
-    /// the account with the next sync. `device` is a new unique id; it is only used when this
-    /// data has none. Answered with [`Response::Account`], or with
-    /// [`Response::OtherAccount`] when the data here is somebody else's, and nothing is
-    /// changed.
+    /// the account with the next sync. When it belongs to nobody and the account has data of
+    /// its own aside here, that comes back instead, and what was here is in a backup.
+    /// `device` is a new unique id; it is only used when this data has none. Answered with
+    /// [`Response::Account`], or with [`Response::OtherAccount`] when the data here is
+    /// somebody else's, and nothing is changed.
     OpenAccount {
         account: AccountOwner,
         device: String,

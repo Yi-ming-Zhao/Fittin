@@ -8,6 +8,7 @@
 //!   restore, so a restore can itself be taken back. [`expired`] thins them out with time.
 //!
 //! The private check-ins ([`check_ins`]) are in no copy, and a restore leaves them as they are.
+//! It also leaves the data of others who use this device as it is.
 //!
 //! A copy is first written under another name, checked, and only then given its name, so a
 //! file with the name of a backup is always a whole one.
@@ -434,8 +435,7 @@ mod files {
         let mut from = Connection::open(work)?;
         from.pragma_update(None, "foreign_keys", "ON")?;
         crate::migrations::migrate(&mut from)?;
-        // They are in no backup, so those of today stay.
-        crate::check_ins::carry_to_backup(&store.conn, &from)?;
+        crate::aside::carry_to_backup(&mut store.conn, &from)?;
         super::replace(store, &mut from)
     }
 
