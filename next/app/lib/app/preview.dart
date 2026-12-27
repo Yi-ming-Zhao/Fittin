@@ -94,6 +94,3 @@ class Preview {
     );
   }
 }
-
-/// The settings show a link to the gallery in debug and preview builds.
-bool get showGalleryLink => Preview.current.any;

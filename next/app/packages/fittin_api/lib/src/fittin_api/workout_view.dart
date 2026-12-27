@@ -16,6 +16,7 @@ class WorkoutView {
     required this.ignored,
     required this.effects,
     required this.totals,
+    required this.records,
     this.rest,
   });
 
@@ -34,6 +35,7 @@ class WorkoutView {
       ignored: TraitHelpers.deserializeVectorIgnoredChange(deserializer),
       effects: TraitHelpers.deserializeVectorEffect(deserializer),
       totals: Totals.deserialize(deserializer),
+      records: TraitHelpers.deserializeVectorNewRecord(deserializer),
       rest: TraitHelpers.deserializeOptionRestView(deserializer),
     );
     deserializer.decreaseContainerDepth();
@@ -61,6 +63,7 @@ class WorkoutView {
   final List<IgnoredChange> ignored;
   final List<Effect> effects;
   final Totals totals;
+  final List<NewRecord> records;
   final RestView? rest;
 
   WorkoutView copyWith({
@@ -76,6 +79,7 @@ class WorkoutView {
     List<IgnoredChange>? ignored,
     List<Effect>? effects,
     Totals? totals,
+    List<NewRecord>? records,
     RestView? Function()? rest,
   }) {
     return WorkoutView(
@@ -91,6 +95,7 @@ class WorkoutView {
       ignored: ignored ?? this.ignored,
       effects: effects ?? this.effects,
       totals: totals ?? this.totals,
+      records: records ?? this.records,
       rest: rest == null ? this.rest : rest(),
     );
   }
@@ -109,6 +114,7 @@ class WorkoutView {
     TraitHelpers.serializeVectorIgnoredChange(ignored, serializer);
     TraitHelpers.serializeVectorEffect(effects, serializer);
     totals.serialize(serializer);
+    TraitHelpers.serializeVectorNewRecord(records, serializer);
     TraitHelpers.serializeOptionRestView(rest, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -137,6 +143,7 @@ class WorkoutView {
       && listEquals(ignored, other.ignored)
       && listEquals(effects, other.effects)
       && totals == other.totals
+      && listEquals(records, other.records)
       && rest == other.rest;
   }
 
@@ -154,6 +161,7 @@ class WorkoutView {
         ignored,
         effects,
         totals,
+        records,
         rest,
       );
 
@@ -175,6 +183,7 @@ class WorkoutView {
         'ignored: $ignored, '
         'effects: $effects, '
         'totals: $totals, '
+        'records: $records, '
         'rest: $rest'
         ')';
       return true;

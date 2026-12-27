@@ -109,7 +109,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
         ("", GZCLP, vec![good()]),
     ];
     for (id, program, maxes) in wrong {
-        let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+        let request =
+            Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
         let detail = refused(core.answer(request.clone()));
         assert!(!detail.is_empty(), "{request:?}");
         assert_eq!(home(&mut core).run, None, "{request:?}");
@@ -124,7 +125,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
             lift: "squat".into(),
             name: squat.name.clone(),
             kind: MaxKind::FiveRepMax,
-            max: Some(kg(100.0))
+            max: Some(kg(100.0)),
+            needed: true,
         }
     );
     assert!(run.maxes[1..].iter().all(|max| max.max.is_none()), "{:?}", run.maxes);
@@ -332,8 +334,8 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
     core.answer(Request::SetUnit { unit: fittin_api::WeightUnit::Lbs });
     start_with(&mut core, "r", TSA, &[("squat", 100.0)]);
     let squat = &day(&mut core, 0).slots[0];
-    let loads: Vec<_> = squat
-        .sets
+    let sets = of_the_program(squat);
+    let loads: Vec<_> = sets
         .iter()
         .map(|set| match &set.target {
             Target::Load(load) => (load.weight, load.exact),
@@ -350,7 +352,7 @@ fn a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates() {
             (lbs(150.0), kg(69.0))
         ]
     );
-    let Target::Load(top) = &squat.sets[0].target else { panic!() };
+    let Target::Load(top) = &sets[0].target else { panic!() };
     let plates = top.plates.as_ref().unwrap();
     assert_eq!((plates.bar, plates.collar_each, plates.both_sides), (lbs(45.0), lbs(0.0), true));
     let per_side: Vec<_> = plates.per_side.iter().map(|count| (count.plate, count.count)).collect();

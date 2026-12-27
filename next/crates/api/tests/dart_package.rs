@@ -20,8 +20,12 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/me.rs"]
+mod me;
 #[path = "dart_package/owned.rs"]
 mod owned;
+#[path = "dart_package/start.rs"]
+mod start;
 
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
@@ -59,7 +63,9 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Measurement>().unwrap();
     tracer.trace_simple_type::<wire::Technique>().unwrap();
     owned::trace(&mut tracer);
+    start::trace(&mut tracer);
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
+    me::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -244,11 +250,13 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
     let max = |lift: &str, kind, max| wire::MaxView {
         lift: lift.into(),
         name: lift.to_uppercase(),
+        needed: kind != TrainingMax,
         kind,
         max,
     };
     wire::RunView {
         id: "r1".into(),
+        program_id: "gzclp".into(),
         program: "GZCLP".into(),
         round: 1,
         block: 0,
@@ -273,6 +281,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
             max("deadlift", OneRepMax, Some(lbs(405.0))),
         ],
         proposals: vec![proposal()],
+        released: vec![start::released()],
     }
 }
 
@@ -361,6 +370,8 @@ fn planned_day() -> wire::PlannedDay {
         Why::PercentOfTopSet { share: 0.9, top_set: kg(150.0) },
         Why::Step { last: kg(80.0), by: kg(2.5), heavier: true },
         Why::PercentOfWorking { share: 0.5, working: lbs(185.0) },
+        Why::EmptyBar,
+        Why::WarmUp { share: 0.6, work: kg(140.0) },
     ];
     let mut sets = vec![
         set(Role::Warmup, Reps::Fixed { reps: 5 }, None, Target::Open),
@@ -486,6 +497,7 @@ fn exercise_view() -> wire::ExerciseView {
         form: exercise_form(),
         copied_from: Some(name("squat", "Squat")),
         deleted: true,
+        warm_ups: Some(false),
     }
 }
 
@@ -593,6 +605,7 @@ fn workout_view() -> wire::WorkoutView {
             Effect::ProgramDone,
         ],
         totals: totals(true),
+        records: start::records(),
         rest: Some(wire::RestView { planned: Some(180), ..rest_view() }),
     }
 }
@@ -700,6 +713,8 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
         id: id.into(),
         name: "Squat".into(),
         start,
+        weight: Some(kg(102.5)),
+        stage: Some("t1-3x5".into()),
         stages: vec![wire::StageView {
             id: "t1-3x5".into(),
             name: "3x5".into(),
@@ -720,6 +735,7 @@ fn program_view(program: wire::ProgramCard) -> wire::ProgramView {
             track("t4", TrackStart::OfTrack { share: 0.595, track: "Bench".into() }),
         ],
         maxes: run_view(wire::WeekKind::Normal).maxes,
+        stopped: Some(start::stopped()),
     }
 }
 
@@ -749,6 +765,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
                     wire::LiftMax { lift: "squat".into(), max: kg(100.0) },
                     wire::LiftMax { lift: "bench".into(), max: lbs(225.0) },
                 ],
+                weights: vec![],
             },
         ),
         ("end-run", Request::EndRun { run: "r1".into() }),
@@ -833,6 +850,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Request::StartPreview {
                 program: "gzclp".into(),
                 maxes: vec![wire::LiftMax { lift: "squat".into(), max: kg(100.0) }],
+                weights: vec![],
             },
         ),
         ("demo", Request::Demo { now: 1_766_000_000_000.0, offset_minutes: 540 }),
@@ -854,12 +872,20 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             },
         ));
     }
+    requests.extend(me::requests());
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
         formula: wire::Formula::Epley,
         display_name: Some("小明".into()),
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
     };
+    let plain = settings.clone();
     let trend = |change_30d| wire::LiftTrend {
         exercise: name("squat", "Squat"),
         e1rm: kg(152.5),
@@ -902,9 +928,11 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             language: "en".to_string(),
             formula,
             display_name,
+            ..plain.clone()
         })
     };
     requests.extend(owned::requests());
+    requests.extend(start::requests());
     let mut responses = vec![
         (
             "about",
@@ -922,6 +950,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Response::About(About { version: String::new(), schema: 0, plans: vec![] }),
         ),
         ("settings", formula(wire::Formula::Epley, None)),
+        ("settings-changed", Response::Settings(me::settings(settings.clone()))),
         ("settings-brzycki", formula(wire::Formula::Brzycki, Some("Sam".into()))),
         ("settings-landers", formula(wire::Formula::Landers, None)),
         ("settings-lombardi", formula(wire::Formula::Lombardi, None)),
@@ -1050,6 +1079,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ),
     ];
     responses.extend(owned::responses(program_view(program_card)));
+    responses.extend(start::responses());
+    responses.extend(me::responses());
     (requests, responses)
 }
 

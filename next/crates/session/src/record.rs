@@ -24,6 +24,9 @@ pub struct Start {
     /// The day of a program it was started from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
+    /// The gym it was started in, by its id. `None` before gyms were saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gym: Option<String>,
     /// The exercises and sets as they were suggested.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub entries: Vec<Entry>,

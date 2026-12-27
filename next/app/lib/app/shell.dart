@@ -7,10 +7,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/me/me_screen.dart';
 import '../features/plans/plans_screen.dart';
 import '../features/session/rest.dart';
 import '../features/today/today_screen.dart';
-import '../screens/settings_screen.dart';
 import 'open_workout.dart';
 import 'state.dart';
 
@@ -61,7 +61,7 @@ class _AppShellState extends State<AppShell> {
                   const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
                   const ComingTab(tab: 'pr', icon: Icons.trending_up_rounded),
                   const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
-                  const SettingsScreen(),
+                  const MeScreen(),
                 ].indexed)
                   _opened.contains(i) ? tab : const SizedBox.shrink(),
               ],

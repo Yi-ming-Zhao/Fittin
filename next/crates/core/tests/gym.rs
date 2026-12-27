@@ -207,6 +207,13 @@ fn check(change: impl FnOnce(&mut GymDoc)) -> Result<(), GymError> {
 }
 
 #[test]
+fn a_gym_counts_in_the_unit_of_its_collars() {
+    for unit in [WeightUnit::Kg, WeightUnit::Lbs] {
+        assert_eq!(Gym::standard("Gym", unit).unwrap().unit(), unit);
+    }
+}
+
+#[test]
 fn a_gym_needs_a_name_and_ids_of_the_right_length() {
     assert_eq!(check(|_| {}), Ok(()));
     assert_eq!(check(|doc| doc.name = String::new()), Err(GymError::Name));

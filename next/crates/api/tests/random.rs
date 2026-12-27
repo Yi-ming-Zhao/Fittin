@@ -9,9 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, EquipmentKind, ExerciseForm, ExerciseName, Failure, Formula, Grip, Laterality,
-    LiftMax, LoadMeaning, Measurement, Movement, Muscle, Pick, Position, Request, Response, Role,
-    Status, Weight, WeightUnit, WorkoutView, decode, encode,
+    BarForm, Change, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
+    ExportFormat, Failure, Formula, Grip, GymForm, Laterality, LiftMax, LoadForm, LoadMeaning,
+    LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart, Pick,
+    PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm, Status, TrackWeight,
+    Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -55,6 +57,12 @@ struct World {
     open: BTreeSet<String>,
     proposals: Vec<String>,
     lifts: Vec<String>,
+    /// The last form of a program, the last code of one, and the days given back.
+    form: Option<ProgramForm>,
+    code: String,
+    released: Vec<DayPlace>,
+    /// Every run that was asked for, also those that were refused.
+    runs: Vec<String>,
     next: usize,
 }
 
@@ -251,7 +259,16 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let id = world.fresh("c");
         return Request::Command { workout, id, changes: vec![Change::Finish] };
     }
-    match random.below(108) {
+    if random.one_in(10) {
+        return of_me(random);
+    }
+    // Days given back are rare, so one that waits is often used.
+    if !world.released.is_empty() && random.one_in(8) {
+        let which = random.pick(&[24, 26]);
+        return run_request(random, world, which);
+    }
+    match random.below(135) {
+        at @ 108.. => run_request(random, world, at - 108),
         0..=29 => {
             let workout = world.workout(random);
             let id = command_id(random, world, &workout);
@@ -355,7 +372,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             formula: random.pick(&[Formula::Epley, Formula::Brzycki, Formula::Wathan]),
         },
         99 => match start_run(random, world) {
-            Request::StartRun { program, maxes, .. } => Request::StartPreview { program, maxes },
+            Request::StartRun { program, maxes, .. } => {
+                Request::StartPreview { program, maxes, weights: vec![] }
+            }
             other => other,
         },
         98 => Request::Demo { now: clock(), offset_minutes: 0 },
@@ -364,6 +383,241 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         },
         _ => start_run(random, world),
     }
+}
+
+/// A request of the tab "Me". Deleting everything is not one of them: what the test knows
+/// would be gone.
+fn of_me(random: &mut Random) -> Request {
+    const GYMS: [&str; 5] = ["gym:kg", "gym:lb", "gym:1", "gym:2", "bar"];
+    match random.below(20) {
+        0 => Request::SetLogging { mode: random.pick(&[LoggingMode::Cards, LoggingMode::List]) },
+        1 => Request::SetRestSignal { sound: random.one_in(2), vibration: random.one_in(2) },
+        2 => {
+            Request::SetPalette { id: random.pick(&["inkSaffron", "user-palette:1", "no"]).into() }
+        }
+        3 => Request::SetGlass { opacity: random.pick(&[0.35, 0.72, 1.0, 0.2, f64::NAN]) },
+        4 => Request::CheckPalette { palette: palette(random) },
+        5 | 6 => Request::SavePalette { palette: palette(random) },
+        7 => Request::DeletePalette { id: random.pick(&["user-palette:1", "inkSaffron"]).into() },
+        8 => Request::Gyms,
+        9 | 10 => Request::SaveGym { id: random.pick(&GYMS).into(), form: gym_form(random) },
+        11 => Request::UseGym { id: random.pick(&GYMS).into() },
+        12 => Request::DeleteGym { id: random.pick(&GYMS).into() },
+        13 => Request::GymSample {
+            form: gym_form(random),
+            bar: random.pick(&[None, None, Some("bar".to_string())]),
+            wanted: weight(random),
+            pick: random.pick(&[Pick::Nearest, Pick::Heavier, Pick::Lighter]),
+        },
+        14 => Request::Convert {
+            weight: weight(random),
+            to: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]),
+        },
+        15 => Request::ExerciseUse { id: exercise(random).id },
+        16 => Request::Data,
+        17 => Request::BackupContents { name: "fittin-0000000000000001-v1-asked.db".into() },
+        _ => Request::Export {
+            format: random.pick(&[ExportFormat::Json, ExportFormat::Csv]),
+            offset_minutes: random.pick(&[0, 540, 1081]),
+        },
+    }
+}
+
+fn gym_form(random: &mut Random) -> GymForm {
+    let any = weight(random);
+    let unit = random.pick(&[WeightUnit::Kg, WeightUnit::Kg, WeightUnit::Lbs]);
+    let of = |value| Weight { value, unit };
+    let bars = 1 + random.below(2);
+    let row = WeightRow { first: of(2.5), last: of(50.0), step: of(2.5) };
+    GymForm {
+        name: random.pick(&["Iron House", "健身房", "Garage", ""]).into(),
+        collar_each: of(random.pick(&[0.0, 2.5])),
+        bars: ["bar", "bar:2"][..bars]
+            .iter()
+            .map(|id| BarForm {
+                id: id.to_string(),
+                name: "Bar".into(),
+                weight: of(random.pick(&[15.0, 20.0, 45.0])),
+                collar_each: None,
+                exercises: if random.one_in(3) { vec![exercise(random)] } else { vec![] },
+            })
+            .collect(),
+        main_bar: random.pick(&[Some("bar"), Some("bar"), Some("bar"), None]).map(Into::into),
+        plates: [25.0, 20.0, 10.0, 5.0, 2.5, 1.25]
+            .map(|size| PlatePairs { plate: of(size), pairs: random.pick(&[0, 1, 2, 4]) })
+            .into_iter()
+            .chain(random.one_in(8).then_some(PlatePairs { plate: any, pairs: 1 }))
+            .collect(),
+        dumbbells: if random.one_in(3) { vec![] } else { vec![row] },
+        kettlebells: vec![],
+    }
+}
+
+fn palette(random: &mut Random) -> Palette {
+    use PalettePart::*;
+    let colors = [
+        (Background, "#10130F"),
+        (Surface, "#191E18"),
+        (Foreground, "#EEF1EA"),
+        (MutedForeground, random.pick(&["#9DA597", "#9DA597", "#222222", "teal"])),
+        (Accent, "#C9A85C"),
+        (AccentInk, "#16120A"),
+        (Strength, "#E0915F"),
+        (Cardio, "#93A6E8"),
+        (Success, random.pick(&["#8CC37A", "#8CC37A", "#3FBFBF"])),
+        (Warning, "#E2B64E"),
+        (Danger, "#E57373"),
+    ];
+    Palette {
+        id: random.pick(&["user-palette:1", "user-palette:2", "forest"]).into(),
+        name: random.pick(&["Forest", "墨绿", ""]).into(),
+        base: random.pick(&["obsidianBrass", "obsidianBrass", "neon"]).into(),
+        dark: true,
+        colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
+    }
+}
+
+/// Requests about programs of the lifter, the start of a run and days given back.
+fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request {
+    let ids = ["user-program:1", "user-program:2", GZCLP, SHENSHI, "nope", ""];
+    let id = |random: &mut Random| random.pick(&ids).to_string();
+    let new_id = |random: &mut Random| random.pick(&ids[..3]).to_string();
+    let codes = [
+        world.code.clone(),
+        "fittin-plan:@gzclp-4day-12week".to_string(),
+        "fittin-plan:H4sIAAAA".to_string(),
+        "\u{0}膝".to_string(),
+    ];
+    let texts = ["Squat: 3x5 80%\nDip", "深蹲：1x1 @8, 4x3 -10%", "3x5", "Squat: 9999999x5", ""];
+    match which {
+        0 | 1 => Request::ProgramForm { id: Some(id(random)).filter(|id| !id.is_empty()) },
+        2 => Request::CheckProgram { form: program_form(random, world) },
+        3 | 4 => Request::SaveProgram {
+            form: program_form(random, world),
+            new_id: new_id(random),
+            as_copy: random.one_in(3),
+        },
+        5 => Request::CopyProgram { id: id(random), new_id: new_id(random) },
+        6 => Request::RenameProgram { id: id(random), name: text(random) },
+        7 => Request::DeleteProgram { id: id(random) },
+        8 => {
+            let form = program_form(random, world);
+            let day = form.blocks.into_iter().flat_map(|block| block.weeks);
+            let slots = day.flat_map(|week| week.days).flat_map(|day| day.slots);
+            Request::SetsText { groups: slots.flat_map(|slot| slot.groups).take(3).collect() }
+        }
+        9 => Request::ReadSets {
+            text: random.pick(&["3x5", "wu 2x5 50%, 1x1 @8", "3x", ","]).into(),
+        },
+        10 | 11 => {
+            let form = program_form(random, world);
+            let days = form.blocks.into_iter().flat_map(|block| block.weeks);
+            match days.flat_map(|week| week.days).next() {
+                Some(day) if which == 10 => Request::DayText { day },
+                Some(day) => Request::ReadDay { text: random.pick(&texts).into(), day },
+                None => Request::Programs,
+            }
+        }
+        12 => Request::ShareProgram { id: id(random) },
+        13 => Request::ShareForm { form: program_form(random, world) },
+        14 => Request::ReadCode { code: random.pick(&codes) },
+        15 => Request::ImportCode { code: random.pick(&codes), new_id: new_id(random) },
+        16 => {
+            let Request::StartRun { program, maxes, .. } = start_run(random, world) else {
+                return Request::Home;
+            };
+            Request::StartReview { program, maxes, weights: weights(random) }
+        }
+        17 => Request::FiveRepMax { one_rep_max: weight(random) },
+        18 => {
+            let known = world.runs.iter().cloned();
+            let runs: Vec<String> = known.chain(["nope".into()]).collect();
+            Request::ResumeRun { run: random.pick(&runs) }
+        }
+        19 => Request::SkipDay { id: world.fresh("s"), day: random.pick(&[0, 1, 2, 3, 9]) },
+        20 => {
+            let TrackWeight { track, weight } = first_weight(random);
+            Request::SetWorking { id: world.fresh("m"), track, weight }
+        }
+        21 | 22 => {
+            let workout = world.workout(random);
+            let id = command_id(random, world, &workout);
+            Request::ReleaseWorkout { workout, id }
+        }
+        23 => Request::PreviewRelease { workout: world.workout(random) },
+        25 => Request::SetWarmUps {
+            exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
+            on: random.one_in(2),
+        },
+        24 => Request::StartReleased { id: world.fresh("w"), at: released(random, world) },
+        _ => Request::SkipReleased { id: world.fresh("s"), at: released(random, world) },
+    }
+}
+
+fn released(random: &mut Random, world: &World) -> DayPlace {
+    let nowhere = DayPlace { round: 0, block: u32::MAX, week: 0, day: 1 };
+    let known = world.released.iter().copied();
+    random.pick(&known.chain([nowhere]).collect::<Vec<_>>())
+}
+
+fn first_weight(random: &mut Random) -> TrackWeight {
+    let track = random.pick(&["day1-squat", "day1-squat", "day2-bench", "nope"]).to_string();
+    TrackWeight { track, weight: weight(random) }
+}
+
+fn weights(random: &mut Random) -> Vec<TrackWeight> {
+    if random.one_in(3) { vec![first_weight(random)] } else { vec![] }
+}
+
+/// The last form the core sent, as it is or with something changed for the better or worse.
+fn program_form(random: &mut Random, world: &World) -> ProgramForm {
+    let mut form = world.form.clone().unwrap_or_else(|| ProgramForm {
+        id: String::new(),
+        version: 0,
+        language: "en".into(),
+        name: EditText { text: "Mine".into(), saved: BTreeMap::new() },
+        description: EditText { text: String::new(), saved: BTreeMap::new() },
+        repeats: true,
+        lifts: vec![],
+        tracks: vec![],
+        blocks: vec![],
+    });
+    let number = random.pick(&[0.0, 50.0, 85.0, 100.0, 8.5, -1.0, f64::NAN, 1e12]);
+    let lift = random.pick(&["squat", "bench", "nope", ""]).to_string();
+    let name = text(random);
+    let load = match random.below(4) {
+        0 => LoadForm::OfMax { percent: number },
+        1 => LoadForm::BackOff { percent: number },
+        2 => LoadForm::Fixed { weight: weight(random) },
+        _ => LoadForm::OfWorking { percent: number },
+    };
+    match random.below(10) {
+        0 => form.name.text = name,
+        1 => form.version = random.pick(&[0, 1, 2, u32::MAX]),
+        2 => form.lifts.truncate(1),
+        3 => {
+            if let Some(track) = form.tracks.first_mut() {
+                track.start = StartForm::OfMax { lift, percent: number };
+            }
+        }
+        4 | 5 => {
+            let weeks = form.blocks.iter_mut().flat_map(|block| &mut block.weeks);
+            let mut slots = weeks.flat_map(|week| &mut week.days).flat_map(|day| &mut day.slots);
+            if let Some(group) = slots.find_map(|slot| slot.groups.first_mut()) {
+                group.load = load;
+                group.rpe = Some(number);
+            }
+        }
+        6 => {
+            let days = form.blocks.iter_mut().flat_map(|block| &mut block.weeks);
+            if let Some(day) = days.flat_map(|week| &mut week.days).next() {
+                day.slots.reverse();
+                day.minutes = Some(random.pick(&[0, 45, 5000]));
+            }
+        }
+        _ => {}
+    }
+    form
 }
 
 fn form(random: &mut Random) -> ExerciseForm {
@@ -393,7 +647,9 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     let maxes = (0..random.below(5))
         .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
         .collect();
-    Request::StartRun { id: world.fresh("r"), program, maxes }
+    let id = world.fresh("r");
+    world.runs.push(id.clone());
+    Request::StartRun { id, program, maxes, weights: weights(random) }
 }
 
 fn name(request: &Request) -> &'static str {
@@ -436,6 +692,48 @@ fn name(request: &Request) -> &'static str {
         Request::SetMilestones { .. } => "SetMilestones",
         Request::SetRest { .. } => "SetRest",
         Request::Choices { .. } => "Choices",
+        Request::SetLogging { .. } => "SetLogging",
+        Request::SetRestSignal { .. } => "SetRestSignal",
+        Request::SetPalette { .. } => "SetPalette",
+        Request::SetGlass { .. } => "SetGlass",
+        Request::CheckPalette { .. } => "CheckPalette",
+        Request::SavePalette { .. } => "SavePalette",
+        Request::DeletePalette { .. } => "DeletePalette",
+        Request::Gyms => "Gyms",
+        Request::SaveGym { .. } => "SaveGym",
+        Request::UseGym { .. } => "UseGym",
+        Request::DeleteGym { .. } => "DeleteGym",
+        Request::GymSample { .. } => "GymSample",
+        Request::Convert { .. } => "Convert",
+        Request::ExerciseUse { .. } => "ExerciseUse",
+        Request::Data => "Data",
+        Request::BackupContents { .. } => "BackupContents",
+        Request::Export { .. } => "Export",
+        Request::DeleteEverything => "DeleteEverything",
+        Request::ProgramForm { .. } => "ProgramForm",
+        Request::CheckProgram { .. } => "CheckProgram",
+        Request::SaveProgram { .. } => "SaveProgram",
+        Request::CopyProgram { .. } => "CopyProgram",
+        Request::RenameProgram { .. } => "RenameProgram",
+        Request::DeleteProgram { .. } => "DeleteProgram",
+        Request::SetsText { .. } => "SetsText",
+        Request::ReadSets { .. } => "ReadSets",
+        Request::DayText { .. } => "DayText",
+        Request::ReadDay { .. } => "ReadDay",
+        Request::ShareProgram { .. } => "ShareProgram",
+        Request::ShareForm { .. } => "ShareForm",
+        Request::ReadCode { .. } => "ReadCode",
+        Request::ImportCode { .. } => "ImportCode",
+        Request::StartReview { .. } => "StartReview",
+        Request::FiveRepMax { .. } => "FiveRepMax",
+        Request::ResumeRun { .. } => "ResumeRun",
+        Request::SkipDay { .. } => "SkipDay",
+        Request::SetWorking { .. } => "SetWorking",
+        Request::ReleaseWorkout { .. } => "ReleaseWorkout",
+        Request::PreviewRelease { .. } => "PreviewRelease",
+        Request::StartReleased { .. } => "StartReleased",
+        Request::SkipReleased { .. } => "SkipReleased",
+        Request::SetWarmUps { .. } => "SetWarmUps",
     }
 }
 
@@ -514,9 +812,9 @@ fn random_requests_never_break_the_core() {
             request(&mut random, &mut world)
         };
         let touched = match &request {
-            Request::Command { workout, .. } | Request::CommandKeeping { workout, .. } => {
-                Some(workout.clone())
-            }
+            Request::Command { workout, .. }
+            | Request::CommandKeeping { workout, .. }
+            | Request::ReleaseWorkout { workout, .. } => Some(workout.clone()),
             _ => None,
         };
         let changes_by = matches!(
@@ -536,6 +834,25 @@ fn random_requests_never_break_the_core() {
                 | Request::DeleteExercise { .. }
                 | Request::SetMilestones { .. }
                 | Request::SetRest { .. }
+                | Request::SetPalette { .. }
+                | Request::SetGlass { .. }
+                | Request::SavePalette { .. }
+                | Request::DeletePalette { .. }
+                | Request::SaveGym { .. }
+                | Request::UseGym { .. }
+                | Request::DeleteGym { .. }
+                | Request::SaveProgram { .. }
+                | Request::CopyProgram { .. }
+                | Request::RenameProgram { .. }
+                | Request::DeleteProgram { .. }
+                | Request::ImportCode { .. }
+                | Request::ResumeRun { .. }
+                | Request::SkipDay { .. }
+                | Request::SetWorking { .. }
+                | Request::ReleaseWorkout { .. }
+                | Request::StartReleased { .. }
+                | Request::SkipReleased { .. }
+                | Request::SetWarmUps { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -572,7 +889,12 @@ fn random_requests_never_break_the_core() {
                 world.lifts = run
                     .map(|run| run.maxes.iter().map(|max| max.lift.clone()).collect())
                     .unwrap_or_default();
+                world.released = run
+                    .map(|run| run.released.iter().map(|day| day.at).collect())
+                    .unwrap_or_default();
             }
+            Response::ProgramForm(form) => world.form = Some(form.clone()),
+            Response::ProgramCode(code) => world.code = code.text.clone(),
             _ => {}
         }
     }
@@ -583,14 +905,14 @@ fn random_requests_never_break_the_core() {
     // Every request was answered at least once; a core in memory makes no backups, and
     // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        let wanted = if ["MakeBackup", "RestoreBackup", "Demo"].contains(name) {
+        let wanted = if ["MakeBackup", "RestoreBackup", "BackupContents", "Demo"].contains(name) {
             *answered == 0
         } else {
             *answered > 0
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 38, "{requests:?}");
+    assert_eq!(requests.len(), 79, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 23, "{changes:?}");
     for (name, (done, _)) in &changes {

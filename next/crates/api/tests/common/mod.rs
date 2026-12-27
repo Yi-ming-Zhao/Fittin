@@ -1,15 +1,17 @@
 //! Shared by the tests of `fittin_api`: a clock the test moves, and short ways to ask.
 #![allow(dead_code)]
 
+pub mod forms;
+
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, Failure, Formula, Home, LiftMax, PlannedDay, PlannedSet, ProgramCard, Reps,
-    Request, Response, RunView, Settings, Setup, Target, Weight, WeightUnit, WorkoutCard,
-    WorkoutView,
+    Change, DoneSet, Failure, Formula, Home, LiftMax, PlannedDay, PlannedSet, PlannedSlot,
+    ProgramCard, Reps, Request, Response, RunView, Settings, Setup, Target, Weight, WeightUnit,
+    Why, WorkoutCard, WorkoutView,
 };
 
 /// 2025-12-17, a Wednesday.
@@ -53,7 +55,18 @@ pub fn lbs(value: f64) -> Weight {
 
 /// The settings as they are before the lifter changes more than the unit.
 pub fn settings(unit: WeightUnit) -> Settings {
-    Settings { unit, language: "en".into(), formula: Formula::Epley, display_name: None }
+    Settings {
+        unit,
+        language: "en".into(),
+        formula: Formula::Epley,
+        display_name: None,
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
+    }
 }
 
 /// A new core in memory, at the start of the clock.
@@ -132,7 +145,8 @@ pub fn start_run(core: &mut Core, id: &str, program: &str, max: Option<f64>) -> 
             .collect(),
         None => Vec::new(),
     };
-    let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+    let request =
+        Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
     match core.answer(request) {
         Response::Home(home) => home.run.expect("a run"),
         other => panic!("{other:?}"),
@@ -143,7 +157,8 @@ pub fn start_run(core: &mut Core, id: &str, program: &str, max: Option<f64>) -> 
 pub fn start_with(core: &mut Core, id: &str, program: &str, maxes: &[(&str, f64)]) -> RunView {
     let maxes =
         maxes.iter().map(|(lift, max)| LiftMax { lift: lift.to_string(), max: kg(*max) }).collect();
-    let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+    let request =
+        Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
     match core.answer(request) {
         Response::Home(home) => home.run.expect("a run"),
         other => panic!("{other:?}"),
@@ -240,8 +255,18 @@ pub fn skip(core: &mut Core, id: &str, day: u32) -> WorkoutView {
 }
 
 /// Every planned set of a day, slot by slot.
+/// The sets the program has, without the warm-ups that are put before them.
+pub fn of_the_program(slot: &PlannedSlot) -> Vec<&PlannedSet> {
+    let added = |set: &&PlannedSet| {
+        matches!(&set.target, Target::Load(load)
+            if matches!(load.why, Why::EmptyBar | Why::WarmUp { .. }))
+    };
+    slot.sets.iter().filter(|set| !added(set)).collect()
+}
+
 pub fn targets(day: &PlannedDay) -> Vec<Vec<Target>> {
-    day.slots.iter().map(|slot| slot.sets.iter().map(|set| set.target.clone()).collect()).collect()
+    let of_slot = |slot| of_the_program(slot).iter().map(|set| set.target.clone()).collect();
+    day.slots.iter().map(of_slot).collect()
 }
 
 // ---- Programs that are not built in ----

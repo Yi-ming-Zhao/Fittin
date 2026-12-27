@@ -11,6 +11,7 @@ import '../bridge/core.dart';
 import '../design/design.dart';
 import '../platform/platform.dart';
 import 'format.dart';
+import 'look.dart';
 import 'strings.dart';
 
 enum Phase { starting, ready, unavailable }
@@ -59,7 +60,7 @@ class RestTimer {
   int get hashCode => Object.hash(workout, set, since, planned);
 }
 
-class AppState extends ChangeNotifier {
+class AppState extends ChangeNotifier implements LookStore {
   AppState({
     required this.core,
     required this.device,
@@ -67,7 +68,9 @@ class AppState extends ChangeNotifier {
     this.forcedLanguage,
     this.prepare,
     String? forcedPalette,
-  }) : design = DesignController(device, forcedPalette: forcedPalette);
+  }) : design = DesignController(device, forcedPalette: forcedPalette) {
+    design.store = this;
+  }
 
   final Core core;
   final Device device;
@@ -122,16 +125,6 @@ class AppState extends ChangeNotifier {
 
   /// Sounds and vibrates when the planned rest is over, on whatever screen is open.
   Timer? _restAlarm;
-
-  bool get restSound => device.prefs['restSound'] != false;
-  bool get restVibrates => device.prefs['restVibrates'] != false;
-
-  void setRestAlarm({bool? sound, bool? vibrates}) {
-    if (sound != null) device.prefs['restSound'] = sound;
-    if (vibrates != null) device.prefs['restVibrates'] = vibrates;
-    device.savePrefs();
-    notifyListeners();
-  }
 
   /// Stops what runs on its own, for a test that ends.
   void close() {
@@ -203,8 +196,8 @@ class AppState extends ChangeNotifier {
       _restAlarm = null;
       // Nor does one that was over while the phone slept.
       if (nowMs() - end > 5000) return;
-      if (restSound) device.beep();
-      if (restVibrates) device.vibrate();
+      if (settings?.restSound ?? true) device.beep();
+      if (settings?.restVibration ?? true) device.vibrate();
     });
   }
 
@@ -218,7 +211,8 @@ class AppState extends ChangeNotifier {
           ? chosen
           : deviceLanguage;
       if (settings.language != wanted) settings = await core.setLanguage(wanted);
-      this.settings = settings;
+      this.settings = settings = await _bringOver(settings);
+      design.adoptSettings(settings);
       _setHome(await core.home());
       phase = Phase.ready;
     } on CoreUnavailable catch (error) {
@@ -229,6 +223,29 @@ class AppState extends ChangeNotifier {
       unavailableDetail = '${error.failure}';
     }
     notifyListeners();
+  }
+
+  /// The alpha kept the look and the logging mode on the device only. They go to the core
+  /// once, and are part of the backups from then on.
+  Future<Settings> _bringOver(Settings settings) async {
+    var now = settings;
+    if (now.logging == null && device.prefs['logMode'] == 'classic') {
+      now = await core.setLogging(const LoggingModeList());
+    }
+    if (now.palette != null || now.glass != null || !design.chosenHere) return now;
+    for (final palette in design.customPalettes) {
+      try {
+        now = await core.savePalette(keptPalette(palette));
+      } on PaletteRefused {
+        // It could not be read well; the app has better ones.
+      }
+    }
+    final chosen = design.chosenKey;
+    if (FittinPaletteRegistry.tryDecode(chosen) != null ||
+        now.palettes.any((own) => own.id == chosen)) {
+      now = await core.setPalette(chosen);
+    }
+    return core.setGlass(design.glassOpacity);
   }
 
   void _setHome(Home home) {
@@ -272,6 +289,7 @@ class AppState extends ChangeNotifier {
     final settings = await attempt(core.settings, retry: () => reloadAll(restored));
     if (settings == null) return;
     this.settings = settings;
+    design.adoptSettings(settings);
     final chosen = forcedLanguage ?? device.prefs['language'];
     final wanted = chosen == 'en' || chosen == 'zh' ? chosen as String : deviceLanguage;
     if (settings.language != wanted) {
@@ -301,13 +319,13 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  void say(String text, {String? action, VoidCallback? onAction}) {
+  void say(String text, {String? action, VoidCallback? onAction, int seconds = 4}) {
     toasts.show(
       ToastMessage(
         text,
         action: onAction == null ? null : action,
         onAction: onAction,
-        duration: const Duration(seconds: 4),
+        duration: Duration(seconds: seconds),
       ),
     );
   }
@@ -333,6 +351,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     await refreshHome();
   }
+
+  /// Changes one setting and shows the answer. Returns whether it was done.
+  Future<bool> change(Future<Settings> Function() ask) async {
+    final settings = await attempt(ask, retry: () => change(ask));
+    if (settings == null) return false;
+    this.settings = settings;
+    notifyListeners();
+    return true;
+  }
+
+  /// The sets of a workout in a list, not one card at a time.
+  bool get logsInList => settings?.logging is LoggingModeList;
+
+  Future<void> setLogging(LoggingMode mode) async {
+    // Shown at once: the session turns over under the thumb.
+    settings = settings?.copyWith(logging: () => mode);
+    notifyListeners();
+    await change(() => core.setLogging(mode));
+  }
+
+  @override
+  void palette(String key) => change(() => core.setPalette(key));
+
+  @override
+  void glass(double opacity) => change(() => core.setGlass(opacity));
 }
 
 extension Again on State {

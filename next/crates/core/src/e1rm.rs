@@ -66,6 +66,17 @@ pub fn estimate_one_rep_max(formula: OneRepMaxFormula, weight: f64, reps: i64) -
     (value.is_finite() && value > 0.0).then_some(value)
 }
 
+/// The weight for `reps` reps with this one-rep max: [`estimate_one_rep_max`] the other way
+/// round. A single is the max itself.
+pub fn weight_for_reps(formula: OneRepMaxFormula, one_rep_max: f64, reps: u32) -> Option<f64> {
+    let of_one = match reps {
+        1 => 1.0,
+        _ => estimate_one_rep_max(formula, 1.0, i64::from(reps))?,
+    };
+    let weight = one_rep_max / of_one;
+    (weight.is_finite() && weight > 0.0).then_some(weight)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +120,26 @@ mod tests {
         // ...where a negative weight would make a positive result.
         assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Brzycki, -100.0, 38), None);
         assert_eq!(estimate_one_rep_max(OneRepMaxFormula::Landers, -100.0, 40), None);
+    }
+
+    #[test]
+    fn the_weight_for_some_reps_gives_the_max_back() {
+        for formula in OneRepMaxFormula::ALL {
+            for reps in 2..=15 {
+                let weight = weight_for_reps(formula, 140.0, reps).unwrap();
+                let max = estimate_one_rep_max(formula, weight, i64::from(reps)).unwrap();
+                assert!(weight < 140.0 && (max - 140.0).abs() < 1e-9, "{formula:?} x{reps}");
+            }
+            assert_eq!(weight_for_reps(formula, 140.0, 1), Some(140.0));
+            for max in [0.0, -100.0, f64::NAN, f64::INFINITY] {
+                assert_eq!(weight_for_reps(formula, max, 5), None, "{max}");
+            }
+            assert_eq!(weight_for_reps(formula, 140.0, 0), None);
+        }
+        // 116.67 kg for one rep is 100 kg for five.
+        let five = weight_for_reps(OneRepMaxFormula::Epley, 350.0 / 3.0, 5).unwrap();
+        assert!((five - 100.0).abs() < 1e-9, "{five}");
+        assert_eq!(weight_for_reps(OneRepMaxFormula::Brzycki, 140.0, 37), None);
     }
 
     #[test]

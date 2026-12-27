@@ -23,7 +23,9 @@ from pathlib import Path
 
 NEXT = Path(__file__).resolve().parent.parent
 
-DOMAIN = {"core", "plan", "engine", "session", "history", "analytics", "library", "body", "cardio"}
+DOMAIN = {
+    "core", "plan", "engine", "session", "history", "analytics", "library", "look", "body", "cardio",
+}
 CLIENT = DOMAIN | {"sync-protocol", "store", "sync", "agent", "media"}
 
 # crate -> fittin crates it may depend on (design.md, "Crate map").
@@ -35,6 +37,7 @@ ALLOWED: dict[str, set[str]] = {
     "history": {"core", "plan", "engine"},
     "analytics": {"core", "plan"},
     "library": {"core"},
+    "look": set(),
     "body": {"core"},
     "cardio": {"core"},
     "sync-protocol": {"core", "plan", "library", "body", "cardio", "history"},

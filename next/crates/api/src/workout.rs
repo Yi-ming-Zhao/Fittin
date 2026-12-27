@@ -4,25 +4,26 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use fittin_core::{Loads, Weight};
-use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction, plan_day};
+use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction};
 use fittin_library::Library;
 use fittin_plan::program::{Exercise, Program, Role as PlanRole};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
-    bad, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for, reps, role,
-    share, step_at, target, target_of_copy, weight,
+    bad, core_day_place, core_ms, core_role, core_weight_or_none, done, ms, performed, plates_for,
+    reps, role, share, step_at, target, target_of_copy, weight,
 };
 use crate::exercises::chosen;
-use crate::home::{Running, day_of, proposal_view};
+use crate::home::{Running, day_of, proposal_view, waits};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::{set_e1rm, timed, totals};
 use crate::place::Place;
 use crate::program::lift_named;
+use crate::warm_ups::Planner;
 use crate::wire::{
-    CardLine, Change, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy, PlaceView,
-    PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
+    CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
+    PlaceView, PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
 };
 use crate::{Core, Shown};
 
@@ -180,36 +181,57 @@ fn back_off_aims(record: &Record, command: &Command, place: &Place) -> Vec<sessi
 
 impl Core {
     pub(crate) fn start_workout(&mut self, id: &str, day: Option<u32>) -> Result<(), Failure> {
+        let at = self.now_ms();
+        let Some(day) = day else {
+            return self.start_from(id, |_| Ok(Start { at, source: None, ..Start::default() }));
+        };
+        self.start_from(id, |core| {
+            core.start_of_day(|running| Ok(DayRef { week: running.state().week, day }))
+        })
+    }
+
+    pub(crate) fn start_released(&mut self, id: &str, at: DayPlace) -> Result<(), Failure> {
+        let day = core_day_place(at);
+        self.start_from(id, |core| core.start_of_day(|running| waits(running, day).map(|()| day)))
+    }
+
+    /// Starts a workout, unless one with this id is there: then it was asked twice.
+    fn start_from(
+        &mut self,
+        id: &str,
+        start: impl FnOnce(&Self) -> Result<Start, Failure>,
+    ) -> Result<(), Failure> {
         if id.is_empty() {
             return Err(bad("a workout needs an id"));
         }
-        if self.store.workout(id)?.is_some() {
-            // Asked twice: it is started already.
-            return Ok(());
-        }
-        let now = self.now_ms();
-        let mut start = match day {
-            None => Start { at: now, source: None, entries: Vec::new() },
-            Some(day) => {
-                let Some(running) = self.current()? else {
-                    return Err(bad("no program is being run"));
-                };
-                let place = self.place()?;
-                let at = DayRef { week: running.state().week, day };
-                let Some(plan) = plan_day(&running.program, running.state(), at, &place) else {
-                    return Err(bad(format!("this week has no day {day}")));
-                };
-                from_day(&running.program, &plan, &running.run.id, now)
+        if self.store.workout(id)?.is_none() {
+            let mut start = start(self)?;
+            let shown = self.shown()?;
+            for entry in &mut start.entries {
+                if let Some(own) = self.own_rest(&shown.known_id(&entry.exercise))? {
+                    entry.rest_seconds = Some(own);
+                }
             }
-        };
-        let shown = self.shown()?;
-        for entry in &mut start.entries {
-            if let Some(own) = self.own_rest(&shown.known_id(&entry.exercise))? {
-                entry.rest_seconds = Some(own);
-            }
+            let start = Start { gym: Some(self.active_gym()?.id), ..start };
+            self.store.add_workout(&Record::new(id, start))?;
         }
-        self.store.add_workout(&Record::new(id, start))?;
         Ok(())
+    }
+
+    fn start_of_day(
+        &self,
+        day: impl FnOnce(&Running) -> Result<DayRef, Failure>,
+    ) -> Result<Start, Failure> {
+        let Some(running) = self.current()? else {
+            return Err(bad("no program is being run"));
+        };
+        let at = day(&running)?;
+        let (place, shown) = (self.place()?, self.shown()?);
+        let plan = self.planner(&place, &shown)?.plan(&running.program, running.state(), at);
+        let Some(plan) = plan else {
+            return Err(bad(format!("this week has no day {}", at.day)));
+        };
+        Ok(from_day(&running.program, &plan, &running.run.id, self.now_ms()))
     }
 
     /// The rest the lifter always takes with the exercise, in seconds.
@@ -332,24 +354,73 @@ impl Core {
         id: &str,
         changes: &[Change],
     ) -> Result<WorkoutView, Failure> {
-        let Some(record) = self.store.workout(workout)? else {
-            return Err(bad(format!("there is no workout {workout}")));
-        };
+        let record = self.record(workout)?;
         let command = self.whole_command(&record, id, changes)?;
         let Some((running, correction)) = self.correction(&record, &command)? else {
             return self.command(workout, id, changes);
         };
-        // After everything that happened, whatever the clock of this device says.
-        let last = running.timeline.events().last().map_or(0, |timed| timed.at);
-        let at = self.now_ms().max(last.saturating_add(1));
-        let keep: Vec<_> = correction
-            .keep()
-            .into_iter()
-            .enumerate()
-            .map(|(index, change)| (format!("{id}-keep-{index}"), at, change))
-            .collect();
-        self.store.push_command_keeping(workout, &command, &running.run.id, &keep)?;
+        self.push_with(&command, &record, &running, correction.keep())?;
         self.workout_view(workout, Some(id))
+    }
+
+    /// Saves a command together with changes of the run it belongs to.
+    fn push_with(
+        &mut self,
+        command: &Command,
+        record: &Record,
+        running: &Running,
+        changes: Vec<run::Change>,
+    ) -> Result<(), Failure> {
+        let at = self.after_all(running);
+        let id = &command.id;
+        let changes = changes.into_iter().zip(0..);
+        let changes: Vec<_> =
+            changes.map(|(change, index)| (format!("{id}-keep-{index}"), at, change)).collect();
+        self.store.push_command_keeping(&record.id, command, &running.run.id, &changes)?;
+        Ok(())
+    }
+
+    /// After everything that happened, whatever the clock of this device says.
+    fn after_all(&self, running: &Running) -> i64 {
+        let last = running.timeline.events().last().map_or(0, |timed| timed.at);
+        self.now_ms().max(last.saturating_add(1))
+    }
+
+    fn record(&self, workout: &str) -> Result<Record, Failure> {
+        let record = self.store.workout(workout)?;
+        record.ok_or_else(|| bad(format!("there is no workout {workout}")))
+    }
+
+    /// Puts a workout away and gives its day back to the program.
+    pub(crate) fn release_workout(
+        &mut self,
+        workout: &str,
+        id: &str,
+    ) -> Result<WorkoutView, Failure> {
+        let record = self.record(workout)?;
+        let command = self.whole_command(&record, id, &[Change::Discard])?;
+        let done_already = record.commands.iter().any(|known| known.id == id);
+        match self.source_of(&record.workout())? {
+            Some(running) if !done_already => {
+                let changes = release_changes(&running, workout);
+                self.push_with(&command, &record, &running, changes)?;
+                self.workout_view(workout, Some(id))
+            }
+            _ => self.command(workout, id, &[Change::Discard]),
+        }
+    }
+
+    pub(crate) fn preview_release(&self, workout: &str) -> Result<Vec<Difference>, Failure> {
+        let record = self.record(workout)?;
+        let Some(running) = self.source_of(&record.workout())? else { return Ok(Vec::new()) };
+        let mut timeline = running.timeline.with_workout(workout, None);
+        for (index, change) in release_changes(&running, workout).into_iter().enumerate() {
+            let id = format!("preview-{index}");
+            timeline = timeline.with_change(&id, self.after_all(&running), change);
+        }
+        let (program, checkpoint) = (&running.program, &running.run.checkpoint);
+        let correction = correction(program, checkpoint, &running.timeline, &timeline);
+        Ok(differences(&running, &correction, &self.place()?, &self.shown()?))
     }
 
     /// The program a workout was started from, replayed.
@@ -373,8 +444,12 @@ impl Core {
         let replay = record.replay();
         let workout = &replay.workout;
         let running = self.source_of(workout)?;
-        let place = self.place()?;
-        let suggested = suggested(workout, running.as_ref(), &place);
+        // The suggestions were made in the gym it was started in. An open workout goes on
+        // where the lifter is now.
+        let started_in = self.place_of(record.start.gym.as_deref())?;
+        let suggested = suggested(workout, running.as_ref(), &self.planner(&started_in, &shown)?);
+        let open = workout.status() == session::Status::Open;
+        let place = if open { self.place()? } else { started_in };
         let from = running.as_ref().zip(workout.source.as_ref());
         let sought = workout.entries.iter().map(|entry| Sought {
             exercise: shown.known_id(&entry.exercise),
@@ -474,6 +549,7 @@ impl Core {
                 .as_ref()
                 .map_or_else(Vec::new, |running| effects(running, &workout.id, &place, &shown)),
             totals: totals(workout, &shown),
+            records: self.records(workout, &shown)?,
             rest: rest_view(workout),
         })
     }
@@ -513,6 +589,12 @@ impl Core {
             totals: totals(&workout, shown),
             rest: rest_view(&workout),
         }))
+    }
+
+    /// What a workout is called: the name of its day.
+    pub(crate) fn title_of(&self, workout: &Workout, shown: &Shown) -> Result<String, Failure> {
+        let program = self.program_of(workout)?;
+        Ok(title(workout, program.as_deref(), &shown.language))
     }
 
     pub(crate) fn history(
@@ -659,23 +741,27 @@ fn before(running: &Running, workout: &str) -> Timeline {
 fn suggested<'a>(
     workout: &'a Workout,
     running: Option<&Running>,
-    place: &Place,
+    planner: &Planner,
 ) -> BTreeMap<&'a str, Target> {
     let mut found = BTreeMap::new();
     let Some((running, source)) = running.zip(workout.source.as_ref()) else { return found };
     let state =
         before(running, &workout.id).replay(&running.program, &running.run.checkpoint).state;
-    let Some(plan) = plan_day(&running.program, &state, source.day, place) else { return found };
+    let Some(plan) = planner.plan(&running.program, &state, source.day) else { return found };
     for entry in &workout.entries {
         let Some(slot) = entry.slot.and_then(|slot| plan.slots.get(slot as usize)) else {
             continue;
         };
-        let equipment = place.equipment_for(&entry.exercise);
+        let equipment = planner.place.equipment_for(&entry.exercise);
+        // `from_day` names the sets of a slot `e<slot>s<place>`, from 1, and warm-ups with a w.
+        let warm_ups = slot.warm_ups.iter().zip(1..).map(|(set, at)| (('w', at), set));
+        let sets = slot.sets.iter().zip(1..).map(|(set, at)| (('s', at), set));
+        let planned: BTreeMap<String, &run::PlannedSet> = warm_ups
+            .chain(sets)
+            .map(|((kind, at), set)| (format!("e{}{kind}{at}", slot.slot + 1), set))
+            .collect();
         for set in &entry.sets {
-            // `from_day` names the sets of a slot `e<slot>s<place>`, from 1.
-            let prefix = format!("e{}s", slot.slot + 1);
-            let index = set.id.strip_prefix(&prefix).and_then(|n| n.parse::<usize>().ok());
-            let planned = index.and_then(|n| slot.sets.get(n.checked_sub(1)?));
+            let planned = planned.get(&set.id);
             if let (Some(planned), Some(kept)) = (planned, set.planned)
                 && planned.target.weight() == kept.weight
             {
@@ -686,7 +772,6 @@ fn suggested<'a>(
     found
 }
 
-/// What the program did with a finished workout.
 /// The weight of the heaviest work set of `track` in a finished workout: as planned, or as
 /// lifted where the program left it open.
 fn weight_today(program: &Program, workout: &run::Workout, track: &str) -> Option<Weight> {
@@ -701,10 +786,37 @@ fn weight_today(program: &Program, workout: &run::Workout, track: &str) -> Optio
         .or_else(|| heaviest(&mut work.filter_map(|set| set.done?.weight)))
 }
 
+/// What else happens to the run when the day of a workout is given back.
+///
+/// Without the workout its week is not done, so the run would go back there. That is right
+/// while nothing was done since. After that it would take the later weeks away: the run then
+/// stays where it is, and the day waits on its own.
+fn release_changes(running: &Running, workout: &str) -> Vec<run::Change> {
+    let events = running.timeline.events();
+    let index = events
+        .iter()
+        .position(|timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout);
+    let Some(index) = index else { return Vec::new() };
+    let run::Event::Workout(done) = &events[index].event else { return Vec::new() };
+    let day = done.day;
+    let moved_on = |event: &run::Event| match event {
+        run::Event::Workout(later) => later.day.week > day.week,
+        run::Event::Change(change) => matches!(
+            change,
+            run::Change::SkipDay { .. } | run::Change::GoTo { .. } | run::Change::Place(_)
+        ),
+    };
+    let later = events[index..].iter().any(|timed| moved_on(&timed.event));
+    if running.state().week == day.week || !later {
+        return Vec::new();
+    }
+    vec![run::Change::Place(running.state().place()), run::Change::Release(day)]
+}
+
 /// The state of the run right after the event `index`.
 fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
     let events = running.timeline.events();
-    if index + 1 == events.len() {
+    if events[index..].len() == 1 {
         return Cow::Borrowed(running.state());
     }
     let mut state = run::start(&running.program, &running.run.checkpoint);
@@ -714,6 +826,7 @@ fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
     Cow::Owned(state)
 }
 
+/// What the program did with a finished workout.
 fn effects(running: &Running, workout: &str, place: &Place, shown: &Shown) -> Vec<Effect> {
     let language = shown.language.as_str();
     let events = running.timeline.events();

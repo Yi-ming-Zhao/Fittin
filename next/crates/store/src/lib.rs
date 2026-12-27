@@ -1,25 +1,29 @@
 //! `fittin-store`: the only crate that writes SQL on the device.
 //!
 //! * [`Store::open`] applies pragmas and runs pending [`migrations`] in one transaction.
-//! * One module per aggregate ([`exercises`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`])
-//!   owns that aggregate's tables.
+//! * One module per aggregate ([`exercises`], [`gyms`], [`palettes`], [`plans`], [`programs`],
+//!   [`runs`], [`workouts`], [`settings`]) owns that aggregate's tables.
 //!   Every write that touches more than one row runs in a single transaction.
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
 //!   start plus its commands, a run is its checkpoint plus its events. Writing is adding a
 //!   row, so there is no moment at which a kill leaves half a workout.
 //! * What has been read is kept in memory (`known`), as parsing it is the slow part.
 //! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
+//! * [`whole`] writes everything out for the lifter, or deletes everything.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
 pub mod backup;
 pub mod exercises;
+pub mod gyms;
 mod known;
 pub mod migrations;
+pub mod palettes;
 pub mod plans;
 pub mod programs;
 pub mod runs;
 pub mod settings;
+pub mod whole;
 pub mod workouts;
 
 use std::path::Path;

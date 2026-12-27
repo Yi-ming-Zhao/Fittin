@@ -78,6 +78,8 @@ class _RestSheetState extends State<_RestSheet> {
     final choice = widget.choice;
     final seconds = choice.seconds;
     final set = widget.rest.set;
+    final sound = app.settings?.restSound ?? true;
+    final vibration = app.settings?.restVibration ?? true;
     final warm = choice.entry.sets.any((one) => one.id == set && one.role is RoleWarmup);
     // As it will be with the new plan, while the sheet is open.
     final running = app.rest ?? widget.rest;
@@ -158,22 +160,24 @@ class _RestSheetState extends State<_RestSheet> {
                 value: choice.always,
                 onChanged: (value) => setState(() => choice.always = value),
               ),
+              // Kept in the core with the other settings: Me has the same two.
               _SwitchRow(
                 key: const Key('rest-sound'),
                 icon: Icons.volume_up_outlined,
                 label: s.ss('restSound'),
-                value: app.restSound,
+                value: sound,
                 onChanged: (value) {
                   if (value) app.device.unlockSound();
-                  app.setRestAlarm(sound: value);
+                  app.change(() => app.core.setRestSignal(sound: value, vibration: vibration));
                 },
               ),
               _SwitchRow(
                 key: const Key('rest-vibrates'),
                 icon: Icons.vibration_rounded,
                 label: s.ss('restVibrates'),
-                value: app.restVibrates,
-                onChanged: (value) => app.setRestAlarm(vibrates: value),
+                value: vibration,
+                onChanged: (value) =>
+                    app.change(() => app.core.setRestSignal(sound: sound, vibration: value)),
               ),
             ],
           ),

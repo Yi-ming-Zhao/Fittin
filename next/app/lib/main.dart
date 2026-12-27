@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app.dart';
 import 'app/demo.dart';
+import 'app/licences.dart';
 import 'app/preview.dart';
 import 'app/state.dart';
 import 'bridge/channel.dart';
@@ -19,7 +19,7 @@ Future<void> main() async {
     // Puts what is on screen into the page, for screen readers and for the browser test.
     SemanticsBinding.instance.ensureSemantics();
   }
-  _addFontLicenses();
+  addFontLicences();
   final preview = Preview.current;
   final folder = kIsWeb ? null : await appFolder();
   final demo = preview.demo;
@@ -51,23 +51,6 @@ Future<void> main() async {
       ),
     ),
   );
-}
-
-/// The licences of the bundled fonts, in the app's licence page.
-void _addFontLicenses() {
-  const fonts = {
-    'Fraunces': 'OFL-Fraunces.txt',
-    'Inter': 'OFL-Inter.txt',
-    'Instrument Sans': 'OFL-InstrumentSans.txt',
-    'Instrument Serif': 'OFL-InstrumentSerif.txt',
-    'JetBrains Mono': 'OFL-JetBrainsMono.txt',
-    'Noto Sans SC': 'OFL-NotoSansSC.txt',
-  };
-  LicenseRegistry.addLicense(() async* {
-    for (final MapEntry(key: name, value: file) in fonts.entries) {
-      yield LicenseEntryWithLineBreaks([name], await rootBundle.loadString('assets/fonts/$file'));
-    }
-  });
 }
 
 /// Where the database and the prefs live on this device. Unused in a browser.

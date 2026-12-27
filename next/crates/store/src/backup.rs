@@ -67,6 +67,32 @@ pub fn inspect(path: impl AsRef<Path>) -> Result<Inspection> {
     Ok(Inspection { schema, rows })
 }
 
+/// What a lifter wants to know of a backup before putting it back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Contents {
+    /// Finished workouts that are not put away.
+    pub workouts: i64,
+    /// When the newest of them started, in milliseconds since 1970.
+    pub newest_at_ms: Option<i64>,
+}
+
+/// Reads what is in a database file without changing it. Fails like [`inspect`].
+pub fn contents(path: impl AsRef<Path>) -> Result<Contents> {
+    let path = path.as_ref();
+    // The first schemas had no workouts.
+    if !inspect(path)?.rows.contains_key("workouts") {
+        return Ok(Contents::default());
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let (workouts, newest_at_ms) = conn.query_row(
+        "SELECT count(*), max(started_at_ms) FROM workouts
+         WHERE finished_at_ms IS NOT NULL AND discarded_at_ms IS NULL AND deleted = 0",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(Contents { workouts, newest_at_ms })
+}
+
 pub(crate) fn snapshot(conn: &Connection, to: &Path) -> Result<()> {
     let to = to.to_str().ok_or(StoreError::Path)?;
     conn.execute("VACUUM INTO ?1", [to])?;
@@ -307,6 +333,18 @@ mod files {
                 }
             }
             Ok(deleted)
+        }
+
+        /// Deletes all backups, and what is left of copies that were cut off.
+        pub fn delete_all(&self) -> Result<()> {
+            for backup in self.list()? {
+                fs::remove_file(&backup.path)?;
+                for suffix in ["-journal", "-wal", "-shm"] {
+                    let _ = fs::remove_file(side_file(&backup.path, suffix));
+                }
+            }
+            sync_dir(&self.dir);
+            Ok(())
         }
 
         /// Puts the data of `backup` into the database of `store`.

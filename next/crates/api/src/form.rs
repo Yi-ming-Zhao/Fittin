@@ -24,7 +24,7 @@ use crate::wire::{
 
 fn edit(text: &Text, language: &str) -> EditText {
     let own = (String::new(), text.text.clone());
-    let translations = text.translations.iter().map(|(language, text)| (language, text));
+    let translations = text.translations.iter();
     let translations = translations.map(|(language, text)| (language.clone(), text.clone()));
     EditText {
         text: text.in_language(language).to_string(),
@@ -504,5 +504,438 @@ pub(crate) fn group_fault(problem: GroupProblem) -> ProgramFault {
         GroupProblem::ZeroShare => ProgramFault::Percent,
         GroupProblem::BackOffNotLighter => ProgramFault::BackOffNotLighter,
         GroupProblem::UpToWithoutRpe => ProgramFault::UntilNeedsRpe,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use fittin_core::{Kind, OneRepMaxFormula, WeightUnit};
+    use fittin_library::Library;
+    use fittin_plan::builtin;
+    use fittin_plan::program::from_v1::convert;
+    use fittin_plan::program::{MaxKind, WeekKind as PlanWeekKind, sets};
+
+    use super::*;
+    use crate::wire;
+
+    fn shown(language: &str) -> Shown {
+        Shown {
+            library: Arc::new(Library::default()),
+            language: language.to_string(),
+            unit: WeightUnit::Kg,
+            formula: OneRepMaxFormula::Epley,
+        }
+    }
+
+    fn both(en: &str, zh: &str) -> Text {
+        let mut text = Text::plain(en);
+        text.translations.insert("zh".to_string(), zh.to_string());
+        text
+    }
+
+    fn kg(value: f64) -> fittin_core::Weight {
+        fittin_core::Weight::kg(value).unwrap()
+    }
+
+    fn pct(percent: f64) -> Ratio {
+        Ratio::percent(percent).unwrap()
+    }
+
+    fn slot(id: &str, name: &str, lift: Option<&str>, track: Option<&str>, text: &str) -> Slot {
+        Slot {
+            exercise: Exercise::named(id, name),
+            lift: lift.map(str::to_string),
+            track: track.map(str::to_string),
+            sets: if text.is_empty() { Vec::new() } else { sets::parse(text).unwrap() },
+            rest_seconds: None,
+            note: Text::default(),
+            rules: Vec::new(),
+            superset: None,
+            tier: None,
+        }
+    }
+
+    /// A program with every kind of part.
+    fn everything() -> Program {
+        let rule = |when, then| Rule { when, then };
+        let rules = vec![
+            rule(
+                When::All(vec![When::AllSetsDone, When::RpeAtMost(Rpe::new(8.5).unwrap())]),
+                vec![Then::Add(kg(2.5)), Then::RaiseMax { lift: "squat".into(), by: kg(5.0) }],
+            ),
+            rule(When::AnySetMissed, vec![Then::Subtract(kg(5.0)), Then::Scale(pct(90.0))]),
+            rule(When::TopOfRange, vec![Then::TakeLifted(pct(85.0))]),
+            rule(When::LastSetReps { at_least: 8 }, vec![Then::GoToStage("heavy".into())]),
+            rule(When::RpeAsPlanned, vec![]),
+            rule(When::TotalRepsDone, vec![]),
+            rule(When::Always, vec![]),
+        ];
+        let stage = |id: &str, name: Text, text: &str| Stage {
+            id: id.into(),
+            name: name.text,
+            translations: name.translations,
+            groups: sets::parse(text).unwrap(),
+            rules: vec![],
+        };
+        let ladder = vec![
+            Stage { rules: rules.clone(), ..stage("light", both("5x3", "5 组 3 次"), "5x3 w") },
+            stage("heavy", Text::default(), "10x1 105%w, 1x5+ w"),
+        ];
+        let only = || vec![stage("only", Text::default(), "3x8-12 w, 2x5-10+ 60%w")];
+        let track = |id: &str, start, stages| Track { id: id.into(), start, stages };
+        let of_max = Start::OfMax { lift: "squat".into(), share: pct(85.0) };
+        let of_track = Start::OfTrack { track: "asked".into(), share: pct(70.0) };
+        let mut curl = slot("barbell_curl", "Barbell Curl (21s)", None, Some("fixed"), "");
+        curl.exercise.equipment = Some(Kind::Dumbbell);
+        curl.superset = Some("A".into());
+        curl.tier = Some("T3".into());
+        let mut row = slot("barbell_row", "Row", None, Some("shared"), "");
+        row.superset = Some("A".into());
+        row.rest_seconds = Some(90);
+        row.note = both("Slow", "慢");
+        row.rules = rules[..1].to_vec();
+        let mut squat = slot(
+            "competition_squat",
+            "Competition Squat",
+            Some("squat"),
+            None,
+            "wu 2x5 50%, <=6x3 @9, 1x1 @8, 4x3 -10%, 1x3 80% @7.5, 1x5 100kg, 1x5 225lb",
+        );
+        squat.exercise.name = both("Competition Squat", "竞技深蹲");
+        let day = |name: Text, minutes, slots| Day { name, minutes, slots };
+        let weeks = vec![
+            Week {
+                name: both("Intro", "入门"),
+                kind: PlanWeekKind::Normal,
+                days: vec![
+                    day(both("Squat Day", "深蹲日"), Some(75), vec![squat, curl, row]),
+                    day(Text::plain("B"), None, vec![slot("plank", "Plank", None, None, "3x30s")]),
+                ],
+            },
+            Week {
+                name: Text::default(),
+                kind: PlanWeekKind::Deload,
+                days: vec![day(
+                    Text::plain("C"),
+                    None,
+                    vec![slot("front_squat", "Front Squat", Some("front"), Some("asked"), "")],
+                )],
+            },
+        ];
+        let lift = |id: &str, name: Text, max| Lift { id: id.into(), name, max };
+        Program {
+            id: "mine".into(),
+            name: both("Everything", "所有"),
+            description: Text::plain("All of it"),
+            lifts: vec![
+                lift("squat", both("Squat", "深蹲"), MaxSource::Own(MaxKind::FiveRepMax)),
+                lift(
+                    "front",
+                    Text::plain("Front"),
+                    MaxSource::OfLift { lift: "squat".into(), share: pct(82.5) },
+                ),
+            ],
+            tracks: vec![
+                track("asked", Start::Ask, ladder),
+                track("fixed", Start::Weight(kg(20.0)), only()),
+                track("of-max", of_max, only()),
+                track("shared", of_track, only()),
+            ],
+            blocks: vec![Block {
+                name: both("Block", "阶段"),
+                weeks,
+                review: vec![MaxChange { lift: "squat".into(), add: kg(5.0) }],
+            }],
+            at_end: AtEnd::Finish,
+        }
+    }
+
+    fn form() -> ProgramForm {
+        program_form(&everything(), 3, &shown("en"))
+    }
+
+    #[test]
+    fn a_form_that_was_not_changed_gives_the_same_program() {
+        let built_in = builtin::all().unwrap();
+        let programs = built_in.iter().map(|template| convert(template).program);
+        for program in programs.chain([everything()]) {
+            assert_eq!(check::check(&program), vec![], "{}", program.id);
+            for language in ["en", "zh"] {
+                let form = program_form(&program, 7, &shown(language));
+                assert_eq!((form.version, form.language.as_str()), (7, language));
+                // Also when the lifter changes the language while the form is open.
+                for now in ["en", "zh"] {
+                    let read = read_form(&form, &shown(now));
+                    assert_eq!(read, (program.clone(), vec![]), "{} {language}", program.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_form_shows_its_texts_in_one_language_and_numbers_as_they_are_typed() {
+        let form = program_form(&everything(), 3, &shown("zh"));
+        assert_eq!(form.name.text, "所有");
+        assert_eq!(form.name.saved.get("").map(String::as_str), Some("Everything"));
+        assert!(!form.repeats);
+        assert_eq!(form.lifts[1].max, LiftMaxForm::OfLift { lift: "squat".into(), percent: 82.5 });
+        assert_eq!(form.tracks[0].stages[0].name.text, "5 组 3 次");
+        let day = &form.blocks[0].weeks[0].days[0];
+        // As everywhere: the library's name, unless the program says more.
+        let names: Vec<&str> = day.slots.iter().map(|slot| slot.name.text.as_str()).collect();
+        assert_eq!(names, ["竞技深蹲", "Barbell Curl (21s)", "Row"]);
+        let loads: Vec<&LoadForm> = day.slots[0].groups.iter().map(|group| &group.load).collect();
+        let fixed = |value, unit| LoadForm::Fixed { weight: Weight { value, unit } };
+        assert_eq!(
+            loads,
+            [
+                &LoadForm::OfMax { percent: 50.0 },
+                &LoadForm::Open,
+                &LoadForm::Open,
+                &LoadForm::BackOff { percent: 10.0 },
+                &LoadForm::OfMax { percent: 80.0 },
+                &fixed(100.0, wire::WeightUnit::Kg),
+                &fixed(225.0, wire::WeightUnit::Lbs),
+            ]
+        );
+        assert!(day.slots[0].groups[1].until_rpe);
+        assert_eq!(day.slots[0].groups[1].sets, 6);
+        assert_eq!(form.tracks[0].stages[1].groups[0].load, LoadForm::OfWorking { percent: 105.0 });
+    }
+
+    #[test]
+    fn a_text_the_lifter_changed_has_no_translations() {
+        let mut changed = form();
+        changed.name.text = "  Mine ".into();
+        changed.blocks[0].weeks[0].days[0].name = new_text("Heavy");
+        changed.blocks[0].weeks[0].days[0].slots[2].note.text = String::new();
+        let (program, problems) = read_form(&changed, &shown("en"));
+        assert_eq!(problems, vec![]);
+        assert_eq!(program.name, Text::plain("Mine"));
+        let day = &program.blocks[0].weeks[0].days[0];
+        assert_eq!(day.name, Text::plain("Heavy"));
+        assert!(day.slots[2].note.is_empty());
+        // The others keep theirs.
+        assert_eq!(program.blocks[0].name, both("Block", "阶段"));
+    }
+
+    #[test]
+    fn an_exercise_that_is_put_in_gets_both_names_of_the_library() {
+        let named = |id: &str, name: EditText| {
+            let mut changed = form();
+            let slot = &mut changed.blocks[0].weeks[0].days[1].slots[0];
+            slot.exercise = id.into();
+            slot.name = name;
+            let program = read_form(&changed, &shown("en")).0;
+            program.blocks[0].weeks[0].days[1].slots[0].exercise.clone()
+        };
+        let press = named("overhead_press", new_text("Overhead Press"));
+        assert_eq!(press.id, "overhead_press");
+        assert_eq!(press.name, both("Standing Barbell Overhead Press", "站姿杠铃推举"));
+        // The old name is still in the form.
+        let old = EditText { text: "卧推".into(), ..edit(&Text::plain("Plank"), "en") };
+        assert_eq!(named("bench_press", old).name, both("Bench Press", "卧推"));
+        // The lifter calls it something else, or nobody knows it.
+        assert_eq!(
+            named("bench_press", new_text(" Bench, slow ")).name,
+            Text::plain("Bench, slow")
+        );
+        assert_eq!(named("sled", new_text("Sled")).name, Text::plain("Sled"));
+    }
+
+    #[test]
+    fn a_new_program_has_a_day_and_wants_a_name_and_an_exercise() {
+        let place = |block: Option<u32>| ProgramPlace {
+            block,
+            week: block,
+            day: block,
+            ..ProgramPlace::default()
+        };
+        for (language, day) in [("en", "Day 1"), ("zh", "第 1 天")] {
+            let form = empty_form(language);
+            assert_eq!(form.language, language);
+            assert_eq!(form.blocks[0].weeks[0].days[0].name.text, day);
+            let (program, problems) = read_form(&form, &shown("en"));
+            assert_eq!(program.at_end, AtEnd::Repeat);
+            assert_eq!(
+                problems,
+                [
+                    ProgramProblem { place: place(None), problem: ProgramFault::NoName },
+                    ProgramProblem {
+                        place: place(Some(0)),
+                        problem: ProgramFault::Count { part: ProgramPart::Exercises, most: 40 },
+                    },
+                ]
+            );
+        }
+    }
+
+    /// What is wrong after one change, each as its place and problem.
+    fn broken(change: impl FnOnce(&mut ProgramForm)) -> Vec<(ProgramPlace, ProgramFault)> {
+        let mut form = form();
+        change(&mut form);
+        let problems = read_form(&form, &shown("en")).1;
+        problems.into_iter().map(|problem| (problem.place, problem.problem)).collect()
+    }
+
+    fn group(form: &mut ProgramForm, index: usize) -> &mut GroupForm {
+        &mut form.blocks[0].weeks[0].days[0].slots[0].groups[index]
+    }
+
+    const AT: ProgramPlace = ProgramPlace {
+        lift: None,
+        track: None,
+        block: None,
+        week: None,
+        day: None,
+        slot: None,
+        stage: None,
+        group: None,
+        rule: None,
+        review: None,
+    };
+
+    fn at_group(group: u32) -> ProgramPlace {
+        let zero = Some(0);
+        ProgramPlace { block: zero, week: zero, day: zero, slot: zero, group: Some(group), ..AT }
+    }
+
+    #[test]
+    fn a_number_that_is_none_is_told_with_its_place() {
+        use ProgramFault::{Percent, Rpe, Weight as NoWeight};
+        let kg = |value| Weight { value, unit: wire::WeightUnit::Kg };
+        let lift = |index| ProgramPlace { lift: Some(index), ..AT };
+        let track = |index| ProgramPlace { track: Some(index), ..AT };
+        let rule = |index| ProgramPlace { stage: Some(0), rule: Some(index), ..track(0) };
+
+        let load = |load: LoadForm| broken(|form| group(form, 0).load = load);
+        for percent in [-1.0, 1001.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(load(LoadForm::OfMax { percent }), [(at_group(0), Percent)], "{percent}");
+        }
+        assert_eq!(load(LoadForm::OfWorking { percent: -5.0 })[0], (at_group(0), Percent));
+        let back_off = |percent| broken(|form| group(form, 3).load = LoadForm::BackOff { percent });
+        assert_eq!(back_off(100.5), [(at_group(3), Percent)]);
+        assert_eq!(back_off(-1.0), [(at_group(3), Percent)]);
+        assert_eq!(back_off(100.0), [(at_group(3), Percent)]);
+        assert_eq!(back_off(0.0), [(at_group(3), ProgramFault::BackOffNotLighter)]);
+        assert_eq!(back_off(99.5), []);
+        assert_eq!(load(LoadForm::Fixed { weight: kg(-1.0) }), [(at_group(0), NoWeight)]);
+        for rpe in [8.3, 0.0, 10.5] {
+            assert_eq!(broken(|form| group(form, 2).rpe = Some(rpe)), [(at_group(2), Rpe)]);
+        }
+
+        let max = LiftMaxForm::OfLift { lift: "squat".into(), percent: -1.0 };
+        assert_eq!(broken(|form| form.lifts[1].max = max), [(lift(1), Percent)]);
+        let start =
+            |index: u32, start: StartForm| broken(|form| form.tracks[index as usize].start = start);
+        assert_eq!(start(1, StartForm::Weight { weight: kg(1e9) }), [(track(1), NoWeight)]);
+        let of_max = StartForm::OfMax { lift: "squat".into(), percent: 2000.0 };
+        assert_eq!(start(2, of_max), [(track(2), Percent)]);
+        let of_track = StartForm::OfTrack { track: "asked".into(), percent: -2.0 };
+        assert_eq!(start(3, of_track), [(track(3), Percent)]);
+
+        let act = |action: ActionForm| {
+            broken(|form| form.tracks[0].stages[0].rules[1].then = vec![action])
+        };
+        assert_eq!(act(ActionForm::Add { weight: kg(-1.0) }), [(rule(1), NoWeight)]);
+        assert_eq!(act(ActionForm::Subtract { weight: kg(-1.0) }), [(rule(1), NoWeight)]);
+        assert_eq!(act(ActionForm::Scale { percent: -1.0 }), [(rule(1), Percent)]);
+        assert_eq!(act(ActionForm::TakeLifted { percent: -1.0 }), [(rule(1), Percent)]);
+        let raise = ActionForm::RaiseMax { lift: "squat".into(), by: kg(-1.0) };
+        assert_eq!(act(raise), [(rule(1), NoWeight)]);
+        let when = vec![Condition::RpeAtMost { rpe: 11.0 }];
+        assert_eq!(broken(|form| form.tracks[0].stages[0].rules[2].when = when), [(rule(2), Rpe)]);
+        let review = ProgramPlace { block: Some(0), review: Some(0), ..AT };
+        assert_eq!(broken(|form| form.blocks[0].review[0].add = kg(-1.0)), [(review, NoWeight)]);
+        // All of them at once, together with what the check of the program finds.
+        let many = broken(|form| {
+            form.name.text = " ".into();
+            group(form, 0).load = LoadForm::OfMax { percent: -1.0 };
+            group(form, 2).rpe = Some(0.0);
+        });
+        assert_eq!(many, [(at_group(0), Percent), (at_group(2), Rpe), (AT, ProgramFault::NoName)]);
+    }
+
+    #[test]
+    fn every_problem_of_a_program_has_a_word_on_the_wire() {
+        use ProgramFault as F;
+        let group = [
+            (GroupProblem::Sets, F::Sets { most: 99 }),
+            (GroupProblem::Reps, F::Reps { most: 999 }),
+            (GroupProblem::Seconds, F::Seconds { most: 3600 }),
+            (GroupProblem::RepRange, F::RepRange),
+            (GroupProblem::ZeroShare, F::Percent),
+            (GroupProblem::BackOffNotLighter, F::BackOffNotLighter),
+            (GroupProblem::UpToWithoutRpe, F::UntilNeedsRpe),
+        ];
+        let group = group.map(|(problem, fault)| (What::Group(problem), fault));
+        let parts = [
+            (Part::Blocks, ProgramPart::Blocks),
+            (Part::Weeks, ProgramPart::Weeks),
+            (Part::Days, ProgramPart::Days),
+            (Part::Slots, ProgramPart::Exercises),
+            (Part::Groups, ProgramPart::Groups),
+            (Part::Stages, ProgramPart::Stages),
+            (Part::Conditions, ProgramPart::Conditions),
+        ];
+        let parts =
+            parts.map(|(part, wire)| (What::Count(part, 7), F::Count { part: wire, most: 7 }));
+        let x = || "x".to_string();
+        let others = [
+            (What::Empty, F::NoName),
+            (What::Duplicate(x()), F::SameId { id: x() }),
+            (What::NoSuchLift(x()), F::NoSuchLift { lift: x() }),
+            (What::NoSuchTrack(x()), F::NoSuchTrack { track: x() }),
+            (What::NoSuchStage(x()), F::NoSuchStage { stage: x() }),
+            (What::Circle, F::Circle),
+            (What::ZeroShare, F::Percent),
+            (What::NotAnOwnMax(x()), F::NotAnOwnMax { lift: x() }),
+            (What::PercentWithoutLift, F::PercentNeedsLift),
+            (What::WorkingWithoutTrack, F::WorkingWeightNeedsTrack),
+            (What::RuleWithoutTrack, F::RuleNeedsTrack),
+            (What::BackOffWithoutTopSet, F::BackOffNeedsTopSet),
+            (What::NoSets, F::NoSets),
+            (What::Rest, F::Rest { most: 3600 }),
+            (What::Minutes, F::Minutes { most: 1440 }),
+            (What::LongTier, F::LongTier { most: 20 }),
+            (What::TooManySets, F::TooManySets { most: 100 }),
+            (What::LonelySuperset(x()), F::LonelySuperset { label: x() }),
+        ];
+        for (what, expected) in others.into_iter().chain(group).chain(parts) {
+            assert_eq!(fault(&what), expected, "{what:?}");
+        }
+        let everywhere = Place {
+            lift: Some(0),
+            track: Some(1),
+            block: Some(2),
+            week: Some(3),
+            day: Some(4),
+            slot: Some(5),
+            stage: Some(6),
+            group: Some(7),
+            rule: Some(8),
+            review: Some(9),
+        };
+        let place = place(everywhere);
+        assert_eq!([place.lift, place.track, place.block], [Some(0), Some(1), Some(2)]);
+        assert_eq!([place.week, place.day, place.slot], [Some(3), Some(4), Some(5)]);
+        assert_eq!([place.stage, place.group], [Some(6), Some(7)]);
+        assert_eq!([place.rule, place.review], [Some(8), Some(9)]);
+    }
+
+    #[test]
+    fn conditions_that_hold_together_are_one_list() {
+        let when = |when: Vec<Condition>| {
+            let mut changed = form();
+            changed.tracks[0].stages[0].rules[0].when = when;
+            let (program, problems) = read_form(&changed, &shown("en"));
+            (program.tracks[0].stages[0].rules[0].when.clone(), problems.len())
+        };
+        assert_eq!(when(vec![Condition::TopOfRange]), (When::TopOfRange, 0));
+        let two = when(vec![Condition::TopOfRange, Condition::TotalRepsDone]);
+        assert_eq!(two, (When::All(vec![When::TopOfRange, When::TotalRepsDone]), 0));
+        assert_eq!(when(vec![]), (When::All(vec![]), 1));
     }
 }

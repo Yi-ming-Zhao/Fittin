@@ -114,7 +114,18 @@ fn nothing_arrives() {
 
 fn settings(unit: WeightUnit) -> Response {
     let language = "en".to_string();
-    Response::Settings(Settings { unit, language, formula: Formula::Epley, display_name: None })
+    Response::Settings(Settings {
+        unit,
+        language,
+        formula: Formula::Epley,
+        display_name: None,
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
+    })
 }
 
 #[test]
@@ -172,7 +183,7 @@ fn bytes_that_are_not_a_request_get_an_answer_and_the_core_keeps_working() {
 }
 
 #[test]
-fn a_database_that_cannot_be_opened_is_reported_on_every_request() {
+fn a_database_that_cannot_be_opened_is_reported_on_every_request_until_it_can() {
     let _turn = turn();
     let missing = database("missing").parent().unwrap().join("no-such-folder").join("fittin.db");
     assert_eq!(start(&missing, reply_a), 0);
@@ -182,6 +193,9 @@ fn a_database_that_cannot_be_opened_is_reported_on_every_request() {
             other => panic!("{other:?}"),
         }
     }
+    // As soon as it can be opened, it is.
+    std::fs::create_dir_all(missing.parent().unwrap()).unwrap();
+    assert!(matches!(ask(3, &Request::About), Response::About(_)));
     fittin_stop();
 }
 

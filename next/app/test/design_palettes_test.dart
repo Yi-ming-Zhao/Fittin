@@ -240,8 +240,11 @@ void main() {
     expect(index, contains('viewport-fit=cover'));
     expect(index, contains("localStorage.getItem('fittin.prefs')"));
     for (final theme in FittinPaletteRegistry.entries.values) {
-      final hex = theme.bg.toARGB32().toRadixString(16).substring(2).toUpperCase();
-      expect(index, contains("${theme.paletteId.storageKey}: '#$hex'"));
+      String hex(Color color) =>
+          "'#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}'";
+      final key = theme.paletteId.storageKey;
+      expect(index, contains('$key: ${hex(theme.bg)}'));
+      expect(index, contains('$key: [${hex(theme.fg)}, ${hex(theme.fgDim)}]'), reason: 'the bar');
     }
   });
 
