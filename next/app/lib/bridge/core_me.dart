@@ -115,9 +115,15 @@ extension CoreMe on Core {
   Future<BackupContents> backupContents(String name) async =>
       (await _as<ResponseBackupContents>(RequestBackupContents(name: name))).value;
 
-  Future<ExportFile> export(ExportFormat format) async => (await _as<ResponseExport>(
-    RequestExport(format: format, offsetMinutes: DateTime.now().timeZoneOffset.inMinutes),
-  )).value;
+  Future<ExportFile> export(ExportFormat format) async {
+    final file = (await _as<ResponseExport>(
+      RequestExport(format: format, offsetMinutes: DateTime.now().timeZoneOffset.inMinutes),
+    )).value;
+    if (format is! ExportFormatCsv) return file;
+    // Without this mark at the start, a spreadsheet reads Chinese as noise. Dart drops it
+    // from every text it reads, so the core cannot send it.
+    return file.copyWith(text: '\u{feff}${file.text}');
+  }
 
   Future<Home> deleteEverything() async =>
       (await _as<ResponseHome>(const RequestDeleteEverything())).value;

@@ -9,6 +9,7 @@ class ExerciseView {
     required this.form,
     this.copiedFrom,
     required this.deleted,
+    this.warmUps,
   });
 
   static ExerciseView deserialize(BinaryDeserializer deserializer) {
@@ -19,6 +20,7 @@ class ExerciseView {
       form: ExerciseForm.deserialize(deserializer),
       copiedFrom: TraitHelpers.deserializeOptionExerciseName(deserializer),
       deleted: deserializer.deserializeBool(),
+      warmUps: TraitHelpers.deserializeOptionBool(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -38,6 +40,7 @@ class ExerciseView {
   final ExerciseForm form;
   final ExerciseName? copiedFrom;
   final bool deleted;
+  final bool? warmUps;
 
   ExerciseView copyWith({
     ExerciseCard? card,
@@ -45,6 +48,7 @@ class ExerciseView {
     ExerciseForm? form,
     ExerciseName? Function()? copiedFrom,
     bool? deleted,
+    bool? Function()? warmUps,
   }) {
     return ExerciseView(
       card: card ?? this.card,
@@ -52,6 +56,7 @@ class ExerciseView {
       form: form ?? this.form,
       copiedFrom: copiedFrom == null ? this.copiedFrom : copiedFrom(),
       deleted: deleted ?? this.deleted,
+      warmUps: warmUps == null ? this.warmUps : warmUps(),
     );
   }
 
@@ -62,6 +67,7 @@ class ExerciseView {
     form.serialize(serializer);
     TraitHelpers.serializeOptionExerciseName(copiedFrom, serializer);
     serializer.serializeBool(deleted);
+    TraitHelpers.serializeOptionBool(warmUps, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -81,7 +87,8 @@ class ExerciseView {
       && listEquals(aliases, other.aliases)
       && form == other.form
       && copiedFrom == other.copiedFrom
-      && deleted == other.deleted;
+      && deleted == other.deleted
+      && warmUps == other.warmUps;
   }
 
   @override
@@ -91,6 +98,7 @@ class ExerciseView {
         form,
         copiedFrom,
         deleted,
+        warmUps,
       );
 
   @override
@@ -103,7 +111,8 @@ class ExerciseView {
         'aliases: $aliases, '
         'form: $form, '
         'copiedFrom: $copiedFrom, '
-        'deleted: $deleted'
+        'deleted: $deleted, '
+        'warmUps: $warmUps'
         ')';
       return true;
     }());

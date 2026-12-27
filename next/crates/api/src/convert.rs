@@ -209,6 +209,8 @@ fn why(why: fittin_core::Why) -> Why {
         Core::PercentOfWorking { share: of, working } => {
             Why::PercentOfWorking { share: share(of), working: weight(working) }
         }
+        Core::EmptyBar => Why::EmptyBar,
+        Core::WarmUp { share: of, work } => Why::WarmUp { share: share(of), work: weight(work) },
     }
 }
 

@@ -88,6 +88,7 @@ abstract class Request {
       case 76: return RequestBackupContents.load(deserializer);
       case 77: return RequestExport.load(deserializer);
       case 78: return RequestDeleteEverything.load(deserializer);
+      case 79: return RequestSetWarmUps.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -5067,5 +5068,75 @@ class RequestDeleteEverything extends Request {
     }());
 
     return fullString ?? 'RequestDeleteEverything';
+  }
+}
+
+@immutable
+class RequestSetWarmUps extends Request {
+  const RequestSetWarmUps({
+    required this.exercise,
+    required this.on,
+  }) : super();
+
+  static RequestSetWarmUps load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSetWarmUps(
+      exercise: deserializer.deserializeString(),
+      on: deserializer.deserializeBool(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String exercise;
+  final bool on;
+
+  RequestSetWarmUps copyWith({
+    String? exercise,
+    bool? on,
+  }) {
+    return RequestSetWarmUps(
+      exercise: exercise ?? this.exercise,
+      on: on ?? this.on,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(79);
+    serializer.serializeString(exercise);
+    serializer.serializeBool(on);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSetWarmUps
+      && exercise == other.exercise
+      && on == other.on;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        exercise,
+        on,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercise: $exercise, '
+        'on: $on'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSetWarmUps';
   }
 }

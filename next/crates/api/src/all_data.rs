@@ -128,8 +128,7 @@ impl Core {
         Ok(match format {
             ExportFormat::Csv => {
                 let shown = self.shown()?;
-                // Without the mark at the start, a spreadsheet reads Chinese as noise.
-                let mut table = format!("\u{feff}{COLUMNS}\r\n");
+                let mut table = format!("{COLUMNS}\r\n");
                 for row in self.store.finished_workouts()? {
                     let Some(workout) = self.store.workout_now(&row.id)? else { continue };
                     let title = self.title_of(&workout, &shown)?;

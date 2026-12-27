@@ -16,31 +16,46 @@ import 'look_widgets.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
 
-/// A new palette that looks like [theme].
-Palette startFrom(Strings s, FittinTheme theme, String name) {
-  String hex(Color color) => colorToHex(color);
-  final colors = {
-    'background': theme.bg,
-    'surface': theme.surfaceSolid,
-    'foreground': theme.fg,
-    'mutedForeground': theme.fgMuted,
-    'accent': theme.accent,
-    'accentInk': theme.accentInk,
-    'strength': theme.chartSeries[0],
-    'cardio': theme.chartSeries[1],
-    'success': theme.success,
-    'warning': theme.warning,
-    'danger': theme.danger,
-  };
-  return Palette(
-    id: 'user-palette:${newId()}',
-    name: s.ms('myCopy', {'name': name}),
-    base: theme.paletteId.storageKey,
-    dark: theme.isDark,
-    colors: [
-      for (final (part, role) in paletteRoles) PaletteColor(part: part, color: hex(colors[role]!)),
-    ],
-  );
+/// A new palette that looks like [theme] and passes the checks. In some palettes of the app
+/// the first colours of the charts are close to each other, so strength and cardio are the
+/// first two that are far enough apart.
+Future<Palette> startFrom(Core core, Strings s, FittinTheme theme, String name) async {
+  final id = 'user-palette:${newId()}';
+  Palette made(Color strength, Color cardio) {
+    final colors = {
+      'background': theme.bg,
+      'surface': theme.surfaceSolid,
+      'foreground': theme.fg,
+      'mutedForeground': theme.fgMuted,
+      'accent': theme.accent,
+      'accentInk': theme.accentInk,
+      'strength': strength,
+      'cardio': cardio,
+      'success': theme.success,
+      'warning': theme.warning,
+      'danger': theme.danger,
+    };
+    return Palette(
+      id: id,
+      name: s.ms('myCopy', {'name': name}),
+      base: theme.paletteId.storageKey,
+      dark: theme.isDark,
+      colors: [
+        for (final (part, role) in paletteRoles)
+          PaletteColor(part: part, color: colorToHex(colors[role]!)),
+      ],
+    );
+  }
+
+  final series = theme.chartSeries;
+  for (final (i, strength) in series.indexed) {
+    for (final cardio in series.skip(i + 1)) {
+      final palette = made(strength, cardio);
+      final checks = await core.checkPalette(palette);
+      if (checks.every((check) => check.passes)) return palette;
+    }
+  }
+  return made(series[0], series[1]);
 }
 
 class PaletteEditorScreen extends StatefulWidget {
