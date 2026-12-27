@@ -20,7 +20,7 @@ use fittin_session::{Command, Record, Start};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::own::{exercise_id, palette_id};
+use super::own::exercise_id;
 use super::{MOST_OF_PREFERENCE, No, dates, no};
 use crate::Core;
 use crate::convert::{self, bad, core_weight, ms, weight};
@@ -292,20 +292,17 @@ impl Core {
                 let there = self.store.newest_program_version(&id)?;
                 Ok(there.map(|_| Undo::NewProgram { id }))
             }
-            Ask::ProposeExercise(args) if args.exercise.is_none() => {
+            // A change of one that was there has no mark of its own.
+            Ask::ProposeExercise(_) => {
                 let id = exercise_id(id);
                 let made = self.store.library()?.own(&id).is_some();
                 Ok(made.then_some(Undo::NewExercise { id }))
             }
-            Ask::ProposePalette(args) if args.palette.is_none() => {
-                let id = palette_id(id);
-                let made = self.store.palettes()?.iter().any(|palette| palette.id == id);
-                Ok(made.then_some(Undo::Palette { id, before: None, worn: None }))
-            }
-            Ask::ProposeMeasurement(args) if args.measurement.is_none() => {
+            Ask::ProposeMeasurement(_) => {
                 let made = self.store.measurement(id)?.is_some();
                 Ok(made.then(|| Undo::NewMeasurement { id: id.to_string() }))
             }
+            // A palette is the same when it is saved a second time.
             _ => Ok(None),
         }
     }
@@ -593,9 +590,8 @@ impl Core {
             changes.push(Change::NoteWorkout { text: note.trim().to_string() });
         }
         changes.push(Change::Finish);
-        // Without a length there is none: it ends just before it starts, as after a start
-        // time that was corrected.
-        let end = args.minutes.map_or(at - 1, |minutes| at + i64::from(minutes) * 60_000);
+        // Without a length there is none: it ends when it starts.
+        let end = args.minutes.map_or(at, |minutes| at + i64::from(minutes) * 60_000);
         let changes = changes.iter().map(|one| session_change(one, &library));
         let changes = changes.collect::<Result<Vec<_>, _>>()?;
         let mut record = Record::new(id, Start { at, ..Start::default() });

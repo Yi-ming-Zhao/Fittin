@@ -302,3 +302,31 @@ fn a_restore_forgets_what_was_read_before() {
     assert_eq!(store.program("p", 2).unwrap(), None);
     assert_eq!(store.program("p", 1).unwrap().as_deref(), Some(&program("p")));
 }
+
+#[test]
+fn an_id_of_a_workout_stays_taken_when_the_workout_is_gone() {
+    let mut store = Store::open_in_memory().unwrap();
+    let start = record("w", 1_000);
+    assert!(!store.has_workout_id("w").unwrap());
+    store.add_workout(&start).unwrap();
+    assert!(store.has_workout_id("w").unwrap() && !store.has_workout_id("v").unwrap());
+    store.push_command("w", &command("c", 2_000, vec![Change::Discard])).unwrap();
+    store.purge_discarded(3_000).unwrap();
+    assert!(store.workout("w").unwrap().is_none());
+    assert!(store.has_workout_id("w").unwrap());
+}
+
+#[test]
+fn a_set_that_is_logged_does_not_read_the_whole_run_again() {
+    let mut store = Store::open_in_memory().unwrap();
+    let (old, open) = (record("old", 1_000), record("open", 5_000));
+    store.add_workout(&with(&old, &[done_and_finished(&old, "c", 2_000, 5)])).unwrap();
+    store.add_workout(&open).unwrap();
+    let before = store.run_timeline("r").unwrap();
+    let set = open.workout().entries[0].sets[0].id.clone();
+    store.push_command("open", &command("s", 6_000, vec![Change::Clear { set }])).unwrap();
+    assert!(std::sync::Arc::ptr_eq(&before, &store.run_timeline("r").unwrap()));
+    // A workout that counts is read again.
+    store.push_command("old", &command("d", 7_000, vec![Change::Discard])).unwrap();
+    assert!(store.run_timeline("r").unwrap().events().is_empty());
+}

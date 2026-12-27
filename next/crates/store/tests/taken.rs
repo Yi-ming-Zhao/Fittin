@@ -281,3 +281,36 @@ fn an_id_is_known_whatever_became_of_it() {
     store.add_from(&full()).unwrap();
     assert!(store.workout("w3").unwrap().is_none());
 }
+
+#[test]
+fn a_file_of_the_first_version_is_read() {
+    assert_eq!(Store::of_everything(1, &Map::new()).unwrap().schema_version().unwrap(), LATEST);
+}
+
+#[test]
+fn a_workout_that_is_here_gets_no_commands_of_the_file() {
+    let mine = started("w", &program("p"), "r", 0, 1_000);
+    let mut there = store();
+    let longer = with(&mine, &[command("c1", 2_000, vec![]), command("c2", 3_000, vec![])]);
+    there.add_workout(&longer).unwrap();
+    let mut here = store();
+    let mine = with(&mine, &[command("c1", 2_000, vec![])]);
+    here.add_workout(&mine).unwrap();
+    here.add_from(&read(&there.everything().unwrap())).unwrap();
+    assert_eq!(here.workout("w").unwrap().unwrap(), mine);
+}
+
+#[test]
+fn a_deleted_program_stays_away_however_often_it_was_changed_in_the_file() {
+    let mut there = store();
+    // Back and forth: the file has more versions than are new here.
+    for (name, at) in ["One", "Two", "One", "Two", "Three"].into_iter().zip(1..) {
+        there.save_program(&named(name), at).unwrap();
+    }
+    assert_eq!(there.newest_program_version("p").unwrap(), Some(5));
+    let mut here = store();
+    here.save_program(&named("One"), 1).unwrap();
+    here.delete_program("p", 2).unwrap();
+    here.add_from(&read(&there.everything().unwrap())).unwrap();
+    assert_eq!(here.own_programs().unwrap(), []);
+}

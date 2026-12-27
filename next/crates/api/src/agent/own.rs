@@ -342,6 +342,6 @@ pub(super) fn exercise_id(proposal: &str) -> String {
     format!("user-exercise:{proposal}")
 }
 
-pub(super) fn palette_id(proposal: &str) -> String {
+fn palette_id(proposal: &str) -> String {
     format!("{}{proposal}", look::OWN)
 }

@@ -143,6 +143,7 @@ fn a_date_is_read_in_the_ways_people_and_spreadsheets_write_it() {
         "25-03-2025x",
         "2025-03-01 24:00",
         "2025-03-01 10:60",
+        "2025-03-01 018:30",
         "2025-03-01 10:10:60",
         "2025-03-01 10",
         "2025-03-01 1a:00",
@@ -387,12 +388,12 @@ fn a_table_has_a_limit() {
     assert_eq!(read_rows(1500, "100"), Ok(1));
     // The first row over it, once.
     assert_eq!(read_rows(1510, "100"), too_many(1502));
-    let rows = vec![header.clone(); 100_002];
-    let table = Table { rows, from_1904: false };
-    assert_eq!(
-        read(&table, &Options::default()),
-        Err(vec![Issue { row: 1, wrong: Wrong::TooMany }])
-    );
+    // A table that is too long is not even looked at.
+    let refused_at = |rows: usize| {
+        let table = Table { rows: vec![header.clone(); rows + 1], from_1904: false };
+        read(&table, &Options::default()).unwrap_err()[0].row
+    };
+    assert_eq!((refused_at(100_000), refused_at(100_001)), (2, 1));
 }
 
 // ---- Plans ----
