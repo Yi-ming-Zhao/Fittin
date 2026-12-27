@@ -1,0 +1,165 @@
+name: Mutation testing (next)
+
+# Adds small bugs to the Rust core of 2.0, one at a time; each one must make a test fail.
+# The core has thousands of places to change, so a whole run takes hours. It starts
+#   - on main, for the pushed commits;
+#   - on another branch, for everything the branch changes, when the message of the pushed
+#     commit contains [mutants]. Run it before a merge into main.
+# A later push does not stop a run.
+on:
+  push:
+    branches:
+      - "**"
+    tags-ignore:
+      - "v*"
+    paths:
+      - "next/**"
+      - ".github/workflows/next-mutants.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: next-mutants-${{ github.sha }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+defaults:
+  run:
+    working-directory: next
+
+jobs:
+  dart-goldens:
+    name: Capture 1.x engine goldens
+    if: >-
+      github.ref_name == github.event.repository.default_branch ||
+      contains(github.event.head_commit.message, '[mutants]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.7"
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      # Fails if the made-up workouts miss a required path (retest week, substitution, ...).
+      - name: Play made-up workouts through the Dart engine
+        env:
+          FITTIN_GOLDENS_DIR: ${{ runner.temp }}/engine-goldens
+        run: flutter test --no-pub --reporter expanded tool/parity/capture_engine_goldens_test.dart
+
+      - name: Report what the workouts covered
+        run: |
+          {
+            echo "### Made-up workouts, by path reached"
+            jq -r '.coverage | to_entries[] | "- \(.key): \(.value)"' \
+              "$RUNNER_TEMP/engine-goldens/index.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-goldens
+          path: ${{ runner.temp }}/engine-goldens
+          if-no-files-found: error
+          retention-days: 14
+
+  mutants:
+    name: Mutation testing (${{ matrix.shard }}/40)
+    # cargo-mutants runs the unchanged tests first and stops if they fail.
+    needs: [dart-goldens]
+    strategy:
+      fail-fast: false
+      # Leaves runners free for the other workflows.
+      max-parallel: 14
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: next
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine-goldens
+          path: ${{ runner.temp }}/engine-goldens
+
+      # Every Rust line this branch changes compared with its base branch, so no change
+      # escapes. On main: the pushed commits.
+      - name: Choose the code to mutate
+        id: scope
+        env:
+          BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$GITHUB_REF_NAME" = "$BASE" ]; then
+            from="$BEFORE"
+          else
+            from="$(git merge-base "origin/$BASE" HEAD)"
+          fi
+          git diff --relative "$from" HEAD -- '*.rs' ':!spikes' > "$RUNNER_TEMP/mutants.diff"
+          if [ -s "$RUNNER_TEMP/mutants.diff" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Rust changes to mutate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # cargo-mutants normally copies next/ elsewhere, but the plan crate embeds
+      # ../assets/plans, so mutate this fresh checkout in place.
+      - name: Mutate and test
+        if: steps.scope.outputs.changed == 'true'
+        env:
+          FITTIN_ENGINE_GOLDENS: ${{ runner.temp }}/engine-goldens
+          SHARD: ${{ matrix.shard }}
+        run: |
+          status=0
+          cargo mutants --in-place --cap-lints=true --shard "$SHARD/40" \
+            --in-diff "$RUNNER_TEMP/mutants.diff" || status=$?
+          {
+            echo "### Mutation testing, shard $SHARD of 40"
+            for kind in caught missed timeout unviable; do
+              echo "- $kind: $(cat "mutants.out/$kind.txt" 2>/dev/null | wc -l)"
+            done
+            if [ -s mutants.out/missed.txt ]; then
+              echo
+              echo "**Missed:** the tests still pass with these bugs, so this code is not really tested."
+              echo '```'
+              cat mutants.out/missed.txt
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Exit 2: missed mutants. 4: the tests fail without any mutation.
+          # 3: only timeouts; a mutant that hangs the tests counts as caught.
+          if [ "$status" -eq 3 ]; then status=0; fi
+          exit "$status"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.scope.outputs.changed == 'true'
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: next/mutants.out
+          retention-days: 14

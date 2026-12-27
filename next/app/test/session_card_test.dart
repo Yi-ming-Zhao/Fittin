@@ -535,7 +535,7 @@ void main() {
             ),
           ],
         ),
-        newId: newId(),
+        newId: 'user-program:${newId()}',
       );
       if (saved is ResponseProgramProblems) fail('${saved.value}');
       final program = (saved as ResponseSavedProgram).value.id;
