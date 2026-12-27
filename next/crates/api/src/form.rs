@@ -24,7 +24,7 @@ use crate::wire::{
 
 fn edit(text: &Text, language: &str) -> EditText {
     let own = (String::new(), text.text.clone());
-    let translations = text.translations.iter().map(|(language, text)| (language, text));
+    let translations = text.translations.iter();
     let translations = translations.map(|(language, text)| (language.clone(), text.clone()));
     EditText {
         text: text.in_language(language).to_string(),
