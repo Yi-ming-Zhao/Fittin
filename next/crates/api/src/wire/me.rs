@@ -242,3 +242,52 @@ pub struct ExportFile {
     /// As UTF-8, without a byte order mark: Dart drops one when it reads a string.
     pub text: String,
 }
+
+/// How the data of a file comes in.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TakeHow {
+    /// What is not here yet is added. What is here stays as it is, and so do the settings.
+    Add,
+    /// It takes the place of everything here.
+    Replace,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileCount {
+    pub all: u32,
+    /// Those that [`TakeHow::Add`] would add: the others are here, or were deleted here.
+    pub added: u32,
+}
+
+/// What is in a file with everything.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct FileContents {
+    pub exported_at: f64,
+    /// Finished workouts, without those put away.
+    pub workouts: FileCount,
+    /// Sets done in them.
+    pub sets: u32,
+    /// When the oldest and the newest of them started.
+    pub first_at: Option<f64>,
+    pub last_at: Option<f64>,
+    /// Those the lifter made, of these and the next.
+    pub programs: FileCount,
+    pub exercises: FileCount,
+    pub gyms: FileCount,
+    pub palettes: FileCount,
+    /// Finished workouts of today's data that are not in the file.
+    pub missing: u32,
+    /// There is nothing here yet that could be lost.
+    pub nothing_here: bool,
+}
+
+/// Why a file cannot be read back in.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub enum FileProblem {
+    /// Something else than a file with everything.
+    NotOurs,
+    /// A newer app made it.
+    Newer,
+    /// It is not whole.
+    Damaged { detail: String },
+}

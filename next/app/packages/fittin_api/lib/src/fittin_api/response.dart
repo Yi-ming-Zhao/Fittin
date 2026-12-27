@@ -52,6 +52,8 @@ abstract class Response {
       case 40: return ResponseData.load(deserializer);
       case 41: return ResponseBackupContents.load(deserializer);
       case 42: return ResponseExport.load(deserializer);
+      case 43: return ResponseFileContents.load(deserializer);
+      case 44: return ResponseFileProblem.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -2607,5 +2609,123 @@ class ResponseExport extends Response {
     }());
 
     return fullString ?? 'ResponseExport';
+  }
+}
+
+@immutable
+class ResponseFileContents extends Response {
+  const ResponseFileContents({
+    required this.value,
+  }) : super();
+
+  static ResponseFileContents load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseFileContents(
+      value: FileContents.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final FileContents value;
+
+  ResponseFileContents copyWith({
+    FileContents? value,
+  }) {
+    return ResponseFileContents(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(43);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseFileContents
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseFileContents';
+  }
+}
+
+@immutable
+class ResponseFileProblem extends Response {
+  const ResponseFileProblem({
+    required this.value,
+  }) : super();
+
+  static ResponseFileProblem load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseFileProblem(
+      value: FileProblem.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final FileProblem value;
+
+  ResponseFileProblem copyWith({
+    FileProblem? value,
+  }) {
+    return ResponseFileProblem(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(44);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseFileProblem
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseFileProblem';
   }
 }

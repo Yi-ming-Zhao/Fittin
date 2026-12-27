@@ -239,3 +239,32 @@ class FieldLabel extends StatelessWidget {
     child: Text(text, style: context.type.label.copyWith(color: context.tokens.fgDim)),
   );
 }
+
+/// What the lifter would lose, before they choose it.
+class WarningBox extends StatelessWidget {
+  const WarningBox(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.inner + 2),
+        border: Border.all(color: t.warning.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 20, color: t.warning),
+          const SizedBox(width: Space.x3),
+          Expanded(
+            child: Text(text, style: context.type.label.copyWith(color: t.fg, height: 1.4)),
+          ),
+        ],
+      ),
+    );
+  }
+}

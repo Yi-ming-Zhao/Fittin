@@ -10,6 +10,7 @@
 //! * What has been read is kept in memory (`known`), as parsing it is the slow part.
 //! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
 //! * [`whole`] writes everything out for the lifter, or deletes everything.
+//! * [`taken`] reads back in what `whole` wrote.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
@@ -23,6 +24,7 @@ pub mod plans;
 pub mod programs;
 pub mod runs;
 pub mod settings;
+pub mod taken;
 pub mod whole;
 pub mod workouts;
 

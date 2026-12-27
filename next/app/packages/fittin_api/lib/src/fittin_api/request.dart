@@ -89,6 +89,8 @@ abstract class Request {
       case 77: return RequestExport.load(deserializer);
       case 78: return RequestDeleteEverything.load(deserializer);
       case 79: return RequestSetWarmUps.load(deserializer);
+      case 80: return RequestFileContents.load(deserializer);
+      case 81: return RequestTakeFile.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -5138,5 +5140,134 @@ class RequestSetWarmUps extends Request {
     }());
 
     return fullString ?? 'RequestSetWarmUps';
+  }
+}
+
+@immutable
+class RequestFileContents extends Request {
+  const RequestFileContents({
+    required this.text,
+  }) : super();
+
+  static RequestFileContents load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFileContents(
+      text: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String text;
+
+  RequestFileContents copyWith({
+    String? text,
+  }) {
+    return RequestFileContents(
+      text: text ?? this.text,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(80);
+    serializer.serializeString(text);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFileContents
+      && text == other.text;
+  }
+
+  @override
+  int get hashCode => text.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'text: $text'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFileContents';
+  }
+}
+
+@immutable
+class RequestTakeFile extends Request {
+  const RequestTakeFile({
+    required this.text,
+    required this.how,
+  }) : super();
+
+  static RequestTakeFile load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestTakeFile(
+      text: deserializer.deserializeString(),
+      how: TakeHow.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String text;
+  final TakeHow how;
+
+  RequestTakeFile copyWith({
+    String? text,
+    TakeHow? how,
+  }) {
+    return RequestTakeFile(
+      text: text ?? this.text,
+      how: how ?? this.how,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(81);
+    serializer.serializeString(text);
+    how.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestTakeFile
+      && text == other.text
+      && how == other.how;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        text,
+        how,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'text: $text, '
+        'how: $how'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestTakeFile';
   }
 }

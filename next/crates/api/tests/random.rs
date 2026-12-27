@@ -385,7 +385,7 @@ fn request(random: &mut Random, world: &mut World) -> Request {
 /// would be gone.
 fn of_me(random: &mut Random) -> Request {
     const GYMS: [&str; 5] = ["gym:kg", "gym:lb", "gym:1", "gym:2", "bar"];
-    match random.below(20) {
+    match random.below(21) {
         0 => Request::SetLogging { mode: random.pick(&[LoggingMode::Cards, LoggingMode::List]) },
         1 => Request::SetRestSignal { sound: random.one_in(2), vibration: random.one_in(2) },
         2 => {
@@ -411,6 +411,7 @@ fn of_me(random: &mut Random) -> Request {
         },
         15 => Request::ExerciseUse { id: exercise(random).id },
         16 => Request::Data,
+        18 => Request::FileContents { text: random.pick(&["", "{}", "{\"fittin\":1}"]).into() },
         17 => Request::BackupContents { name: "fittin-0000000000000001-v1-asked.db".into() },
         _ => Request::Export {
             format: random.pick(&[ExportFormat::Json, ExportFormat::Csv]),
@@ -706,6 +707,8 @@ fn name(request: &Request) -> &'static str {
         Request::BackupContents { .. } => "BackupContents",
         Request::Export { .. } => "Export",
         Request::DeleteEverything => "DeleteEverything",
+        Request::FileContents { .. } => "FileContents",
+        Request::TakeFile { .. } => "TakeFile",
         Request::ProgramForm { .. } => "ProgramForm",
         Request::CheckProgram { .. } => "CheckProgram",
         Request::SaveProgram { .. } => "SaveProgram",

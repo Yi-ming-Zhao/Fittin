@@ -31,7 +31,7 @@ Each step ends with something the user can check. Tasks from `rust-core-rewrite/
 - [x] 3.3 History editing with recalculation preview (engine `correction`, store, api `Preview` / `CommandKeeping`, the app's correct sheet).
 - [ ] 3.3b Entering a past workout in the app (the core already takes a start time in the past).
 - [x] 3.4 Automatic backups and restore (a copy a day, before every update and restore; restore in one transaction; kill tests).
-- [ ] 3.4b Export and import of a portable file.
+- [x] 3.4b Export and import of a portable file (the whole file is read and checked before anything changes; add, or replace after a backup).
 
 ## 4. Alpha: logger
 - [x] 4.1 Clickable logger design for the user to try (https://yimelo.cc/p/fittin-logger/).

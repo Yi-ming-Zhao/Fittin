@@ -24,6 +24,7 @@ mod program;
 mod programs;
 mod records;
 mod start;
+mod taken;
 mod warm_ups;
 pub mod wire;
 mod workout;
@@ -352,6 +353,10 @@ impl Core {
             Request::SetWarmUps { exercise, on } => {
                 Response::Exercise(self.set_warm_ups(&exercise, on)?)
             }
+
+            // Me: a file with everything, read back in.
+            Request::FileContents { text } => self.file_contents(&text)?,
+            Request::TakeFile { text, how } => self.take_file(&text, how)?,
         })
     }
 

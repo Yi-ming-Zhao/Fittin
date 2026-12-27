@@ -83,6 +83,14 @@ mod files {
             Ok(())
         }
 
+        /// Before a file is read in, so that what is here now can be had back.
+        pub(crate) fn backup_before_taking(&self) -> Result<(), Failure> {
+            if let Some(files) = &self.files {
+                files.backups.make(&self.store, self.now_ms(), Why::BeforeRestore)?;
+            }
+            Ok(())
+        }
+
         fn backup_named(&self, name: &str) -> Result<(Files, Backup), Failure> {
             let Some(files) = self.files.clone() else {
                 return Err(bad("this database is not in a file"));
@@ -141,6 +149,11 @@ mod browser {
 
         pub(crate) fn make_backup(&mut self) -> Result<(), Failure> {
             Err(bad("a browser keeps no backup files"))
+        }
+
+        /// The app offers to save a file first.
+        pub(crate) fn backup_before_taking(&self) -> Result<(), Failure> {
+            Ok(())
         }
 
         pub(crate) fn restore_backup(&mut self, _name: &str) -> Result<(), Failure> {
