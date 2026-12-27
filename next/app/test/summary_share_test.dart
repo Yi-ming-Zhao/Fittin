@@ -80,6 +80,7 @@ void main() {
     expect(of(work[0], find.text('100 × 5')), findsOneWidget, reason: screenText());
     expect(of(work[0], find.text('8.5')), findsOneWidget);
     // What followed it has a line of its own under the set.
+    expect(work[0].drops, [DropSet(weight: kg(80), reps: 8)]);
     expect(of(work[0], find.text('↳ 80 × 8')), findsOneWidget);
     expect(of(work[0], best), findsOneWidget);
     expect(of(work[1], best), findsNothing);
@@ -100,7 +101,13 @@ void main() {
       final record = view.records.first;
       expect(find.descendant(of: card, matching: find.text(record.exercise.name)), findsWidgets);
       await app.show(find.byKey(Key('set-${record.set}')));
-      expect(find.bySemanticsLabel(s.su('recordTag')), findsWidgets);
+      final tag = find.byWidgetPredicate(
+        (widget) => widget is Icon && widget.semanticLabel == s.su('recordTag'),
+      );
+      expect(
+        find.descendant(of: find.byKey(Key('set-${record.set}')), matching: tag),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   }

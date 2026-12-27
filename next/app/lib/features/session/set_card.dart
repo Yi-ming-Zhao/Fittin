@@ -634,6 +634,7 @@ class SetSteppers extends StatelessWidget {
             label: step == null
                 ? unitText(weight?.unit ?? state.app.unit)
                 : s.ss('stepOf', {'step': weightText(step)}),
+            short: step == null ? null : s.ss('stepOf', {'step': number(step.value)}),
             minusLabel: s.t('lessWeight'),
             plusLabel: s.t('moreWeight'),
             onMinus: weight == null ? null : () => state.stepWeight(set.id, const PickLighter()),

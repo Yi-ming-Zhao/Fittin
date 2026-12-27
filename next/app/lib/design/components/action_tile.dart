@@ -1,4 +1,4 @@
-/// Things to do, as a grid of four tiles in a row: an icon over a word or two. A tile that
+/// Things to do, as a grid of four tiles in a row (three where a word would break): an icon over a word or two. A tile that
 /// cannot be used now stays in its place, dimmed, so a thumb finds every tile again.
 library;
 
@@ -28,10 +28,29 @@ class ActionTile extends StatelessWidget {
 
   static const double height = 76;
 
+  static TextStyle _style(BuildContext context) =>
+      context.type.label.copyWith(fontSize: 12, height: 1.2);
+
+  static TextScaler _scaler(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
+
+  /// The label stands in two lines of a tile [width] wide, without breaking a word.
+  bool _fits(BuildContext context, double width) {
+    final room = width - 2 * Space.x1 - 2;
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: _style(context)),
+      textDirection: Directionality.of(context),
+      textScaler: _scaler(context),
+      maxLines: 2,
+    )..layout(maxWidth: room);
+    final fits = !painter.didExceedMaxLines && painter.minIntrinsicWidth <= room;
+    painter.dispose();
+    return fits;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final type = context.type;
     final enabled = onTap != null;
     const shape = BorderRadius.all(Radius.circular(Radii.card));
     return Pressable(
@@ -68,12 +87,9 @@ class ActionTile extends StatelessWidget {
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
-              style: type.label.copyWith(
-                fontSize: 12,
-                height: 1.2,
-                color: enabled ? t.fg : t.fgFaint.withValues(alpha: 0.75),
-              ),
+              textScaler: _scaler(context),
+              style: _style(context)
+                  .copyWith(color: enabled ? t.fg : t.fgFaint.withValues(alpha: 0.75)),
             ),
           ],
         ),
@@ -87,18 +103,23 @@ class ActionGrid extends StatelessWidget {
 
   final List<ActionTile> tiles;
 
-  static const _across = 4;
-
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final four = (box.maxWidth - 3 * Space.x2) / 4;
+      return _rows(tiles.every((tile) => tile._fits(context, four)) ? 4 : 3);
+    },
+  );
+
+  Widget _rows(int across) => Column(
     children: [
-      for (var row = 0; row < tiles.length; row += _across) ...[
+      for (var row = 0; row < tiles.length; row += across) ...[
         if (row > 0) const SizedBox(height: Space.x2),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = row; i < row + _across; i++) ...[
+              for (var i = row; i < row + across; i++) ...[
                 if (i > row) const SizedBox(width: Space.x2),
                 Expanded(child: i < tiles.length ? tiles[i] : const SizedBox.shrink()),
               ],

@@ -550,7 +550,8 @@ its start with the set (`WorkoutView.rest`), so it is right after the app was cl
 - **Two colours, two states:** `restWithin` until the planned rest is over, then `restOver`: the
   time, the ring (now closed, and a pixel wider) and the pill outside the session all change, and "+0:25"
   stands beside the time. Never colour alone: the words differ too. In every palette the two differ
-  from each other and from the accent by at least 0.095 in OKLab, and both can be read as
+  from each other and from the accent by at least 0.095 in OKLab (a light palette's "over" is a clear orange, and a red
+  accent may be as near as 0.07), and both can be read as
   small text; `design_palettes_test.dart` proves it. A custom palette gets its `success` and
   `warning`, or the next colour that is far enough from its accent.
 - At the planned rest: one haptic and one sound (both can be turned off), nothing blocks, nothing
