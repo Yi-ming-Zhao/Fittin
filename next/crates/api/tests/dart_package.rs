@@ -106,9 +106,19 @@ fn problems_in(format: &Format, at: &str, problems: &mut Vec<String>) {
     }
 }
 
+/// Words Dart keeps for itself: a field with such a name is no Dart.
+const RESERVED: [&str; 24] = [
+    "assert", "case", "catch", "class", "const", "default", "do", "extends", "final", "finally",
+    "is", "new", "null", "rethrow", "switch", "this", "throw", "try", "var", "void", "with",
+    "super", "enum", "in",
+];
+
 fn problems_in_fields(fields: &[Named<Format>], at: &str, problems: &mut Vec<String>) {
     for field in fields {
         problems_in(&field.value, &format!("{at}.{}", field.name), problems);
+        if RESERVED.contains(&field.name.as_str()) {
+            problems.push(format!("{at}.{}: a word of Dart", field.name));
+        }
     }
 }
 
@@ -154,6 +164,7 @@ fn the_check_itself_refuses_wide_integers_tuples_and_bytes() {
         mixed: (u32, bool),
         small: u8,
         raw: serde_bytes_like::Bytes,
+        new: bool,
     }
     mod serde_bytes_like {
         #[derive(serde::Serialize, serde::Deserialize)]
@@ -175,6 +186,7 @@ fn the_check_itself_refuses_wide_integers_tuples_and_bytes() {
         "Bad.pair: TupleArray { content: U32, size: 2 }",
         "Bad.mixed: Tuple([U32, Bool])",
         "Bad.small: U8",
+        "Bad.new: a word of Dart",
         "BadEnum::Pair: Tuple([U32, U32])",
         "BadEnum::Wide.big: U64",
         "Bytes: F32",
