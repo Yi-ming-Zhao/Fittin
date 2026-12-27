@@ -215,6 +215,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionClipPlace(ClipPlace? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static ClipPlace? deserializeOptionClipPlace(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return ClipPlace.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionCurrentEstimate(CurrentEstimate? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -696,6 +714,24 @@ class TraitHelpers {
     final tag = deserializer.deserializeOptionTag();
     if (tag) {
         return RunView.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionSetClip(SetClip? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static SetClip? deserializeOptionSetClip(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return SetClip.deserialize(deserializer);
     } else {
         return null;
     }
@@ -1247,6 +1283,18 @@ class TraitHelpers {
     return List.generate(length, (_) => CardioProblem.deserialize(deserializer));
   }
 
+  static void serializeVectorCardioWeekView(List<CardioWeekView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<CardioWeekView> deserializeVectorCardioWeekView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => CardioWeekView.deserialize(deserializer));
+  }
+
   static void serializeVectorChange(List<Change> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -1341,6 +1389,42 @@ class TraitHelpers {
   static List<Choices> deserializeVectorChoices(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => Choices.deserialize(deserializer));
+  }
+
+  static void serializeVectorClipHead(List<ClipHead> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<ClipHead> deserializeVectorClipHead(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => ClipHead.deserialize(deserializer));
+  }
+
+  static void serializeVectorClipNote(List<ClipNote> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<ClipNote> deserializeVectorClipNote(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => ClipNote.deserialize(deserializer));
+  }
+
+  static void serializeVectorClipPoint(List<ClipPoint> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<ClipPoint> deserializeVectorClipPoint(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => ClipPoint.deserialize(deserializer));
   }
 
   static void serializeVectorCondition(List<Condition> value, BinarySerializer serializer) {
@@ -1593,6 +1677,18 @@ class TraitHelpers {
   static List<FormulaEstimate> deserializeVectorFormulaEstimate(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => FormulaEstimate.deserialize(deserializer));
+  }
+
+  static void serializeVectorFoundClip(List<FoundClip> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<FoundClip> deserializeVectorFoundClip(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => FoundClip.deserialize(deserializer));
   }
 
   static void serializeVectorFreeExercise(List<FreeExercise> value, BinarySerializer serializer) {
@@ -2301,6 +2397,18 @@ class TraitHelpers {
   static List<RuleView> deserializeVectorRuleView(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => RuleView.deserialize(deserializer));
+  }
+
+  static void serializeVectorSetClip(List<SetClip> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<SetClip> deserializeVectorSetClip(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => SetClip.deserialize(deserializer));
   }
 
   static void serializeVectorSetRef(List<SetRef> value, BinarySerializer serializer) {

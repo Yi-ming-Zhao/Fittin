@@ -19,6 +19,7 @@ import '../../widgets/set_details.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
+import '../video/set_video_sheet.dart';
 import 'correct_sheet.dart';
 import 'share_sheet.dart';
 import 'past_sheets.dart';
@@ -262,6 +263,7 @@ class SummaryScreenState extends State<SummaryScreen> {
         for (final (i, entry) in view.entries.indexed) ...[
           if (i > 0) const SizedBox(height: Space.cardGap),
           _ExerciseTable(
+            workout: view.id,
             entry: entry,
             best: _bestOf(entry),
             records: {for (final record in view.records) record.set},
@@ -639,12 +641,14 @@ class _OutcomeRow extends StatelessWidget {
 /// The sets of an exercise: # | weight × reps | RPE | e1RM.
 class _ExerciseTable extends StatelessWidget {
   const _ExerciseTable({
+    required this.workout,
     required this.entry,
     required this.best,
     required this.records,
     required this.onSet,
   });
 
+  final String workout;
   final EntryView entry;
   final String? best;
 
@@ -694,6 +698,7 @@ class _ExerciseTable extends StatelessWidget {
             ),
           for (final set in entry.sets)
             _SetLine(
+              workout: workout,
               entry: entry,
               set: set,
               label: set.role is RoleWarmup
@@ -735,6 +740,7 @@ class _Cells extends StatelessWidget {
 
 class _SetLine extends StatelessWidget {
   const _SetLine({
+    required this.workout,
     required this.entry,
     required this.set,
     required this.label,
@@ -743,6 +749,7 @@ class _SetLine extends StatelessWidget {
     required this.onTap,
   });
 
+  final String workout;
   final EntryView entry;
   final SetView set;
   final String label;
@@ -864,6 +871,15 @@ class _SetLine extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 34, bottom: 6),
                   child: Text(set.note, style: type.label.copyWith(color: t.fgMuted)),
+                ),
+              if (done != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 34),
+                  child: SetVideoLine(
+                    workout: workout,
+                    set: set.id,
+                    title: '${entry.exercise.name} · ${setLabel(s, entry, set)}',
+                  ),
                 ),
             ],
           ),

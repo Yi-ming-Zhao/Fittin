@@ -10,6 +10,8 @@ import 'package:fittin/app/ids.dart';
 import 'package:fittin/app/strings.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/cardio/cardio_api.dart';
+import 'package:fittin/features/cardio/cardio_record_screen.dart';
 import 'package:fittin/features/progress/body_shapes.dart';
 import 'package:fittin/features/progress/calendar_screen.dart';
 import 'package:fittin/features/progress/lift_screen.dart';
@@ -21,6 +23,8 @@ import 'package:fittin/features/progress/review_sets.dart';
 import 'package:fittin/features/progress/review_strings.dart';
 import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/summary/summary_screen.dart';
+import 'package:fittin/widgets/month_grid.dart';
+import 'package:fittin/widgets/workout_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +43,29 @@ Did row(List<(double, int, double?)> sets) => ('barbell_row', 'Barbell Row', set
 
 extension on Harness {
   ProgressStrings get w => ProgressStrings(state.s);
+
+  /// Half an hour of cardio, `days` ago at noon; today a minute ago.
+  Future<void> ran(String id, int days, {String activity = 'cardio:running', double? km}) async {
+    final now = DateTime.now();
+    final when = days == 0
+        ? now.subtract(const Duration(minutes: 1))
+        : DateTime(now.year, now.month, now.day - days, 12);
+    final saved = await tester.runAsync(
+      () => core.saveCardioRecord(
+        id,
+        CardioForm(
+          activity: activity,
+          at: when.millisecondsSinceEpoch.toDouble(),
+          metrics: [
+            const MetricValue(metric: CardioMetricDuration(), value: 1800),
+            if (km != null) MetricValue(metric: const CardioMetricDistance(), value: km),
+          ],
+          note: '',
+        ),
+      ),
+    );
+    expect(saved!.problems, isEmpty);
+  }
 
   /// A finished workout of the lifter's own, `days` ago at noon.
   Future<String> did(int days, List<Did> exercises) async {
@@ -476,6 +503,20 @@ void main() {
     expect(find.byKey(const Key('body-front')), findsOneWidget);
   });
 
+  testWidgets('sets of an exercise without known muscles are counted and said', (tester) async {
+    final app = await Harness.start(tester);
+    await app.did(0, [
+      sq([(100, 5, 8)]),
+      ('mine', 'My machine', [(40, 10, null), (40, 10, null)]),
+    ]);
+    await app.openTab('pr');
+    await app.open(const Key('open-muscles'));
+    final load = (await tester.runAsync(() => app.core.muscleLoad(7)))!;
+    expect(load.unknown, 2);
+    await app.show(find.text(app.w.unknownSets(2)));
+    expect(find.text(app.w.unknownSets(2)), findsOneWidget);
+  });
+
   testWidgets('the calendar shows the workouts of a day and of a week', (tester) async {
     final app = await Harness.start(tester);
     await app.lifter();
@@ -507,6 +548,127 @@ void main() {
     await app.open(const Key('week-0'));
     await app.open(const Key('week-7'));
     expect(find.byKey(Key('workout-${cards.first.id}')), findsOneWidget);
+  });
+
+  testWidgets('a day of the calendar has its cardio too, and opens it', (tester) async {
+    final app = await Harness.start(tester);
+    await app.lifter();
+    await app.did(0, [
+      sq([(100, 5, 7)]),
+    ]);
+    await app.ran('today', 0, km: 5);
+    // Before the first workout: a day with nothing else.
+    await app.ran('alone', 100, activity: 'cardio:boxing');
+    await app.openTab('pr');
+    await app.open(const Key('open-calendar'));
+    final now = DateTime.now();
+    Finder cell(DateTime day) => find.byKey(Key('day-${day.year}-${day.month}-${day.day}'));
+    Finder mark(DateTime day) => find.descendant(of: cell(day), matching: find.byType(DayMark));
+    expect(tester.widget<DayCell>(cell(now)).fill, isNotNull);
+    expect(mark(now), findsOneWidget);
+    // Both cards of the day, the workout first.
+    final strength = find.byType(WorkoutRow);
+    final cardio = find.byKey(const Key('cardio-card'));
+    await app.show(cardio);
+    expect(tester.getTopLeft(cardio).dy, greaterThan(tester.getBottomLeft(strength).dy));
+    expect(inKey('cardio-today', text('5.00 km')), findsOneWidget, reason: screenText());
+    expect(inKey('cardio-today', text('30:00')), findsOneWidget);
+    await app.open(const Key('cardio-today'));
+    expect(find.byType(CardioRecordScreen), findsOneWidget);
+    await app.back();
+
+    final then = DateTime(now.year, now.month, now.day - 100);
+    for (var m = DateTime(now.year, now.month); m.isAfter(then);) {
+      await app.open(const Key('month-before'));
+      m = DateTime(m.year, m.month - 1);
+    }
+    expect(tester.widget<DayCell>(cell(then)).fill, isNull);
+    expect(mark(then), findsOneWidget);
+    // It is the newest day of its month or not; tapped, it has only its cardio.
+    await app.open(Key('day-${then.year}-${then.month}-${then.day}'));
+    expect(find.byKey(const Key('cardio-alone')), findsOneWidget, reason: screenText());
+    expect(find.byType(WorkoutRow), findsNothing);
+    expect(find.text(app.w.restDay), findsNothing);
+
+    // The newest week shows the cardio of its days.
+    await app.tapText(app.w.weeks8);
+    await app.show(find.byKey(const Key('cardio-today')));
+  });
+
+  testWidgets('the volume of cardio, and that of everything in one list', (tester) async {
+    final app = await Harness.start(tester);
+    await app.did(0, [
+      sq([(100, 5, 7), (100, 5, 8)]),
+    ]);
+    await app.openTab('pr');
+    await app.open(const Key('open-volume'));
+    await app.tapText(app.w.cardio);
+    expect(find.text(app.w.cardioEmptyTitle), findsOneWidget, reason: screenText());
+    await app.back();
+    await app.ran('run', 0, km: 5.3);
+    await app.ran('box', 0, activity: 'cardio:boxing');
+    await app.ran('before', 7, km: 8.5);
+    await app.open(const Key('open-volume'));
+
+    await app.tapText(app.w.cardio);
+    // Two half hours this week, one of them with a distance.
+    expect(inKey('cardio-volume', text('1:00:00')), findsOneWidget, reason: screenText());
+    expect(inKey('cardio-volume', text('5.3')), findsWidgets);
+    final chart = tester.widget<BarChart>(find.byType(BarChart));
+    expect(chart.bars.map((bar) => bar.value), [30, 60]);
+    await app.show(find.byKey(const Key('cardio-box')));
+    expect(find.byKey(const Key('cardio-before')), findsNothing);
+    chart.onChosen(0);
+    await app.settle();
+    expect(find.byKey(const Key('cardio-box')), findsNothing);
+    await app.open(const Key('cardio-before'));
+    expect(find.byType(CardioRecordScreen), findsOneWidget);
+    await app.back();
+
+    await app.tapText(app.w.allKinds);
+    expect(inKey('total-strength', text(app.w.hardSets(2))), findsOneWidget, reason: screenText());
+    expect(inKey('total-cardio', text(app.w.activitiesOf(2))), findsOneWidget);
+    expect(inKey('total-cardio', text('1:00:00')), findsOneWidget);
+    expect(find.byKey(const Key('cardio-run')), findsOneWidget);
+    expect(find.byType(WorkoutRow), findsOneWidget);
+    await app.open(const Key('week-before'));
+    expect(inKey('total-cardio', text('8.5 km')), findsOneWidget, reason: screenText());
+    expect(find.byType(WorkoutRow), findsNothing);
+    await app.open(const Key('cardio-before'));
+    expect(find.byType(CardioRecordScreen), findsOneWidget);
+    await app.back();
+    await app.open(const Key('week-after'));
+    expect(find.byType(WorkoutRow), findsOneWidget);
+  });
+
+  testWidgets('on a Monday the volume opens on last week, and says so', (tester) async {
+    late _Monday monday;
+    final app = await Harness.start(tester, wrap: (real) => monday = _Monday(real));
+    await app.did(0, [
+      sq([(100, 5, 7)]),
+    ]);
+    await app.openTab('pr');
+    final w = app.w;
+    final span = w.span(_Monday.before.$1, _Monday.before.$2);
+    String chosen() => tester.widget<Text>(find.byKey(const Key('chosen-week'))).data!;
+    monday.on = true;
+    await app.open(const Key('open-volume'));
+    expect(chosen(), span, reason: screenText());
+    expect(inKey('hard-sets', text('12')), findsOneWidget);
+    // This week is one tap away on the bars.
+    tester.widget<BarChart>(find.byType(BarChart)).onChosen(1);
+    await app.settle();
+    expect(chosen(), w.thisWeek);
+    expect(find.text(w.nothingThisWeek), findsOneWidget);
+
+    await app.tapText(w.cardio);
+    expect(chosen(), span, reason: screenText());
+    expect(find.byKey(const Key('cardio-run')), findsOneWidget);
+    await app.tapText(w.allKinds);
+    expect(chosen(), span);
+    expect(inKey('total-cardio', text('30:00')), findsOneWidget, reason: screenText());
+    await app.open(const Key('week-after'));
+    expect(chosen(), w.thisWeek);
   });
 
   testWidgets('all lifts have a page with the last 30 days', (tester) async {
@@ -565,6 +727,8 @@ void main() {
       await app.openTab('pr');
       await through('empty');
       await app.lifter();
+      await app.ran('run', 0, km: 12.5);
+      await app.ran('box', 1, activity: 'cardio:boxing');
       await through('records');
       await app.show(find.text(app.w.lifted));
       await app.tapText(app.w.lifted);
@@ -579,7 +743,7 @@ void main() {
       await app.back();
       await app.back();
       for (final (key, choices) in [
-        ('open-volume', [app.w.byPlan]),
+        ('open-volume', [app.w.byPlan, app.w.cardio, app.w.allKinds]),
         ('open-muscles', [app.w.weeks4]),
         ('open-days', [app.w.weeks8]),
       ]) {
@@ -625,6 +789,73 @@ class _Failing implements CoreChannel {
   Future<Uint8List> send(Uint8List request) async => on
       ? const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize()
       : real.send(request);
+
+  @override
+  Future<void> close() => real.close();
+}
+
+/// The weeks of the volume as they are on Monday, 28 December 2026: training last week, and
+/// nothing yet in this one.
+class _Monday implements CoreChannel {
+  _Monday(this.real);
+
+  final CoreChannel real;
+  bool on = false;
+
+  static const before = (
+    Date(year: 2026, month: 12, day: 21),
+    Date(year: 2026, month: 12, day: 27),
+  );
+  static const now = (Date(year: 2026, month: 12, day: 28), Date(year: 2027, month: 1, day: 3));
+
+  static VolumeWeek _strength((Date, Date) days, int sets) {
+    final all = Work(volume: kg(500.0 * sets), hardSets: sets);
+    final none = Work(volume: kg(0), hardSets: 0);
+    return VolumeWeek(
+      first: days.$1,
+      last: days.$2,
+      current: days == now,
+      workouts: [if (sets > 0) 'w'],
+      all: all,
+      squat: all,
+      bench: none,
+      deadlift: none,
+      other: none,
+      exercises: const [],
+    );
+  }
+
+  static CardioWeekView _cardio((Date, Date) days, {required bool ran}) => CardioWeekView(
+    first: days.$1,
+    last: days.$2,
+    current: days == now,
+    total: CardioWeek(activities: ran ? 1 : 0, seconds: ran ? 1800 : 0),
+    cards: [
+      if (ran)
+        CardioCard(
+          id: 'run',
+          activity: 'cardio:running',
+          name: 'Running',
+          icon: const CardioIconRun(),
+          tempo: const TempoPerKm(),
+          at: DateTime(2026, 12, 23, 18).millisecondsSinceEpoch.toDouble(),
+          seconds: 1800,
+          source: const CardioSourceManual(),
+        ),
+    ],
+  );
+
+  @override
+  Future<Uint8List> send(Uint8List request) async =>
+      switch (on ? Request.bincodeDeserialize(request) : null) {
+        RequestVolume() => ResponseVolume(
+          value: [_strength(before, 12), _strength(now, 0)],
+        ).bincodeSerialize(),
+        RequestCardioWeeks() => ResponseCardioWeeks(
+          value: [_cardio(before, ran: true), _cardio(now, ran: false)],
+        ).bincodeSerialize(),
+        _ => real.send(request),
+      };
 
   @override
   Future<void> close() => real.close();

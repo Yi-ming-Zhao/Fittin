@@ -71,7 +71,7 @@ impl<'a> Bytes<'a> {
 
 /// A whole number of 2, 4 or 8 bytes.
 fn whole(bytes: &[u8], little: bool) -> u64 {
-    let add = |sum: u64, byte: &u8| sum << 8 | u64::from(*byte);
+    let add = |sum: u64, byte: &u8| sum * 256 + u64::from(*byte);
     if little { bytes.iter().rev().fold(0, add) } else { bytes.iter().fold(0, add) }
 }
 
@@ -196,7 +196,7 @@ pub(super) fn read(file: &[u8]) -> Damaged<Read> {
     for session in messages.iter().filter(|message| message.kind == SESSION) {
         let (elapsed, moving) = (session.number(7), session.number(8));
         let start = session.time(2).or(session.time(TIME));
-        let (Some(at), Some(time)) = (start, moving.or(elapsed).filter(|ms| *ms > 0.0)) else {
+        let (Some(at), Some(time)) = (start, moving.or(elapsed)) else {
             read.notes.push(Note::Incomplete);
             continue;
         };
@@ -366,8 +366,25 @@ mod tests {
             (900.0, None)
         );
         assert_eq!(read.notes, [Note::NoMovingTime]);
-        let none = import(Format::Fit, &session(NOTHING, NOTHING).bytes(), 0, None);
-        assert_eq!(none, Err(ImportError::Nothing));
+        for moving in [NOTHING, 0] {
+            let none = import(Format::Fit, &session(NOTHING, moving).bytes(), 0, None);
+            assert_eq!(none, Err(ImportError::Nothing));
+        }
+    }
+
+    #[test]
+    fn the_head_of_a_file_has_twelve_bytes_or_more() {
+        // Without the checksum of the head, which older watches leave out.
+        let with = |size: u8| {
+            let mut file = session(NOTHING, 600_000).bytes();
+            file[0] = size;
+            file.drain(12..14);
+            import(Format::Fit, &file, 0, None)
+        };
+        assert_eq!(with(12).unwrap().found.len(), 1);
+        for size in [0, 11] {
+            assert_eq!(with(size), Err(ImportError::Damaged));
+        }
     }
 
     #[test]
@@ -400,6 +417,7 @@ mod tests {
             .define(1, 19, &[(253, 4, U32), (8, 4, U32), (9, 4, U32), (24, 1, 0)])
             .data(1, &[&u32s(&[1_000_600, 600_000, 500_000]), &[2]])
             .data(1, &[&u32s(&[1_000_600, 600_000, 0]), &[2]])
+            .data(1, &[&u32s(&[1_000_600, 0, 500_000]), &[2]])
             .define(0, 18, &[(253, 4, U32), (2, 4, U32), (8, 4, U32), (9, 4, U32), (5, 1, 0)])
             .data(0, &[&u32s(&[1_000_600, 1_000_000, 600_000, 500_000]), &[2]]);
         let read = run(file);

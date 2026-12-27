@@ -11,6 +11,7 @@ mod body;
 mod cardio;
 mod check_ins;
 mod choices;
+mod clips;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
@@ -478,6 +479,9 @@ impl Core {
             Request::DeleteCardioActivity { id, deleted } => {
                 Response::CardioActivity(self.delete_cardio_activity(&id, deleted)?)
             }
+            Request::CardioWeeks { offset_minutes } => {
+                Response::CardioWeeks(self.cardio_weeks(offset_minutes)?)
+            }
             Request::CardioRecords { before, limit } => {
                 Response::CardioRecords(self.cardio_records(before, limit)?)
             }
@@ -596,6 +600,18 @@ impl Core {
             }
             Request::ClearCheckIn { day, offset_minutes } => {
                 Response::CheckIn(self.clear_check_in(day, offset_minutes)?)
+            }
+
+            Request::SetClips { workout } => Response::SetClips(self.set_clips(&workout)?),
+            Request::SaveSetClip { clip } => Response::SetClips(self.save_set_clip(clip)?),
+            Request::DeleteSetClip { id } => Response::SetClips(self.delete_set_clip(&id)?),
+            Request::LooseClips => Response::LooseClips(self.loose_clips()?),
+            Request::ClipAngle { aspect, points } => {
+                Response::ClipAngle(clips::angle_of(aspect, &points))
+            }
+            Request::ClipHeads { id } => Response::ClipHeads(self.clip_heads(id.as_deref())?),
+            Request::FindClips { heads, into, id } => {
+                Response::FoundClips(self.find_clips(&heads, into.as_ref(), &id)?)
             }
         })
     }

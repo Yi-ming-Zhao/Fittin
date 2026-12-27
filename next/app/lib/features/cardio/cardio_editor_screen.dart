@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/cardio_format.dart';
 import '../../app/format.dart';
 import '../../app/ids.dart';
 import '../../app/state.dart';
@@ -12,7 +13,6 @@ import '../../widgets/number_form.dart';
 import '../../widgets/when_row.dart';
 import 'activities_screen.dart';
 import 'cardio_api.dart';
-import 'cardio_format.dart';
 import 'cardio_strings.dart';
 
 /// Pops true when it was saved.

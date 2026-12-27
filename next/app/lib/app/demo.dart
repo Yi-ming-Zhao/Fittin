@@ -45,6 +45,7 @@ class LoadingChannel implements CoreChannel {
     RequestPhotos() ||
     RequestCardio() ||
     RequestCardioActivities() ||
+    RequestCardioWeeks() ||
     RequestCardioRecords() ||
     RequestCardioRecord() ||
     RequestRoute() ||

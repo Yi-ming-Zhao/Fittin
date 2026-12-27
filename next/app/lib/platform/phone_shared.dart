@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'clips.dart';
 import 'phone.dart';
 import 'phone_native.dart' if (dart.library.js_interop) 'phone_web.dart' as impl;
 
@@ -30,6 +31,47 @@ mixin PluginPhotos {
       }
       rethrow;
     }
+  }
+}
+
+mixin PluginClips {
+  Future<PickedClip?> pick({required bool camera}) async {
+    try {
+      final file = await ImagePicker().pickVideo(
+        source: camera ? ImageSource.camera : ImageSource.gallery,
+        maxDuration: camera ? const Duration(minutes: 5) : null,
+      );
+      if (file == null) return null;
+      return PickedClip(name: file.name, bytes: await file.length(), path: file.path);
+    } on PlatformException catch (error) {
+      if (error.code.endsWith('_access_denied') || error.code.endsWith('_access_restricted')) {
+        throw PhotoDenied(camera: camera);
+      }
+      rethrow;
+    }
+  }
+
+  Future<ClipBytes?> pickPack() async {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        // No type of its own on iOS: any file, and its first bytes say what it is.
+        XTypeGroup(extensions: ['fittinclip'], uniformTypeIdentifiers: ['public.data']),
+      ],
+    );
+    if (file == null) return null;
+    return ClipBytes(await file.length(), (from, to) => inPieces(from, to, file.openRead));
+  }
+}
+
+/// A browser reads all that it is asked for at once: it is asked for 4 MB at a time.
+Stream<List<int>> inPieces(
+  int from,
+  int to,
+  Stream<List<int>> Function(int from, int to) read,
+) async* {
+  const piece = 4 * 1024 * 1024;
+  for (var at = from; at < to; at += piece) {
+    yield* read(at, at + piece < to ? at + piece : to);
   }
 }
 

@@ -15,8 +15,8 @@ use crate::wire::{
     TrainedDay, TrainedWeek, TrainingDays, VolumeBy, VolumeWeek, Work, WorkoutCard,
 };
 
-/// Weeks of the volume page and of the calendar.
-const VOLUME_WEEKS: i64 = 12;
+/// Weeks of the volume page.
+pub(crate) const VOLUME_WEEKS: i64 = 12;
 const TRAINED_WEEKS: i64 = 8;
 /// The palest day of the calendar.
 const PALEST: f64 = 0.2;

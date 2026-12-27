@@ -31,6 +31,9 @@ const Map<String, Look> allLooks = {
   'zh-light': (language: 'zh', palette: 'porcelainInk', size: ui.Size(390, 844), text: 1),
   'zh-dark': (language: 'zh', palette: 'obsidianBrass', size: ui.Size(390, 844), text: 1),
   'en-light': (language: 'en', palette: 'porcelainInk', size: ui.Size(390, 844), text: 1),
+  // A tablet on its side: two columns.
+  'wide-dark': (language: 'en', palette: 'obsidianBrass', size: ui.Size(1024, 768), text: 1),
+  'wide-light': (language: 'zh', palette: 'porcelainInk', size: ui.Size(1024, 768), text: 1),
   // The smallest phone with larger text.
   'en-small': (language: 'en', palette: 'obsidianBrass', size: ui.Size(320, 640), text: 1.3),
   'zh-small': (language: 'zh', palette: 'porcelainInk', size: ui.Size(320, 640), text: 1.3),

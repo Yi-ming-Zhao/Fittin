@@ -7,7 +7,7 @@ use fittin_api::Core;
 use fittin_api::wire::{
     CardioActivityForm, CardioActivityProblem, CardioActivityView, CardioCard, CardioForm,
     CardioHub, CardioIcon, CardioMetric, CardioProblem, CardioRecordView, CardioSource,
-    MetricValue, Request, Response, Tempo,
+    CardioWeekView, MetricValue, Request, Response, Tempo,
 };
 
 use CardioMetric::*;
@@ -221,6 +221,59 @@ fn the_first_page_has_what_was_done_lately_and_this_week() {
         panic!()
     };
     assert_eq!(west.week.activities, 3);
+}
+
+#[test]
+fn the_weeks_of_cardio_go_from_monday_to_sunday_where_the_lifter_is() {
+    let mut core = core();
+    let weeks = |core: &mut Core, offset_minutes| match core
+        .answer(Request::CardioWeeks { offset_minutes })
+    {
+        Response::CardioWeeks(weeks) => weeks,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(weeks(&mut core, 0), []);
+
+    // A Wednesday. The week began two days ago.
+    let monday = clock() - clock() % DAY - 2.0 * DAY;
+    for (id, at, metrics) in [
+        ("long ago", monday - 40.0 * 7.0 * DAY, vec![(Duration, 60.0)]),
+        ("two weeks ago", monday - 10.0 * DAY, vec![(Duration, 900.0)]),
+        ("sunday", monday - HOUR, vec![(Duration, 600.0), (Distance, 2.0)]),
+        ("monday", monday, vec![(Duration, 300.0), (Distance, 1.25)]),
+        ("later", monday + HOUR, vec![(Duration, 60.0)]),
+        ("deleted", monday + HOUR, vec![(Duration, 60.0)]),
+    ] {
+        save(&mut core, id, CardioForm { at, ..form("cardio:rowing", &metrics) });
+    }
+    core.answer(Request::DeleteCardioRecord { id: "deleted".into(), deleted: true });
+
+    let all = weeks(&mut core, 0);
+    // As many as the volume page shows, the empty ones too.
+    assert_eq!(all.len(), 12);
+    assert_eq!(all.iter().filter(|week| week.current).count(), 1);
+    let ids =
+        |week: &CardioWeekView| week.cards.iter().map(|card| card.id.clone()).collect::<Vec<_>>();
+    let sums = |week: &CardioWeekView| (week.total.activities, week.total.seconds, week.total.km);
+    let last = &all[11];
+    assert!(last.current);
+    assert_eq!(
+        (ids(last), sums(last)),
+        (vec!["later".into(), "monday".into()], (2, 360.0, Some(1.25)))
+    );
+    assert_eq!((ids(&all[10]), sums(&all[10])), (vec!["sunday".into()], (1, 600.0, Some(2.0))));
+    // Without a distance there is none, not zero.
+    assert_eq!(sums(&all[9]), (1, 900.0, None));
+    assert_eq!(sums(&all[8]), (0, 0.0, None));
+
+    // An hour east, the last hour of Sunday is Monday already.
+    let east = weeks(&mut core, 60);
+    assert_eq!(sums(&east[11]), (3, 960.0, Some(3.25)));
+    assert_eq!((east[11].first, east[11].last), (last.first, last.last));
+    assert_eq!(
+        core.answer(Request::CardioWeeks { offset_minutes: 99_999 }),
+        core.answer(Request::Cardio { offset_minutes: 99_999 })
+    );
 }
 
 #[test]

@@ -4,11 +4,11 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/cardio_format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import 'cardio_api.dart';
-import 'cardio_format.dart';
 import 'cardio_strings.dart';
 
 /// Pops true when it was saved.
