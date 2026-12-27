@@ -809,6 +809,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionUnusualWeight(UnusualWeight? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static UnusualWeight? deserializeOptionUnusualWeight(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return UnusualWeight.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionVariation(Variation? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -930,6 +948,24 @@ class TraitHelpers {
     final tag = deserializer.deserializeOptionTag();
     if (tag) {
         return deserializer.deserializeUint32();
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionVectorPlateChange(List<PlateChange>? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        TraitHelpers.serializeVectorPlateChange(value, serializer);
+    }
+  }
+
+  static List<PlateChange>? deserializeOptionVectorPlateChange(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return TraitHelpers.deserializeVectorPlateChange(deserializer);
     } else {
         return null;
     }
@@ -1935,6 +1971,18 @@ class TraitHelpers {
   static List<PlannedSlot> deserializeVectorPlannedSlot(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => PlannedSlot.deserialize(deserializer));
+  }
+
+  static void serializeVectorPlateChange(List<PlateChange> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<PlateChange> deserializeVectorPlateChange(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => PlateChange.deserialize(deserializer));
   }
 
   static void serializeVectorPlateCount(List<PlateCount> value, BinarySerializer serializer) {

@@ -97,6 +97,7 @@ class _ClassicListState extends State<ClassicList> {
                               entry: entry,
                               set: set,
                               current: set.id == now.set.id,
+                              hideRpe: state.hidesTarget(set),
                               onTap: () => state.pick(set.id),
                               onMenu: () {
                                 state.pick(set.id);
@@ -171,6 +172,7 @@ class _SetRow extends StatelessWidget {
     required this.entry,
     required this.set,
     required this.current,
+    required this.hideRpe,
     required this.onTap,
     required this.onMenu,
   });
@@ -178,6 +180,9 @@ class _SetRow extends StatelessWidget {
   final EntryView entry;
   final SetView set;
   final bool current;
+
+  /// As in [planShort].
+  final bool hideRpe;
   final VoidCallback onTap;
   final VoidCallback onMenu;
 
@@ -202,7 +207,7 @@ class _SetRow extends StatelessWidget {
     final small = [
       if (kind == SetKind.top || kind == SetKind.back) kindWord(s, kind),
       if (done != null && set.planned != null && differsFromPlan(set, done.weight, done.reps))
-        '${s.ss('prescribed')} ${planShort(s, set)}',
+        '${s.ss('prescribed')} ${planShort(s, set, hideRpe: hideRpe)}',
     ].join(' · ');
     return Pressable(
       key: Key('set-row-${set.id}'),

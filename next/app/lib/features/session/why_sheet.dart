@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
-import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import 'plates_sheet.dart';
 
 /// For a set of a planned day (Today, a program page), or of a workout ([set] then has the
 /// aim and what was done).
@@ -94,13 +94,9 @@ class _WhyBody extends StatelessWidget {
         ),
         if (plates != null && total != null) ...[
           SectionLabel(s.t('loadIt', {'w': weightText(total)}), top: Space.x5),
-          PlateBar(plates: plates),
-          const SizedBox(height: Space.x2),
-          Text(
-            _sum(s, plates, total),
-            textAlign: TextAlign.center,
-            style: type.label.copyWith(color: t.fgMuted),
-          ),
+          LoadedPlates(plates: plates, total: total),
+          if (set?.plateChanges case final changes?)
+            PlateChangeLine(plates: plates, changes: changes),
         ] else if (total != null && set != null && set.plates == null && load?.plates != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.x4),
@@ -110,17 +106,6 @@ class _WhyBody extends StatelessWidget {
         Text(s.t('sugNeverChanges'), style: type.label.copyWith(color: t.fgMuted)),
       ],
     );
-  }
-
-  static String _sum(Strings s, Plates plates, Weight total) {
-    final values = {
-      'bar': number(plates.bar.value),
-      'side': number(sideTotal(plates)),
-      'w': weightText(total),
-    };
-    final sum = s.t(plates.bothSides ? 'barSum' : 'oneSum', values);
-    if (plates.collarEach.value <= 0) return sum;
-    return '$sum, ${s.t('collars', {'w': weightText(plates.collarEach)})}';
   }
 }
 

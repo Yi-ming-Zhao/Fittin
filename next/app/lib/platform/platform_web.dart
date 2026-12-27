@@ -109,6 +109,16 @@ class _WebDevice implements Device {
     }
   }
 
+  /// A page cannot count on a lock screen.
+  @override
+  bool get canShowRest => false;
+
+  @override
+  Future<bool> allowRest() async => false;
+
+  @override
+  void showRest(RestNotice? notice) {}
+
   @override
   Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {
     final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));

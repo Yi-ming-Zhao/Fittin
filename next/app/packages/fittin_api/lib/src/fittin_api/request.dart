@@ -177,6 +177,7 @@ abstract class Request {
       case 165: return RequestReadPlanTable.load(deserializer);
       case 166: return RequestProgramPage.load(deserializer);
       case 167: return RequestDayEvent.load(deserializer);
+      case 168: return RequestCheckWeight.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -10970,5 +10971,84 @@ class RequestDayEvent extends Request {
     }());
 
     return fullString ?? 'RequestDayEvent';
+  }
+}
+
+@immutable
+class RequestCheckWeight extends Request {
+  const RequestCheckWeight({
+    required this.workout,
+    required this.set,
+    required this.typed,
+  }) : super();
+
+  static RequestCheckWeight load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestCheckWeight(
+      workout: deserializer.deserializeString(),
+      set: deserializer.deserializeString(),
+      typed: Weight.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String workout;
+  final String set;
+  final Weight typed;
+
+  RequestCheckWeight copyWith({
+    String? workout,
+    String? set,
+    Weight? typed,
+  }) {
+    return RequestCheckWeight(
+      workout: workout ?? this.workout,
+      set: set ?? this.set,
+      typed: typed ?? this.typed,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(168);
+    serializer.serializeString(workout);
+    serializer.serializeString(set);
+    typed.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestCheckWeight
+      && workout == other.workout
+      && set == other.set
+      && typed == other.typed;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        workout,
+        set,
+        typed,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'workout: $workout, '
+        'set: $set, '
+        'typed: $typed'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestCheckWeight';
   }
 }
