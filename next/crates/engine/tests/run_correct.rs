@@ -1149,3 +1149,33 @@ fn keeping_puts_back_the_max_first_and_a_weight_that_follows_it_goes_on_followin
     assert_eq!(working_weight(&program, &state, "pause"), Some(kg(160.0)));
     assert_eq!(working_weight(&program, &state, "row"), Some(kg(65.0)));
 }
+
+#[test]
+fn a_change_that_was_taken_back_counts_as_never_made() {
+    let program = linear();
+    let set = || at(2_000, "set", set_working(80.0));
+    let back = |at_ms, id: &str, of: &str| {
+        at(at_ms, id, Event::Change(Change::TakeBack { change: of.into() }))
+    };
+    let done = [at(1_000, "w1", squats("w1", 0, 100.0)), at(3_000, "w2", squats("w2", 1, 80.0))];
+    let weight = |events: Vec<Timed>| {
+        let state = Timeline::new(events).replay(&program, &Checkpoint::default()).state;
+        squat_weight(&program, &state)
+    };
+    let with = |more: Vec<Timed>| done.iter().cloned().chain(more).collect::<Vec<_>>();
+    let never = weight(with(vec![]));
+    assert_eq!(never, Some(kg(110.0)));
+    assert_eq!(weight(with(vec![set()])), Some(kg(85.0)));
+    assert_eq!(weight(with(vec![set(), back(4_000, "b", "set")])), never);
+    // Also from a device whose clock is behind.
+    assert_eq!(weight(with(vec![set(), back(500, "b", "set")])), never);
+    // Taking back what is not there, or a workout, does nothing.
+    assert_eq!(weight(with(vec![set(), back(4_000, "b", "other")])), Some(kg(85.0)));
+    assert_eq!(weight(with(vec![set(), back(4_000, "b", "w2")])), Some(kg(85.0)));
+
+    // The record that it was taken back stays, and can be read again.
+    let timeline = Timeline::new(with(vec![set(), back(4_000, "b", "set")]));
+    assert_eq!(ids(&timeline), ["w1", "w2", "b"]);
+    let doc = serde_json::to_string(&timeline.events()[2].event).unwrap();
+    assert!(doc.contains(r#""take_back":{"change":"set"}"#), "{doc}");
+}

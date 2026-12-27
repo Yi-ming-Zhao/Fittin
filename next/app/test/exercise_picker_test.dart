@@ -51,7 +51,9 @@ void main() {
       wrap: (real) =>
           slow = SlowChannel(real, (request) => request is RequestExercises && request.query == ''),
     );
+    slow.held = null;
     await app.startEmpty();
+    slow.held = Completer();
     await tester.tap(find.byKey(const Key('add-exercise')));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));

@@ -6,14 +6,17 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_strings.dart';
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../app/version.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../design/gallery.dart';
+import '../agent/agent_settings_screen.dart';
 import '../cardio/activities_screen.dart';
 import 'about_screen.dart';
+import 'account_screen.dart';
 import 'appearance_screen.dart';
 import 'backups_screen.dart';
 import 'converter_sheet.dart';
@@ -155,6 +158,8 @@ class _MeScreenState extends State<MeScreen> {
             ),
           ],
         ),
+        const SizedBox(height: Space.cardGap),
+        const RowGroup(children: [AgentStatusRow()]),
         SectionLabel(s.ms('look')),
         _LookCard(onOpen: () => _open(const AppearanceScreen())),
         SectionLabel(s.ms('yourData')),
@@ -177,11 +182,15 @@ class _MeScreenState extends State<MeScreen> {
               label: s.ms('dataPrivacy'),
               onTap: () => _open(const DataScreen()),
             ),
-            SettingsRow(
-              key: const Key('me-account'),
-              icon: Icons.cloud_off_rounded,
-              label: s.ms('account'),
-              sub: s.ms('accountSub'),
+            ListenableBuilder(
+              listenable: app.account,
+              builder: (context, _) => SettingsRow(
+                key: const Key('me-account'),
+                icon: app.account.server == null ? Icons.cloud_off_rounded : Icons.cloud_outlined,
+                label: s.ac('account'),
+                sub: accountRowText(s, app.account),
+                onTap: () => _open(const AccountScreen()),
+              ),
             ),
           ],
         ),

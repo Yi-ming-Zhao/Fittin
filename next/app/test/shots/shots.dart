@@ -14,6 +14,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:fittin/app/account.dart';
 import 'package:fittin/app/preview.dart';
 import 'package:fittin/design/components/equipment_images.dart';
 import 'package:flutter/rendering.dart';
@@ -72,12 +73,13 @@ class Shooter {
 
 /// Runs [steps] for each of the [looks] named, or for those in the environment (`LOOKS=en-dark`).
 /// [demo]: nine weeks of training, with the workout of today open (`Demo.open`), without it
-/// (`Demo.next`), or a new lifter (`Demo.empty`).
+/// (`Demo.next`), or a new lifter (`Demo.empty`). [link]: the server of the account.
 void shots(
   String area,
   Future<void> Function(Shooter s) steps, {
   Demo demo = Demo.next,
   List<String> looks = const ['en-dark', 'zh-light'],
+  AccountLink Function()? link,
 }) {
   final env = Platform.environment;
   final wanted = env['LOOKS']?.split(',') ?? looks;
@@ -105,6 +107,7 @@ void shots(
           size: how.size,
           demo: demo,
           palette: how.palette,
+          link: link?.call(),
         );
         await steps(Shooter(tester, app, look, folder));
       } finally {

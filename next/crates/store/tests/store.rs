@@ -1,6 +1,6 @@
 use fittin_engine::{ProgramEngine, ProgramInstance};
 use fittin_plan::builtin;
-use fittin_store::migrations::LATEST;
+use fittin_store::migrations::{LATEST, MIGRATIONS};
 use fittin_store::{Store, StoreError};
 use serde_json::json;
 
@@ -43,11 +43,12 @@ fn a_database_from_the_first_schema_gains_the_newer_tables_and_keeps_its_rows() 
 }
 
 #[test]
-fn migrations_are_numbered_by_position() {
-    for (position, migration) in fittin_store::migrations::MIGRATIONS.iter().enumerate() {
-        assert_eq!(migration.version, position as i64 + 1, "{}", migration.name);
-    }
-    assert_eq!(LATEST, fittin_store::migrations::MIGRATIONS.len() as i64);
+fn migrations_are_numbered_in_order() {
+    // At the merge: by position again. 5 and 6 are on other branches until then.
+    let numbers: Vec<i64> = MIGRATIONS.iter().map(|migration| migration.version).collect();
+    assert_eq!(numbers[0], 1);
+    assert!(numbers.is_sorted_by(|a, b| a < b), "{numbers:?}");
+    assert_eq!(numbers.last(), Some(&LATEST));
 }
 
 #[test]

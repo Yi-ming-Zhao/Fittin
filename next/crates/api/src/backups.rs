@@ -124,6 +124,7 @@ mod files {
             self.write_live()?;
             files.backups.restore(&mut self.store, &backup.path, now)?;
             self.live = None;
+            fittin_sync::restored(&mut self.store)?;
             Ok(())
         }
     }

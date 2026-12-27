@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fittin/app/account.dart';
 import 'package:fittin/app/app.dart';
 import 'package:fittin/app/demo.dart';
 import 'package:fittin/app/format.dart';
@@ -134,6 +135,7 @@ class Harness {
     Map<String, Object?> prefs = const {},
     Demo demo = Demo.empty,
     String? palette,
+    AccountLink? link,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -155,6 +157,7 @@ class Harness {
       forcedLanguage: demo == Demo.empty ? null : language,
       forcedPalette: palette,
       prepare: demo == Demo.empty ? null : () => dressDemo(demo, core),
+      link: link,
     );
     final harness = Harness._(tester, folder, core, state, device, phone)..setClock();
     addTearDown(harness._close);
@@ -227,10 +230,10 @@ class Harness {
     await settle(frames: const Duration(milliseconds: 1000));
   }
 
-  /// From Today: a workout without a plan, and still without an exercise.
+  /// From Today: a workout without a plan and without exercises.
   Future<void> startEmpty() async {
     await tap(find.byKey(const Key('free-training')));
-    // It begins with the choice of exercises.
+    // The page opens with the choice of exercises.
     state.navigator.currentState!.pop();
     await settle();
     await tap(find.byKey(const Key('free-blank')));

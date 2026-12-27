@@ -28,6 +28,30 @@ enum Demo {
   };
 }
 
+/// `&account=in` with a demo: the account on a server in memory, and how it is.
+enum AccountPreview {
+  out('out'),
+  signedIn('in'),
+  syncing('syncing'),
+  offline('offline'),
+  broken('broken'),
+
+  /// Changed on two devices.
+  twice('twice'),
+
+  /// Signed out by the server.
+  again('again'),
+
+  /// The data is somebody else's.
+  other('other');
+
+  const AccountPreview(this.word);
+  final String word;
+
+  static AccountPreview? parse(String? word) =>
+      values.where((value) => value.word == word).firstOrNull;
+}
+
 @immutable
 class Preview {
   const Preview({
@@ -40,6 +64,7 @@ class Preview {
     this.demo,
     this.loading = false,
     this.failing = false,
+    this.account,
   });
 
   /// `gallery`, or null for the app.
@@ -62,6 +87,9 @@ class Preview {
 
   /// `&failing=1` with a demo: what a screen asks for itself is refused.
   final bool failing;
+
+  /// Null: no server, as in this version.
+  final AccountPreview? account;
 
   bool get any =>
       screen != null ||
@@ -91,6 +119,7 @@ class Preview {
       demo: kIsWeb ? Demo.parse(query['demo']) : null,
       loading: query['loading'] == '1',
       failing: query['failing'] == '1',
+      account: AccountPreview.parse(query['account']),
     );
   }
 }

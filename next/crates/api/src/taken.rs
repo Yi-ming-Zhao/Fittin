@@ -84,6 +84,11 @@ impl Core {
         for record in self.store.cardio_records()? {
             self.store.cardio_route(&record.doc.id)?;
         }
+        self.store.agent_changes()?;
+        self.store.agent_preferences()?;
+        for conversation in self.store.agent_conversations(None, u32::MAX)? {
+            self.store.agent_messages(&conversation.id)?;
+        }
         Ok(())
     }
 
@@ -163,7 +168,10 @@ impl Core {
         self.backup_before_taking()?;
         match how {
             TakeHow::Add => self.store.add_from(&file.core.store)?,
-            TakeHow::Replace => self.store.replace_with(&file.core.store)?,
+            TakeHow::Replace => {
+                self.store.replace_with(&file.core.store)?;
+                fittin_sync::replaced(&mut self.store)?;
+            }
         }
         Ok(Response::Home(self.home()?))
     }

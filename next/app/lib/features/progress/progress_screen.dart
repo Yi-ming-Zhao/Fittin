@@ -18,6 +18,8 @@ import 'milestones_screen.dart';
 import 'muscles_screen.dart';
 import 'progress_widgets.dart';
 import 'reads.dart';
+import 'review_screen.dart';
+import 'review_strings.dart';
 import 'volume_screen.dart';
 
 /// How many of the other exercises stand on this page.
@@ -469,6 +471,13 @@ class _TrainingLinks extends StatelessWidget {
           label: w.calendar,
           sub: w.calendarSub(overview.trainedDays30d),
           onTap: () => onOpen(const CalendarScreen()),
+        ),
+        SettingsRow(
+          key: const Key('open-review'),
+          icon: Icons.fact_check_outlined,
+          label: ReviewStrings(w.s).title,
+          sub: ReviewStrings(w.s).sub,
+          onTap: () => onOpen(const ReviewScreen()),
         ),
         SettingsRow(
           key: const Key('open-log'),

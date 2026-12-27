@@ -20,7 +20,7 @@ class FittinApp extends StatefulWidget {
   State<FittinApp> createState() => _FittinAppState();
 }
 
-class _FittinAppState extends State<FittinApp> {
+class _FittinAppState extends State<FittinApp> with WidgetsBindingObserver {
   ThemeData? _theme;
   DesignData? _themeOf;
   late final _toastObserver = ToastRouteObserver(widget.state.toasts);
@@ -28,7 +28,20 @@ class _FittinAppState extends State<FittinApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.state.phase == Phase.starting) widget.state.start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back in front: another device may have been used since.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.state.account.look();
   }
 
   /// Made again only when the palette or the language changes.
