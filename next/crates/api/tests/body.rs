@@ -89,6 +89,15 @@ fn the_chart_can_show_the_last_days_only() {
     assert_eq!(body_since(&mut core, Some(6)).weight.points.len(), 1);
     let week = body_since(&mut core, Some(7));
     assert_eq!(week.weight.points.len(), 2);
+    // Each stands at noon of its day where the lifter is.
+    for (minutes, to_noon) in [(0, 12.0), (540, 3.0), (-600, 22.0)] {
+        let asked = Request::Body { offset_minutes: minutes, days: None };
+        let Response::Body(there) = core.answer(asked) else { panic!() };
+        let local = START + f64::from(minutes) * 60_000.0;
+        let noon = local - local.rem_euclid(DAY) + to_noon * HOUR;
+        let at: Vec<f64> = there.weight.points.iter().map(|point| point.at).collect();
+        assert_eq!(at, [noon, noon + 6.0 * DAY], "{minutes}");
+    }
     // The average still knows what is not shown.
     assert_eq!(body_since(&mut core, Some(1)).weight.points[0].average, 83.0);
     assert_eq!(body_since(&mut core, Some(1)).log.len(), 2);
@@ -133,6 +142,9 @@ fn the_unit_of_the_gym_is_the_first_unit_of_the_body() {
     let mut core = core();
     core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
     assert_eq!(body(&mut core).unit, WeightUnit::Lbs);
+    // Once it is chosen, the gym says nothing about it any more.
+    core.answer(Request::SetBodyUnit { unit: WeightUnit::Kg });
+    assert_eq!(body(&mut core).unit, WeightUnit::Kg);
 }
 
 #[test]

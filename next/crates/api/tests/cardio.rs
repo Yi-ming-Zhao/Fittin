@@ -7,7 +7,7 @@ use fittin_api::Core;
 use fittin_api::wire::{
     CardioActivityForm, CardioActivityProblem, CardioActivityView, CardioCard, CardioForm,
     CardioHub, CardioIcon, CardioMetric, CardioProblem, CardioRecordView, CardioSource,
-    CardioWeekView, MetricValue, Request, Response, Tempo,
+    CardioWeekView, ExportFormat, MetricValue, Request, Response, Tempo,
 };
 
 use CardioMetric::*;
@@ -117,6 +117,9 @@ fn every_sport_says_how_fast_in_its_own_way() {
     let view = save(&mut core, "walk", form("cardio:incline-walking", &walk));
     assert_eq!(values(&view), walk);
     assert_eq!((view.card.km, view.card.pace), (None, None), "never made up");
+    let nowhere = [(Duration, 60.0), (Distance, 0.0)];
+    let view = save(&mut core, "nowhere", form("cardio:running", &nowhere));
+    assert_eq!((view.card.km, view.card.pace), (None, None));
 }
 
 #[test]
@@ -165,6 +168,10 @@ fn a_record_is_corrected_deleted_and_brought_back() {
     let other = form("cardio:treadmill-running", &[(Duration, 1665.0), (Incline, 1.0)]);
     let fixed = save(&mut core, "r1", other);
     assert_eq!((fixed.card.name.as_str(), fixed.card.km), ("Treadmill run", None));
+    // The name is also in the record, for a device that does not know the activity.
+    let everything = Request::Export { format: ExportFormat::Json, offset_minutes: 0 };
+    let Response::Export(file) = core.answer(everything) else { panic!() };
+    assert!(file.text.contains("Treadmill run"), "{}", file.text);
     assert_eq!(hub(&mut core).records, 1);
 
     let delete = |deleted| Request::DeleteCardioRecord { id: "r1".into(), deleted };
@@ -221,6 +228,44 @@ fn the_first_page_has_what_was_done_lately_and_this_week() {
         panic!()
     };
     assert_eq!(west.week.activities, 3);
+}
+
+#[test]
+fn a_new_week_begins_at_midnight_where_the_lifter_is() {
+    let mut core = core();
+    // Sunday 20:00 in London is Monday 05:00 in Tokyo.
+    set_clock(clock() - clock() % DAY + 4.0 * DAY + 20.0 * HOUR);
+    let run = form("cardio:running", &RUN);
+    save(&mut core, "sunday", CardioForm { at: clock() - 8.0 * HOUR, ..run.clone() });
+    save(&mut core, "now", run);
+    let mut done = |offset_minutes| match core.answer(Request::Cardio { offset_minutes }) {
+        Response::Cardio(hub) => hub.week.activities,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!((done(0), done(540)), (2, 1));
+}
+
+#[test]
+fn a_speed_that_is_no_longer_asked_for_holds_while_time_and_distance_do() {
+    let mut core = core();
+    let asks = |optional| CardioActivityForm { required: vec![], optional, ..own("Skating") };
+    saved(&mut core, "user-cardio:1", asks(vec![Speed]));
+    let skated = form("user-cardio:1", &[(Duration, 3600.0), (Speed, 10.0)]);
+    assert_eq!(save(&mut core, "r1", skated).metrics[1].value, 10.0, "as it was typed in");
+    // With a distance to ask for, the speed is not in the form any more.
+    saved(&mut core, "user-cardio:1", asks(vec![Distance, Speed]));
+    let record = recorded(core.answer(Request::CardioRecord { id: "r1".into() }));
+    assert_eq!(record.form.metrics.len(), 1);
+    let noted = CardioForm { note: "windy".into(), ..record.form.clone() };
+    assert_eq!(values(&save(&mut core, "r1", noted)), [(Duration, 3600.0), (Speed, 10.0)]);
+    // Another activity does not get it, although the time is the same.
+    let boxing = CardioForm { activity: "cardio:boxing".into(), ..record.form.clone() };
+    assert_eq!(values(&save(&mut core, "r1", boxing)), [(Duration, 3600.0)]);
+    let again = form("user-cardio:1", &[(Duration, 3600.0), (Speed, 10.0)]);
+    let again = save(&mut core, "r2", again);
+    let mut shorter = again.form;
+    shorter.metrics[0].value = 1800.0;
+    assert_eq!(values(&save(&mut core, "r2", shorter)), [(Duration, 1800.0)]);
 }
 
 #[test]

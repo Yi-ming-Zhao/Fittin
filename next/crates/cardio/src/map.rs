@@ -5,9 +5,9 @@
 //! never for distances and never kept. Adapted from wandergis/coordtransform, MIT,
 //! copyright (c) 2015 记忆的残骸.
 
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 
-use crate::drawing::{Place, simpler};
+use crate::drawing::{Place, simpler, turn};
 use crate::route::{Point, Route};
 
 /// The size of the picture in pixels.
@@ -50,7 +50,7 @@ pub fn map(route: &Route, zoom: Option<u32>) -> Option<Map> {
     let place = |point: &Point, zoom: u32| {
         let (x, y) = world(point.lon, point.lat);
         // The short way round the earth.
-        let x = (x - middle.0 + 1.5).rem_euclid(1.0) - 0.5;
+        let x = turn((x - middle.0) * 360.0) / 360.0;
         let size = WORLD * f64::from(1_u32 << zoom);
         (WIDTH / 2.0 + x * size, HEIGHT / 2.0 + (y - middle.1) * size)
     };
@@ -77,17 +77,12 @@ pub fn map(route: &Route, zoom: Option<u32>) -> Option<Map> {
     })
 }
 
-/// A longitude from -180 to 180.
-fn turn(lon: f64) -> f64 {
-    (lon + 540.0).rem_euclid(360.0) - 180.0
-}
-
-/// The place on a map of the world that is 1 wide and 1 high (Mercator).
+/// The place on a map of the world that is 1 wide and 1 high (Mercator), from its middle.
 fn world(lon: f64, lat: f64) -> Place {
     let (lon, lat) = shifted(lon, lat);
     // The map ends there.
     let sin = lat.clamp(-85.051_128_78, 85.051_128_78).to_radians().sin();
-    ((lon + 180.0) / 360.0, 0.5 - ((1.0 + sin) / (1.0 - sin)).ln() / (4.0 * PI))
+    (lon / 360.0, -sin.atanh() / TAU)
 }
 
 /// Longitude and latitude as maps of China have them. Outside of it nothing is shifted.
@@ -161,6 +156,17 @@ mod tests {
         {
             assert_eq!(shifted(elsewhere.0, elsewhere.1), elsewhere);
         }
+        // The shift begins inside of the four edges, not on them.
+        for (lon, lat, inward) in [
+            (73.66, 35.0, (0.01, 0.0)),
+            (135.05, 35.0, (-0.01, 0.0)),
+            (105.0, 3.86, (0.0, 0.01)),
+            (105.0, 53.55, (0.0, -0.01)),
+        ] {
+            assert_eq!(shifted(lon, lat), (lon, lat));
+            let inside = (lon + inward.0, lat + inward.1);
+            assert_ne!(shifted(inside.0, inside.1), inside);
+        }
     }
 
     #[test]
@@ -179,11 +185,34 @@ mod tests {
     }
 
     #[test]
+    fn a_route_of_any_size_is_shown_as_near_as_the_margin_allows() {
+        let edge = |map: &Map| {
+            let far = |(x, y): &Place| (x - 300.0).abs().max((y - 180.0).abs() + 120.0);
+            map.lines.iter().flatten().map(far).fold(0.0, f64::max)
+        };
+        for step in 0..60 {
+            let half = 0.001 * 1.1_f64.powi(step);
+            for ends in [[(0.0, -half), (0.0, half)], [(-half, 0.0), (half, 0.0)]] {
+                let shown = map(&route(&ends), None).unwrap();
+                assert!(edge(&shown) <= 258.0, "{ends:?}");
+                if shown.zoom < 17 {
+                    let nearer = map(&route(&ends), Some(shown.zoom + 1)).unwrap();
+                    assert!(edge(&nearer) > 258.0, "{ends:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn the_scale_is_that_of_the_pictures() {
         // At zoom 15 the world is 512 * 2^15 pixels around: 0.01 degrees are 466 of them.
         let two = map(&route(&[(0.0, 0.0), (0.0, 0.01)]), Some(15)).unwrap();
         near(two.start, (300.0 - 233.017, 180.0), 0.01);
         near(two.finish, (300.0 + 233.017, 180.0), 0.01);
+        // As much from south to north: on the equator the map stretches nothing.
+        let up = map(&route(&[(0.0, 0.0), (0.01, 0.0)]), Some(15)).unwrap();
+        near(up.start, (300.0, 180.0 + 233.017), 0.01);
+        near(up.finish, (300.0, 180.0 - 233.017), 0.01);
         let spot = map(&route(&[(10.0, 10.0)]), None).unwrap();
         assert_eq!((spot.zoom, spot.start), (17, (300.0, 180.0)));
         let zoom = |zoom| map(&route(&[(10.0, 10.0)]), Some(zoom)).unwrap().zoom;
