@@ -4,19 +4,19 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/cardio_format.dart';
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/workout_row.dart';
+import '../../widgets/cardio_rows.dart';
 import 'activities_screen.dart';
 import 'cardio_api.dart';
-import 'cardio_format.dart';
 import 'cardio_record_screen.dart';
 import 'cardio_records_screen.dart';
 import 'cardio_strings.dart';
 import 'import_screen.dart';
-import 'laps_list.dart';
 import 'record_screen.dart';
 import 'recorder.dart';
 import 'routes_screen.dart';
@@ -169,10 +169,19 @@ class _CardioPageState extends State<CardioPage> {
 
 /// A record in a list of days.
 class CardioRow extends StatelessWidget {
-  const CardioRow({super.key, required this.card, this.withMonth = true, this.onTap});
+  const CardioRow({
+    super.key,
+    required this.card,
+    this.withMonth = true,
+    this.withIcon = false,
+    this.onTap,
+  });
 
   final CardioCard card;
   final bool withMonth;
+
+  /// Its drawing in the colour of cardio before the name: in a list that has workouts too.
+  final bool withIcon;
   final VoidCallback? onTap;
 
   @override
@@ -180,6 +189,7 @@ class CardioRow extends StatelessWidget {
     at: card.at,
     withMonth: withMonth,
     title: card.name,
+    titleIcon: withIcon ? cardioIcon(card.icon) : null,
     value: card.km == null ? secondsText(card.seconds) : kmText(card.km!),
     lines: [
       if (card.km == null)

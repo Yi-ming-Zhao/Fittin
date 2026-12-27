@@ -1229,6 +1229,18 @@ class TraitHelpers {
     return List.generate(length, (_) => CardioProblem.deserialize(deserializer));
   }
 
+  static void serializeVectorCardioWeekView(List<CardioWeekView> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<CardioWeekView> deserializeVectorCardioWeekView(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => CardioWeekView.deserialize(deserializer));
+  }
+
   static void serializeVectorChange(List<Change> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {

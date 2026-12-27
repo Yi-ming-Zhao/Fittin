@@ -478,6 +478,9 @@ impl Core {
             Request::DeleteCardioActivity { id, deleted } => {
                 Response::CardioActivity(self.delete_cardio_activity(&id, deleted)?)
             }
+            Request::CardioWeeks { offset_minutes } => {
+                Response::CardioWeeks(self.cardio_weeks(offset_minutes)?)
+            }
             Request::CardioRecords { before, limit } => {
                 Response::CardioRecords(self.cardio_records(before, limit)?)
             }

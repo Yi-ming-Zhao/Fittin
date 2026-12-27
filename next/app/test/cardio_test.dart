@@ -3,11 +3,11 @@
 @TestOn('vm')
 library;
 
+import 'package:fittin/app/cardio_format.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/cardio/cardio_api.dart';
-import 'package:fittin/features/cardio/cardio_format.dart';
 import 'package:fittin/features/cardio/cardio_strings.dart';
 import 'package:fittin/features/cardio/laps_list.dart';
 import 'package:fittin/features/cardio/recorder.dart';

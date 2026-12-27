@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::Date;
+
 /// The drawing that stands for an activity.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CardioIcon {
@@ -232,13 +234,26 @@ pub struct CardioHub {
     pub records: u32,
 }
 
-/// The week from Monday until now.
+/// What the records of a week add up to.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
 pub struct CardioWeek {
     pub activities: u32,
     pub seconds: f64,
     /// Of those with a distance.
     pub km: Option<f64>,
+}
+
+/// A week of cardio and what it is made of.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CardioWeekView {
+    /// Monday and Sunday.
+    pub first: Date,
+    pub last: Date,
+    /// It is this week.
+    pub current: bool,
+    pub total: CardioWeek,
+    /// Its records, the newest first.
+    pub cards: Vec<CardioCard>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]

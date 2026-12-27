@@ -1017,6 +1017,12 @@ pub enum Request {
         day: Date,
         offset_minutes: i32,
     },
+
+    /// Cardio week by week, as far back as [`Request::Volume`] by week. Answered with
+    /// [`Response::CardioWeeks`].
+    CardioWeeks {
+        offset_minutes: i32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1163,6 +1169,9 @@ pub enum Response {
     // The private check-in.
     CheckIn(CheckInView),
     CheckInProblems(Vec<CheckInProblem>),
+
+    /// The oldest first, up to this week. Empty when there was no cardio yet.
+    CardioWeeks(Vec<CardioWeekView>),
 }
 
 /// A typed weight that is far above the last sets.

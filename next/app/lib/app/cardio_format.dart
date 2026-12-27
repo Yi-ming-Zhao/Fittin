@@ -3,10 +3,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/format.dart';
-import '../../app/strings.dart';
-import '../../bridge/core.dart';
-import 'cardio_strings.dart';
+import '../bridge/core.dart';
+import 'format.dart';
+import 'strings.dart';
 
 IconData cardioIcon(CardioIcon icon) => switch (icon) {
   CardioIconRun() => Icons.directions_run_rounded,
@@ -115,13 +114,6 @@ String limitText(CardioMetric metric, double value) {
   return unit.isEmpty ? text : '$text ${unit.replaceFirst('/', '/ ').trim()}';
 }
 
-/// "5.29 km · 28:10": what a row says under the name.
-List<String> cardLines(CardioCard card) => [
-  [if (card.km != null) kmText(card.km!), secondsText(card.seconds)].join(' · '),
-];
-
 /// A size as people read it: "64 KB", "1.2 MB".
 String bytesText(double bytes) =>
     bytes < 1e6 ? '${(bytes / 1000).ceil()} KB' : '${number1(bytes / 1e6)} MB';
-
-String sourceLine(CardioStrings w, CardioCard card) => w.source(card.source);
