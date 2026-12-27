@@ -133,7 +133,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             id: "d1".into(),
             name: "手机".into(),
             synced_at: 1_766_000_000_000.0,
-            this: true,
+            this_device: true,
         }],
     };
     let other = OtherAccount {

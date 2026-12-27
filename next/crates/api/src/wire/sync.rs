@@ -41,7 +41,7 @@ pub struct AccountDevice {
     pub id: String,
     pub name: String,
     pub synced_at: f64,
-    pub this: bool,
+    pub this_device: bool,
 }
 
 /// The data on this device is somebody else's. [`Request::SwitchAccount`] puts it aside.

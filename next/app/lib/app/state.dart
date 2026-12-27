@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../bridge/core.dart';
 import '../design/design.dart';
 import '../platform/platform.dart';
+import 'account.dart';
 import 'format.dart';
 import 'look.dart';
 import 'strings.dart';
@@ -61,8 +62,11 @@ class AppState extends ChangeNotifier implements LookStore {
     this.forcedLanguage,
     this.prepare,
     String? forcedPalette,
+    AccountLink? link,
   }) : design = DesignController(device, forcedPalette: forcedPalette) {
     design.store = this;
+    account = AccountController(this, link: link);
+    core.onAnswered = account.asked;
   }
 
   final Core core;
@@ -79,6 +83,9 @@ class AppState extends ChangeNotifier implements LookStore {
 
   /// The palette and the glass.
   final DesignController design;
+
+  /// Who is signed in, and how far this device and the account are the same.
+  late final AccountController account;
 
   /// Short messages at the bottom of every screen.
   final toasts = ToastController();
@@ -110,6 +117,7 @@ class AppState extends ChangeNotifier implements LookStore {
   void close() {
     _restAlarm?.cancel();
     _restAlarm = null;
+    account.close();
   }
 
   void _setAlarm() {
@@ -143,6 +151,7 @@ class AppState extends ChangeNotifier implements LookStore {
       _setHome(await core.home());
       phase = Phase.ready;
       _setAlarm();
+      unawaited(account.look());
     } on CoreUnavailable catch (error) {
       phase = Phase.unavailable;
       unavailableDetail = error.detail;
@@ -194,6 +203,15 @@ class AppState extends ChangeNotifier implements LookStore {
     notifyListeners();
   }
 
+  /// Another device changed something, or the lifter chose what counts: what is on the
+  /// screen is read again, where they are.
+  Future<void> refreshAll() async {
+    final home = await attempt(core.home, retry: refreshAll);
+    if (home == null) return;
+    design.adoptSettings(home.settings);
+    showHome(home);
+  }
+
   Future<void> refreshHome() async {
     final home = await attempt(core.home, retry: refreshHome);
     if (home != null) showHome(home);
@@ -218,6 +236,7 @@ class AppState extends ChangeNotifier implements LookStore {
       if (changed != null) this.settings = changed;
     }
     await refreshHome();
+    unawaited(account.replaced());
   }
 
   /// Runs [action] and returns its result, or null when it failed. A failure is shown

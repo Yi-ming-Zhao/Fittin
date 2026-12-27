@@ -9,11 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Change, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
-    ExportFormat, Failure, Formula, Grip, GymForm, Laterality, LiftMax, LoadForm, LoadMeaning,
-    LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart, Pick,
-    PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm, Status, TrackWeight,
-    Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
+    AccountOwner, BarForm, Change, DayPlace, DoneSet, EditText, EquipmentKind, ExerciseForm,
+    ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, Laterality, LiftMax, LoadForm,
+    LoadMeaning, LoggingMode, Measurement, Movement, Muscle, Palette, PaletteColor, PalettePart,
+    Pick, PlatePairs, Position, ProgramForm, Request, Response, Role, StartForm, Status,
+    TrackWeight, Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -258,6 +258,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     if random.one_in(10) {
         return of_me(random);
     }
+    if random.one_in(40) {
+        return of_the_account(random);
+    }
     // Days given back are rare, so one that waits is often used.
     if !world.released.is_empty() && random.one_in(8) {
         let which = random.pick(&[24, 26]);
@@ -415,6 +418,35 @@ fn of_me(random: &mut Random) -> Request {
         _ => Request::Export {
             format: random.pick(&[ExportFormat::Json, ExportFormat::Csv]),
             offset_minutes: random.pick(&[0, 540, 1081]),
+        },
+    }
+}
+
+/// A request about the account. Somebody else's data is never put in the place of this: what
+/// the test knows would be gone.
+fn of_the_account(random: &mut Random) -> Request {
+    let account = |id: &str| AccountOwner { id: id.into(), email: "lifter@example.com".into() };
+    let (device, device_name) = ("d1".to_string(), text(random));
+    match random.below(12) {
+        0..=2 => Request::OpenAccount { account: account("u1"), device, device_name },
+        3 => {
+            let other = random.pick(&["u2", ""]);
+            Request::OpenAccount { account: account(other), device, device_name }
+        }
+        4 => Request::SwitchAccount { account: account("u1"), device, device_name },
+        5 if random.one_in(2) => Request::LeaveAccount,
+        5 | 6 => Request::Account,
+        7 | 8 => Request::SyncCall,
+        9 => Request::SyncAnswer {
+            status: random.pick(&[200, 404, 500, u32::MAX]),
+            body: random.pick(&["", "{}", "[1]", "{\"after\":-1}", "{\"code\":\"no\"}"]).into(),
+        },
+        10 => Request::Conflicts,
+        _ => Request::Settle {
+            conflict: "gym:gym:kg".into(),
+            keep: "now".into(),
+            both: random.one_in(2),
+            new_id: "n".into(),
         },
     }
 }
@@ -730,6 +762,68 @@ fn name(request: &Request) -> &'static str {
         Request::StartReleased { .. } => "StartReleased",
         Request::SkipReleased { .. } => "SkipReleased",
         Request::SetWarmUps { .. } => "SetWarmUps",
+        Request::Account => "Account",
+        Request::OpenAccount { .. } => "OpenAccount",
+        Request::SwitchAccount { .. } => "SwitchAccount",
+        Request::LeaveAccount => "LeaveAccount",
+        Request::SyncCall => "SyncCall",
+        Request::SyncAnswer { .. } => "SyncAnswer",
+        Request::Conflicts => "Conflicts",
+        Request::Settle { .. } => "Settle",
+    }
+}
+
+/// Everything there is, as another device would see it.
+fn whole(core: &mut Core) -> Vec<Response> {
+    let mut requests = vec![
+        Request::SetLanguage { language: "en".into() },
+        Request::Home,
+        Request::History { before: None, limit: 200 },
+        Request::Discarded,
+        Request::Programs,
+        Request::Gyms,
+        Request::Milestones,
+        Request::Data,
+        Request::Months { offset_minutes: 0 },
+        Request::ExerciseUse { id: "squat".into() },
+        Request::Exercises { query: String::new(), equipment: None, muscle: None },
+    ];
+    if let Response::Home(home) = ask(core, &Request::Home) {
+        for card in home.open.iter().chain(&home.recent) {
+            requests.push(Request::Workout { id: card.id.clone() });
+        }
+    }
+    requests.iter().map(|request| ask(core, request)).collect()
+}
+
+/// After everything the test did, a new phone gets all of it.
+fn a_new_device_has_everything(core: &mut Core) {
+    let settings =
+        match ask(core, &Request::Export { format: ExportFormat::Json, offset_minutes: 0 }) {
+            Response::Export(file) => {
+                serde_json::from_str::<serde_json::Value>(&file.text).unwrap()
+            }
+            other => panic!("{other:?}"),
+        };
+    for row in settings["data"]["settings"].as_array().unwrap() {
+        let key = row["key"].as_str().unwrap();
+        assert!(fittin_sync::setting_syncs(key).is_some(), "does {key} go to other devices?");
+    }
+    let open = |core: &mut Core, device: &str| {
+        let account = AccountOwner { id: "u1".into(), email: "lifter@example.com".into() };
+        let request =
+            Request::OpenAccount { account, device: device.into(), device_name: device.into() };
+        assert!(matches!(ask(core, &request), Response::Account(_)));
+    };
+    let mut server = Server::default();
+    ask(core, &Request::LeaveAccount);
+    open(core, "old");
+    server.sync(core);
+    let mut new = Core::in_memory(clock).unwrap();
+    open(&mut new, "new");
+    server.sync(&mut new);
+    for (here, there) in whole(core).into_iter().zip(whole(&mut new)) {
+        assert_eq!(here, there);
     }
 }
 
@@ -900,14 +994,13 @@ fn random_requests_never_break_the_core() {
     // Every request was answered at least once; a core in memory makes no backups, and
     // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        let wanted = if ["MakeBackup", "RestoreBackup", "BackupContents", "Demo"].contains(name) {
-            *answered == 0
-        } else {
-            *answered > 0
-        };
+        // Nothing is an answer of a server by chance.
+        const NEVER: [&str; 5] =
+            ["MakeBackup", "RestoreBackup", "BackupContents", "Demo", "SyncAnswer"];
+        let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 79, "{requests:?}");
+    assert_eq!(requests.len(), 87, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 22, "{changes:?}");
     for (name, (done, _)) in &changes {
@@ -920,4 +1013,5 @@ fn random_requests_never_break_the_core() {
         "{} finished, {checked} checked",
         finished.len()
     );
+    a_new_device_has_everything(&mut core);
 }

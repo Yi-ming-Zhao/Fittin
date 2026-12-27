@@ -354,10 +354,9 @@ fn a_device_keeps_its_id_until_an_older_copy_of_the_data_is_restored() {
     assert_eq!((push.device.id.as_str(), push.device.name.as_str()), ("a2", "phone a2"));
 }
 
-#[test]
-fn a_run_that_ended_elsewhere_is_not_told_again() {
-    let (mut server, mut a, mut b) = two();
-    let version = a.store.save_program(&program("p"), 1).unwrap();
+/// Starts the run "run" of a program.
+fn start_run(device: &mut Device) {
+    let version = device.store.save_program(&program("p"), 1).unwrap();
     let run = Run {
         id: "run".into(),
         program_id: "p".into(),
@@ -367,8 +366,27 @@ fn a_run_that_ended_elsewhere_is_not_told_again() {
         ended_at_ms: None,
         active: false,
     };
-    a.store.add_run(&run).unwrap();
-    a.store.set_active_run(Some("run")).unwrap();
+    device.store.add_run(&run).unwrap();
+    device.store.set_active_run(Some("run")).unwrap();
+}
+
+#[test]
+fn a_run_and_what_was_decided_in_it_come_together() {
+    let (mut server, mut a, mut b) = two();
+    start_run(&mut a);
+    let skip = fittin_engine::run::Change::SkipDay { day: 0 };
+    a.store.push_run_change("run", "c1", 2, &skip).unwrap();
+    a.sync(&mut server);
+    b.sync(&mut server);
+    assert_eq!(b.store.run_events("run").unwrap(), a.store.run_events("run").unwrap());
+    assert_eq!(b.store.run_events("run").unwrap().len(), 1);
+    assert_eq!(b.store.sync_counts().unwrap().unread, 0);
+}
+
+#[test]
+fn a_run_that_ended_elsewhere_is_not_told_again() {
+    let (mut server, mut a, mut b) = two();
+    start_run(&mut a);
     a.sync(&mut server);
     b.sync(&mut server);
     a.store.end_run("run", 5).unwrap();

@@ -110,7 +110,7 @@ impl Core {
         }
         let counts = self.store.sync_counts()?;
         let devices = self.store.sync_devices()?.into_iter().map(|(id, name, at)| AccountDevice {
-            this: state.as_ref().is_some_and(|state| state.device == id),
+            this_device: state.as_ref().is_some_and(|state| state.device == id),
             id,
             name,
             synced_at: ms(at),

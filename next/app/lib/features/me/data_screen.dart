@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/account_strings.dart';
 import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
@@ -70,7 +71,8 @@ class _DataScreenState extends State<DataScreen> {
     final sure = await showFittinSheet<bool>(
       context,
       title: s.ms('deleteAllQ'),
-      builder: (_) => _DeleteSheet(data: _data, web: app.device.isWeb),
+      builder: (_) =>
+          _DeleteSheet(data: _data, web: app.device.isWeb, email: app.account.user?.email),
     );
     if (!(sure ?? false) || !mounted) return;
     // Asked again, in another place: two taps in one spot are not two answers.
@@ -84,6 +86,8 @@ class _DataScreenState extends State<DataScreen> {
       ],
     );
     if (!(really ?? false)) return;
+    // Otherwise the account would bring it all back.
+    if (app.account.user != null) await app.account.signOut();
     final home = await app.attempt(app.core.deleteEverything);
     if (home == null) return;
     await app.reloadAll(home);
@@ -96,6 +100,7 @@ class _DataScreenState extends State<DataScreen> {
     final s = app.s;
     final data = _data;
     final failure = _failure;
+    final email = app.account.user?.email;
     return PageScaffold(
       layout: PageLayout.detail,
       children: [
@@ -134,13 +139,20 @@ class _DataScreenState extends State<DataScreen> {
           child: Column(
             children: [
               for (final (i, (icon, title, body)) in [
-                (
-                  app.device.isWeb ? Icons.web_rounded : Icons.phone_android_rounded,
-                  s.ms(app.device.isWeb ? 'pBrowser' : 'pDevice'),
-                  s.ms(app.device.isWeb ? 'pBrowserBody' : 'pDeviceBody'),
-                ),
+                if (email != null)
+                  (Icons.cloud_outlined, s.ac('pAccount'), s.ac('pAccountBody', {'email': email}))
+                else
+                  (
+                    app.device.isWeb ? Icons.web_rounded : Icons.phone_android_rounded,
+                    s.ms(app.device.isWeb ? 'pBrowser' : 'pDevice'),
+                    s.ms(app.device.isWeb ? 'pBrowserBody' : 'pDeviceBody'),
+                  ),
                 (Icons.visibility_off_outlined, s.ms('pNobody'), s.ms('pNobodyBody')),
-                (Icons.public_off_rounded, s.ms('pOnline'), s.ms('pOnlineBody')),
+                (
+                  Icons.public_off_rounded,
+                  email != null ? s.ac('pOnlineToo') : s.ms('pOnline'),
+                  s.ms('pOnlineBody'),
+                ),
               ].indexed) ...[
                 if (i > 0) const SizedBox(height: Space.x5),
                 _Point(icon: icon, title: title, body: body),
@@ -260,10 +272,13 @@ class _Point extends StatelessWidget {
 
 /// What will be gone, in numbers.
 class _DeleteSheet extends StatelessWidget {
-  const _DeleteSheet({required this.data, required this.web});
+  const _DeleteSheet({required this.data, required this.web, this.email});
 
   final DataView? data;
   final bool web;
+
+  /// Of the account, which keeps what it has.
+  final String? email;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +299,10 @@ class _DeleteSheet extends StatelessWidget {
           ),
           const SizedBox(height: Space.x2),
           Text(
-            s.ms(web ? 'deleteAllHintWeb' : 'deleteAllHint'),
+            [
+              s.ms(web ? 'deleteAllHintWeb' : 'deleteAllHint'),
+              if (email != null) s.ac('deleteHere', {'email': email}),
+            ].join(s.zh ? '' : ' '),
             style: type.body.copyWith(color: t.fgDim),
           ),
           const SizedBox(height: Space.x6),

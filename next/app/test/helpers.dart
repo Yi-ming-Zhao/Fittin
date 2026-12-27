@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fittin/app/account.dart';
 import 'package:fittin/app/app.dart';
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/ids.dart';
@@ -110,6 +111,7 @@ class Harness {
     CoreChannel? channel,
     CoreChannel Function(CoreChannel real)? wrap,
     Map<String, Object?> prefs = const {},
+    AccountLink? link,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -118,7 +120,7 @@ class Harness {
     final real = channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db');
     final core = Core(wrap == null ? real : wrap(real));
     final device = TestDevice()..prefs.addAll(prefs);
-    final state = AppState(core: core, device: device, deviceLanguage: language);
+    final state = AppState(core: core, device: device, deviceLanguage: language, link: link);
     final harness = Harness._(tester, folder, core, state, device);
     addTearDown(harness._close);
     await tester.pumpWidget(FittinApp(state: state));

@@ -120,6 +120,7 @@ impl Device {
         all.remove("plan_templates");
         if let Some(Value::Array(settings)) = all.get_mut("settings") {
             settings.retain(|row| row["key"] != "language");
+            settings.iter_mut().for_each(|row| drop(row["updated_at_ms"].take()));
             settings.sort_by_key(|row| row["key"].to_string());
         }
         for table in [
@@ -134,6 +135,12 @@ impl Device {
             "workout_beside",
         ] {
             let Some(Value::Array(rows)) = all.get_mut(table) else { panic!("no table {table}") };
+            if ["exercises", "gyms", "palettes"].contains(&table) {
+                // Made and deleted before the account heard of it: nobody else needs to know.
+                rows.retain(|row| row["deleted"] == 0);
+                // Saved again without a change is not told either.
+                rows.iter_mut().for_each(|row| drop(row["updated_at_ms"].take()));
+            }
             for row in rows.iter_mut() {
                 // Not used for what is read as a document.
                 if !["programs", "run_changes", "workouts", "workout_commands"].contains(&table) {

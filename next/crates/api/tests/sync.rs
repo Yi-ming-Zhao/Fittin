@@ -6,58 +6,8 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     AccountOwner, AccountView, Change, Conflict, ConflictAbout, ConflictShows, DoneSet, GymForm,
-    OtherAccount, Request, Response, ServerCall, Status, WeightUnit,
+    OtherAccount, Request, Response, Role, Status,
 };
-use serde_json::{Value, json};
-
-/// The list of events of one account. As little as a server can do.
-#[derive(Default)]
-struct Server {
-    events: Vec<Value>,
-}
-
-impl Server {
-    fn answer(&mut self, call: &ServerCall) -> String {
-        assert_eq!(call.path, "/v2/sync");
-        let push: Value = serde_json::from_str(&call.body).unwrap();
-        let mut own = Vec::new();
-        for event in push["events"].as_array().unwrap() {
-            own.push(event["id"].clone());
-            if self.events.iter().all(|known| known["id"] != event["id"]) {
-                let mut event = event.clone();
-                event["seq"] = json!(self.events.len() + 1);
-                self.events.push(event);
-            }
-        }
-        let after = push["after"].as_u64().unwrap() as usize;
-        let news = self.events[after..].iter().map(|event| match own.contains(&event["id"]) {
-            true => json!({ "seq": event["seq"], "id": event["id"] }),
-            false => event.clone(),
-        });
-        let news: Vec<Value> = news.collect();
-        let device = &push["device"];
-        json!({
-            "after": after, "events": news, "upto": self.events.len(), "more": false,
-            "devices": [
-                { "id": device["id"], "name": device["name"], "seen_at": clock() as i64 },
-                { "id": "a", "name": "Phone a", "seen_at": START as i64 },
-            ],
-        })
-        .to_string()
-    }
-
-    fn sync(&mut self, core: &mut Core) {
-        loop {
-            let Response::ServerCall(call) = core.answer(Request::SyncCall) else { panic!() };
-            let body = self.answer(&call);
-            match core.answer(Request::SyncAnswer { status: 200, body }) {
-                Response::Synced(step) if step.more => {}
-                Response::Synced(_) => return,
-                other => panic!("{other:?}"),
-            }
-        }
-    }
-}
 
 fn owner(id: &str) -> AccountOwner {
     AccountOwner { id: id.into(), email: format!("{id}@example.com") }
@@ -133,9 +83,9 @@ fn two_in_one_workout(server: &mut Server) -> (Core, Core, String) {
         maxes: vec![],
         weights: vec![],
     });
-    let started = a.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    let started = a.answer(Request::StartWorkout { id: "w1".into(), day: Some(0) });
     let Response::Workout(view) = started else { panic!("{started:?}") };
-    let set = view.entries[0].sets.iter().find(|set| set.done.is_none()).unwrap().id.clone();
+    let set = view.entries[0].sets.iter().find(|set| set.role != Role::Warmup).unwrap().id.clone();
     server.sync(&mut a);
     server.sync(&mut b);
     (a, b, set)
@@ -158,7 +108,7 @@ fn the_view_counts_workouts_and_changes_that_wait() {
     let mut server = Server::default();
     set_clock(START);
     let mut core = signed_in("a");
-    core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
+    core.answer(Request::SetDisplayName { name: "Mo".into() });
     core.answer(Request::StartWorkout { id: "w1".into(), day: None });
     command(&mut core, "c1", vec![Change::NoteWorkout { text: "easy".into() }]);
     let view = account(&mut core);
@@ -168,7 +118,7 @@ fn the_view_counts_workouts_and_changes_that_wait() {
     let view = account(&mut core);
     assert_eq!((view.waiting_workouts, view.waiting_changes), (0, 0));
     assert_eq!(view.synced_at, Some(START + HOUR));
-    let this: Vec<_> = view.devices.iter().filter(|device| device.this).collect();
+    let this: Vec<_> = view.devices.iter().filter(|device| device.this_device).collect();
     assert_eq!((this.len(), this[0].name.as_str()), (1, "Phone a"));
 }
 

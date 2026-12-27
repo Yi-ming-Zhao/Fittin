@@ -41,7 +41,9 @@ pub fn same(a: &Value, b: &Value) -> bool {
     let content = |body: &Value| {
         let mut body = body.clone();
         if let Some(fields) = body.as_object_mut() {
-            fields.retain(|name, _| !name.ends_with("_at_ms"));
+            for when in ["updated_at_ms", "created_at_ms"] {
+                fields.remove(when);
+            }
         }
         body
     };
@@ -190,6 +192,13 @@ mod tests {
         ]);
         assert!(doc.beside.is_empty());
         assert_eq!(head(&doc)["updated_at_ms"], 9);
+    }
+
+    #[test]
+    fn when_a_run_ended_is_a_change() {
+        let run = |ended: Value| json!({"started_at_ms": 1, "ended_at_ms": ended});
+        assert!(!same(&run(Value::Null), &run(json!(5))));
+        assert!(same(&json!({"created_at_ms": 1}), &json!({"created_at_ms": 2})));
     }
 
     #[test]

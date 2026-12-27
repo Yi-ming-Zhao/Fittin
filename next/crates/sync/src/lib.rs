@@ -20,23 +20,15 @@ use fittin_sync_protocol::{
 use serde_json::{Value, json};
 
 /// Settings that belong to the lifter and go with them to every device.
-const OF_THE_LIFTER: [&str; 11] = [
-    "unit",
-    "formula",
-    "display_name",
-    "milestones",
-    "gym",
-    "logging",
-    "rest_sound",
-    "rest_vibration",
-    "palette",
-    "glass",
-    "without_warm_ups",
-];
+const OF_THE_LIFTER: [&str; 7] =
+    ["unit", "formula", "display_name", "milestones", "gym", "palette", "without_warm_ups"];
 /// The rest after sets of an exercise.
 const RESTS: &str = "rest:";
-/// Settings that stay on the device.
-const OF_THE_DEVICE: [&str; 2] = ["language", "built_in_plans"];
+/// Settings that stay on the device: how it looks, sounds and is held in the gym.
+const OF_THE_DEVICE: [&str; 6] =
+    ["language", "built_in_plans", "logging", "rest_sound", "rest_vibration", "glass"];
+/// A plan that is being edited, by the id of its program.
+const DRAFTS: &str = "draft:";
 
 // The names in `sync_state`.
 const ACCOUNT: &str = "account";
@@ -209,7 +201,7 @@ pub fn setting_syncs(key: &str) -> Option<bool> {
     if OF_THE_LIFTER.contains(&key) || key.starts_with(RESTS) {
         return Some(true);
     }
-    OF_THE_DEVICE.contains(&key).then_some(false)
+    (OF_THE_DEVICE.contains(&key) || key.starts_with(DRAFTS)).then_some(false)
 }
 
 fn syncs(kind: Kind, key: &str) -> bool {
@@ -405,6 +397,8 @@ pub fn answer(store: &mut Store, status: u32, body: &[u8], now_ms: i64) -> Resul
 #[derive(Default)]
 struct Touched {
     documents: BTreeSet<(Kind, String)>,
+    /// They wait until their run is there.
+    run_changes: Vec<Placed>,
     workouts: BTreeSet<String>,
     changed: bool,
 }
@@ -467,23 +461,37 @@ fn take_in(store: &mut Store, answer: &Answer, now: i64) -> Result<Step> {
 /// Takes the next event of the account.
 fn take(s: &Syncing<'_>, placed: &Placed, touched: &mut Touched) -> Result<()> {
     let event = &placed.event;
-    if event.kind == Kind::Settled {
-        return settled(s, event);
-    }
-    let taken = if event.kind.only_added() { s.place(placed) } else { document(s, placed) };
-    match taken {
-        Ok(met) => {
-            touched.changed |= met;
-            if matches!(event.kind, Kind::Workout | Kind::Command) {
+    match event.kind {
+        Kind::Settled => settled(s, event)?,
+        Kind::RunChange => touched.run_changes.push(placed.clone()),
+        Kind::Workout | Kind::Command => {
+            if let Some(met) = read(s, placed, s.place(placed))? {
+                touched.changed |= met;
                 touched.workouts.insert(event.key.clone());
-            } else if event.kind != Kind::RunChange {
-                touched.documents.insert((event.kind, event.key.clone()));
             }
-            Ok(())
         }
-        // It is safe in the account, and everything else goes on without it.
+        kind => {
+            if let Some(met) = read(s, placed, document(s, placed))? {
+                touched.changed |= met;
+                touched.documents.insert((kind, event.key.clone()));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `None` for an event that cannot be read here. It is safe in the account, and everything
+/// else goes on without it.
+fn read<T>(
+    s: &Syncing<'_>,
+    placed: &Placed,
+    taken: std::result::Result<T, StoreError>,
+) -> Result<Option<T>> {
+    match taken {
+        Ok(taken) => Ok(Some(taken)),
         Err(error) if cannot_be_read(&error) => {
-            Ok(s.unread(placed.seq, &json!(placed), &error.to_string())?)
+            s.unread(placed.seq, &json!(placed), &error.to_string())?;
+            Ok(None)
         }
         Err(error) => Err(error.into()),
     }
@@ -560,6 +568,9 @@ fn show(s: &Syncing<'_>, touched: &mut Touched) -> Result<()> {
                 s.set_here(kind, key, (!as_read).then_some(&document.body))?;
             }
         }
+    }
+    for placed in &touched.run_changes {
+        read(s, placed, s.place(placed))?;
     }
     for workout in &touched.workouts {
         s.order_workout(workout)?;
