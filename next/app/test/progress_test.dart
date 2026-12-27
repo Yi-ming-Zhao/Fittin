@@ -17,6 +17,8 @@ import 'package:fittin/features/progress/milestones_screen.dart';
 import 'package:fittin/features/progress/progress_screen.dart';
 import 'package:fittin/features/progress/progress_strings.dart';
 import 'package:fittin/features/progress/progress_widgets.dart';
+import 'package:fittin/features/progress/review_sets.dart';
+import 'package:fittin/features/progress/review_strings.dart';
 import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/summary/summary_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -357,6 +359,72 @@ void main() {
     expect(find.byType(SessionScreen), findsOneWidget);
   });
 
+  testWidgets('a review sets days side by side, and a number opens its sets', (tester) async {
+    final app = await Harness.start(tester);
+    await app.lifter();
+    await app.openTab('pr');
+    await app.open(const Key('open-review'));
+    // The last 28 days have the workouts of 21, 14 and 7 days ago: 5 work sets each and a
+    // deadlift, of which the bench press has one set without an RPE.
+    expect(inKey('review-workouts-now', find.text('3')), findsOneWidget, reason: screenText());
+    expect(inKey('review-sets-now', find.text('18')), findsOneWidget, reason: screenText());
+    expect(inKey('review-rated-now', find.text('15 of 18')), findsOneWidget);
+    expect(inKey('review-hard-now', find.text('9')), findsOneWidget);
+    await app.open(const Key('review-hard-now'));
+    expect(find.byType(ReviewSetsPage), findsOneWidget);
+    expect(text('145 × 5 @8'), findsOneWidget, reason: screenText());
+    await app.back();
+
+    // One exercise only.
+    await app.open(const Key('review-exercise'));
+    await app.open(const Key('review-$deadlift'));
+    expect(inKey('review-sets-now', find.text('3')), findsOneWidget, reason: screenText());
+
+    // Against a max of 200 kg: 180, 185 and 190 kg for 1.
+    await app.tapText(ReviewStrings(app.state.s).intensity);
+    await app.open(const Key('review-max'));
+    for (final digit in '200'.split('')) {
+      await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));
+      await tester.pump();
+    }
+    await app.tapText(app.t('set'));
+    expect(inKey('heavy-reps', find.text('3')), findsOneWidget, reason: screenText());
+    // 1/10 + 1/7.5 + 1/5.
+    expect(inKey('inol', find.text('0.43')), findsOneWidget, reason: screenText());
+    await app.open(const Key('at-least-95'));
+    expect(inKey('heavy-reps', find.text('1')), findsOneWidget, reason: screenText());
+  });
+
+  testWidgets('a set with a note waits to be checked, until it is marked', (tester) async {
+    final app = await Harness.start(tester);
+    final id = await app.did(2, [
+      sq([(100, 5, 8), (100, 4, 9)]),
+    ]);
+    await tester.runAsync(
+      () => app.core.command(
+        workout: id,
+        id: newId(),
+        changes: const [
+          ChangeNoteSet(set: 'x0s0', text: 'Slow'),
+          ChangeNoteSet(set: 'x0s1', text: 'Knee'),
+        ],
+      ),
+    );
+    await tester.runAsync(app.state.refreshHome);
+    await app.openTab('pr');
+    await app.open(const Key('open-review'));
+    final r = ReviewStrings(app.state.s);
+    await app.tapText(r.queue);
+    final queue = (await tester.runAsync(() => app.core.reviewQueue(const QueueFilterAll())))!;
+    expect(queue.all, 2);
+    expect(text('Slow'), findsOneWidget, reason: screenText());
+    await app.open(Key('mark-${queue.sets.last.key}'));
+    expect(find.text(r.filter(const QueueFilterAll(), 1)), findsOneWidget, reason: screenText());
+    await app.open(const Key('mark-all'));
+    await app.tapText(r.markAll(1));
+    expect(find.text(r.queueEmpty), findsOneWidget, reason: screenText());
+  });
+
   testWidgets('the volume of a week is made of exercises, and those of sets', (tester) async {
     final app = await Harness.start(tester);
     await app.lifter();
@@ -540,6 +608,18 @@ void main() {
         }
         await app.back();
       }
+      final r = ReviewStrings(app.state.s);
+      await app.open(const Key('open-review'));
+      await through('review');
+      await app.show(find.text(r.intensity));
+      await app.tapText(r.intensity);
+      await app.open(const Key('review-exercise'));
+      await app.open(const Key('review-$squat'));
+      await through('review, intensity');
+      await app.show(find.text(r.queue));
+      await app.tapText(r.queue);
+      await through('review, queue');
+      await app.back();
       await app.show(find.text(app.w.viewAll));
       await app.tapText(app.w.viewAll);
       await through('milestones');
