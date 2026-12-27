@@ -172,11 +172,7 @@ class _WeightPadState extends State<_WeightPad> {
       quick: unit == widget.unit ? widget.quick : const [],
       message: asked == null
           ? widget.message
-          : s.ss('padUnusual', {
-              'w': weightText(asked.typed),
-              'n': number(asked.why.times),
-              'last': weightText(asked.why.last),
-            }),
+          : s.ss('padUnusual', {'n': number(asked.why.times), 'last': weightText(asked.why.last)}),
       answers: asked == null ? null : _answers(s, asked.typed, asked.why.instead),
       doneLabel: s.t('set'),
       onDone: (text) {
