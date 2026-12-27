@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('the target RPE waits until the set is rated', (tester) async {
     final app = await Harness.start(tester);
-    await app.startFromPlans('powerbuilding-3-0', max: '100');
+    await app.startFromPlans('powerbuilding-4day-12week', max: '100');
     await app.key('start-day');
     SetView? rated;
     for (final entry in app.session.view!.entries) {
@@ -199,7 +199,7 @@ void main() {
     final second = sets[1].id;
     await app.key('weight-row');
     await app.pad('875');
-    expect(find.text('875 kg is 10.3 times your last 85 kg.'), findsOneWidget);
+    expect(find.text('875 kg is 10.3 times your last 85 kg.'), findsOneWidget, reason: screenText());
     expect(app.set(second).aimWeight!.value, 85);
     // Typing on takes the question away.
     await app.tap(
@@ -252,6 +252,69 @@ void main() {
     expect(say('zh'), '每侧：取下 15，装上 2 × 20');
     expect(say('en', both: false), 'take off 15, add 2 × 20');
     expect(plateChangeText(Strings('zh'), const [], bothSides: true), '不用换片');
+  });
+
+  testWidgets('another exercise begins without a weight, and is not logged without one', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    await app.toWork();
+    await app.more('replace');
+    await app.searchExercise('dumbbell row');
+    await app.key('exercise-dumbbell_row');
+    final entry = app.session.view!.entries.first;
+    expect(entry.exercise.id, 'dumbbell_row');
+    expect(entry.sets.map((set) => set.aimWeight).nonNulls, isEmpty);
+    await app.key('done');
+    // Asked for, not made up.
+    expect(find.text(app.t('padWeight')), findsOneWidget);
+    await app.pad('30');
+    expect(app.session.view!.entries.first.sets.where((set) => set.done != null), isEmpty);
+    await app.key('done');
+    final done = app.session.view!.entries.first.sets.map((set) => set.done).nonNulls.single;
+    expect(done.weight!.value, 30);
+  });
+
+  testWidgets('an exercise goes over to pounds on the pad, with the sets that are left', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    final sets = await app.toWork();
+    await app.key('weight-row');
+    await app.tap(find.descendant(of: find.byType(NumberPad), matching: find.text('lb')));
+    await app.pad('185');
+    await app.tapText(app.t('changeThem'));
+    const pounds = Weight(value: 185, unit: WeightUnitLbs());
+    // The last set, as many as possible, has a plan of its own.
+    expect([for (final set in sets.take(2)) app.set(set.id).aimWeight], everyElement(pounds));
+    expect(find.textContaining('lb'), findsWidgets);
+    await app.key('done');
+    expect(app.set(sets.first.id).done!.weight, pounds);
+  });
+
+  testWidgets('a double tap starts one workout; another one can be open beside it', (
+    tester,
+  ) async {
+    final app = await Harness.start(tester);
+    await app.startProgram(max: 100);
+    final start = find.byKey(const Key('start-day'));
+    await app.show(start);
+    await tester.ensureVisible(start);
+    await tester.pump();
+    final at = tester.getCenter(start);
+    await tester.tapAt(at);
+    await tester.tapAt(at);
+    await app.settle();
+    expect((await tester.runAsync(app.core.home))!.open, hasLength(1));
+    app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    await app.settle();
+    await app.startEmpty();
+    // Each keeps its own place: neither puts the other away.
+    final open = (await tester.runAsync(app.core.home))!.open;
+    expect(open, hasLength(2));
+    expect(open.map((card) => card.id).toSet(), hasLength(2));
   });
 
   testWidgets('a new five-rep max says what it is for', (tester) async {
