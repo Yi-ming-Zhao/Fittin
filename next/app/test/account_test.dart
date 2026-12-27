@@ -338,6 +338,7 @@ void main() {
       await t.open();
       expect(find.text(t.ac('okTitle')), findsOneWidget, reason: screenText());
       expect(find.text(t.ac('deviceAndroid')), findsOneWidget);
+      expect(find.textContaining('Synced today, '), findsWidgets, reason: screenText());
       t.stop();
     });
 
