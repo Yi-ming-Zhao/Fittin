@@ -1,6 +1,6 @@
 [package]
 name = "fittin-tables"
-description = "Workouts from CSV and spreadsheet tables: cells, columns, dates and units. No IO."
+description = "Workouts and plans from CSV and spreadsheet tables: cells, columns, dates and units. No IO."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

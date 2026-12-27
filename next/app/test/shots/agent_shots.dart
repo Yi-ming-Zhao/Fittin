@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,14 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'shots.dart';
 
 /// The stand-in model (`tool/fake_model.py`), without a network: its answers come at once.
-/// [held]: the next answers wait in [out], to see the assistant at work.
+/// [held]: the next answers never come, to see the assistant at work.
 class _StandIn implements ModelCalls {
   bool held = false;
 
   @override
   Stream<String> send({required String url, required String key, required String body}) async* {
     if (held) {
-      await Future<void>.delayed(const Duration(days: 1));
+      await Completer<void>().future;
     }
     final request = File('${Directory.systemTemp.path}/fittin-shots-$pid.json')
       ..writeAsStringSync(body);

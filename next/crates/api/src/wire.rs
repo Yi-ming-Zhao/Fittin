@@ -958,6 +958,23 @@ pub enum Request {
         both: bool,
         new_id: String,
     },
+    /// The days of a plan in a table, to go on with in the editor. Its `order` is not used.
+    /// Answered with [`Response::PlanTable`].
+    ReadPlanTable {
+        table: HistoryTable,
+    },
+    /// A program as an HTML page to print or to send, in the language of the app. Answered
+    /// with [`Response::Text`].
+    ProgramPage {
+        id: String,
+    },
+    /// A day of a program as an iCalendar file (`.ics`): an event for the whole of `date`.
+    /// Answered with [`Response::Text`].
+    DayEvent {
+        id: String,
+        at: DayPlace,
+        date: Date,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1096,6 +1113,7 @@ pub enum Response {
     ServerCall(ServerCall),
     Synced(Synced),
     Conflicts(Vec<Conflict>),
+    PlanTable(PlanTable),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

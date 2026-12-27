@@ -222,8 +222,8 @@ void main() {
     final (app, w) = await connected(tester);
     model.says('[my plan](https://example.com/plan)');
     await ask(app, 'Where is it?');
-    final link = find.text('my plan', findRichText: true);
-    await app.tap(link);
+    await tester.tapOnText(find.textRange.ofSubstring('my plan'));
+    await app.settle();
     expect(find.text('https://example.com/plan'), findsOneWidget);
     expect(app.device.opened, isEmpty);
     await app.tap(find.text(w.openInBrowser));
@@ -496,23 +496,21 @@ void main() {
       await check();
       await app.show(find.byKey(const Key('agent-report')));
       await check();
-      await app.show(find.byKey(const Key('header-back')));
-      await tester.tap(find.byKey(const Key('header-back')).hitTestable().first);
-      await app.settle();
-
-      await secrets.write('agent-key', _secret);
-      await tester.runAsync(
-        () => app.core.ask(
-          const RequestSaveAgentSetup(
-            baseUrl: 'https://models.example/v1',
-            model: 'a-model-with-a-long-name-2026-12',
-            contextTokens: 32768,
-          ),
-        ),
-      );
-      await app.tap(find.byKey(const Key('connect-model')));
-      await tester.tap(find.byKey(const Key('header-back')).hitTestable().first);
-      await app.settle();
+      for (final (key, text) in [
+        ('agent-address', 'https://models.example/v1'),
+        ('agent-model', 'a-model-with-a-long-name-2026-12'),
+        ('agent-key', _secret),
+      ]) {
+        await app.show(find.byKey(Key(key)));
+        await tester.enterText(find.byKey(Key(key)), text);
+        await tester.pump();
+      }
+      model.calls([('ping', {})]);
+      await app.tap(find.byKey(const Key('agent-save')));
+      expect(find.text(w.worksTitle), findsOneWidget);
+      await check();
+      await app.tap(find.byKey(const Key('agent-save')));
+      expect(find.text(w.askTitle), findsOneWidget);
       await check();
       model
         ..calls([

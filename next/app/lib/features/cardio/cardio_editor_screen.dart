@@ -255,14 +255,12 @@ class _CardioEditorScreenState extends State<CardioEditorScreen> {
         _choose(entry.$1);
       },
     );
-    final side = Space.side(MediaQuery.sizeOf(context).width);
     return PageScaffold(
       layout: PageLayout.detail,
       // The keys of the phone take the place of ours while the note is written.
       bottomBar: typing
           ? null
-          : Padding(
-              padding: EdgeInsets.fromLTRB(side, 0, side, Space.x3),
+          : PageBottom(
               child: NumberKeys(
                 onKey: (key) => setState(() {
                   _numbers[_active].type(key, fresh: _fresh);

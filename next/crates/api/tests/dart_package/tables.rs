@@ -1,12 +1,13 @@
-//! Values of the requests and answers about old workouts from tables (step X).
+//! Values of the requests and answers about old workouts and plans from tables (step X).
 
 use fittin_api::wire::{
-    DateOrder, HistoryPreview, HistoryTable, Request, Response, TableCheck, TableColumn,
-    TableContent, TableField, TableIssue, TableProblem, WeightUnit, WorkoutCard,
+    Date, DateOrder, DayForm, DayPlace, EditText, HistoryPreview, HistoryTable, PlanTable, Request,
+    Response, TableCheck, TableColumn, TableContent, TableField, TableIssue, TableProblem,
+    WeightUnit, WorkoutCard,
 };
 use serde_reflection::Tracer;
 
-const FIELDS: [TableField; 18] = [
+const FIELDS: [TableField; 19] = [
     TableField::Date,
     TableField::Time,
     TableField::Workout,
@@ -25,6 +26,7 @@ const FIELDS: [TableField; 18] = [
     TableField::Status,
     TableField::Role,
     TableField::Setup,
+    TableField::Rest,
 ];
 
 /// Enums first, as in `registry`.
@@ -73,7 +75,17 @@ pub fn requests() -> Vec<(&'static str, Request)> {
             "preview-history",
             Request::PreviewHistory { tables: tables.clone(), offset_minutes: 540 },
         ),
+        ("read-plan-table", Request::ReadPlanTable { table: tables[2].clone() }),
         ("import-history", Request::ImportHistory { tables, offset_minutes: -480 }),
+        ("program-page", Request::ProgramPage { id: "user-program:1".into() }),
+        (
+            "day-event",
+            Request::DayEvent {
+                id: "user-program:1".into(),
+                at: DayPlace { round: 1, block: 0, week: 3, day: 2 },
+                date: Date { year: 2026, month: 12, day: 31 },
+            },
+        ),
     ]
 }
 
@@ -106,6 +118,12 @@ pub fn responses(card: WorkoutCard) -> Vec<(&'static str, Response)> {
         kept: vec![card],
         unknown: vec!["Zercher Hold".into()],
     };
+    let name = |text: &str| EditText { text: text.into(), saved: Default::default() };
+    let plan = PlanTable {
+        check: check.clone(),
+        days: vec![DayForm { name: name("Legs"), minutes: None, slots: vec![] }],
+        unknown: vec!["Sled push".into()],
+    };
     let refused = HistoryPreview {
         tables: vec![check],
         added: vec![],
@@ -116,5 +134,6 @@ pub fn responses(card: WorkoutCard) -> Vec<(&'static str, Response)> {
     vec![
         ("history-preview", Response::HistoryPreview(found)),
         ("history-preview-issues", Response::HistoryPreview(refused)),
+        ("plan-table", Response::PlanTable(plan)),
     ]
 }

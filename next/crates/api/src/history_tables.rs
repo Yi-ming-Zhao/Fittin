@@ -67,7 +67,7 @@ impl Core {
         let mut checks = Vec::new();
         let mut workouts = Vec::new();
         for table in sent {
-            let (check, found) = read(table);
+            let (check, found) = read(table, tables::read);
             checks.push(check);
             workouts.extend(found);
         }
@@ -133,7 +133,11 @@ impl Core {
     }
 }
 
-fn read(sent: &HistoryTable) -> (TableCheck, Vec<TableWorkout>) {
+/// What is found in a table, and what is said about it. With an issue nothing is found.
+pub(crate) fn read<T>(
+    sent: &HistoryTable,
+    reader: impl Fn(&Table, &Options) -> Result<Vec<T>, Vec<Issue>>,
+) -> (TableCheck, Vec<T>) {
     let mut check = TableCheck {
         name: sent.name.clone(),
         header: Vec::new(),
@@ -170,8 +174,8 @@ fn read(sent: &HistoryTable) -> (TableCheck, Vec<TableWorkout>) {
         .iter()
         .map(|(field, column)| TableColumn { field: field.into(), column: column as u32 })
         .collect();
-    match tables::read(&table, &options) {
-        Ok(workouts) => (check, workouts),
+    match reader(&table, &options) {
+        Ok(found) => (check, found),
         Err(issues) => {
             check.issue_count = issues.len() as u32;
             let issues = issues.into_iter().take(SHOWN_ISSUES);
@@ -233,18 +237,23 @@ fn record(workout: &TableWorkout, library: &Library, offset: i64) -> Result<Reco
     Ok(Record { commands: vec![finish], ..Record::new(id_of(workout), start) })
 }
 
+/// An exercise of a table as the library knows it. An unknown one is the same exercise
+/// everywhere it is called so.
+pub(crate) fn named(library: &Library, id: &str, name: &str) -> ExerciseName {
+    let known = library.find(id, [name].into_iter());
+    ExerciseName {
+        id: known.map_or_else(|| format!("custom:{name}"), |known| known.id().into()),
+        name: name.to_string(),
+    }
+}
+
 fn entry(
     exercise: &TableExercise,
     number: u32,
     at: i64,
     library: &Library,
 ) -> Result<Entry, Failure> {
-    let known = library.find(&exercise.id, [exercise.name.as_str()].into_iter());
-    let name = ExerciseName {
-        // An unknown one is the same exercise in every workout that calls it so.
-        id: known.map_or_else(|| format!("custom:{}", exercise.name), |known| known.id().into()),
-        name: exercise.name.clone(),
-    };
+    let name = named(library, &exercise.id, &exercise.name);
     let id = format!("e{number}");
     let sets = exercise.sets.iter().map(|set| set_of(set, &id, at));
     Ok(Entry { sets: sets.collect(), ..added(&id, chosen(library, &name)?) })
