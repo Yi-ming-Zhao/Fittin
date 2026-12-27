@@ -238,6 +238,9 @@ void main() {
       findsOneWidget,
       reason: screenText(),
     );
+    // The weeks scroll sideways; the way to one more is at their end.
+    await tester.drag(find.byKey(const Key('run-3')), const Offset(-500, 0));
+    await app.settle();
     await app.tapKey('add-week');
     await app.tapKey('editor-save');
     final after = await app.form((await app.own()).single.id);

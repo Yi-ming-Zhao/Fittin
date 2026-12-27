@@ -290,7 +290,7 @@ class TextKeys extends StatelessWidget {
 
   final CodeText controller;
 
-  static const _keys = ['x', '%', '@', '-', '+', ', ', 'wu ', 'w', 'kg'];
+  static const _keys = ['x', '%', '@', '-', '+', ', ', 'wu ', 'w', 'kg', ' > '];
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +304,8 @@ class TextKeys extends StatelessWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(vertical: Space.x1),
-      height: Targets.gym,
+      // The keys keep their 48 px under the line.
+      height: Targets.min + Space.x1 * 2 + hairline(context),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: side),
