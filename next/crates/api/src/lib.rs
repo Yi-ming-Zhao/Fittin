@@ -26,6 +26,7 @@ mod programs;
 mod progress;
 mod review;
 mod start;
+mod taken;
 mod training;
 mod warm_ups;
 pub mod wire;
@@ -418,6 +419,10 @@ impl Core {
             Request::MarkReviewed { keys, show } => {
                 Response::ReviewQueue(self.mark_reviewed(keys.as_deref(), show)?)
             }
+
+            // Me: a file with everything, read back in.
+            Request::FileContents { text } => self.file_contents(&text)?,
+            Request::TakeFile { text, how } => self.take_file(&text, how)?,
         })
     }
 

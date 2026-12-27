@@ -204,11 +204,10 @@ class _PairsState extends State<_Pairs> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: PlateDisc(
+            child: PlatePicture(
               weight: plate.value,
-              kg: isKg(plate.unit),
-              label: number(plate.value),
-              size: 132,
+              unit: unitText(plate.unit),
+              size: 168,
               missing: _pairs == 0,
             ),
           ),

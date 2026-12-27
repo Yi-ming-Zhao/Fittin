@@ -33,9 +33,11 @@ abstract class ProgramFault {
       case 21: return ProgramFaultRepRange.load(deserializer);
       case 22: return ProgramFaultBackOffNotLighter.load(deserializer);
       case 23: return ProgramFaultUntilNeedsRpe.load(deserializer);
-      case 24: return ProgramFaultPercent.load(deserializer);
-      case 25: return ProgramFaultWeight.load(deserializer);
-      case 26: return ProgramFaultRpe.load(deserializer);
+      case 24: return ProgramFaultDrops.load(deserializer);
+      case 25: return ProgramFaultDropNotLighter.load(deserializer);
+      case 26: return ProgramFaultPercent.load(deserializer);
+      case 27: return ProgramFaultWeight.load(deserializer);
+      case 28: return ProgramFaultRpe.load(deserializer);
       default: throw Exception('Unknown variant index for ProgramFault: ' + index.toString());
     }
   }
@@ -1335,6 +1337,109 @@ class ProgramFaultUntilNeedsRpe extends ProgramFault {
 }
 
 @immutable
+class ProgramFaultDrops extends ProgramFault {
+  const ProgramFaultDrops({
+    required this.most,
+  }) : super();
+
+  static ProgramFaultDrops load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ProgramFaultDrops(
+      most: deserializer.deserializeUint32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int most;
+
+  ProgramFaultDrops copyWith({
+    int? most,
+  }) {
+    return ProgramFaultDrops(
+      most: most ?? this.most,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(24);
+    serializer.serializeUint32(most);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ProgramFaultDrops
+      && most == other.most;
+  }
+
+  @override
+  int get hashCode => most.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'most: $most'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ProgramFaultDrops';
+  }
+}
+
+@immutable
+class ProgramFaultDropNotLighter extends ProgramFault {
+  const ProgramFaultDropNotLighter(
+  ) : super();
+
+  static ProgramFaultDropNotLighter load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ProgramFaultDropNotLighter(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(25);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ProgramFaultDropNotLighter;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ProgramFaultDropNotLighter';
+  }
+}
+
+@immutable
 class ProgramFaultPercent extends ProgramFault {
   const ProgramFaultPercent(
   ) : super();
@@ -1349,7 +1454,7 @@ class ProgramFaultPercent extends ProgramFault {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(24);
+    serializer.serializeVariantIndex(26);
     serializer.decreaseContainerDepth();
   }
 
@@ -1393,7 +1498,7 @@ class ProgramFaultWeight extends ProgramFault {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(25);
+    serializer.serializeVariantIndex(27);
     serializer.decreaseContainerDepth();
   }
 
@@ -1437,7 +1542,7 @@ class ProgramFaultRpe extends ProgramFault {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(26);
+    serializer.serializeVariantIndex(28);
     serializer.decreaseContainerDepth();
   }
 

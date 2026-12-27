@@ -575,6 +575,20 @@ pub enum Request {
         keys: Option<Vec<String>>,
         show: QueueFilter,
     },
+
+    // Me: a file with everything, read back in. The types are in `wire/me.rs`.
+    /// What is in a file that [`Request::Export`] made. Nothing changes. Answered with
+    /// [`Response::FileContents`], or with [`Response::FileProblem`].
+    FileContents {
+        text: String,
+    },
+    /// Takes the data of such a file over. Where there are backups, what is here now becomes
+    /// one first. Answered with [`Response::Home`], or with [`Response::FileProblem`] and
+    /// nothing has changed.
+    TakeFile {
+        text: String,
+        how: TakeHow,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -654,6 +668,10 @@ pub enum Response {
     MuscleLoad(MuscleLoad),
     WorkSets(Vec<ExerciseDay>),
     TrainingDays(TrainingDays),
+
+    // Me: a file with everything, read back in.
+    FileContents(FileContents),
+    FileProblem(FileProblem),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

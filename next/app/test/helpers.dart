@@ -83,6 +83,12 @@ class TestDevice implements Device {
     return true;
   }
 
+  /// The file the lifter chooses.
+  String? picked;
+
+  @override
+  Future<String?> pickTextFile() async => picked;
+
   @override
   Future<void> openUrl(Uri url) async => opened.add(url);
 

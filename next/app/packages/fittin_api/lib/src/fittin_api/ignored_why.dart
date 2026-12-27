@@ -22,6 +22,7 @@ abstract class IgnoredWhy {
       case 10: return IgnoredWhyNothingLeft.load(deserializer);
       case 11: return IgnoredWhyAlreadyDone.load(deserializer);
       case 12: return IgnoredWhyPlanned.load(deserializer);
+      case 13: return IgnoredWhyNotDone.load(deserializer);
       default: throw Exception('Unknown variant index for IgnoredWhy: ' + index.toString());
     }
   }
@@ -612,5 +613,49 @@ class IgnoredWhyPlanned extends IgnoredWhy {
     }());
 
     return fullString ?? 'IgnoredWhyPlanned';
+  }
+}
+
+@immutable
+class IgnoredWhyNotDone extends IgnoredWhy {
+  const IgnoredWhyNotDone(
+  ) : super();
+
+  static IgnoredWhyNotDone load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = IgnoredWhyNotDone(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(13);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is IgnoredWhyNotDone;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'IgnoredWhyNotDone';
   }
 }

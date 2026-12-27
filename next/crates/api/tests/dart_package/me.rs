@@ -2,9 +2,9 @@
 
 use fittin_api::wire::{
     BackupContents, BarForm, Converted, DataView, DoneSet, ExerciseUse, ExportFile, ExportFormat,
-    GymForm, GymProblem, GymSample, GymView, LastUse, LoggingMode, Palette, PaletteCheck,
-    PaletteColor, PalettePart, PaletteRule, Pick, PlatePairs, ProgramUse, Request, Response,
-    Settings, WeightRow, WeightUnit,
+    FileContents, FileCount, FileProblem, GymForm, GymProblem, GymSample, GymView, LastUse,
+    LoggingMode, Palette, PaletteCheck, PaletteColor, PalettePart, PaletteRule, Pick, PlatePairs,
+    ProgramUse, Request, Response, Settings, TakeHow, WeightRow, WeightUnit,
 };
 use serde_reflection::Tracer;
 
@@ -29,6 +29,8 @@ pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<LoggingMode>().unwrap();
     tracer.trace_simple_type::<PalettePart>().unwrap();
     tracer.trace_simple_type::<PaletteRule>().unwrap();
+    tracer.trace_simple_type::<FileProblem>().unwrap();
+    tracer.trace_simple_type::<TakeHow>().unwrap();
     tracer.trace_simple_type::<GymProblem>().unwrap();
     tracer.trace_simple_type::<ExportFormat>().unwrap();
 }
@@ -121,6 +123,9 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ("export-json", Request::Export { format: ExportFormat::Json, offset_minutes: 540 }),
         ("export-csv", Request::Export { format: ExportFormat::Csv, offset_minutes: -300 }),
         ("delete-everything", Request::DeleteEverything),
+        ("file-contents", Request::FileContents { text: r#"{"fittin":1}"#.into() }),
+        ("take-file-add", Request::TakeFile { text: "{}".into(), how: TakeHow::Add }),
+        ("take-file-replace", Request::TakeFile { text: "深蹲".into(), how: TakeHow::Replace }),
     ]
 }
 
@@ -223,6 +228,28 @@ pub fn responses() -> Vec<(&'static str, Response)> {
                 name: "fittin-sets-2026-12-27.csv".into(),
                 text: "date\r\n".into(),
             }),
+        ),
+        (
+            "file-contents",
+            Response::FileContents(FileContents {
+                exported_at: 1_766_000_000_000.0,
+                workouts: FileCount { all: 37, added: 12 },
+                sets: 512,
+                first_at: Some(1_700_000_000_000.0),
+                last_at: None,
+                programs: FileCount { all: 3, added: 0 },
+                exercises: FileCount { all: 2, added: 1 },
+                gyms: FileCount { all: 1, added: 1 },
+                palettes: FileCount { all: 0, added: 0 },
+                missing: 4,
+                nothing_here: false,
+            }),
+        ),
+        ("file-not-ours", Response::FileProblem(FileProblem::NotOurs)),
+        ("file-newer", Response::FileProblem(FileProblem::Newer)),
+        (
+            "file-damaged",
+            Response::FileProblem(FileProblem::Damaged { detail: "gyms is no list".into() }),
         ),
     ]
 }
