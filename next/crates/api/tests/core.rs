@@ -19,7 +19,18 @@ fn database(name: &str) -> PathBuf {
 
 /// The settings as they are before the lifter changes more than the unit.
 fn settings(unit: WeightUnit) -> Settings {
-    Settings { unit, language: "en".to_string(), formula: Formula::Epley, display_name: None }
+    Settings {
+        unit,
+        language: "en".to_string(),
+        formula: Formula::Epley,
+        display_name: None,
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
+    }
 }
 
 fn kg(value: f64) -> Weight {

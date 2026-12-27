@@ -195,8 +195,11 @@ fn the_singles_are_the_heaviest_one_of_each_workout() {
     assert_eq!(found, [(1, 110.0), (3, 105.0)]);
 }
 
+/// A weight and its reps.
+type Did = (f64, u32);
+
 /// The day, the set, and the set it beat.
-fn records(sessions: &[Session]) -> Vec<(i64, (f64, u32), (f64, u32))> {
+fn records(sessions: &[Session]) -> Vec<(i64, Did, Did)> {
     let text = |set: &fittin_analytics::Lifted| (set.weight.value(), set.set.reps);
     let found = new_records(sessions, SQUAT);
     found.iter().map(|one| (one.to.day.0, text(&one.to), text(&one.from))).collect()

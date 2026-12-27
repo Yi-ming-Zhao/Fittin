@@ -314,7 +314,7 @@ class ProgressStrings {
   String get less => _('Less', '少');
   String get more => _('More', '多');
   String get tapMuscle => _('Tap a muscle to see what trained it.', '点一块肌肉，看看哪些动作练到了它。');
-  String muscle(Muscle muscle) => muscleText(s, muscle);
+  String muscle(Muscle muscle) => s.muscle(muscle);
 
   /// "4.5": sets counted by halves.
   String count(double sets) => number1(sets);

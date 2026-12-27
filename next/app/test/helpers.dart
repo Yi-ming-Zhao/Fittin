@@ -59,6 +59,28 @@ class TestDevice implements Device {
   @override
   void keepAwake(bool on) => awake = on;
 
+  /// The files the app gave the lifter, and the pages it opened.
+  final files = <String, String>{};
+  final opened = <Uri>[];
+
+  /// What the internet answers; null when there is none.
+  String? online;
+
+  @override
+  Future<bool> shareFile(String name, String text, {required String type}) async {
+    files[name] = text;
+    return true;
+  }
+
+  @override
+  Future<void> openUrl(Uri url) async => opened.add(url);
+
+  @override
+  Future<String> fetch(Uri url) async => online ?? (throw StateError('no connection'));
+
+  @override
+  String system = 'android';
+
   @override
   bool isWeb = false;
 
@@ -87,6 +109,7 @@ class Harness {
     Size size = const Size(390, 844),
     CoreChannel? channel,
     CoreChannel Function(CoreChannel real)? wrap,
+    Map<String, Object?> prefs = const {},
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -94,7 +117,7 @@ class Harness {
     final folder = Directory.systemTemp.createTempSync('fittin-app-');
     final real = channel ?? openCoreChannel(databasePath: '${folder.path}/fittin.db');
     final core = Core(wrap == null ? real : wrap(real));
-    final device = TestDevice();
+    final device = TestDevice()..prefs.addAll(prefs);
     final state = AppState(core: core, device: device, deviceLanguage: language);
     final harness = Harness._(tester, folder, core, state, device);
     addTearDown(harness._close);
@@ -298,6 +321,20 @@ class Harness {
 }
 
 Weight kg(double value) => Weight(value: value, unit: const WeightUnitKg());
+
+/// Every button on screen is at least 48 px each way.
+void expectTargets(WidgetTester tester, String where) {
+  for (final element in find.byType(Pressable).hitTestable().evaluate()) {
+    final pressable = element.widget as Pressable;
+    if (!pressable.enabled) continue;
+    final size = element.size!;
+    expect(
+      size.width >= 47.9 && size.height >= 47.9,
+      isTrue,
+      reason: '$where: ${pressable.semanticLabel} is $size',
+    );
+  }
+}
 
 /// An exercise that never had a weight: done without one.
 bool needsWeightless(EntryView entry) =>

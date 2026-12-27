@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    Change, DoneSet, EquipmentKind, ExerciseForm, ExerciseName, Failure, Formula, Grip, Laterality,
-    LiftMax, LoadMeaning, Measurement, Movement, Muscle, Pick, Position, Request, Response, Role,
-    Status, Weight, WeightUnit, WorkoutView, decode, encode,
+    BarForm, Change, DoneSet, EquipmentKind, ExerciseForm, ExerciseName, ExportFormat, Failure,
+    Formula, Grip, GymForm, Laterality, LiftMax, LoadMeaning, LoggingMode, Measurement, Movement,
+    Muscle, Palette, PaletteColor, PalettePart, Pick, PlatePairs, Position, Request, Response,
+    Role, Status, Weight, WeightRow, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -203,6 +204,10 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) }
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
+        22 if random.one_in(2) => Change::Rest {
+            entry: one_of(random, &entries),
+            seconds: random.pick(&[None, Some(0), Some(90), Some(3600), Some(3601)]),
+        },
         22 => Change::NoteWorkout { text: text(random) },
         23 => Change::NoteEntry { entry: one_of(random, &entries), text: text(random) },
         24 => Change::NoteSet { set: one_of(random, &sets), text: text(random) },
@@ -242,6 +247,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         let workout = world.open.iter().next().cloned().unwrap_or_default();
         let id = world.fresh("c");
         return Request::Command { workout, id, changes: vec![Change::Finish] };
+    }
+    if random.one_in(10) {
+        return of_me(random);
     }
     match random.below(108) {
         0..=29 => {
@@ -328,6 +336,14 @@ fn request(random: &mut Random, world: &mut World) -> Request {
         105 => Request::DeleteExercise {
             id: random.pick(&["user-exercise:1", "user-exercise:1", "squat"]).into(),
         },
+        106 if random.one_in(2) => Request::SetRest {
+            exercise: exercise(random).id,
+            seconds: random.pick(&[None, Some(0), Some(90), Some(4000)]),
+        },
+        106 if random.one_in(2) => {
+            let instead_of = random.one_in(2).then(|| exercise(random).id);
+            Request::Choices { instead_of }
+        }
         106 => Request::Milestones,
         107 => {
             let count = random.below(4);
@@ -349,6 +365,98 @@ fn request(random: &mut Random, world: &mut World) -> Request {
             name: random.pick(&["", " Sam ", "小明", &"x".repeat(41)]).into(),
         },
         _ => start_run(random, world),
+    }
+}
+
+/// A request of the tab "Me". Deleting everything is not one of them: what the test knows
+/// would be gone.
+fn of_me(random: &mut Random) -> Request {
+    const GYMS: [&str; 5] = ["gym:kg", "gym:lb", "gym:1", "gym:2", "bar"];
+    match random.below(20) {
+        0 => Request::SetLogging { mode: random.pick(&[LoggingMode::Cards, LoggingMode::List]) },
+        1 => Request::SetRestSignal { sound: random.one_in(2), vibration: random.one_in(2) },
+        2 => {
+            Request::SetPalette { id: random.pick(&["inkSaffron", "user-palette:1", "no"]).into() }
+        }
+        3 => Request::SetGlass { opacity: random.pick(&[0.35, 0.72, 1.0, 0.2, f64::NAN]) },
+        4 => Request::CheckPalette { palette: palette(random) },
+        5 | 6 => Request::SavePalette { palette: palette(random) },
+        7 => Request::DeletePalette { id: random.pick(&["user-palette:1", "inkSaffron"]).into() },
+        8 => Request::Gyms,
+        9 | 10 => Request::SaveGym { id: random.pick(&GYMS).into(), form: gym_form(random) },
+        11 => Request::UseGym { id: random.pick(&GYMS).into() },
+        12 => Request::DeleteGym { id: random.pick(&GYMS).into() },
+        13 => Request::GymSample {
+            form: gym_form(random),
+            bar: random.pick(&[None, None, Some("bar".to_string())]),
+            wanted: weight(random),
+            pick: random.pick(&[Pick::Nearest, Pick::Heavier, Pick::Lighter]),
+        },
+        14 => Request::Convert {
+            weight: weight(random),
+            to: random.pick(&[WeightUnit::Kg, WeightUnit::Lbs]),
+        },
+        15 => Request::ExerciseUse { id: exercise(random).id },
+        16 => Request::Data,
+        17 => Request::BackupContents { name: "fittin-0000000000000001-v1-asked.db".into() },
+        _ => Request::Export {
+            format: random.pick(&[ExportFormat::Json, ExportFormat::Csv]),
+            offset_minutes: random.pick(&[0, 540, 1081]),
+        },
+    }
+}
+
+fn gym_form(random: &mut Random) -> GymForm {
+    let any = weight(random);
+    let unit = random.pick(&[WeightUnit::Kg, WeightUnit::Kg, WeightUnit::Lbs]);
+    let of = |value| Weight { value, unit };
+    let bars = 1 + random.below(2);
+    let row = WeightRow { first: of(2.5), last: of(50.0), step: of(2.5) };
+    GymForm {
+        name: random.pick(&["Iron House", "健身房", "Garage", ""]).into(),
+        collar_each: of(random.pick(&[0.0, 2.5])),
+        bars: ["bar", "bar:2"][..bars]
+            .iter()
+            .map(|id| BarForm {
+                id: id.to_string(),
+                name: "Bar".into(),
+                weight: of(random.pick(&[15.0, 20.0, 45.0])),
+                collar_each: None,
+                exercises: if random.one_in(3) { vec![exercise(random)] } else { vec![] },
+            })
+            .collect(),
+        main_bar: random.pick(&[Some("bar"), Some("bar"), Some("bar"), None]).map(Into::into),
+        plates: [25.0, 20.0, 10.0, 5.0, 2.5, 1.25]
+            .map(|size| PlatePairs { plate: of(size), pairs: random.pick(&[0, 1, 2, 4]) })
+            .into_iter()
+            .chain(random.one_in(8).then_some(PlatePairs { plate: any, pairs: 1 }))
+            .collect(),
+        dumbbells: if random.one_in(3) { vec![] } else { vec![row] },
+        kettlebells: vec![],
+    }
+}
+
+fn palette(random: &mut Random) -> Palette {
+    use PalettePart::*;
+    let colors = [
+        (Background, "#10130F"),
+        (Surface, "#191E18"),
+        (Foreground, "#EEF1EA"),
+        (MutedForeground, random.pick(&["#9DA597", "#9DA597", "#222222", "teal"])),
+        (Accent, "#C9A85C"),
+        (AccentInk, "#16120A"),
+        (Strength, "#E0915F"),
+        (Cardio, "#93A6E8"),
+        (Success, random.pick(&["#8CC37A", "#8CC37A", "#3FBFBF"])),
+        (Warning, "#E2B64E"),
+        (Danger, "#E57373"),
+    ];
+    Palette {
+        id: random.pick(&["user-palette:1", "user-palette:2", "forest"]).into(),
+        name: random.pick(&["Forest", "墨绿", ""]).into(),
+        base: random.pick(&["obsidianBrass", "obsidianBrass", "neon"]).into(),
+        dark: true,
+        colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
     }
 }
 
@@ -420,6 +528,26 @@ fn name(request: &Request) -> &'static str {
         Request::DeleteExercise { .. } => "DeleteExercise",
         Request::Milestones => "Milestones",
         Request::SetMilestones { .. } => "SetMilestones",
+        Request::SetRest { .. } => "SetRest",
+        Request::Choices { .. } => "Choices",
+        Request::SetLogging { .. } => "SetLogging",
+        Request::SetRestSignal { .. } => "SetRestSignal",
+        Request::SetPalette { .. } => "SetPalette",
+        Request::SetGlass { .. } => "SetGlass",
+        Request::CheckPalette { .. } => "CheckPalette",
+        Request::SavePalette { .. } => "SavePalette",
+        Request::DeletePalette { .. } => "DeletePalette",
+        Request::Gyms => "Gyms",
+        Request::SaveGym { .. } => "SaveGym",
+        Request::UseGym { .. } => "UseGym",
+        Request::DeleteGym { .. } => "DeleteGym",
+        Request::GymSample { .. } => "GymSample",
+        Request::Convert { .. } => "Convert",
+        Request::ExerciseUse { .. } => "ExerciseUse",
+        Request::Data => "Data",
+        Request::BackupContents { .. } => "BackupContents",
+        Request::Export { .. } => "Export",
+        Request::DeleteEverything => "DeleteEverything",
     }
 }
 
@@ -446,6 +574,7 @@ fn change_name(change: &Change) -> &'static str {
         Change::Restore => "Restore",
         Change::Undo { .. } => "Undo",
         Change::SkipSet { .. } => "SkipSet",
+        Change::Rest { .. } => "Rest",
     }
 }
 
@@ -517,6 +646,14 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveExercise { .. }
                 | Request::DeleteExercise { .. }
                 | Request::SetMilestones { .. }
+                | Request::SetRest { .. }
+                | Request::SetPalette { .. }
+                | Request::SetGlass { .. }
+                | Request::SavePalette { .. }
+                | Request::DeletePalette { .. }
+                | Request::SaveGym { .. }
+                | Request::UseGym { .. }
+                | Request::DeleteGym { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -564,16 +701,16 @@ fn random_requests_never_break_the_core() {
     // Every request was answered at least once; a core in memory makes no backups, and
     // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        let wanted = if ["MakeBackup", "RestoreBackup", "Demo"].contains(name) {
+        let wanted = if ["MakeBackup", "RestoreBackup", "BackupContents", "Demo"].contains(name) {
             *answered == 0
         } else {
             *answered > 0
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 36, "{requests:?}");
+    assert_eq!(requests.len(), 38, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 21, "{changes:?}");
+    assert_eq!(changes.len(), 22, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

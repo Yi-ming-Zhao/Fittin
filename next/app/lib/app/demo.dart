@@ -25,6 +25,12 @@ class LoadingChannel implements CoreChannel {
     RequestWorkout() ||
     RequestPrograms() ||
     RequestProgram() ||
+    RequestExercises() ||
+    RequestExercise() ||
+    RequestMilestones() ||
+    RequestGyms() ||
+    RequestData() ||
+    RequestBackups() ||
     RequestProgress() ||
     RequestExerciseProgress() ||
     RequestMilestoneFeed() ||
@@ -48,11 +54,59 @@ class LoadingChannel implements CoreChannel {
 /// The workout the core's demo leaves open.
 const _open = 'demo-today';
 
+/// Two gyms and an exercise of the lifter's own.
+Future<void> _fillMe(Core core) async {
+  const unit = WeightUnitKg();
+  Weight kg(double value) => Weight(value: value, unit: unit);
+  final usual = (await core.gyms()).first.form;
+  final gym = usual.copyWith(
+    name: 'Iron House',
+    bars: [
+      BarForm(id: 'bar', name: 'Power bar', weight: kg(20), exercises: const []),
+      BarForm(
+        id: 'bar:2',
+        name: 'Deadlift bar',
+        weight: kg(20),
+        exercises: const [ExerciseName(id: 'deadlift', name: 'Deadlift')],
+      ),
+    ],
+    plates: [
+      for (final (size, pairs) in const [
+        (25.0, 8), (20.0, 4), (15.0, 2), (10.0, 4), (5.0, 4), (2.5, 2), (1.25, 2), //
+      ])
+        PlatePairs(plate: kg(size), pairs: pairs),
+    ],
+    dumbbells: [
+      WeightRow(first: kg(1), last: kg(10), step: kg(1)),
+      WeightRow(first: kg(12.5), last: kg(50), step: kg(2.5)),
+    ],
+    kettlebells: [WeightRow(first: kg(8), last: kg(32), step: kg(4))],
+  );
+  await core.saveGym('gym:demo', gym);
+  await core.saveGym(
+    'gym:garage',
+    gym.copyWith(
+      name: 'Garage',
+      bars: [gym.bars.first],
+      dumbbells: const [],
+      kettlebells: const [],
+    ),
+  );
+  await core.useGym('gym:demo');
+  final squat = (await core.exercise('safety_bar_squat')).form;
+  await core.saveExercise(
+    'user-exercise:demo',
+    squat.copyWith(nameEn: 'Safety Bar Pin Squat', nameZh: '安全杠架上深蹲'),
+    copiedFrom: 'safety_bar_squat',
+  );
+}
+
 Future<void> fillDemo(Demo demo, Core core, Device device) async {
   if (demo == Demo.empty) return;
   final now = DateTime.now();
   final ms = now.millisecondsSinceEpoch;
   await core.ask(RequestDemo(now: ms.toDouble(), offsetMinutes: now.timeZoneOffset.inMinutes));
+  await _fillMe(core);
   if (demo == Demo.next) {
     await core.ask(
       const RequestCommand(workout: _open, id: 'demo-put-away', changes: [ChangeDiscard()]),

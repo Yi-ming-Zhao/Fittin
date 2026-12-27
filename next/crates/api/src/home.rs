@@ -313,11 +313,13 @@ pub(crate) fn maxes(program: &Program, state: &State, language: &str) -> Vec<Max
         MaxSource::Own(kind) => Some((lift, kind)),
         MaxSource::OfLift { .. } => None,
     });
+    let needed = program.needed_lifts();
     own.map(|(lift, kind)| MaxView {
         lift: lift.id.clone(),
         name: lift.name.in_language(language).to_string(),
         kind: kind.into(),
         max: max_of(program, state, &lift.id).map(|max| weight(max.weight())),
+        needed: needed.contains(lift.id.as_str()),
     })
     .collect()
 }

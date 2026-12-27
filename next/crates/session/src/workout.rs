@@ -107,6 +107,13 @@ pub struct Set {
     pub skipped: bool,
 }
 
+impl Set {
+    /// Neither done nor left out today.
+    pub fn is_open(&self) -> bool {
+        self.done.is_none() && !self.skipped
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Aim {
     pub weight: Option<Weight>,
@@ -149,6 +156,20 @@ pub enum Why {
     AlreadyDone,
 }
 
+/// A warm-up needs no longer rest than this, whatever its exercise says. In seconds.
+pub const REST_AFTER_WARMUP: u32 = 60;
+
+/// The rest since the set done last ([`Workout::rest`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rest<'a> {
+    pub entry: &'a Entry,
+    pub set: &'a Set,
+    /// When the set was done, in milliseconds since 1970.
+    pub since: i64,
+    /// How long it is meant to be, in seconds.
+    pub planned: Option<u32>,
+}
+
 impl Workout {
     pub fn status(&self) -> Status {
         match (self.discarded_at, self.finished_at) {
@@ -180,8 +201,7 @@ impl Workout {
             (set.role, planned, set.back_off)
         };
         let after = entry.sets.iter().skip_while(|other| other.id != set).skip(1);
-        let open = |other: &&Set| other.done.is_none() && !other.skipped;
-        after.filter(open).filter(|other| plan(other) == plan(this)).collect()
+        after.filter(|other| other.is_open()).filter(|other| plan(other) == plan(this)).collect()
     }
 
     /// The set a back-off takes its weight from, as the program engine plans it: the
@@ -215,6 +235,30 @@ impl Workout {
             .filter(|other| other.done.is_none() && of_this(other))
             .filter_map(|other| Some((other, other.back_off?)))
             .collect()
+    }
+
+    /// The rest since the set done last, as long as there is a set left to do. It is meant
+    /// to be as long as the exercise of that set says, but not after a warm-up, which needs
+    /// a minute at most, nor in a superset with an exercise after this one that has a set
+    /// left: the lifter goes straight on with it.
+    pub fn rest(&self) -> Option<Rest<'_>> {
+        let open = |entry: &Entry| !entry.skipped && entry.sets.iter().any(Set::is_open);
+        if self.status() != Status::Open || !self.entries.iter().any(open) {
+            return None;
+        }
+        let sets =
+            self.entries.iter().flat_map(|entry| entry.sets.iter().map(move |set| (entry, set)));
+        let done = sets.filter_map(|(entry, set)| Some((entry, set, set.done_at?)));
+        // Of sets that were recorded together, the later one.
+        let (entry, set, since) = done.max_by_key(|(_, _, at)| *at)?;
+        let after = self.entries.iter().skip_while(|other| other.id != entry.id).skip(1);
+        let straight_on = entry.superset.is_some()
+            && after.filter(|other| other.superset == entry.superset).any(open);
+        let planned = entry.rest_seconds.filter(|_| !straight_on).map(|seconds| match set.role {
+            Role::Warmup => seconds.min(REST_AFTER_WARMUP),
+            Role::Work => seconds,
+        });
+        Some(Rest { entry, set, since, planned })
     }
 
     /// The finished workout for the program engine, when it was started from a program.
@@ -390,6 +434,9 @@ impl Workout {
                     return Err(Why::AlreadyDone);
                 }
                 set.skipped = *skipped;
+            }
+            Change::Rest { entry, seconds } => {
+                self.entry_mut(entry).ok_or(Why::NoSuchEntry)?.rest_seconds = *seconds;
             }
             Change::Note { on, text } => {
                 if text.chars().count() > MAX_NOTE {

@@ -274,11 +274,10 @@ fn the_total_adds_up_the_three_lifts_as_they_are_shown() {
 }
 
 fn kinds(milestones: &[Milestone]) -> Vec<(&str, &str, u32, &RecordKind)> {
-    let kind = |one| {
-        let Milestone { exercise, set, kind, days_ago, .. } = one;
-        (set.workout.as_str(), exercise.id.as_str(), days_ago, kind)
-    };
-    milestones.iter().map(kind).collect()
+    milestones
+        .iter()
+        .map(|one| (one.set.workout.as_str(), one.exercise.id.as_str(), one.days_ago, &one.kind))
+        .collect()
 }
 
 #[test]

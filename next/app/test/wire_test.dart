@@ -43,7 +43,14 @@ void main() {
       value: About(version: '', schema: 0, plans: []),
     ),
     'response settings': const ResponseSettings(
-      value: Settings(unit: WeightUnitLbs(), language: 'en', formula: FormulaEpley()),
+      value: Settings(
+        unit: WeightUnitLbs(),
+        language: 'en',
+        formula: FormulaEpley(),
+        restSound: true,
+        restVibration: true,
+        palettes: [],
+      ),
     ),
     'response bar-load': ResponseBarLoad(
       value: BarLoad(

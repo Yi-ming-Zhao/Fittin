@@ -21,6 +21,20 @@ abstract interface class Device {
   /// The core is in a browser, where a second tab cannot have the database.
   bool get isWeb;
 
+  /// Gives the lifter a file: a download in a browser, the share sheet on a phone (to save
+  /// it, send it, put it in a cloud). False when it was put away.
+  Future<bool> shareFile(String name, String text, {required String type});
+
+  /// Opens a page in the browser.
+  Future<void> openUrl(Uri url);
+
+  /// Reads a public page. The only thing the app asks of the internet on its own is the
+  /// newest version, and only when the lifter taps for it. Throws when it cannot.
+  Future<String> fetch(Uri url);
+
+  /// `android`, `ios`, `web`…
+  String get system;
+
   /// Loads the page again, in a browser: after the other tab was closed. Does nothing on a
   /// phone.
   void reload();
