@@ -307,7 +307,10 @@ class _TableGridViewState extends State<TableGridView> {
                 ? t.warning.withValues(alpha: 0.14)
                 : null,
             border: Border(
-              left: BorderSide(color: t.divider, width: hairline(context)),
+              // Beside the numbers there is a line that stays.
+              left: column == 0
+                  ? BorderSide.none
+                  : BorderSide(color: t.divider, width: hairline(context)),
               top: BorderSide(color: t.divider, width: hairline(context)),
               bottom: BorderSide(
                 color: wrong ? t.warning : t.divider.withValues(alpha: 0),
@@ -339,6 +342,7 @@ class _TableGridViewState extends State<TableGridView> {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border(
+          right: BorderSide(color: t.divider, width: hairline(context)),
           top: BorderSide(color: t.divider, width: hairline(context)),
         ),
       ),

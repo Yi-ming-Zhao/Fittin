@@ -75,7 +75,7 @@ const editorEn = <String, String>{
   'savedNew': '{name} is in your plans',
   'savedHere': 'Changes saved',
   'savedCopy': 'Saved as {name}',
-  'newerTitle': 'This plan was changed elsewhere',
+  'newerTitle': 'Changed elsewhere',
   'newerBody': 'Your draft is intact. Keep it as a copy, or go on with what is saved.',
   'staleReload': 'Use the saved plan',
   'diffMine': 'Yours',
