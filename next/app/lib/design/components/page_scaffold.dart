@@ -82,7 +82,7 @@ class PageScaffold extends StatelessWidget {
                         child: content,
                       ),
                     ),
-                    if (children != null && bottomBar != null) const _Fade(),
+                    if (children != null && bottomBar != null) const PageFade(),
                   ],
                 ),
               ),
@@ -105,8 +105,8 @@ class PageScaffold extends StatelessWidget {
 }
 
 /// The list fades out over a pinned bar instead of being cut off.
-class _Fade extends StatelessWidget {
-  const _Fade();
+class PageFade extends StatelessWidget {
+  const PageFade({super.key});
 
   @override
   Widget build(BuildContext context) {

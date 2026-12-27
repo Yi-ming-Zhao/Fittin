@@ -518,6 +518,32 @@ reached from the ⋯ menu ("Put away"), with days left and Restore.
 in correction mode: change a set → "This would change" preview → Apply / Keep current
 loads, as 2.0), Delete / Delete and release (1.6), Continue (if not finished).
 
+### 4.10 The assistant (AI tab, `lib/features/agent/`)
+Four states of one tab, with one primary action each:
+- **No model**: eyebrow "Assistant", title "Ask your training log". A glowing card shows a
+  question in a bubble and, under it, the lifter's own estimated 1RM with its change, so the
+  promise is shown with real numbers (without a log: three questions). Then three points
+  (numbers from your log, you confirm every change, every change can be undone), and beside a
+  lock, in two sentences, what is sent where. "Connect a model" is pinned above the tab bar.
+- **An empty conversation**: "What do you want to know?", a dot with the model's name, and
+  three or four questions about the lifter's own lifts and plan, each its own card.
+- **A conversation**: a 56 px line with its title, Conversations and New. Questions are
+  bubbles on the right (`surfaceHi`); answers are plain text on the canvas, not boxes.
+  What was looked up is one quiet line ("Read 3 things in your log") that opens. A chart is
+  drawn by the app from the log, never by the model. The list stays at the newest message
+  until the lifter scrolls away; "Latest" brings it back.
+- **The browser forgot the key**: the conversation can be read, and in the composer's place
+  stands "Enter key".
+
+The **composer** is a glass pill above the tab bar or the keyboard. Its one round button sends;
+while the assistant works and nothing is typed it stops, and what is typed then goes along
+with the next step.
+
+A **proposal** is the only card with buttons in a conversation: "Suggested change", what it is
+about, before → after (one weight as `numStat`, otherwise rows), why, in `warningSubtle` what
+the plan does differently because of it, then "Not now" and the primary "Confirm". Decided, it
+is one line: a check or a dash, before → after, Undo. **Changes** lists all confirmed ones.
+
 ## 5. Everything else
 
 Every other screen is built in step T–X from the same components, following the 1.6

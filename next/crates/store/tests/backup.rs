@@ -289,6 +289,12 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
         Inspection {
             schema: LATEST,
             rows: counts(&[
+                ("agent_conversations", 0),
+                ("agent_events", 0),
+                ("agent_messages", 0),
+                ("agent_preferences", 0),
+                ("agent_proposals", 0),
+                ("agent_settings", 0),
                 ("exercise_states", 2),
                 ("exercises", 0),
                 ("plan_templates", templates),

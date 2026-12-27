@@ -15,8 +15,20 @@ use serde_json::json;
 
 const OLD_TABLES: [&str; 4] =
     ["plan_templates", "program_instances", "exercise_states", "settings"];
-const NEW_TABLES: [&str; 6] =
-    ["programs", "runs", "run_changes", "workouts", "workout_commands", "exercises"];
+const NEW_TABLES: [&str; 12] = [
+    "programs",
+    "runs",
+    "run_changes",
+    "workouts",
+    "workout_commands",
+    "exercises",
+    "agent_settings",
+    "agent_conversations",
+    "agent_messages",
+    "agent_proposals",
+    "agent_preferences",
+    "agent_events",
+];
 
 fn instance(id: &str) -> ProgramInstance {
     serde_json::from_value(json!({
@@ -114,7 +126,6 @@ fn the_later_migrations_add_the_new_tables_and_leaves_the_old_data_as_it_was() {
 
     let mut store = Store::open(&path).unwrap();
     assert_eq!(store.schema_version().unwrap(), LATEST);
-    assert_eq!(LATEST, 4);
     assert_eq!(old_data(&path), before);
     let conn = Connection::open(&path).unwrap();
     for table in NEW_TABLES {

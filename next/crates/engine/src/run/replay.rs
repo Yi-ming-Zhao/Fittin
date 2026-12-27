@@ -326,7 +326,7 @@ impl Run<'_> {
                 }
             }
             // They say what can be done again. Nothing moves until it is done.
-            Change::Release(_) | Change::SkipReleased(_) => {}
+            Change::Release(_) | Change::SkipReleased(_) | Change::TakeBack { .. } => {}
             Change::Decide { proposal, accept } => {
                 let waiting = &mut self.state.proposals;
                 let Some(index) = waiting.iter().position(|waiting| waiting.id == *proposal) else {

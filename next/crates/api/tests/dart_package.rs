@@ -20,6 +20,8 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/agent.rs"]
+mod agent;
 #[path = "dart_package/owned.rs"]
 mod owned;
 #[path = "dart_package/start.rs"]
@@ -62,6 +64,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Technique>().unwrap();
     owned::trace(&mut tracer);
     start::trace(&mut tracer);
+    agent::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -894,6 +897,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     };
     requests.extend(owned::requests());
     requests.extend(start::requests());
+    requests.extend(agent::requests());
     let mut responses = vec![
         (
             "about",
@@ -1029,6 +1033,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     ];
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
+    responses.extend(agent::responses());
     (requests, responses)
 }
 

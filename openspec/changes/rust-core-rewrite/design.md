@@ -56,7 +56,7 @@ Each crate has one job. The arrows show the only allowed dependencies; `tools/ch
 | `fittin-sync-protocol` | Wire types, entity kinds, revisions, per-entity merge and conflict rules, validation entry points. **Shared by app and server.** | core, plan, library, body, cardio, history |
 | `fittin-store` | The SQLite schema, migrations and one repository module per aggregate. The only crate that writes SQL on the device. | all domain crates above |
 | `fittin-sync` | The client sync driver: outbox, pull, then push, conflict handling, retries | store, sync-protocol |
-| `fittin-agent` | Tool schemas, bounded read tools, the proposal → confirm → atomic mutation pipeline, audit and undo, model transport | store, domain crates |
+| `fittin-agent` | The assistant as text: the conversation, tool schemas, the body of a request, reading a streamed answer, fitting a long conversation into the context, Markdown to blocks. No IO: the app has the network, `fittin-api` answers the tools and makes the changes | — |
 | `fittin-media` | Owner-scoped photo and video files, thumbnails, upload queue | store, sync-protocol |
 | `fittin-api` | **The only bridge surface.** App-facing commands, queries and event streams, generated into Dart by `flutter_rust_bridge` | everything client-side |
 | `fittin-server` | HTTP API: auth, sync, media, agent relay, map relay. PostgreSQL. | core, plan, engine, sync-protocol, library, body, cardio, history |

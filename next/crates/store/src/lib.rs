@@ -1,7 +1,7 @@
 //! `fittin-store`: the only crate that writes SQL on the device.
 //!
 //! * [`Store::open`] applies pragmas and runs pending [`migrations`] in one transaction.
-//! * One module per aggregate ([`exercises`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`])
+//! * One module per aggregate ([`agent`], [`exercises`], [`plans`], [`programs`], [`runs`], [`workouts`], [`settings`])
 //!   owns that aggregate's tables.
 //!   Every write that touches more than one row runs in a single transaction.
 //! * A workout and the state of a run are never stored as a finished result: a workout is its
@@ -12,6 +12,7 @@
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
+pub mod agent;
 pub mod backup;
 pub mod exercises;
 mod known;

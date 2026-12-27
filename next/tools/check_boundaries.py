@@ -23,8 +23,9 @@ from pathlib import Path
 
 NEXT = Path(__file__).resolve().parent.parent
 
-DOMAIN = {"core", "plan", "engine", "session", "history", "analytics", "library", "body", "cardio"}
-CLIENT = DOMAIN | {"sync-protocol", "store", "sync", "agent", "media"}
+DOMAIN = {"core", "plan", "engine", "session", "history", "analytics", "library", "body", "cardio",
+          "agent"}
+CLIENT = DOMAIN | {"sync-protocol", "store", "sync", "media"}
 
 # crate -> fittin crates it may depend on (design.md, "Crate map").
 ALLOWED: dict[str, set[str]] = {
@@ -37,10 +38,12 @@ ALLOWED: dict[str, set[str]] = {
     "library": {"core"},
     "body": {"core"},
     "cardio": {"core"},
+    # The conversation and the tools as text. Its network is in the app, and `api` answers
+    # the tools.
+    "agent": set(),
     "sync-protocol": {"core", "plan", "library", "body", "cardio", "history"},
     "store": DOMAIN | {"sync-protocol"},
     "sync": {"store", "sync-protocol"},
-    "agent": DOMAIN | {"store"},
     "media": {"store", "sync-protocol"},
     "api": CLIENT,
     # Shells: they move bytes between the app and `api`, and hold no logic (fittin-2-0 D8).

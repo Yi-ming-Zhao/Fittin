@@ -4,6 +4,7 @@
 //! [`Core::handle`]. The shells around this crate only move those bytes: `fittin-ffi` on
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
+mod agent;
 mod backups;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
@@ -63,6 +64,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub struct Core {
     store: Store,
     now: Clock,
+    assistant: agent::Assistant,
     /// Where the database is, when it is in a file.
     #[cfg(not(target_family = "wasm"))]
     files: Option<backups::Files>,
@@ -78,6 +80,7 @@ impl Core {
         let mut core = Self {
             store,
             now,
+            assistant: agent::Assistant::default(),
             #[cfg(not(target_family = "wasm"))]
             files: None,
         };
@@ -214,6 +217,7 @@ impl Core {
             }
             Request::RestoreBackup { name } => {
                 self.restore_backup(&name)?;
+                self.assistant = agent::Assistant::default();
                 Response::Home(self.home()?)
             }
             Request::Program { id } => Response::Program(self.program_view(&id)?),
@@ -295,6 +299,37 @@ impl Core {
                 self.skip_released(&id, at)?;
                 Response::Home(self.home()?)
             }
+            Request::Agent => Response::Agent(self.agent()?),
+            Request::SaveAgentSetup { base_url, model, context_tokens } => {
+                self.save_agent_setup(&base_url, &model, context_tokens)?
+            }
+            Request::ClearAgentSetup => Response::Agent(self.clear_agent_setup()?),
+            Request::TestAgent => Response::AgentTest(self.test_agent()?),
+            Request::AgentPiece { call, text } => self.agent_piece(&call, &text)?,
+            Request::AgentEnded { call, end } => self.agent_ended(&call, end)?,
+            Request::Chats { before, limit } => Response::Chats(self.chats(before, limit)?),
+            Request::Chat { id, before } => Response::Chat(self.chat(&id, before)?),
+            Request::DeleteChat { id } => Response::Agent(self.delete_chat(&id)?),
+            Request::AskAgent { chat, id, text, offset_minutes } => {
+                Response::ChatTurn(self.ask_agent(&chat, &id, &text, offset_minutes)?)
+            }
+            Request::StopAgent { chat } => Response::ChatTurn(self.stop_agent(&chat)?),
+            Request::ResumeAgent { chat, offset_minutes } => {
+                Response::ChatTurn(self.resume_agent(&chat, offset_minutes)?)
+            }
+            Request::DecideProposal { id, confirm, offset_minutes } => {
+                Response::ChatTurn(self.decide_proposal(&id, confirm, offset_minutes)?)
+            }
+            Request::UndoProposal { id } => Response::AgentProposal(self.undo_proposal(&id)?),
+            Request::AgentChanges => Response::AgentChanges(self.agent_changes()?),
+            Request::SetAgentRemembers { on } => Response::Agent(self.set_agent_remembers(on)?),
+            Request::SaveAgentPreference { id, text } => {
+                Response::Agent(self.save_agent_preference(&id, &text)?)
+            }
+            Request::DeleteAgentPreference { id } => {
+                Response::Agent(self.delete_agent_preference(id.as_deref())?)
+            }
+            Request::AgentDiagnostics => Response::Text(self.agent_diagnostics()?),
         })
     }
 

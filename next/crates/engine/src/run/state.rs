@@ -214,6 +214,11 @@ pub enum Change {
     Release(DayRef),
     /// Leave out a released day for good.
     SkipReleased(DayRef),
+    /// The change with this id counts as if it had never been made. Everything after it is
+    /// worked out again. What stays is that both happened: rows are only added.
+    TakeBack {
+        change: String,
+    },
 }
 
 /// One thing an event did, for "why is my squat at 102.5 kg".

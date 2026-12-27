@@ -12,6 +12,7 @@ dependencies:
     path: packages/fittin_api
   flutter:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   hooks: ^2.2.0
   material_ui: ^1.1.0
   native_toolchain_rust: ^1.1.2
