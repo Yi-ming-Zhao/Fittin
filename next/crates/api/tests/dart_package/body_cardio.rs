@@ -283,6 +283,7 @@ pub fn requests() -> Vec<(&'static str, Request)> {
             Request::DeleteCardioActivity { id: "user-cardio:1".into(), deleted: false },
         ),
         ("cardio-records", Request::CardioRecords { before: Some(AT), limit: 30 }),
+        ("cardio-weeks", Request::CardioWeeks { offset_minutes: 540 }),
         ("cardio-record", Request::CardioRecord { id: id() }),
         ("save-cardio-record", Request::SaveCardioRecord { id: id(), form: form() }),
         ("delete-cardio-record", Request::DeleteCardioRecord { id: id(), deleted: true }),
@@ -400,6 +401,16 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             ]),
         ),
         ("cardio-records", Response::CardioRecords(vec![card(3)])),
+        (
+            "cardio-weeks",
+            Response::CardioWeeks(vec![CardioWeekView {
+                first: Date { year: 2026, month: 12, day: 21 },
+                last: Date { year: 2026, month: 12, day: 27 },
+                current: true,
+                total: CardioWeek { activities: 1, seconds: 1665.0, km: Some(5.1) },
+                cards: vec![card(3)],
+            }]),
+        ),
         ("cardio-record", Response::CardioRecord(record())),
         (
             "cardio-problems",

@@ -55,6 +55,7 @@ part 'cardio_problem.dart';
 part 'cardio_record_view.dart';
 part 'cardio_source.dart';
 part 'cardio_week.dart';
+part 'cardio_week_view.dart';
 part 'change.dart';
 part 'change_label.dart';
 part 'change_row.dart';

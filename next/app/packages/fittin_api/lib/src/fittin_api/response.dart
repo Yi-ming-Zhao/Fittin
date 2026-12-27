@@ -110,6 +110,7 @@ abstract class Response {
       case 98: return ResponseConflicts.load(deserializer);
       case 99: return ResponsePlanTable.load(deserializer);
       case 100: return ResponseWeightCheck.load(deserializer);
+      case 101: return ResponseCardioWeeks.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -6087,5 +6088,64 @@ class ResponseWeightCheck extends Response {
     }());
 
     return fullString ?? 'ResponseWeightCheck';
+  }
+}
+
+@immutable
+class ResponseCardioWeeks extends Response {
+  const ResponseCardioWeeks({
+    required this.value,
+  }) : super();
+
+  static ResponseCardioWeeks load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCardioWeeks(
+      value: TraitHelpers.deserializeVectorCardioWeekView(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<CardioWeekView> value;
+
+  ResponseCardioWeeks copyWith({
+    List<CardioWeekView>? value,
+  }) {
+    return ResponseCardioWeeks(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(101);
+    TraitHelpers.serializeVectorCardioWeekView(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCardioWeeks
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCardioWeeks';
   }
 }

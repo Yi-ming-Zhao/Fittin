@@ -178,6 +178,7 @@ abstract class Request {
       case 166: return RequestProgramPage.load(deserializer);
       case 167: return RequestDayEvent.load(deserializer);
       case 168: return RequestCheckWeight.load(deserializer);
+      case 169: return RequestCardioWeeks.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -11050,5 +11051,64 @@ class RequestCheckWeight extends Request {
     }());
 
     return fullString ?? 'RequestCheckWeight';
+  }
+}
+
+@immutable
+class RequestCardioWeeks extends Request {
+  const RequestCardioWeeks({
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestCardioWeeks load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestCardioWeeks(
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final int offsetMinutes;
+
+  RequestCardioWeeks copyWith({
+    int? offsetMinutes,
+  }) {
+    return RequestCardioWeeks(
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(169);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestCardioWeeks
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => offsetMinutes.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestCardioWeeks';
   }
 }

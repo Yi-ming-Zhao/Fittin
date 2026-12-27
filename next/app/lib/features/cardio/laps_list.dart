@@ -4,9 +4,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/cardio_format.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
-import 'cardio_format.dart';
 
 class LapsList extends StatelessWidget {
   const LapsList({super.key, required this.laps, required this.tempo, this.running});
@@ -103,41 +103,6 @@ class _LapRow extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Time, distance and how fast, side by side in one card.
-class CardioFacts extends StatelessWidget {
-  const CardioFacts({super.key, required this.facts, this.size = NumSize.stat});
-
-  /// Label, number, unit.
-  final List<(String, String, String?)> facts;
-  final NumSize size;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, (label, number, unit)) in facts.indexed) ...[
-            if (i > 0)
-              VerticalDivider(width: Space.x6, thickness: hairline(context), color: t.borderSubtle),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Eyebrow(label),
-                  const SizedBox(height: Space.x2),
-                  BigNum(number, unit: unit, size: size, color: number == '—' ? t.fgFaint : null),
-                ],
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }

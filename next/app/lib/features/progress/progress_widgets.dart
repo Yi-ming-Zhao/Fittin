@@ -8,12 +8,17 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../cardio/cardio_record_screen.dart';
 import '../summary/summary_screen.dart';
 import 'progress_strings.dart';
 
 extension ProgressWords on BuildContext {
   ProgressStrings get w => ProgressStrings(s);
 }
+
+/// Opens a cardio record of a day or a week.
+Future<void> openCardio(BuildContext context, String id) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CardioRecordScreen(id: id)));
 
 /// Opens the workout a number comes from.
 Future<void> openWorkout(BuildContext context, String workout) => Navigator.of(context).push(
