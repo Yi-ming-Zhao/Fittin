@@ -75,8 +75,8 @@ pub(super) fn outcome(id: String, outcome: &Outcome) -> ChatItem {
     })
 }
 
-/// `open`: it is still being written.
-pub(super) fn answer(id: &str, answer: &Answer, open: bool) -> ChatItem {
+/// `open`: it is still being written. `tokens`: those of the whole question.
+pub(super) fn answer(id: &str, answer: &Answer, open: bool, tokens: Option<u32>) -> ChatItem {
     let blocks = markdown::read(&answer.text, open);
     let end = match answer.end {
         _ if open => AnswerEnd::Open,
@@ -87,7 +87,7 @@ pub(super) fn answer(id: &str, answer: &Answer, open: bool) -> ChatItem {
     };
     let plain = markdown::plain(&blocks);
     let blocks = blocks.into_iter().map(block).collect();
-    ChatItem::Answer { id: id.to_string(), blocks, plain, end }
+    ChatItem::Answer { id: id.to_string(), blocks, plain, end, tokens }
 }
 
 fn block(block: markdown::Block) -> TextBlock {

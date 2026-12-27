@@ -91,9 +91,9 @@ class _ChatsState extends State<_Chats> {
         Expanded(
           child: chats == null
               ? ListView(
-                  children: const [
+                  children: [
                     for (var i = 0; i < 5; i++)
-                      Padding(
+                      const Padding(
                         padding: EdgeInsets.symmetric(vertical: Space.x4),
                         child: Skeleton(height: 16),
                       ),

@@ -592,7 +592,7 @@ impl Core {
                 let answer = live.reader.so_far();
                 let writes = !answer.text.trim().is_empty();
                 if writes {
-                    items.push(show::answer(&next, &answer, true));
+                    items.push(show::answer(&next, &answer, true, None));
                 }
                 match live.reader.calls_tool() {
                     Some(tool) => ChatPhase::Reading { tool: show::tool(tool) },
@@ -603,7 +603,7 @@ impl Core {
             }
             (None, Some((why, arrived))) => {
                 if !arrived.text.trim().is_empty() {
-                    items.push(show::answer(&next, arrived, false));
+                    items.push(show::answer(&next, arrived, false, None));
                 }
                 ChatPhase::Failed(why.clone())
             }
@@ -682,9 +682,13 @@ impl Core {
         from: usize,
     ) -> Result<Vec<ChatItem>, Failure> {
         let mut items = Vec::new();
+        let mut spent = 0_u32;
         for (place, message) in messages.iter().enumerate().skip(from) {
             let answer = match &message.said {
                 Said::Lifter { text, steered } => {
+                    if !steered {
+                        spent = 0;
+                    }
                     items.push(ChatItem::Question {
                         id: message.id.clone(),
                         at: crate::convert::ms(message.at),
@@ -697,8 +701,11 @@ impl Core {
                 Said::App(_) => continue,
                 Said::Model(answer) => answer,
             };
+            let used = answer.usage.map_or(0, |it| it.read.saturating_add(it.written));
+            spent = spent.saturating_add(used);
+            let total = Some(spent).filter(|spent| *spent > 0 && answer.calls.is_empty());
             if !answer.text.trim().is_empty() || answer.end == End::Stopped {
-                items.push(show::answer(&message.id, answer, false));
+                items.push(show::answer(&message.id, answer, false, total));
             }
             let results: Vec<&Outcome> = messages[place + 1..]
                 .iter()

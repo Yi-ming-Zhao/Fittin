@@ -136,6 +136,12 @@ class AgentStrings {
         '变化 ${signedWeight(chart.change.value, chart.change.unit)}',
   );
 
+  /// "850 tokens", "4.5k tokens".
+  String tokens(int count) {
+    final text = count < 1000 ? '$count' : '${number1(count / 1000)}k';
+    return '$text tokens';
+  }
+
   // Proposals.
   String get proposal => _('Suggested change', '建议的修改');
   String kind(AgentChange kind) => switch (kind) {

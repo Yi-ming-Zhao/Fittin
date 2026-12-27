@@ -4,8 +4,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fittin/app/format.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/bridge/core_me.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/agent/agent_strings.dart';
 import 'package:fittin/features/agent/chat_chart.dart';
@@ -222,12 +222,11 @@ void main() {
     tester,
   ) async {
     final (app, w) = await connected(tester, days: 1);
-    Future<Weight> weight() async {
-      final home = (await tester.runAsync(app.core.home))!;
-      return home.run!.proposals.isEmpty ? home.run!.days[2].preview.first.weight! : kg(0);
-    }
+    Future<List<PlannedDay>> week() async => (await tester.runAsync(
+      () async => [for (var day = 1; day < 4; day++) await app.core.day(day)],
+    ))!;
 
-    final before = await weight();
+    final before = await week();
     model.calls([('get_training', {})]);
     // The track of the next step comes from what the app answered to this one.
     final waiting = Completer<void>();
@@ -249,7 +248,7 @@ void main() {
 
     expect(find.byType(ProposalCard), findsOneWidget);
     expect(find.text('A lighter start.'), findsOneWidget);
-    expect(await weight(), before, reason: 'nothing is confirmed');
+    expect(await week(), before, reason: 'nothing is confirmed');
 
     model.says('Done, your next bench is lighter.');
     await app.tap(find.byKey(const Key('proposal-yes')));
@@ -257,16 +256,85 @@ void main() {
     expect(find.textContaining('→ 50 kg'), findsOneWidget);
     expect(find.text('Done, your next bench is lighter.', findRichText: true), findsOneWidget);
     expect(model.results.last['status'], 'confirmed');
+    expect(await week(), isNot(before));
 
     await app.tap(find.text(w.undo));
     expect(find.textContaining(w.undone), findsWidgets);
-    expect(await weight(), before);
+    expect(await week(), before);
 
     // It is in the list of changes, too.
     await app.tap(find.byKey(const Key('chats')));
     await app.tap(find.byKey(const Key('open-changes')));
     expect(find.text(w.changesSub), findsOneWidget);
     expect(find.text('A lighter start.'), findsOneWidget);
+  });
+
+  testWidgets('a palette is worn when it is confirmed, and taken off again', (tester) async {
+    final (app, w) = await connected(tester);
+    final worn = app.state.design.tokens.key;
+    model.calls([
+      (
+        'propose_palette',
+        {
+          'name': 'Night',
+          'dark': true,
+          'why': 'Dark and warm.',
+          'colors': {
+            'background': '#101014',
+            'surface': '#1A1A20',
+            'foreground': '#F4F1EA',
+            'muted_foreground': '#A8A39A',
+            'accent': '#E0A030',
+            'accent_ink': '#101014',
+            'strength': '#E0A030',
+            'cardio': '#7E8CE0',
+            'success': '#6FBF73',
+            'warning': '#E8B84A',
+            'danger': '#E5645A',
+          },
+        },
+      ),
+    ]);
+    await ask(app, 'Make it darker');
+    expect(find.text(w.part(const PalettePartCardio())), findsOneWidget);
+    expect(app.state.design.tokens.key, worn);
+    model.says('It is on.');
+    await app.tap(find.byKey(const Key('proposal-yes')));
+    expect(app.state.design.tokens.key, startsWith('user-palette:'));
+    await app.tap(find.text(w.undo));
+    expect(app.state.design.tokens.key, worn);
+  });
+
+  testWidgets('an empty conversation begins with questions about the own plan', (tester) async {
+    final (app, w) = await connected(tester, days: 1);
+    expect(find.text(w.sampleQuestion(app.state.home!.trends.first.exercise.name)), findsOneWidget);
+    expect(find.text(w.askNext), findsOneWidget);
+    model.says('A lighter week.');
+    await app.tap(find.text(w.askDeload));
+    expect((model.sent.single.body['messages']! as List).last, containsPair('content', w.askDeload));
+  });
+
+  testWidgets('the row in Me says how the connection stands, and opens it', (tester) async {
+    final app = await Harness.start(tester);
+    final w = AgentStrings(app.state.s);
+    await app.openTab('me');
+    await app.show(find.byKey(const Key('me-assistant')));
+    expect(find.text(w.notConnected), findsOneWidget);
+    await app.tap(find.byKey(const Key('me-assistant')));
+    expect(find.text(w.settingsTitle), findsOneWidget);
+  });
+
+  testWidgets('when everything is deleted the key goes too', (tester) async {
+    final (app, w) = await connected(tester);
+    model.says('One.');
+    await ask(app, 'The first question');
+    final home = await tester.runAsync(app.core.deleteEverything);
+    await tester.runAsync(() => app.state.reloadAll(home!));
+    await app.settle();
+    expect(await secrets.read('agent-key'), isNull);
+    await app.openTab('ai');
+    expect(find.text(w.welcomeTitle), findsOneWidget);
+    expect(find.text('One.', findRichText: true), findsNothing);
   });
 
   testWidgets('a proposal that is not wanted leaves everything and asks nothing', (tester) async {

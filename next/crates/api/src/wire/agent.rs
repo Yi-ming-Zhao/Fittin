@@ -208,6 +208,9 @@ pub enum ChatItem {
         /// The words alone, to copy.
         plain: String,
         end: AnswerEnd,
+        /// What the service counted for the question, read and written, on its last answer.
+        /// Not every service tells.
+        tokens: Option<u32>,
     },
     Read(ToolLine),
     Chart(ChatChart),

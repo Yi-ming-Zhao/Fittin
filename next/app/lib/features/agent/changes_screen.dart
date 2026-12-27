@@ -44,7 +44,10 @@ class _AgentChangesScreenState extends State<AgentChangesScreen> {
       }
     });
     if (loaded == null || !mounted) return;
-    setState(() => (_changes, _failure) = (loaded.$1 ?? _changes, loaded.$2));
+    setState(() {
+      _changes = loaded.$1 ?? _changes;
+      _failure = loaded.$2;
+    });
   }
 
   @override

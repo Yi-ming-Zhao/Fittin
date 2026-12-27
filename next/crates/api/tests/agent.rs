@@ -9,7 +9,7 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     AgentCall, AgentEnd, AgentFault, AgentFaultKind, AgentSetupProblem, AgentTest, AgentTestResult,
-    AgentTool, ChatPhase, ChatTurn, Request, Response,
+    AgentTool, ChatItem, ChatPhase, ChatTurn, Request, Response,
 };
 use model::*;
 use serde_json::{Value, json};
@@ -198,6 +198,36 @@ fn a_question_is_answered_while_it_is_written() {
             json!({ "role": "user", "content": "And my bench?" }),
         ]
     );
+}
+
+#[test]
+fn the_last_answer_says_what_the_question_took() {
+    let mut core = core();
+    connect(&mut core);
+    // What the service counts comes in an event of its own at the end.
+    let counted = |core: &mut Core, turn: &ChatTurn, read: u32, written: u32| {
+        let usage = json!({ "prompt_tokens": read, "completion_tokens": written });
+        let text = format!("data: {}\n\n", json!({ "choices": [], "usage": usage }));
+        piece(core, &call(turn), text);
+    };
+    let tokens = |turn: &ChatTurn| {
+        let of = |item: &ChatItem| match item {
+            ChatItem::Answer { tokens, .. } => Some(*tokens),
+            _ => None,
+        };
+        turn.items.iter().filter_map(of).collect::<Vec<_>>()
+    };
+    let asked = ask(&mut core, "q1", "How is my squat?");
+    counted(&mut core, &asked, 2_000, 30);
+    let goes_on = use_tools(&mut core, &asked, &[("get_settings", json!({}))]);
+    counted(&mut core, &goes_on, 2_400, 70);
+    let done = say(&mut core, &goes_on, "It goes up.");
+    assert_eq!(tokens(&done), [Some(4_500)]);
+
+    // The next question counts for itself, and a service that does not count says nothing.
+    let asked = ask(&mut core, "q2", "And my bench?");
+    let done = say(&mut core, &asked, "Up, too.");
+    assert_eq!(tokens(&done), [None]);
 }
 
 #[test]

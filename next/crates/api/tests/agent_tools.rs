@@ -8,7 +8,7 @@ mod model;
 use common::*;
 use fittin_api::wire::{
     AgentChange, AgentProposal, ChangeLabel, ChangeRow, ChangeValue, ChatItem, ChatPhase,
-    Difference, DoneSet, MaxKind, ProposalState, Request, Response, Status,
+    Difference, DoneSet, MaxKind, ProposalState, Request, Response, Role, Status,
 };
 use fittin_api::{Core, Weight};
 use model::*;
@@ -99,7 +99,10 @@ fn a_program_is_read_a_week_at_a_time() {
     );
     assert_eq!(now["days"].as_array().unwrap().len(), 4);
     let squat = &now["days"][0]["exercises"][0];
-    assert_eq!((&squat["exercise"], &squat["sets"]), (&json!("Squat"), &json!("2x5 w, 1x5+ w")));
+    assert_eq!(
+        (&squat["exercise"], &squat["sets"]),
+        (&json!("Squat"), &json!("wu 1x5 60%w, wu 1x5 70%w, wu 1x5 85%w, 2x5 w, 1x5+ w"))
+    );
     let moves = now["how_weights_move"].as_array().unwrap();
     let track = moves.iter().find(|one| one["track"] == squat["track"]).unwrap();
     assert_eq!(track["starts_at"], "85% of the Squat five-rep max");
@@ -197,9 +200,9 @@ fn progress_is_the_best_of_each_week() {
         (&json!("2025-12-15"), &json!("148 kg"))
     );
     assert_eq!(weeks[0]["from"], "120 kg x 7");
-    assert_eq!(squat["change_first_to_last_week"], "3 kg");
+    assert_eq!(squat["change_first_to_last_week"], "6 kg");
     let bests = squat["heaviest_ever_for_reps"].as_array().unwrap();
-    assert!(bests.iter().any(|best| best["reps"] == 7 && best["weight"] == "122.5 kg"), "{squat}");
+    assert!(bests.iter().any(|best| best["reps"] == 7 && best["weight"] == "125 kg"), "{squat}");
     assert_eq!(lines(&turn.items)[1], "read: Progress \"Squat\" Some(12)");
     let (never, _) = read(&mut core, "get_progress", json!({ "exercise": "snatch" }));
     assert!(never["error"].is_string(), "{never}");
@@ -256,7 +259,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
     let mut core = trained();
     let track = first_track(&mut core);
     let before = working(&mut core, &track);
-    assert_eq!(before, "122.5 kg");
+    assert_eq!(before, "124 kg");
     let days = |core: &mut Core| (0..4).map(|at| day(core, at)).collect::<Vec<_>>();
     let planned = days(&mut core);
     let arguments = json!({ "track": track, "weight": 115, "why": " RPE 9\n twice. " });
@@ -269,7 +272,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
             kind: AgentChange::WorkingWeight,
             subject: "Squat".into(),
             why: "RPE 9 twice.".into(),
-            rows: vec![row(ChangeLabel::WorkingWeight, weight(122.5), weight(115.0))],
+            rows: vec![row(ChangeLabel::WorkingWeight, weight(124.0), weight(115.0))],
             effects: vec![],
             state: ProposalState::Waiting,
             decided_at: None,
@@ -289,6 +292,8 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
     assert_eq!(confirmed.decided_at, Some(clock()));
     assert_eq!(changes(&mut core), std::slice::from_ref(confirmed));
     assert_eq!(working(&mut core, &track), "115 kg");
+    let (again, _) = read(&mut core, "propose_working_weight", arguments);
+    assert_eq!(again, json!({ "error": "this is the working weight already" }));
     // Asked twice, it is done once.
     assert_eq!(decide(&mut core, &proposal.id, true).call, None);
 
@@ -297,7 +302,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
     let undone = undo(&mut core, &proposal.id);
     assert_eq!((undone.state, undone.can_undo), (ProposalState::Undone, false));
     assert_eq!(undo(&mut core, &proposal.id), undone);
-    assert_eq!(working(&mut core, &track), "122.5 kg");
+    assert_eq!(working(&mut core, &track), "124 kg");
     assert_eq!(changes(&mut core), [undone]);
 }
 
@@ -322,7 +327,7 @@ fn what_the_lifter_declines_is_not_done() {
     // Too late to confirm it.
     let late = decide(&mut core, &proposal.id, true);
     assert_eq!(late.phase, ChatPhase::Connecting);
-    assert_eq!(working(&mut core, &track), "122.5 kg");
+    assert_eq!(working(&mut core, &track), "124 kg");
 }
 
 #[test]
@@ -424,10 +429,11 @@ fn a_set_that_was_logged_wrong_is_corrected_with_what_follows() {
     let mut core = trained();
     let logged = workout(&mut core, "w1");
     let sets = &logged.entries[0].sets;
+    let first = sets.iter().find(|set| set.role == Role::Work).unwrap();
     let last = sets.last().unwrap();
     let arguments = json!({
         "workout": "w1",
-        "sets": [{ "set": last.id, "reps": 3, "rpe": 9.5 }, { "set": sets[0].id, "not_done": true }],
+        "sets": [{ "set": last.id, "reps": 3, "rpe": 9.5 }, { "set": first.id, "not_done": true }],
         "why": "You said the last set was 3 reps.",
     });
     let proposal = propose(&mut core, "q1", "propose_correction", arguments);
@@ -445,7 +451,7 @@ fn a_set_that_was_logged_wrong_is_corrected_with_what_follows() {
             set: last.id.clone(),
             done: DoneSet { weight: Some(kg(120.0)), reps: 3, rpe: Some(9.5) },
         },
-        fittin_api::wire::Change::Clear { set: sets[0].id.clone() },
+        fittin_api::wire::Change::Clear { set: first.id.clone() },
     ];
     let preview = core.answer(Request::Preview { workout: "w1".into(), changes });
     assert_eq!(Response::Preview(proposal.effects.clone()), preview);
@@ -484,7 +490,7 @@ fn a_workout_that_was_not_logged_is_added() {
         proposal.rows,
         [
             row(ChangeLabel::Date, None, Some(ChangeValue::Time { at })),
-            row(exercise("Bench"), None, Some(ChangeValue::Sets { done: bench })),
+            row(exercise("Bench Press"), None, Some(ChangeValue::Sets { done: bench })),
             row(
                 exercise("Pull-Up"),
                 None,
@@ -576,11 +582,6 @@ fn a_change_that_cannot_be_is_answered_and_not_shown() {
             json!({ "track": track, "weight": 101, "why": "x" }),
             "nearest is",
         ),
-        (
-            "propose_working_weight",
-            json!({ "track": track, "weight": 122.5, "why": "x" }),
-            "already",
-        ),
         ("propose_max", json!({ "lift": "x", "weight": 100, "why": "x" }), "no max of its own"),
         ("propose_max", json!({ "lift": "squat", "weight": 140, "why": "x" }), "already"),
         ("propose_max", json!({ "lift": "squat", "weight": 0, "why": "x" }), "not a max"),
@@ -626,5 +627,5 @@ fn a_change_can_be_undone_after_its_conversation_is_deleted() {
     refused(core.answer(there));
     assert_eq!(changes(&mut core).len(), 1);
     undo(&mut core, &made.id);
-    assert_eq!(working(&mut core, &track), "122.5 kg");
+    assert_eq!(working(&mut core, &track), "124 kg");
 }

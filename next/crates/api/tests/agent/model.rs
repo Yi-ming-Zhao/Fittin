@@ -1,6 +1,8 @@
 //! A model that says what the test wants, through the requests the app sends.
 #![allow(dead_code)]
 
+use std::sync::atomic::{AtomicU32, Ordering};
+
 use fittin_api::Core;
 use fittin_api::wire::{
     AgentCall, AgentEnd, AgentProposal, AgentView, ChatItem, ChatPhase, ChatTurn, ChatView,
@@ -117,20 +119,13 @@ pub fn results(turn: &ChatTurn) -> Vec<Value> {
     results
 }
 
-/// Asks something, and the model reads one thing for it.
+/// Asks something in a conversation of its own, and the model reads one thing for it.
 pub fn read(core: &mut Core, tool: &str, arguments: Value) -> (Value, ChatTurn) {
-    let id = format!("q-{tool}-{arguments}");
-    let chat = format!("chat-{}", id.len());
+    static READS: AtomicU32 = AtomicU32::new(0);
+    let chat = format!("read-{}", READS.fetch_add(1, Ordering::Relaxed));
     let request =
         Request::AskAgent { chat, id: "q".into(), text: "Look.".into(), offset_minutes: OFFSET };
-    let asked = turn(core.answer(Request::clone(&request)));
-    // The same chat may be there from another read: ask once more in it.
-    let asked = if asked.call.is_some() {
-        asked
-    } else {
-        let Request::AskAgent { chat, text, offset_minutes, .. } = request else { panic!() };
-        turn(core.answer(Request::AskAgent { chat, id, text, offset_minutes }))
-    };
+    let asked = turn(core.answer(request));
     let next = use_tools(core, &asked, &[(tool, arguments)]);
     let mut results = results(&next);
     assert_eq!(results.len(), 1);
@@ -147,6 +142,8 @@ pub fn proposals(items: &[ChatItem]) -> Vec<AgentProposal> {
 
 /// Asks for something, the model proposes it, and the card is there.
 pub fn propose(core: &mut Core, id: &str, tool: &str, arguments: Value) -> AgentProposal {
+    // The answer to the change before may still be on its way.
+    core.answer(Request::StopAgent { chat: CHAT.into() });
     let asked = ask(core, id, "Change it.");
     let waits = use_tools(core, &asked, &[(tool, arguments)]);
     assert_eq!(waits.phase, ChatPhase::Waiting, "{waits:?}");

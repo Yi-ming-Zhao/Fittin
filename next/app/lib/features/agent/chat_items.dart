@@ -157,6 +157,11 @@ class _Answer extends StatelessWidget {
             padding: EdgeInsets.only(top: answer.blocks.isEmpty ? 0 : Space.x2),
             child: _Note(note),
           ),
+        if (answer.tokens case final tokens? when !writing)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.x2),
+            child: _Note(w.tokens(tokens)),
+          ),
       ],
     );
   }
