@@ -143,6 +143,7 @@ class _PhotosSectionState extends State<PhotosSection> {
       children: [
         SectionLabel(
           w.photos,
+          linkKey: const Key('photos-all'),
           link: photos.isEmpty ? null : w.all,
           onLink: photos.isEmpty ? null : _all,
         ),
