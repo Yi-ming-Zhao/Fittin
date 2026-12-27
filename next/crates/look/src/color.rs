@@ -55,28 +55,20 @@ impl Color {
         (sum / 3.0).sqrt()
     }
 
-    /// Hue in degrees and saturation from 0 to 1, of hue, saturation and lightness.
-    fn hue_and_saturation(self) -> (f64, f64) {
-        let [red, green, blue] = self.parts();
-        let (most, least) = (red.max(green).max(blue), red.min(green).min(blue));
-        let spread = most - least;
-        if spread == 0.0 {
-            return (0.0, 0.0);
-        }
-        let hue = if most == red {
-            ((green - blue) / spread).rem_euclid(6.0)
-        } else if most == green {
-            (blue - red) / spread + 2.0
-        } else {
-            (red - green) / spread + 4.0
-        };
-        let saturation = spread / (1.0 - (most + least - 1.0).abs());
-        (hue * 60.0, saturation)
-    }
-
     /// The app has no cyan and no teal: they look like nothing else in it.
     pub fn is_cyan_or_teal(self) -> bool {
-        let (hue, saturation) = self.hue_and_saturation();
+        let [red, green, blue] = self.parts();
+        let (most, least) = (red.max(green).max(blue), red.min(green).min(blue));
+        // Greys, and the hues from pink over red to yellow.
+        if most == red {
+            return false;
+        }
+        let spread = most - least;
+        // Hue in degrees and saturation from 0 to 1, of hue, saturation and lightness.
+        let sixths =
+            if most == green { (blue - red) / spread + 2.0 } else { (red - green) / spread + 4.0 };
+        let hue = sixths * 60.0;
+        let saturation = spread / (1.0 - (most + least - 1.0).abs());
         saturation > 0.12 && (130.0..=200.0).contains(&hue)
     }
 

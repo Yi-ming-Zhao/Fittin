@@ -157,14 +157,17 @@ mod tests {
     fn a_route_that_begins_in_its_middle_fills_the_drawing() {
         // Half a degree to all sides at the most, wherever on the earth it is.
         for lon in [0.0, 90.0, -90.0, 120.0] {
-            let places = [(0.0, 0.0), (0.25, 0.1), (-0.25, 0.5), (0.0, -0.5)];
-            let points = places.map(|(lat, east)| point(lat, lon + east)).to_vec();
-            let drawing = drawing(&route(vec![points])).unwrap();
-            near((drawing.width, drawing.height), (1.0, 0.5));
-            near(drawing.start, (0.5, 0.25));
-            near(drawing.lines[0][1], (0.6, 0.0));
-            near(drawing.lines[0][2], (1.0, 0.5));
-            near(drawing.finish, (0.0, 0.25));
+            // A short run is drawn as large as a long ride.
+            for size in [1.0, 0.1] {
+                let places = [(0.0, 0.0), (0.25, 0.1), (-0.25, 0.5), (0.0, -0.5)];
+                let points = places.map(|(lat, east)| point(lat * size, lon + east * size));
+                let drawing = drawing(&route(vec![points.to_vec()])).unwrap();
+                near((drawing.width, drawing.height), (1.0, 0.5));
+                near(drawing.start, (0.5, 0.25));
+                near(drawing.lines[0][1], (0.6, 0.0));
+                near(drawing.lines[0][2], (1.0, 0.5));
+                near(drawing.finish, (0.0, 0.25));
+            }
         }
     }
 

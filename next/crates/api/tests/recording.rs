@@ -34,6 +34,23 @@ impl App {
         Self { core: core(), booted: START }
     }
 
+    /// Records an activity that the lifter made, with this picture.
+    fn with_an_own_activity(icon: CardioIcon) -> Self {
+        let mut app = Self::new();
+        let form = CardioActivityForm {
+            name_en: "Mine".into(),
+            name_zh: String::new(),
+            icon,
+            gps: true,
+            required: vec![],
+            optional: vec![CardioMetric::Distance],
+        };
+        let id = "user-cardio:1";
+        app.core.answer(Request::SaveCardioActivity { id: id.into(), form });
+        app.start("run", id, false);
+        app
+    }
+
     fn ticks(&self) -> f64 {
         clock() - self.booted
     }
@@ -274,24 +291,19 @@ fn a_lap_says_how_fast_it_was() {
     close(lap.km, 0.4);
     close(lap.pace, 250.0);
     close(lap.speed, 14.4);
+
+    // The pace of a swim is for 100 metres, also in its laps.
+    let mut app = App::with_an_own_activity(CardioIcon::Swim);
+    app.run(0.0, 400.0);
+    let done = app.send("run", vec![RecordingEvent::Lap]);
+    close(done.laps[0].pace, 25.0);
 }
 
 /// A jump faster than anybody goes is a mistake of the receiver.
 #[test]
 fn the_picture_of_an_own_activity_says_how_fast_it_can_be() {
     let counted = |icon: CardioIcon, speed: f64| {
-        let mut app = App::new();
-        let form = CardioActivityForm {
-            name_en: "Mine".into(),
-            name_zh: String::new(),
-            icon,
-            gps: true,
-            required: vec![],
-            optional: vec![CardioMetric::Distance],
-        };
-        let id = "user-cardio:1";
-        app.core.answer(Request::SaveCardioActivity { id: id.into(), form });
-        app.start("run", id, false);
+        let mut app = App::with_an_own_activity(icon);
         app.fix(0.0);
         wait(1000.0);
         app.fix(speed).card.km.unwrap() > 0.0
