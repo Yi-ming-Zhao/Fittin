@@ -24,7 +24,8 @@ pub fn from_day(program: &Program, plan: &PlannedDay, run: &str, at: i64) -> Sta
         .filter_map(|planned| Some((planned, day?.slots.get(planned.slot as usize)?)))
         .map(|(planned, slot)| entry(planned, slot))
         .collect();
-    Start { at, source: Some(Source { run: run.to_string(), day: plan.day }), entries }
+    let source = Some(Source { run: run.to_string(), day: plan.day });
+    Start { at, source, gym: None, entries }
 }
 
 fn entry(planned: &PlannedSlot, slot: &Slot) -> Entry {

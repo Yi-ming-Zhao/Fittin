@@ -357,7 +357,7 @@ class _FoundRow extends StatelessWidget {
 class _Notes extends StatelessWidget {
   const _Notes({required this.notes});
 
-  final List<ImportNote> notes;
+  final List<FileNote> notes;
 
   @override
   Widget build(BuildContext context) {

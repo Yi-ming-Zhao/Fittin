@@ -16,12 +16,17 @@ import 'cardio_strings.dart';
 
 class ActivitiesScreen extends StatefulWidget {
   /// [onStart]: a tap starts the activity.
-  const ActivitiesScreen({super.key, required ValueChanged<CardioActivityView> this.onStart});
+  const ActivitiesScreen({super.key, required ValueChanged<CardioActivityView> this.onStart})
+    : choosing = false;
 
   /// A tap closes the screen with the activity.
-  const ActivitiesScreen.choose({super.key}) : onStart = null;
+  const ActivitiesScreen.choose({super.key}) : onStart = null, choosing = true;
+
+  /// A tap shows what can be done with it.
+  const ActivitiesScreen.library({super.key}) : onStart = null, choosing = false;
 
   final ValueChanged<CardioActivityView>? onStart;
+  final bool choosing;
 
   @override
   State<ActivitiesScreen> createState() => _ActivitiesScreenState();
@@ -48,8 +53,9 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   }
 
   void _tap(CardioActivityView activity) {
+    if (widget.choosing) return Navigator.of(context).pop(activity);
     final start = widget.onStart;
-    start == null ? Navigator.of(context).pop(activity) : start(activity);
+    start == null ? _options(activity) : start(activity);
   }
 
   Future<void> _editor({CardioActivityView? old, CardioActivityView? copy}) async {

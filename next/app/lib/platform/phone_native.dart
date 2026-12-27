@@ -17,11 +17,13 @@ Phone openPhone() => Phone(
 );
 
 class _FilePhotos with PluginPhotos implements PhotoFiles {
+  Future<Directory> get _folder async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/photos');
+
   Future<File> _file(String id) async {
-    final folder = await getApplicationSupportDirectory();
-    final photos = Directory('${folder.path}/photos');
-    await photos.create(recursive: true);
-    return File('${photos.path}/$id.jpg');
+    final folder = await _folder;
+    await folder.create(recursive: true);
+    return File('${folder.path}/$id.jpg');
   }
 
   @override
@@ -45,6 +47,12 @@ class _FilePhotos with PluginPhotos implements PhotoFiles {
   Future<void> delete(String id) async {
     final file = await _file(id);
     if (await file.exists()) await file.delete();
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    final folder = await _folder;
+    if (await folder.exists()) await folder.delete(recursive: true);
   }
 }
 

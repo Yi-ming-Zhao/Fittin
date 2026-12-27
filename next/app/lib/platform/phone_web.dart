@@ -41,6 +41,9 @@ class _BrowserPhotos with PluginPhotos implements PhotoFiles {
 
   @override
   Future<void> delete(String id) async => (await _cache).delete(_key(id)).toDart;
+
+  @override
+  Future<void> deleteAll() async => web.window.caches.delete(_name).toDart;
 }
 
 class _NoBackground implements BackgroundSupport {

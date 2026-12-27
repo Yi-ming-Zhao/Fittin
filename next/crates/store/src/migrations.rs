@@ -14,17 +14,17 @@ pub struct Migration {
     pub apply: fn(&Transaction<'_>) -> rusqlite::Result<()>,
 }
 
-/// All migrations, in order. A number may be missing while branches are being merged: 5 is the
-/// one with the gyms and palettes.
+/// All migrations, in order. `version` must equal the position + 1.
 pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 1, name: "plans and programs", apply: v1 },
     Migration { version: 2, name: "settings", apply: v2 },
     Migration { version: 3, name: "programs, runs and workouts", apply: v3 },
     Migration { version: 4, name: "exercises of the lifter", apply: v4 },
+    Migration { version: 5, name: "gyms and palettes", apply: v5 },
     Migration { version: 6, name: "body and cardio", apply: v6 },
 ];
 
-pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
+pub const LATEST: i64 = MIGRATIONS.len() as i64;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     let tx = conn.transaction()?;
@@ -180,6 +180,32 @@ fn v4(tx: &Transaction<'_>) -> rusqlite::Result<()> {
         CREATE TABLE exercises (
             id            TEXT PRIMARY KEY,
             doc           TEXT NOT NULL,            -- fittin_library::Exercise
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        ",
+    )
+}
+
+fn v5(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- Where the lifter trains. A deleted gym keeps its document: the workouts that were
+        -- done there are still explained with its plates.
+        CREATE TABLE gyms (
+            id            TEXT PRIMARY KEY,
+            doc           TEXT NOT NULL,            -- fittin_core::GymDoc
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        -- Palettes the lifter made.
+        CREATE TABLE palettes (
+            id            TEXT PRIMARY KEY,
+            doc           TEXT NOT NULL,            -- fittin_look::Palette
+            created_at_ms INTEGER NOT NULL,
             updated_at_ms INTEGER NOT NULL,
             rev           INTEGER,
             deleted       INTEGER NOT NULL DEFAULT 0

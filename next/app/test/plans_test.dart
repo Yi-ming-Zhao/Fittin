@@ -43,20 +43,6 @@ extension on Harness {
   }
 }
 
-/// Every button on screen is at least 48 px each way.
-void expectTargets(WidgetTester tester, String where) {
-  for (final element in find.byType(Pressable).hitTestable().evaluate()) {
-    final pressable = element.widget as Pressable;
-    if (!pressable.enabled) continue;
-    final size = element.size!;
-    expect(
-      size.width >= 47.9 && size.height >= 47.9,
-      isTrue,
-      reason: '$where: ${pressable.semanticLabel} is $size',
-    );
-  }
-}
-
 void main() {
   setUpAll(loadFonts);
 
@@ -250,8 +236,8 @@ void main() {
     final page = find
         .descendant(of: find.byType(StartReviewScreen), matching: find.byType(Scrollable))
         .first;
-    await tester.scrollUntilVisible(find.text('OHP'), 200, scrollable: page);
-    expect(find.textContaining('Overhead press'), findsNothing, reason: 'OHP is that lift');
+    await tester.scrollUntilVisible(find.text('Overhead Press'), 200, scrollable: page);
+    expect(find.textContaining('OHP'), findsNothing, reason: 'the library has a name for it');
     await tester.scrollUntilVisible(
       find.descendant(
         of: find.byType(StartReviewScreen),

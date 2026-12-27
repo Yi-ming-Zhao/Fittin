@@ -15,7 +15,7 @@ use crate::cardio::Activities;
 use crate::convert::{bad, same_words};
 use crate::numbers::offset_ms;
 use crate::wire::{
-    Failure, ImportCard, ImportColumn, ImportColumns, ImportField, ImportFormat, ImportNote,
+    Failure, FileNote, ImportCard, ImportColumn, ImportColumns, ImportField, ImportFormat,
     ImportProblem, ImportState, ImportTable, ImportView, Response,
 };
 
@@ -45,13 +45,13 @@ fn source(format: Format) -> Source {
     }
 }
 
-fn note(note: Note) -> ImportNote {
+fn note(note: Note) -> FileNote {
     match note {
-        Note::Incomplete => ImportNote::Incomplete,
-        Note::Line(line) => ImportNote::Line { line },
-        Note::SomeHeartRates => ImportNote::SomeHeartRates,
-        Note::SomeLaps(metric) => ImportNote::SomeLaps { metric: metric.into() },
-        Note::NoMovingTime => ImportNote::NoMovingTime,
+        Note::Incomplete => FileNote::Incomplete,
+        Note::Line(line) => FileNote::Line { line },
+        Note::SomeHeartRates => FileNote::SomeHeartRates,
+        Note::SomeLaps(metric) => FileNote::SomeLaps { metric: metric.into() },
+        Note::NoMovingTime => FileNote::NoMovingTime,
     }
 }
 

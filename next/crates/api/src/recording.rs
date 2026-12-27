@@ -232,7 +232,7 @@ impl Core {
         self.recording(id)
     }
 
-    pub(crate) fn record(
+    pub(crate) fn record_events(
         &mut self,
         id: &str,
         (at, ticks): (f64, f64),

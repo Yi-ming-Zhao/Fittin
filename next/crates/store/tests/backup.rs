@@ -289,8 +289,17 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
         Inspection {
             schema: LATEST,
             rows: counts(&[
+                ("cardio_activities", 0),
+                ("cardio_recording_parts", 0),
+                ("cardio_recordings", 0),
+                ("cardio_records", 0),
+                ("cardio_routes", 0),
                 ("exercise_states", 2),
                 ("exercises", 0),
+                ("gyms", 0),
+                ("measurements", 0),
+                ("palettes", 0),
+                ("photos", 0),
                 ("plan_templates", templates),
                 ("program_instances", 1),
                 ("programs", 1),

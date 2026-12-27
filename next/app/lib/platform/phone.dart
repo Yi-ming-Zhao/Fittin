@@ -52,6 +52,7 @@ abstract interface class PhotoFiles {
   /// Null when the file is gone.
   Future<Uint8List?> read(String id);
   Future<void> delete(String id);
+  Future<void> deleteAll();
 }
 
 // ---- Positions ----

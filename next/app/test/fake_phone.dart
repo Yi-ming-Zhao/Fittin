@@ -40,6 +40,9 @@ class FakePhotos implements PhotoFiles {
 
   @override
   Future<void> delete(String id) async => files.remove(id);
+
+  @override
+  Future<void> deleteAll() async => files.clear();
 }
 
 class FakeLocation implements LocationSource {

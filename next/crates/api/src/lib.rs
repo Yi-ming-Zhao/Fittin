@@ -4,27 +4,36 @@
 //! [`Core::handle`]. The shells around this crate only move those bytes: `fittin-ffi` on
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
+mod all_data;
 mod backups;
 mod body;
 mod cardio;
+mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
+mod exercise_use;
 mod exercises;
+mod first_weights;
+mod form;
+mod gyms;
 mod home;
 mod imports;
 mod last_time;
+mod me;
 mod numbers;
 mod place;
 mod program;
+mod programs;
 mod recording;
+mod records;
+mod start;
 pub mod wire;
 mod workout;
 
 use std::sync::Arc;
 
 use fittin_core::{Loads, Mass, OneRepMaxFormula, Rack};
-use fittin_engine::run::Change as RunChange;
 use fittin_library::{Filter, Library};
 use fittin_plan::builtin;
 use fittin_store::{Store, StoreError};
@@ -41,6 +50,7 @@ pub type Clock = fn() -> f64;
 
 /// What numbers and names are shown with: the settings, and the library that knows what an
 /// exercise is called.
+#[derive(Clone)]
 pub(crate) struct Shown {
     pub(crate) library: Arc<Library>,
     pub(crate) language: String,
@@ -87,17 +97,21 @@ impl Core {
             files: None,
         };
         if core.store.setting(BUILT_IN_PLANS)?.as_deref() != Some(VERSION) {
-            let plans =
-                builtin::all().map_err(|error| Failure::Bug { detail: error.to_string() })?;
-            for plan in &plans {
-                core.store.save_template(plan, true, core.now_ms())?;
-            }
-            // Written last, so a stop in the middle repeats the work next time.
-            core.store.set_setting(BUILT_IN_PLANS, VERSION, core.now_ms())?;
+            core.add_built_in_plans()?;
         }
         // Where the lifter was on an activity they deleted, now that it cannot be undone.
         core.store.forget_routes()?;
         Ok(core)
+    }
+
+    fn add_built_in_plans(&mut self) -> Result<(), Failure> {
+        let plans = builtin::all().map_err(|error| Failure::Bug { detail: error.to_string() })?;
+        for plan in &plans {
+            self.store.save_template(plan, true, self.now_ms())?;
+        }
+        // Written last, so a stop in the middle repeats the work next time.
+        self.store.set_setting(BUILT_IN_PLANS, VERSION, self.now_ms())?;
+        Ok(())
     }
 
     /// Answers encoded bytes with encoded bytes. Bytes that are not a request get
@@ -128,8 +142,12 @@ impl Core {
             }),
             Request::Settings => Response::Settings(self.settings()?),
             Request::SetUnit { unit } => {
+                let changed = self.settings()?.unit != unit;
                 let now = self.now_ms();
                 self.store.set_setting(UNIT, unit_text(unit), now)?;
+                if changed {
+                    self.gym_follows_unit(unit)?;
+                }
                 Response::Settings(self.settings()?)
             }
             Request::LoadBar { wanted } => Response::BarLoad(load_bar(wanted)?),
@@ -144,8 +162,8 @@ impl Core {
             Request::Home => Response::Home(self.home()?),
             Request::Programs => Response::Programs(self.programs()?),
             Request::Setup { program } => Response::Setup(self.setup(&program)?),
-            Request::StartRun { id, program, maxes } => {
-                self.start_run(&id, &program, &maxes)?;
+            Request::StartRun { id, program, maxes, weights } => {
+                self.start_run(&id, &program, &maxes, &weights)?;
                 Response::Home(self.home()?)
             }
             Request::EndRun { run } => {
@@ -175,7 +193,7 @@ impl Core {
             }
             Request::SetMax { id, lift, max } => {
                 let max = core_weight(max)?;
-                self.change_run(&id, &RunChange::SetMax { lift, max })?;
+                self.set_max(&id, &lift, max)?;
                 Response::Home(self.home()?)
             }
             Request::Load { exercise, wanted, pick } => {
@@ -214,6 +232,13 @@ impl Core {
                 self.set_milestones(&exercises)?;
                 Response::Milestones(self.milestones()?)
             }
+            Request::Choices { instead_of } => {
+                Response::Choices(self.choices(instead_of.as_deref())?)
+            }
+            Request::SetRest { exercise, seconds } => {
+                self.set_rest(&exercise, seconds)?;
+                Response::Settings(self.settings()?)
+            }
             Request::Backups => Response::Backups(self.backups()?),
             Request::MakeBackup => {
                 self.make_backup()?;
@@ -225,8 +250,8 @@ impl Core {
             }
             Request::Program { id } => Response::Program(self.program_view(&id)?),
             Request::Months { offset_minutes } => Response::Months(self.months(offset_minutes)?),
-            Request::StartPreview { program, maxes } => {
-                Response::StartPreview(self.start_preview(&program, &maxes)?)
+            Request::StartPreview { program, maxes, weights } => {
+                Response::StartPreview(self.start_preview(&program, &maxes, &weights)?)
             }
             Request::Demo { now, offset_minutes } => {
                 Response::Home(self.demo(now, offset_minutes)?)
@@ -244,6 +269,96 @@ impl Core {
                 let now = self.now_ms();
                 self.store.set_setting(DISPLAY_NAME, name, now)?;
                 Response::Settings(self.settings()?)
+            }
+            Request::ProgramForm { id } => Response::ProgramForm(self.program_form(id.as_deref())?),
+            Request::CheckProgram { form } => {
+                Response::ProgramProblems(form::read_form(&form, &self.shown()?).1)
+            }
+            Request::SaveProgram { form, new_id, as_copy } => {
+                self.save_form(&form, &new_id, as_copy)?
+            }
+            Request::CopyProgram { id, new_id } => {
+                Response::SavedProgram(self.copy_program(&id, &new_id)?)
+            }
+            Request::RenameProgram { id, name } => {
+                Response::SavedProgram(self.rename_program(&id, &name)?)
+            }
+            Request::DeleteProgram { id } => {
+                self.delete_program(&id)?;
+                Response::Programs(self.programs()?)
+            }
+            Request::SetsText { groups } => self.sets_text(&groups)?,
+            Request::ReadSets { text } => programs::read_sets(&text),
+            Request::DayText { day } => self.day_text(&day)?,
+            Request::ReadDay { text, day } => self.read_day(&text, day)?,
+            Request::ShareProgram { id } => self.share_program(&id)?,
+            Request::ShareForm { form } => self.share_form(&form)?,
+            Request::ReadCode { code } => self.read_code(&code)?,
+            Request::ImportCode { code, new_id } => self.import_code(&code, &new_id)?,
+            Request::StartReview { program, maxes, weights } => {
+                Response::StartReview(self.start_review(&program, &maxes, &weights)?)
+            }
+            Request::FiveRepMax { one_rep_max } => {
+                Response::Weight(self.five_rep_max(one_rep_max)?)
+            }
+            Request::ResumeRun { run } => {
+                self.resume_run(&run)?;
+                Response::Home(self.home()?)
+            }
+            Request::SkipDay { id, day } => {
+                self.skip_day(&id, day)?;
+                Response::Home(self.home()?)
+            }
+            Request::SetWorking { id, track, weight } => {
+                self.set_working(&id, &track, core_weight(weight)?)?;
+                Response::Home(self.home()?)
+            }
+            Request::ReleaseWorkout { workout, id } => {
+                Response::Workout(self.release_workout(&workout, &id)?)
+            }
+            Request::PreviewRelease { workout } => {
+                Response::Preview(self.preview_release(&workout)?)
+            }
+            Request::StartReleased { id, at } => {
+                self.start_released(&id, at)?;
+                Response::Workout(self.workout_view(&id, None)?)
+            }
+            Request::SkipReleased { id, at } => {
+                self.skip_released(&id, at)?;
+                Response::Home(self.home()?)
+            }
+
+            // Me: settings, palettes, gyms, all data.
+            Request::SetLogging { mode } => Response::Settings(self.set_logging(mode)?),
+            Request::SetRestSignal { sound, vibration } => {
+                Response::Settings(self.set_rest_signal(sound, vibration)?)
+            }
+            Request::SetPalette { id } => Response::Settings(self.set_palette(&id)?),
+            Request::SetGlass { opacity } => Response::Settings(self.set_glass(opacity)?),
+            Request::CheckPalette { palette } => {
+                Response::PaletteChecks(me::check_palette(&palette)?)
+            }
+            Request::SavePalette { palette } => self.save_palette(&palette)?,
+            Request::DeletePalette { id } => Response::Settings(self.delete_palette(&id)?),
+            Request::Gyms => Response::Gyms(self.gyms()?),
+            Request::SaveGym { id, form } => self.save_gym(&id, &form)?,
+            Request::UseGym { id } => Response::Gyms(self.use_gym(&id)?),
+            Request::DeleteGym { id } => Response::Gyms(self.delete_gym(&id)?),
+            Request::GymSample { form, bar, wanted, pick } => {
+                self.gym_sample(&form, bar.as_deref(), wanted, pick)?
+            }
+            Request::Convert { weight, to } => Response::Converted(gyms::convert(weight, to)?),
+            Request::ExerciseUse { id } => Response::ExerciseUse(self.exercise_use(&id)?),
+            Request::Data => Response::Data(self.data()?),
+            Request::BackupContents { name } => {
+                Response::BackupContents(self.backup_contents(&name)?)
+            }
+            Request::Export { format, offset_minutes } => {
+                Response::Export(self.export(format, offset_minutes)?)
+            }
+            Request::DeleteEverything => {
+                self.delete_everything()?;
+                Response::Home(self.home()?)
             }
 
             // ---- Body and cardio ----
@@ -285,7 +400,7 @@ impl Core {
                 self.start_recording(&id, &activity, (at, ticks), auto_pause)?,
             ),
             Request::Record { id, at, ticks, events, save } => {
-                Response::Recording(self.record(&id, (at, ticks), events, save)?)
+                Response::Recording(self.record_events(&id, (at, ticks), events, save)?)
             }
             Request::Recording { id } => Response::Recording(self.recording(&id)?),
             Request::DiscardRecording { id } => Response::Recording(self.discard_recording(&id)?),
@@ -315,11 +430,17 @@ impl Core {
         };
         let formula = OneRepMaxFormula::from_key(self.store.setting(FORMULA)?.as_deref());
         let display_name = self.store.setting(DISPLAY_NAME)?.filter(|name| !name.is_empty());
-        Ok(Settings {
+        self.with_me(Settings {
             unit,
             language: self.language()?,
             formula: convert::formula(formula),
             display_name,
+            logging: None,
+            rest_sound: true,
+            rest_vibration: true,
+            palette: None,
+            glass: None,
+            palettes: Vec::new(),
         })
     }
 
@@ -337,11 +458,6 @@ impl Core {
     /// The language of the names the core sends.
     fn language(&self) -> Result<String, Failure> {
         Ok(self.store.setting(LANGUAGE)?.unwrap_or_else(|| "en".to_string()))
-    }
-
-    /// The unit of the lifter's gym.
-    fn unit(&self) -> Result<fittin_core::WeightUnit, Failure> {
-        Ok(convert::core_unit(self.settings()?.unit))
     }
 
     #[cfg(not(any(test, feature = "demo")))]

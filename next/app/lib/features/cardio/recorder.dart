@@ -20,6 +20,7 @@ enum Signal { none, searching, ready }
 class CardioRecorder extends ChangeNotifier with WidgetsBindingObserver {
   CardioRecorder._(this.app) {
     WidgetsBinding.instance.addObserver(this);
+    app.onErased = release;
     _ticks.start();
   }
 

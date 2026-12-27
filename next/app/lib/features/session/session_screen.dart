@@ -28,9 +28,6 @@ import 'why_sheet.dart';
 /// How the sets are logged: one card at a time, or the classic list (1.6 "traditional").
 enum LogMode { card, classic }
 
-/// The device pref that keeps the mode (Me will set it too): `card` or `classic`.
-const logModePref = 'logMode';
-
 class SessionScreen extends StatefulWidget {
   const SessionScreen({super.key, required this.workoutId, this.initial});
 
@@ -100,13 +97,10 @@ class SessionState extends State<SessionScreen> {
     });
   }
 
-  LogMode get mode => app.device.prefs[logModePref] == 'classic' ? LogMode.classic : LogMode.card;
+  LogMode get mode => app.logsInList ? LogMode.classic : LogMode.card;
 
-  void setMode(LogMode mode) {
-    app.device.prefs[logModePref] = mode == LogMode.classic ? 'classic' : 'card';
-    app.device.savePrefs();
-    setState(() {});
-  }
+  void setMode(LogMode mode) =>
+      app.setLogging(mode == LogMode.classic ? const LoggingModeList() : const LoggingModeCards());
 
   /// The first three workouts show how to swipe.
   bool get showHint => (app.home?.recent.length ?? 0) < 3;

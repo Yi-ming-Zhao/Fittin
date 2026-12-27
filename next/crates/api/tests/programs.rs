@@ -109,7 +109,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
         ("", GZCLP, vec![good()]),
     ];
     for (id, program, maxes) in wrong {
-        let request = Request::StartRun { id: id.into(), program: program.into(), maxes };
+        let request =
+            Request::StartRun { id: id.into(), program: program.into(), maxes, weights: vec![] };
         let detail = refused(core.answer(request.clone()));
         assert!(!detail.is_empty(), "{request:?}");
         assert_eq!(home(&mut core).run, None, "{request:?}");
@@ -124,7 +125,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
             lift: "squat".into(),
             name: squat.name.clone(),
             kind: MaxKind::FiveRepMax,
-            max: Some(kg(100.0))
+            max: Some(kg(100.0)),
+            needed: true,
         }
     );
     assert!(run.maxes[1..].iter().all(|max| max.max.is_none()), "{:?}", run.maxes);

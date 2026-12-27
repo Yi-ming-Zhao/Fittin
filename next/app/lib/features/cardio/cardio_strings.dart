@@ -293,7 +293,7 @@ class CardioStrings {
       ? _('Nothing chosen', '未选择')
       : _('Import $n activit${n == 1 ? 'y' : 'ies'}', '导入 $n 项活动');
   String imported(int n) => _('$n imported', '已导入 $n 项');
-  String importNote(ImportNote note) => switch (note) {
+  String importNote(FileNote note) => switch (note) {
     ImportNoteIncomplete() => _(
       'An activity without a time or enough points was left out.',
       '有一项活动缺少时间或定位点不足，已略过。',

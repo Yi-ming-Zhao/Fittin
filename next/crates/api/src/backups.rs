@@ -11,7 +11,7 @@ use crate::{Clock, Core};
 mod files {
     use std::path::{Path, PathBuf};
 
-    use fittin_store::backup::{Backup, Backups, Why};
+    use fittin_store::backup::{Backup, Backups, Why, contents};
     use fittin_store::{Store, StoreError};
 
     use super::{BackupCard, BackupWhy, Clock, Core, Failure};
@@ -83,16 +83,34 @@ mod files {
             Ok(())
         }
 
-        /// Puts a backup in the place of the data. What is there now becomes a backup.
-        pub(crate) fn restore_backup(&mut self, name: &str) -> Result<(), Failure> {
+        fn backup_named(&self, name: &str) -> Result<(Files, Backup), Failure> {
             let Some(files) = self.files.clone() else {
                 return Err(bad("this database is not in a file"));
             };
-            let all = files.backups.list()?;
-            let named = |backup: &&Backup| backup.path.file_name().is_some_and(|n| n == name);
-            let Some(backup) = all.iter().find(named) else {
-                return Err(bad(format!("there is no backup {name}")));
-            };
+            let named = |backup: &Backup| backup.path.file_name().is_some_and(|n| n == name);
+            match files.backups.list()?.into_iter().find(named) {
+                Some(backup) => Ok((files, backup)),
+                None => Err(bad(format!("there is no backup {name}"))),
+            }
+        }
+
+        /// How many finished workouts a backup has, and when the newest started.
+        pub(crate) fn contents_of(&self, name: &str) -> Result<(i64, Option<i64>), Failure> {
+            let (_, backup) = self.backup_named(name)?;
+            let found = contents(&backup.path)?;
+            Ok((found.workouts, found.newest_at_ms))
+        }
+
+        pub(crate) fn delete_backups(&self) -> Result<(), Failure> {
+            if let Some(files) = &self.files {
+                files.backups.delete_all()?;
+            }
+            Ok(())
+        }
+
+        /// Puts a backup in the place of the data. What is there now becomes a backup.
+        pub(crate) fn restore_backup(&mut self, name: &str) -> Result<(), Failure> {
+            let (files, backup) = self.backup_named(name)?;
             let now = self.now_ms();
             // The backup that is made of the data as it is now has all of a recording.
             self.write_live()?;
@@ -130,6 +148,14 @@ mod browser {
 
         pub(crate) fn restore_backup(&mut self, _name: &str) -> Result<(), Failure> {
             Err(bad("a browser keeps no backup files"))
+        }
+
+        pub(crate) fn contents_of(&self, _name: &str) -> Result<(i64, Option<i64>), Failure> {
+            Err(bad("a browser keeps no backup files"))
+        }
+
+        pub(crate) fn delete_backups(&self) -> Result<(), Failure> {
+            Ok(())
         }
     }
 }

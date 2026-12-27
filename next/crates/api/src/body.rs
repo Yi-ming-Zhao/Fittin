@@ -3,7 +3,7 @@
 use fittin_body::{self as body, Day, Length, LengthUnit, Measurement, by_day, local_day};
 use fittin_core::Weight;
 
-use crate::convert::{bad, core_ms, core_weight, ms, same_words, weight, wire_unit};
+use crate::convert::{bad, core_ms, core_unit, core_weight, ms, same_words, weight, wire_unit};
 use crate::numbers::offset_ms;
 use crate::wire::{
     self, BodyPoint, BodyValue, BodyView, Failure, MeasurementForm, MeasurementProblem,
@@ -124,7 +124,7 @@ impl Core {
         let weight = match self.store.setting(BODY_UNIT)?.as_deref() {
             Some("kg") => fittin_core::WeightUnit::Kg,
             Some("lbs") => fittin_core::WeightUnit::Lbs,
-            _ => self.unit()?,
+            _ => core_unit(self.settings()?.unit),
         };
         let waist = match weight {
             fittin_core::WeightUnit::Kg => LengthUnit::Cm,

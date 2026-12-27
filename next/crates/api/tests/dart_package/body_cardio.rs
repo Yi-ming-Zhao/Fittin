@@ -18,7 +18,7 @@ pub fn trace(tracer: &mut Tracer) {
     tracer.trace_simple_type::<ImportFormat>().unwrap();
     tracer.trace_simple_type::<ImportField>().unwrap();
     tracer.trace_simple_type::<ImportState>().unwrap();
-    tracer.trace_simple_type::<ImportNote>().unwrap();
+    tracer.trace_simple_type::<FileNote>().unwrap();
     tracer.trace_simple_type::<ImportProblem>().unwrap();
 }
 
@@ -347,11 +347,11 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             .map(|state| ImportCard { record: card(0), route: true, laps: 5, state: *state })
             .collect(),
         notes: vec![
-            ImportNote::Incomplete,
-            ImportNote::Line { line: 3 },
-            ImportNote::SomeHeartRates,
-            ImportNote::SomeLaps { metric: CardioMetric::Cadence },
-            ImportNote::NoMovingTime,
+            FileNote::Incomplete,
+            FileNote::Line { line: 3 },
+            FileNote::SomeHeartRates,
+            FileNote::SomeLaps { metric: CardioMetric::Cadence },
+            FileNote::NoMovingTime,
         ],
     };
     let mut responses = vec![

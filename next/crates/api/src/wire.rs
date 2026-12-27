@@ -6,8 +6,19 @@
 //! Only `bool`, `i32`, `u32`, `f64`, text, lists, options, maps, structs and enums are
 //! allowed: a browser has no 64-bit integers. Times are `f64` milliseconds since 1970.
 
+mod body;
+mod cardio;
+mod form;
+mod me;
+mod start;
+
+pub use body::*;
+pub use cardio::*;
+pub use form::*;
+pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+pub use start::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -37,10 +48,14 @@ pub enum Request {
     },
     /// Starts a run of a program and makes it the current one. The app makes the `id`, so
     /// asking twice starts one run. Answered with [`Response::Home`].
+    ///
+    /// `weights` are first working weights the lifter chose in place of those of the program
+    /// ([`Request::StartReview`]). A run that is going on ends here and can be resumed.
     StartRun {
         id: String,
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
     /// Ends the current run. Its workouts stay. Answered with [`Response::Home`].
     EndRun {
@@ -165,6 +180,7 @@ pub enum Request {
     StartPreview {
         program: String,
         maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
     },
     /// Everything about one exercise. Answered with [`Response::Exercise`].
     Exercise {
@@ -195,6 +211,249 @@ pub enum Request {
         exercises: Vec<String>,
     },
 
+    // Step T2: programs the lifter owns.
+    /// The form to change a program with; without an `id` that of a new one. Answered with
+    /// [`Response::ProgramForm`].
+    ProgramForm {
+        id: Option<String>,
+    },
+    /// Every problem in a form, each at its place; none when it can be saved. Answered with
+    /// [`Response::ProgramProblems`].
+    CheckProgram {
+        form: ProgramForm,
+    },
+    /// Saves a form. The lifter's own program gets a new version in its place; runs keep
+    /// the version they started with. A built-in program, the program of the current run
+    /// and a new one are saved as a program of their own under `new_id`, and so is
+    /// everything with `as_copy`. The app makes `new_id`: `user-program:` and something
+    /// unique. Answered with [`Response::SavedProgram`]; or nothing is saved, with
+    /// [`Response::ProgramProblems`], or with [`Response::NewerProgram`] when the program
+    /// was saved elsewhere since the form was read.
+    SaveProgram {
+        form: ProgramForm,
+        new_id: String,
+        as_copy: bool,
+    },
+    /// Copies a program as it is. Answered with [`Response::SavedProgram`].
+    CopyProgram {
+        id: String,
+        new_id: String,
+    },
+    /// Changes only the name of one of the lifter's own programs, also while it is run.
+    /// Answered with [`Response::SavedProgram`].
+    RenameProgram {
+        id: String,
+        name: String,
+    },
+    /// Takes one of the lifter's own programs out of the list. Its runs and workouts stay.
+    /// Refused while it is the current program. Answered with [`Response::Programs`].
+    DeleteProgram {
+        id: String,
+    },
+    /// Groups of sets as text: `wu 1x5 50%, 1x1 @8, 4x3 -10%`. Answered with
+    /// [`Response::Text`].
+    SetsText {
+        groups: Vec<GroupForm>,
+    },
+    /// The groups in a text; an empty text has none. Answered with [`Response::Sets`] or
+    /// [`Response::TextProblem`].
+    ReadSets {
+        text: String,
+    },
+    /// A day as text, with an exercise and its sets on each line. Answered with
+    /// [`Response::Text`].
+    DayText {
+        day: DayForm,
+    },
+    /// The day with the exercises and sets of a text, in its order. A line with the name of
+    /// an exercise of the day changes its sets and leaves the rest of it as it is. Other
+    /// names must be in the library. Answered with [`Response::DayForm`] or
+    /// [`Response::TextProblem`].
+    ReadDay {
+        text: String,
+        day: DayForm,
+    },
+    /// A program as a code to share. Answered with [`Response::ProgramCode`], or with
+    /// [`Response::CodeProblem`] when it is too large.
+    ShareProgram {
+        id: String,
+    },
+    /// The same for a program that is being changed. Also answered with
+    /// [`Response::ProgramProblems`].
+    ShareForm {
+        form: ProgramForm,
+    },
+    /// The program in a code of 1.6 or 2.0. Nothing is saved. Answered with
+    /// [`Response::CodePreview`] or [`Response::CodeProblem`].
+    ReadCode {
+        code: String,
+    },
+    /// Saves the program in a code as one of the lifter's own. A code that names a built-in
+    /// program saves nothing and is answered with that program, not `copied`. Answered with
+    /// [`Response::SavedProgram`] or [`Response::CodeProblem`].
+    ImportCode {
+        code: String,
+        new_id: String,
+    },
+
+    // Steps T3 and T4: the run, and days given back.
+    /// Every track of a program with its first weight: what the program says or works out
+    /// from the maxes, `weights` where the lifter chose one, and otherwise a suggestion from
+    /// the lifter's own sets. Nothing is saved. Answered with [`Response::StartReview`].
+    StartReview {
+        program: String,
+        maxes: Vec<LiftMax>,
+        weights: Vec<TrackWeight>,
+    },
+    /// The five-rep max that goes with a one-rep max, by the formula of the settings.
+    /// Answered with [`Response::Weight`].
+    FiveRepMax {
+        one_rep_max: Weight,
+    },
+    /// Goes on with a run that was stopped, where it was. A run that is going on ends.
+    /// Answered with [`Response::Home`].
+    ResumeRun {
+        run: String,
+    },
+    /// Leaves out a day of the current week: no workout, and no weight changes. The app
+    /// makes the `id`. Answered with [`Response::Home`].
+    SkipDay {
+        id: String,
+        day: u32,
+    },
+    /// Changes the working weight of a track of the current run. The app makes the `id`.
+    /// Answered with [`Response::Home`].
+    SetWorking {
+        id: String,
+        track: String,
+        weight: Weight,
+    },
+    /// Deletes a workout and gives its day back to the program. When later weeks were
+    /// trained already, the run stays where it is and the day waits in
+    /// [`RunView::released`]; otherwise it is open again in its week. The app makes the
+    /// `id`. Answered with [`Response::Workout`].
+    ReleaseWorkout {
+        workout: String,
+        id: String,
+    },
+    /// What that would change, without doing it. Answered with [`Response::Preview`].
+    PreviewRelease {
+        workout: String,
+    },
+    /// Starts a workout from a day in [`RunView::released`]. The app makes the `id`.
+    /// Answered with [`Response::Workout`].
+    StartReleased {
+        id: String,
+        at: DayPlace,
+    },
+    /// Leaves out a day in [`RunView::released`] for good. The app makes the `id`. Answered
+    /// with [`Response::Home`].
+    SkipReleased {
+        id: String,
+        at: DayPlace,
+    },
+
+    // Session, second round.
+    /// The rest the lifter always takes after a set of this exercise, from 1 to 3600
+    /// seconds: workouts started from now on have it in place of what the program says.
+    /// `None`: as the program says. A workout that is open changes with [`Change::Rest`].
+    /// Answered with [`Response::Settings`].
+    SetRest {
+        exercise: String,
+        seconds: Option<u32>,
+    },
+    /// The exercises to choose from before anything is searched, in groups. `instead_of`:
+    /// one of them takes the place of this exercise, so the ones like it come first and
+    /// it is not among them itself. Answered with [`Response::Choices`].
+    Choices {
+        instead_of: Option<String>,
+    },
+
+    // Me: settings, palettes, gyms, all data. The types are in `wire/me.rs`.
+    /// Answered with [`Response::Settings`].
+    SetLogging {
+        mode: LoggingMode,
+    },
+    /// What happens when a rest is over. Answered with [`Response::Settings`].
+    SetRestSignal {
+        sound: bool,
+        vibration: bool,
+    },
+    /// Chooses a palette of the app or of the lifter. Answered with [`Response::Settings`].
+    SetPalette {
+        id: String,
+    },
+    /// How much glass covers what is behind it, from 0.35 to 1. Answered with
+    /// [`Response::Settings`].
+    SetGlass {
+        opacity: f64,
+    },
+    /// Looks at a palette while it is edited. Answered with [`Response::PaletteChecks`].
+    CheckPalette {
+        palette: Palette,
+    },
+    /// Saves a palette over the one with the same id. Answered with
+    /// [`Response::Settings`], or with [`Response::PaletteChecks`] when a check does not
+    /// pass, and nothing is saved.
+    SavePalette {
+        palette: Palette,
+    },
+    /// When it was the chosen one, the app is back to its first palette. Answered with
+    /// [`Response::Settings`].
+    DeletePalette {
+        id: String,
+    },
+    /// The gyms of the lifter, the active one first. Never empty.
+    Gyms,
+    /// Saves a gym over the one with the same id. The app makes the id of a new one: `gym:`
+    /// and something unique. Answered with [`Response::Gyms`], or with
+    /// [`Response::GymProblems`] and nothing is saved.
+    SaveGym {
+        id: String,
+        form: GymForm,
+    },
+    /// Weights are rounded to what this gym has from now on, also those of the sets of an
+    /// open workout that are not done yet. Answered with [`Response::Gyms`].
+    UseGym {
+        id: String,
+    },
+    /// Workouts that were done there keep their weights. Answered with [`Response::Gyms`].
+    DeleteGym {
+        id: String,
+    },
+    /// What a gym makes of a weight, saved or not. Without `bar` on its main bar. Answered
+    /// with [`Response::GymSample`] or [`Response::GymProblems`].
+    GymSample {
+        form: GymForm,
+        bar: Option<String>,
+        wanted: Weight,
+        pick: Pick,
+    },
+    /// Answered with [`Response::Converted`].
+    Convert {
+        weight: Weight,
+        to: WeightUnit,
+    },
+    /// Answered with [`Response::ExerciseUse`].
+    ExerciseUse {
+        id: String,
+    },
+    /// How much data there is. Answered with [`Response::Data`].
+    Data,
+    /// What is in a backup, before it is put back. Answered with
+    /// [`Response::BackupContents`].
+    BackupContents {
+        name: String,
+    },
+    /// The lifter's data as a file. `offset_minutes` is as in [`Request::Months`]. Answered
+    /// with [`Response::Export`].
+    Export {
+        format: ExportFormat,
+        offset_minutes: i32,
+    },
+    /// Deletes everything the lifter ever entered, and every backup on this device. This
+    /// cannot be taken back. Answered with [`Response::Home`].
+    DeleteEverything,
     // ---- Body and cardio ----
     /// How the body goes. `days`: only so many days back from now are in the charts; `None`:
     /// all. `offset_minutes` is as in [`Request::Months`]. Answered with [`Response::Body`].
@@ -379,6 +638,40 @@ pub enum Response {
     ExerciseProblems(Vec<ExerciseProblem>),
     Milestones(Milestones),
 
+    // Step T2: programs the lifter owns.
+    ProgramForm(ProgramForm),
+    ProgramProblems(Vec<ProgramProblem>),
+    SavedProgram(SavedProgram),
+    /// Not saved: this newer version is there. Read the form again, or save as a copy.
+    NewerProgram {
+        version: u32,
+    },
+    Text(String),
+    Sets(Vec<GroupForm>),
+    TextProblem(TextProblem),
+    DayForm(DayForm),
+    ProgramCode(ProgramCode),
+    CodePreview(CodePreview),
+    CodeProblem(CodeProblem),
+
+    // Steps T3 and T4: the run, and days given back.
+    StartReview(Vec<FirstWeight>),
+    Weight(Weight),
+
+    // Session, second round.
+    /// In the order of [`ChoiceGroup`]; none of them is empty.
+    Choices(Vec<Choices>),
+
+    // Me: settings, palettes, gyms, all data.
+    PaletteChecks(Vec<PaletteCheck>),
+    Gyms(Vec<GymView>),
+    GymProblems(Vec<GymProblem>),
+    GymSample(GymSample),
+    Converted(Converted),
+    ExerciseUse(ExerciseUse),
+    Data(DataView),
+    BackupContents(BackupContents),
+    Export(ExportFile),
     // ---- Body and cardio ----
     Body(BodyView),
     Measurement(MeasurementView),
@@ -430,6 +723,18 @@ pub struct Settings {
     pub formula: Formula,
     /// `None` until the lifter gives one.
     pub display_name: Option<String>,
+    /// `None` until the lifter chooses.
+    pub logging: Option<LoggingMode>,
+    /// A sound when a rest is over.
+    pub rest_sound: bool,
+    pub rest_vibration: bool,
+    /// The id of a palette of the app or of one of `palettes`. `None` until the lifter
+    /// chooses.
+    pub palette: Option<String>,
+    /// From 0.35 to 1. `None` until the lifter chooses.
+    pub glass: Option<f64>,
+    /// Those the lifter made, in that order.
+    pub palettes: Vec<Palette>,
 }
 
 /// The ways to estimate a one-rep max from a set to failure (`fittin_core::e1rm`).
@@ -519,6 +824,7 @@ pub struct LiftTrend {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct RunView {
     pub id: String,
+    pub program_id: String,
     /// The name of the program.
     pub program: String,
     /// How often the whole program was done before. From 0, like `block` and `week`.
@@ -540,6 +846,9 @@ pub struct RunView {
     pub maxes: Vec<MaxView>,
     /// Questions about a max that wait for the lifter's answer.
     pub proposals: Vec<ProposalView>,
+    /// Days of earlier weeks that were given back and can be done again, the first one
+    /// given back first ([`Request::StartReleased`]).
+    pub released: Vec<ReleasedDay>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -576,6 +885,9 @@ pub struct MaxView {
     pub kind: MaxKind,
     /// `None` when it was never entered.
     pub max: Option<Weight>,
+    /// The program takes weights from it. The others only help to suggest a weight where the
+    /// lifter chooses it.
+    pub needed: bool,
 }
 
 /// "Raise the bench training max by 2.5 kg?"
@@ -623,6 +935,9 @@ pub struct ProgramView {
     /// The maxes it needs: its lifts with a max of their own. With the values of the
     /// current run when it is the program of that run.
     pub maxes: Vec<MaxView>,
+    /// The last run of the program, when it was stopped before its end
+    /// ([`Request::ResumeRun`]). `None` while the program is being run.
+    pub stopped: Option<StoppedRun>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -714,6 +1029,10 @@ pub struct TrackView {
     /// The name of the first exercise that uses it.
     pub name: String,
     pub start: TrackStart,
+    /// Its working weight now and the id of the stage it is in, when the program is that of
+    /// the current run.
+    pub weight: Option<Weight>,
+    pub stage: Option<String>,
     /// At least one; a track without a ladder has one.
     pub stages: Vec<StageView>,
 }
@@ -807,7 +1126,8 @@ pub enum Action {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct Setup {
     pub program: ProgramCard,
-    /// The maxes to enter before the first workout.
+    /// The maxes to enter before the first workout. With those that the last run of this
+    /// program ended with, to start from.
     pub maxes: Vec<MaxView>,
 }
 
@@ -991,6 +1311,11 @@ pub struct WorkoutView {
     /// For a finished workout: what the program did with it.
     pub effects: Vec<Effect>,
     pub totals: Totals,
+    /// What the lifter never did before this workout; at most one of each kind for an
+    /// exercise. Empty until it is finished.
+    pub records: Vec<NewRecord>,
+    /// While the workout is open, a set is done and another is left to do.
+    pub rest: Option<RestView>,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do
@@ -1043,6 +1368,8 @@ pub struct EntryView {
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
     pub last_time_other_day: bool,
+    /// The lifter's own rest for this exercise ([`Request::SetRest`]), in seconds.
+    pub own_rest: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1073,6 +1400,9 @@ pub struct SetView {
     /// The sets after this one with the same plan that are not done: "also change the 3
     /// remaining sets like this one?".
     pub same_after: Vec<String>,
+    /// How much heavier the next weight the gym has is than the one that was done, or else
+    /// the one aimed at. `None` without a weight, and when nothing is heavier.
+    pub step: Option<Weight>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -1226,6 +1556,45 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    // Session, second round.
+    /// How long the rest after a set of this exercise is meant to be in this workout, from
+    /// 1 to 3600 seconds. `None`: as long as it takes. See [`Request::SetRest`].
+    Rest {
+        entry: String,
+        seconds: Option<u32>,
+    },
+}
+
+/// Exercises to choose from ([`Request::Choices`]). Each is in one group only.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Choices {
+    pub group: ChoiceGroup,
+    pub exercises: Vec<ExerciseCard>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceGroup {
+    /// The same movement for the same muscles, then other movements that train the same
+    /// muscle first of all; at most 8, the ones the lifter knows first.
+    Similar,
+    /// Done lately: at most 8, the newest first.
+    Recent,
+    /// All the others, by name.
+    Others,
+}
+
+/// The rest since the set done last. The app counts it up until the next set is done.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RestView {
+    /// The set done last, and its exercise in the workout.
+    pub set: String,
+    pub entry: String,
+    /// When it was done.
+    pub since: f64,
+    /// How long the rest is meant to be, in seconds: after a warm-up 60 at most. `None`
+    /// when the exercise says nothing, and when the lifter goes straight on with the next
+    /// exercise of a superset.
+    pub planned: Option<u32>,
 }
 
 /// A workout in a list.
@@ -1239,6 +1608,8 @@ pub struct WorkoutCard {
     pub title: String,
     pub lines: Vec<CardLine>,
     pub totals: Totals,
+    /// As in [`WorkoutView`].
+    pub rest: Option<RestView>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1588,601 +1959,4 @@ pub enum Technique {
     Deficit,
     Elevated,
     ConstantTension,
-}
-
-// ---- Body and cardio ----
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LengthUnit {
-    Cm,
-    Inch,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct Length {
-    pub value: f64,
-    pub unit: LengthUnit,
-}
-
-/// What the lifter fills in about their body. Each in the unit it was measured in.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct MeasurementForm {
-    /// When it was measured. Not later than now.
-    pub at: f64,
-    /// At least one of the three. From 20 to 500 kg.
-    pub weight: Option<Weight>,
-    /// From 1 to 75 percent.
-    pub body_fat: Option<f64>,
-    /// From 30 to 250 cm.
-    pub waist: Option<Length>,
-    /// At most 500 characters.
-    pub note: String,
-}
-
-/// Why a measurement cannot be saved.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MeasurementProblem {
-    Empty,
-    Weight,
-    BodyFat,
-    Waist,
-    Note,
-    Future,
-}
-
-/// The body over time. Weights are in `unit`, waists in `waist_unit`. A value that was measured
-/// in another unit is shown to the nearest tenth.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct BodyView {
-    pub unit: WeightUnit,
-    pub waist_unit: LengthUnit,
-    pub weight: BodyValue,
-    pub body_fat: BodyValue,
-    pub waist: BodyValue,
-    /// Everything that was measured, newest first.
-    pub log: Vec<MeasurementView>,
-    /// Weights a next one may well have, for quick keys: around the last one, lightest
-    /// first. Empty before the first.
-    pub near: Vec<f64>,
-}
-
-/// How one value goes.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct BodyValue {
-    /// The last one, and when that was.
-    pub latest: Option<f64>,
-    pub at: Option<f64>,
-    /// Since the one before it, and when that was.
-    pub change: Option<f64>,
-    pub before_at: Option<f64>,
-    /// The average of the seven days up to the last value, when at least two of them have one,
-    /// and how many have.
-    pub average: Option<f64>,
-    pub days: u32,
-    /// How much more that is than the average of the seven days before.
-    pub week_change: Option<f64>,
-    /// For the chart, oldest first: one for each day with a value.
-    pub points: Vec<BodyPoint>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct BodyPoint {
-    /// Noon of the day.
-    pub at: f64,
-    /// The mean of the values of the day.
-    pub value: f64,
-    /// The mean of the seven days up to it.
-    pub average: f64,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct MeasurementView {
-    pub id: String,
-    pub at: f64,
-    pub weight: Option<f64>,
-    /// Since the weight before it.
-    pub weight_change: Option<f64>,
-    pub body_fat: Option<f64>,
-    pub waist: Option<f64>,
-    pub note: String,
-    /// As it was entered, to change it.
-    pub form: MeasurementForm,
-    pub deleted: bool,
-}
-
-/// A progress photo. The picture is a file of the app; the core keeps what is said here.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct PhotoCard {
-    pub id: String,
-    /// When it was taken.
-    pub at: f64,
-    pub bytes: f64,
-    /// The SHA-256 of the file, 64 hexadecimal digits.
-    pub digest: String,
-    pub width: u32,
-    pub height: u32,
-    /// What the lifter weighed then, in the unit of the body page: the measurement nearest to
-    /// it, at most three days away.
-    pub weight: Option<f64>,
-}
-
-/// The drawing that stands for an activity.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardioIcon {
-    Run,
-    Incline,
-    Bike,
-    Row,
-    Stairs,
-    Swim,
-    Elliptical,
-    Generic,
-}
-
-/// What can be measured, with the unit it crosses in.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardioMetric {
-    /// Seconds, without the pauses.
-    Duration,
-    /// Kilometres.
-    Distance,
-    /// Kilometres an hour.
-    Speed,
-    /// Seconds for a kilometre.
-    Pace,
-    /// Percent.
-    Incline,
-    /// Beats a minute.
-    HeartRate,
-    MaxHeartRate,
-    /// A minute.
-    Cadence,
-    /// Metres.
-    Ascent,
-    /// Kilocalories.
-    Calories,
-    Steps,
-    /// A minute.
-    Strokes,
-    /// Metres.
-    PoolLength,
-    /// The level of the machine.
-    Resistance,
-    /// Watts.
-    Power,
-}
-
-/// How it is said how fast an activity is.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tempo {
-    /// As a speed: cycling.
-    KmPerHour,
-    /// As the time for a kilometre: running.
-    PerKm,
-    /// For 500 metres: rowing.
-    Per500m,
-    /// For 100 metres: swimming.
-    Per100m,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct MetricValue {
-    pub metric: CardioMetric,
-    pub value: f64,
-}
-
-/// What a form asks for.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct MetricField {
-    pub metric: CardioMetric,
-    pub required: bool,
-    /// The least and the most it can be.
-    pub least: f64,
-    pub most: f64,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioActivityView {
-    pub id: String,
-    pub name: String,
-    pub icon: CardioIcon,
-    /// It has a route, so it is recorded with positions. The others with a clock.
-    pub gps: bool,
-    pub tempo: Tempo,
-    /// Made by the lifter, so it can be changed and deleted.
-    pub own: bool,
-    pub deleted: bool,
-    /// What a form asks for, in this order. The speed and the pace are not asked for when they
-    /// follow from the distance.
-    pub fields: Vec<MetricField>,
-    pub form: CardioActivityForm,
-    /// When the lifter last did it.
-    pub last_at: Option<f64>,
-}
-
-/// What the lifter fills in about an activity of their own.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioActivityForm {
-    /// At least one of the names; the other may be empty.
-    pub name_en: String,
-    pub name_zh: String,
-    pub icon: CardioIcon,
-    pub gps: bool,
-    /// The duration is always required.
-    pub required: Vec<CardioMetric>,
-    pub optional: Vec<CardioMetric>,
-}
-
-/// Why an activity cannot be saved.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardioActivityProblem {
-    NoName,
-    /// A name has more than 80 characters, or more than one line.
-    Name,
-}
-
-/// Where a record comes from.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardioSource {
-    Manual,
-    /// Recorded with positions.
-    Device,
-    /// Recorded with a clock.
-    Timer,
-    Gpx,
-    Tcx,
-    Fit,
-    Csv,
-}
-
-/// A record in a list.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioCard {
-    pub id: String,
-    /// The id, the name and the drawing of its activity.
-    pub activity: String,
-    pub name: String,
-    pub icon: CardioIcon,
-    pub tempo: Tempo,
-    pub at: f64,
-    /// The time spent moving.
-    pub seconds: f64,
-    pub km: Option<f64>,
-    /// Seconds for the distance of the tempo; for a kilometre when that is a speed.
-    pub pace: Option<f64>,
-    /// Kilometres an hour.
-    pub speed: Option<f64>,
-    pub source: CardioSource,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioRecordView {
-    pub card: CardioCard,
-    /// The seconds with the pauses.
-    pub elapsed: Option<f64>,
-    /// All there is, in the usual order. Of the speed and the pace that follow from the rest
-    /// only the one the tempo is said with; the pace here is for the distance of the tempo.
-    pub metrics: Vec<MetricValue>,
-    pub note: String,
-    pub laps: Vec<LapView>,
-    /// It has a route on this device.
-    pub route: bool,
-    /// What its form asks for.
-    pub fields: Vec<MetricField>,
-    /// Its form as it is now.
-    pub form: CardioForm,
-    pub deleted: bool,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct LapView {
-    /// From 1.
-    pub number: u32,
-    /// `None` when only the time is known.
-    pub km: Option<f64>,
-    pub seconds: f64,
-    pub pace: Option<f64>,
-    pub speed: Option<f64>,
-    /// A full kilometre, counted by the app or the watch. Otherwise marked by hand, or the rest.
-    pub automatic: bool,
-    /// For a bar, from 0 to 1: its speed as a share of the fastest lap, or its time as a
-    /// share of the longest when there is no distance.
-    pub share: f64,
-}
-
-/// What the lifter fills in about a record.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioForm {
-    pub activity: String,
-    /// When it began.
-    pub at: f64,
-    /// Only those the activity asks for.
-    pub metrics: Vec<MetricValue>,
-    /// The seconds with the pauses.
-    pub elapsed: Option<f64>,
-    /// At most 500 characters.
-    pub note: String,
-}
-
-/// Why a record cannot be saved.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardioProblem {
-    Missing {
-        metric: CardioMetric,
-    },
-    /// See [`MetricField`] for what it can be.
-    Range {
-        metric: CardioMetric,
-    },
-    /// The average heart rate is above the highest.
-    HeartRates,
-    /// The time with the pauses is shorter than the one without.
-    Elapsed,
-    Note,
-    Future,
-}
-
-/// The first page of cardio.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct CardioHub {
-    /// What is not saved yet, newest first. At most one of them still goes on.
-    pub open: Vec<RecordingCard>,
-    /// Four activities to start with one tap: the ones done last, then the most common.
-    pub quick: Vec<CardioActivityView>,
-    pub week: CardioWeek,
-    /// The last five.
-    pub recent: Vec<CardioCard>,
-    /// How many records there are.
-    pub records: u32,
-}
-
-/// The week from Monday until now.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct CardioWeek {
-    pub activities: u32,
-    pub seconds: f64,
-    /// Of those with a distance.
-    pub km: Option<f64>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RecordingPhase {
-    Recording,
-    /// Standing still, with auto-pause on: the clock goes on by itself with the next step.
-    AutoPaused,
-    Paused,
-    /// The app was closed while it recorded. It goes on after a resume; what lies between is
-    /// not made up.
-    Interrupted,
-    /// Over, and not saved yet.
-    Finished,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RecordingCard {
-    pub id: String,
-    pub activity: String,
-    pub name: String,
-    pub icon: CardioIcon,
-    pub phase: RecordingPhase,
-    pub started_at: f64,
-    /// The time spent moving. Of a clock that goes on, until now.
-    pub seconds: f64,
-    pub km: Option<f64>,
-}
-
-/// An activity as it is recorded.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RecordingView {
-    pub card: RecordingCard,
-    pub gps: bool,
-    pub tempo: Tempo,
-    pub auto_pause: bool,
-    /// The seconds since the start, with the pauses.
-    pub elapsed: f64,
-    /// The averages of the time spent moving.
-    pub pace: Option<f64>,
-    pub speed: Option<f64>,
-    /// Those of the last ten seconds. `None` when nothing was measured in them.
-    pub pace_now: Option<f64>,
-    pub speed_now: Option<f64>,
-    /// How many metres the position may be off. `None` without a usable one for 15 seconds.
-    pub accuracy: Option<f64>,
-    pub laps: Vec<LapView>,
-    /// Since the last lap.
-    pub lap: LapView,
-    /// When it is over: the record it makes, for a look before it is saved.
-    pub record: Option<CardioRecordView>,
-}
-
-/// Something that happens while an activity is recorded.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum RecordingEvent {
-    /// A position of the receiver, in degrees.
-    Fix {
-        lat: f64,
-        lon: f64,
-        /// When it was measured, by the receiver.
-        at: f64,
-        /// It may be so many metres off.
-        accuracy: f64,
-        /// Metres above the sea, when the receiver knows.
-        altitude: Option<f64>,
-    },
-    Pause,
-    Resume,
-    /// The positions stopped for good: permission was taken away, or location turned off.
-    Interrupt,
-    Lap,
-    AutoPause {
-        on: bool,
-    },
-    Finish,
-}
-
-/// A place on a drawing.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct RoutePlace {
-    pub x: f64,
-    pub y: f64,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
-pub struct RouteMark {
-    pub km: u32,
-    pub place: RoutePlace,
-}
-
-/// A route as lines to draw, north up. Places are from 0 to `width` and `height`; the longer of
-/// these is 1, and both are 0 for a single spot.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RouteView {
-    pub width: f64,
-    pub height: f64,
-    /// Between two lines there was no position: that is not drawn.
-    pub lines: Vec<Vec<RoutePlace>>,
-    pub start: RoutePlace,
-    pub finish: RoutePlace,
-    /// Where full kilometres were reached: at most twenty.
-    pub kilometres: Vec<RouteMark>,
-}
-
-/// The picture of a map to ask for, and where the route lies on it in pixels.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RouteMapView {
-    /// The middle of the picture: the only place that leaves the device.
-    pub lat: f64,
-    pub lon: f64,
-    pub zoom: u32,
-    pub least_zoom: u32,
-    pub most_zoom: u32,
-    pub width: f64,
-    pub height: f64,
-    pub lines: Vec<Vec<RoutePlace>>,
-    pub start: RoutePlace,
-    pub finish: RoutePlace,
-}
-
-/// A file to give away.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RouteFile {
-    pub name: String,
-    pub text: String,
-}
-
-/// A route on this device.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RouteCard {
-    pub record: CardioCard,
-    pub bytes: f64,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportFormat {
-    Gpx,
-    Tcx,
-    Fit,
-    Csv,
-}
-
-/// What is in a file. Nothing is saved yet.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ImportView {
-    pub file: String,
-    /// The name of the file.
-    pub name: String,
-    pub format: ImportFormat,
-    /// Of a CSV file: its columns, for the lifter to say what they are.
-    pub table: Option<ImportTable>,
-    /// None when no column says when an activity was and how long it took.
-    pub activities: Vec<ImportCard>,
-    pub notes: Vec<ImportNote>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ImportTable {
-    pub headings: Vec<String>,
-    /// The first lines, at most three.
-    pub lines: Vec<Vec<String>>,
-    pub columns: ImportColumns,
-}
-
-/// Which column says what.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ImportColumns {
-    pub columns: Vec<ImportColumn>,
-    /// A time written as one number is in seconds. Otherwise in minutes.
-    pub seconds: bool,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ImportColumn {
-    pub field: ImportField,
-    /// From 0.
-    pub column: u32,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportField {
-    Start,
-    Duration,
-    Distance,
-    Activity,
-    Pace,
-    Speed,
-    HeartRate,
-    MaxHeartRate,
-    Cadence,
-    Ascent,
-    Calories,
-    Incline,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ImportCard {
-    /// Its id is the one it is saved with.
-    pub record: CardioCard,
-    pub route: bool,
-    pub laps: u32,
-    pub state: ImportState,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportState {
-    New,
-    /// It is there already, from the same file. It cannot be imported again.
-    Imported,
-    /// It came from the same file and was deleted. Importing it brings it back.
-    Deleted,
-    /// There is another record of the same activity at the same time.
-    Similar,
-}
-
-/// What the lifter should know about a file.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportNote {
-    /// An activity without a start, a time or enough positions was left out.
-    Incomplete,
-    /// This line was left out: no start, or no time. The headings are line 1.
-    Line { line: u32 },
-    /// Only some of the positions have a heart rate. The average is of these.
-    SomeHeartRates,
-    /// Not every lap says this, so there is none for the whole activity.
-    SomeLaps { metric: CardioMetric },
-    /// The file does not know the time without the pauses: this is the time with them.
-    NoMovingTime,
-}
-
-/// Why nothing can be read from a file.
-#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ImportProblem {
-    Empty,
-    /// More than 20 MB.
-    TooLarge,
-    /// Not a GPX, TCX, FIT or CSV file.
-    Unknown,
-    /// It breaks off, or is not what it says it is.
-    Damaged,
-    /// No activity in it.
-    Nothing,
 }

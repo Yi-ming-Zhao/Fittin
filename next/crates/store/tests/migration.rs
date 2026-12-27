@@ -15,13 +15,15 @@ use serde_json::json;
 
 const OLD_TABLES: [&str; 4] =
     ["plan_templates", "program_instances", "exercise_states", "settings"];
-const NEW_TABLES: [&str; 13] = [
+const NEW_TABLES: [&str; 15] = [
     "programs",
     "runs",
     "run_changes",
     "workouts",
     "workout_commands",
     "exercises",
+    "gyms",
+    "palettes",
     "measurements",
     "photos",
     "cardio_records",

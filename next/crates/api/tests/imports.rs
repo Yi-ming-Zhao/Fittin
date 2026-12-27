@@ -7,8 +7,8 @@ use base64::engine::general_purpose::STANDARD;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    CardioForm, CardioMetric, CardioRecordView, CardioSource, ImportColumn, ImportColumns,
-    ImportField, ImportFormat, ImportNote, ImportProblem, ImportState, ImportView, MetricValue,
+    CardioForm, CardioMetric, CardioRecordView, CardioSource, FileNote, ImportColumn,
+    ImportColumns, ImportField, ImportFormat, ImportProblem, ImportState, ImportView, MetricValue,
     Request, Response,
 };
 
@@ -66,7 +66,7 @@ fn a_file_is_looked_at_and_only_then_saved() {
     let mut core = core();
     let found = look(&mut core, "watch.gpx", GPX);
     assert_eq!((found.name.as_str(), found.format), ("watch.gpx", ImportFormat::Gpx));
-    assert_eq!((found.table.is_none(), &found.notes[..]), (true, &[ImportNote::Incomplete][..]));
+    assert_eq!((found.table.is_none(), &found.notes[..]), (true, &[FileNote::Incomplete][..]));
     let (run, ride) = (&found.activities[0], &found.activities[1]);
     assert_eq!((run.record.name.as_str(), run.record.seconds), ("Running", 300.0));
     assert!((run.record.km.unwrap() - 1.112).abs() < 0.001);
@@ -199,7 +199,7 @@ fn the_lifter_says_what_the_columns_are() {
     assert_eq!((ride.name.as_str(), ride.seconds, ride.km), ("Cycling", 1800.0, Some(5.5)));
     // 07:00 where the clocks are an hour ahead.
     assert_eq!(ride.at, 1_764_568_800_000.0);
-    let lines = [3, 4, 5].map(|line| ImportNote::Line { line });
+    let lines = [3, 4, 5].map(|line| FileNote::Line { line });
     assert_eq!(found.notes, lines);
     let id = ride.id.clone();
     assert_eq!(import(&mut core, &[&id]), 1);

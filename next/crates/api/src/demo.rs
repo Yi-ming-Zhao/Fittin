@@ -157,7 +157,12 @@ impl Core {
             max: Weight { value, unit: WeightUnit::Kg },
         };
         let maxes = MAXES.map(max).to_vec();
-        let run = Request::StartRun { id: "demo".into(), program: PROGRAM.into(), maxes };
+        let run = Request::StartRun {
+            id: "demo".into(),
+            program: PROGRAM.into(),
+            maxes,
+            weights: vec![],
+        };
         self.try_answer(run)?;
 
         for day in 0..DAYS {
@@ -201,7 +206,8 @@ impl Core {
                 return Ok(false);
             }
         }
-        Ok(self.store.active_run_id()?.is_none()
+        Ok(self.store.own_programs()?.is_empty()
+            && self.store.active_run_id()?.is_none()
             && self.store.open_workouts()?.is_empty()
             && self.store.finished_workouts()?.is_empty()
             && self.store.discarded_workouts()?.is_empty()
@@ -245,7 +251,7 @@ impl Core {
         Ok(())
     }
 
-    /// Two runs in a park, the second with a stop, and a ride on the spot.
+    /// Two runs in a park, the second with a stop, and a ride on the spot by the clock.
     fn cardio_of_the_demo(&mut self, clock: &Pretend, first: i64) -> Result<(), Failure> {
         let evening = |day: i64| first + day * DAY + 18 * 60 * MINUTE;
         for (day, turns, stop) in [(DAYS - 9, 1.0, None), (DAYS - 2, 1.25, Some(1100))] {
@@ -265,8 +271,24 @@ impl Core {
             self.done(Request::Record { id: id.clone(), at, ticks, events, save: true })?;
             self.done(Request::SaveRecording { id, form: None })?;
         }
-        let at = evening(DAYS - 5);
-        clock.at(at + DAY);
+        let (id, at) = ("demo-ride".to_string(), evening(DAYS - 5));
+        clock.at(at);
+        self.done(Request::StartRecording {
+            id: id.clone(),
+            activity: "cardio:indoor-cycling".into(),
+            at: at as f64,
+            ticks: 0.0,
+            auto_pause: false,
+        })?;
+        let end = 32 * MINUTE;
+        clock.at(at + end);
+        self.done(Request::Record {
+            id: id.clone(),
+            at: (at + end) as f64,
+            ticks: end as f64,
+            events: vec![RecordingEvent::Finish],
+            save: true,
+        })?;
         let value = |metric, value| MetricValue { metric, value };
         let form = CardioForm {
             activity: "cardio:indoor-cycling".into(),
@@ -279,7 +301,7 @@ impl Core {
             elapsed: None,
             note: String::new(),
         };
-        self.done(Request::SaveCardioRecord { id: "demo-ride".into(), form })
+        self.done(Request::SaveRecording { id, form: Some(form) })
     }
 
     /// Positions along a crooked loop of 5.2 km, one every three seconds: so many turns, with
@@ -590,7 +612,12 @@ mod tests {
             id: "c".into(),
             changes: vec![change],
         };
-        let run = || Request::StartRun { id: "r".into(), program: PROGRAM.into(), maxes: vec![] };
+        let run = || Request::StartRun {
+            id: "r".into(),
+            program: PROGRAM.into(),
+            maxes: vec![],
+            weights: vec![],
+        };
         let measured = MeasurementForm {
             at: TODAY,
             weight: Some(Weight { value: 80.0, unit: WeightUnit::Kg }),
