@@ -194,11 +194,17 @@ def dumbbells(out, names, spp):
         Sheet(f"{out}", f"bell{i}", BELL[0], elevation, px).shoot("bell", [shapes.dumbbell(kg)])
 
 
-def assemble(keys, detail=False):
-    bar = shapes.bar_half(detail=detail)
+def assemble(keys, detail=False, whole=False):
+    """`whole`: seen from all sides; the innermost plate then faces in, as the rule book wants."""
+    bar = shapes.bar_half(detail=detail, front_only=not whole)
     x = 0.0
-    for key in keys:
-        move(shapes.plate(m.PLATES[key]), x)
+    for i, key in enumerate(keys):
+        plate = shapes.plate(m.PLATES[key])
+        if whole and i == 0:
+            plate.rotation_euler = (0, 0, math.pi)
+            move(plate, x + m.PLATES[key].thickness)
+        else:
+            move(plate, x)
         x += m.PLATES[key].thickness + 0.15
     if keys:
         move(shapes.collar(LEVER), x)
@@ -242,6 +248,47 @@ def hero(out, names, spp, width):
     size = (width, int(width * 0.625))
     studio.long_lens(48, 12, 3350, 150, (-10, 0, -14), size, shift=(0.02, 0))
     studio.shoot(f"{out}/hero_{'_'.join(names or ['kg25'])}.png")
+
+
+def hero_bar(out, names, spp, width):
+    """The whole bar on the floor, loaded on both ends."""
+    from mathutils import Matrix
+
+    start(spp, 0.015)
+    assemble(names, detail=True, whole=True)
+    bpy.context.view_layer.update()
+    # The middle of the bar goes to the origin; the other end is the same one, turned around.
+    to_right = Matrix.Translation(((m.HALF_SHAFT + m.FLANGE_W) * shapes.U, 0, 0))
+    to_left = Matrix.Rotation(math.pi, 4, "Z") @ to_right
+    for ob in [ob for ob in bpy.data.objects if ob.type == "MESH"]:
+        world = ob.matrix_world.copy()
+        twin = bpy.data.objects.new(ob.name, ob.data)
+        bpy.context.collection.objects.link(twin)
+        twin.matrix_world = to_left @ world
+        ob.parent = None
+        ob.matrix_world = to_right @ world
+    studio.floor(-225)
+    size = (width, int(width * 0.42))
+    studio.long_lens(54, 12, 7800, 144, (30, 0, -10), size)
+    studio.shoot(f"{out}/hero_bar.png")
+
+
+def hero_knurl(out, names, spp, width):
+    """Close: the ring marks, the knurling and the shoulder of the empty bar."""
+    start(spp, 0.015)
+    assemble([], detail=True)
+    size = (width, int(width * 0.5))
+    studio.long_lens(56, 17, 2400, 190, (-130, 0, 0), size)
+    studio.shoot(f"{out}/hero_knurl.png")
+
+
+def hero_collar(out, names, spp, width):
+    """Close: the collar on the plates."""
+    start(spp, 0.015)
+    assemble(names or ["kg25", "kg20", "kg5"], detail=True)
+    size = (width, int(width * 0.625))
+    studio.long_lens(44, 16, 2600, 200, (86, 0, 22), size)
+    studio.shoot(f"{out}/hero_collar.png")
 
 
 def hero_dumbbells(out, names, spp, width):

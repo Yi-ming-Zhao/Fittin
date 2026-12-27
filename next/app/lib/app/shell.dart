@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/body/body_screen.dart';
 import '../features/me/me_screen.dart';
 import '../features/plans/plans_screen.dart';
 import '../features/progress/progress_screen.dart';
@@ -61,7 +62,7 @@ class _AppShellState extends State<AppShell> {
                   const PlansScreen(),
                   const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
                   const ProgressScreen(),
-                  const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
+                  const BodyScreen(),
                   const MeScreen(),
                 ].indexed)
                   _opened.contains(i) ? tab : const SizedBox.shrink(),

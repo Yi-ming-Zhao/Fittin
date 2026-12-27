@@ -10,6 +10,7 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../cardio/routes_screen.dart';
 import 'import_sheet.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
@@ -99,6 +100,11 @@ class _DataScreenState extends State<DataScreen> {
     if (!(really ?? false)) return;
     final home = await app.attempt(app.core.deleteEverything);
     if (home == null) return;
+    try {
+      await app.erased();
+    } on Object {
+      app.say(app.s.ms('errPhotos'));
+    }
     await app.reloadAll(home);
     app.say(app.s.ms('allDeleted'));
   }
@@ -168,6 +174,18 @@ class _DataScreenState extends State<DataScreen> {
               ],
             ],
           ),
+        ),
+        const SizedBox(height: Space.cardGap),
+        RowGroup(
+          children: [
+            SettingsRow(
+              key: const Key('data-routes'),
+              icon: Icons.route_outlined,
+              label: s.ms('routes'),
+              sub: s.ms('routesSub'),
+              onTap: () => openPage<void>(context, const RoutesScreen()),
+            ),
+          ],
         ),
         const SizedBox(height: Space.section),
         RowGroup(

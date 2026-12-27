@@ -253,30 +253,41 @@ class _LiftCard extends StatelessWidget {
     } else {
       below = Text(w.workouts(estimate.sessions), maxLines: 1, style: quiet);
     }
-    return FittinCard(
-      selected: selected,
-      padding: const EdgeInsets.fromLTRB(Space.x3, 14, Space.x2, 14),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(fit: BoxFit.scaleDown, child: Eyebrow(w.shortName(lift.exercise))),
-          const SizedBox(height: Space.x2),
-          SizedBox(
-            height: 32 * MediaQuery.textScalerOf(context).scale(1),
-            child: BigNum(
-              weight == null
-                  ? '—'
-                  : lifted
-                  ? number(weight.value)
-                  : estimateNumber(weight),
-              unit: weight == null ? null : unitText(weight.unit),
-              color: weight == null ? t.fgFaint : null,
+    // The hairline of a card is close to the accent in some palettes, so the chosen lift is
+    // drawn like a chosen segment: tinted, with its name in the accent.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? t.accentDim : null,
+        borderRadius: BorderRadius.circular(Radii.card),
+      ),
+      child: FittinCard(
+        selected: selected,
+        padding: const EdgeInsets.fromLTRB(Space.x3, 14, Space.x2, 14),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Eyebrow(w.shortName(lift.exercise), color: selected ? t.accent : null),
             ),
-          ),
-          const SizedBox(height: 6),
-          below,
-        ],
+            const SizedBox(height: Space.x2),
+            SizedBox(
+              height: 32 * MediaQuery.textScalerOf(context).scale(1),
+              child: BigNum(
+                weight == null
+                    ? '—'
+                    : lifted
+                    ? number(weight.value)
+                    : estimateNumber(weight),
+                unit: weight == null ? null : unitText(weight.unit),
+                color: weight == null ? t.fgFaint : null,
+              ),
+            ),
+            const SizedBox(height: 6),
+            below,
+          ],
+        ),
       ),
     );
   }

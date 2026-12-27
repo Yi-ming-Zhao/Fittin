@@ -6,7 +6,7 @@ use std::cmp::Reverse;
 use fittin_core::Loads;
 use fittin_engine::run::PlannedCopy;
 use fittin_plan::program::{Exercise, Reps, Role, Text};
-use fittin_session::{Aim, Entry, MAX_ENTRIES, MAX_SETS, Set, Start};
+use fittin_session::{Aim, Entry, MAX_ENTRIES, MAX_SETS, Observed, Set, Start};
 
 use crate::Core;
 use crate::convert::{bad, core_weight_or_none, mass, weight};
@@ -74,7 +74,7 @@ fn entry(number: usize, exercise: Exercise, work: &FreeExercise, timed: bool, ai
         done: None,
         done_at: None,
         dropped: Vec::new(),
-        observed: Default::default(),
+        observed: Observed::default(),
         note: String::new(),
         skipped: false,
     });

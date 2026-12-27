@@ -1,7 +1,9 @@
 """Writes the models as GLB for a viewer: the same meshes, lighter, with plain materials and two
-small normal maps (knurling, cast texture) made here.
+small normal maps (knurling, cast texture) made here. Every part is at its own origin, so that the
+viewer can put any load together: `bar.glb` (half a bar with x = 0 at the flange, the collar),
+`plates_kg.glb`, `plates_lb.glb` (x = 0 at the back of a plate) and one file per dumbbell.
 
-    blender -b --factory-startup --python glb.py -- OUT_DIR
+    blender -b --factory-startup --python glb.py -- OUT_DIR [draco]
 """
 
 import math
@@ -21,7 +23,11 @@ import shapes  # noqa: E402
 import studio  # noqa: E402
 
 LEVER = math.radians(75)
-LOAD = ["kg25", "kg25", "kg15", "kg5", "kg1_25"]
+PLATES = {
+    "kg": ["kg25", "kg20", "kg15", "kg10", "kg5", "kg2_5", "kg1_25"],
+    "lb": ["lb45", "lb35", "lb25", "lb10", "lb5", "lb2_5"],
+}
+DUMBBELLS = {"kg": [5, 10, 16, 22.5, 30, 40, 50], "lb": [10, 25, 50, 75, 100]}
 
 # colour, metallic, roughness, coat, normal map
 PLAIN = {
@@ -162,16 +168,9 @@ def join(root, name):
     return joined
 
 
-def copy(ob, matrix):
-    twin = bpy.data.objects.new(ob.name, ob.data)
-    bpy.context.collection.objects.link(twin)
-    twin.matrix_world = matrix
-    return twin
-
-
 def export(path):
     bpy.ops.object.select_all(action="DESELECT")
-    # Metres, and the middle of the bar at the origin.
+    # Metres.
     root = bpy.data.objects.new("root", None)
     bpy.context.collection.objects.link(root)
     for ob in [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None]:
@@ -179,10 +178,12 @@ def export(path):
     root.scale = (0.1, 0.1, 0.1)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", export_apply=False, export_yup=True,
-        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+        export_draco_mesh_compression_enable="draco" in sys.argv,
         export_image_format="AUTO", export_animations=False, export_cameras=False,
     )
-    print("glb", path, os.path.getsize(path) // 1024, "kB")
+    faces = {ob.name: sum(len(p.vertices) - 2 for p in ob.data.polygons)
+             for ob in bpy.data.objects if ob.type == "MESH"}
+    print("glb", os.path.basename(path), os.path.getsize(path) // 1024, "kB, triangles", faces)
 
 
 def start():
@@ -195,37 +196,33 @@ def start():
         plain(name, images)
 
 
-def barbell(out):
-    from mathutils import Matrix
-
+def bar(out):
     start()
-    middle = m.FLANGE_W + m.HALF_SHAFT
-    to_right = Matrix.Translation((middle * shapes.U, 0, 0))
-    half = join(shapes.bar_half(front_only=False), "bar")
-    made = {key: join(shapes.plate(m.PLATES[key], segments=128), key) for key in dict.fromkeys(LOAD)}
-    collar = join(shapes.collar(LEVER), "collar")
-    turn = Matrix.Rotation(math.pi, 4, "Z")
-    for side in (Matrix.Identity(4), turn):
-        copy(half, side @ to_right)
-        x = 0.0
-        for key in LOAD:
-            copy(made[key], side @ to_right @ Matrix.Translation((x * shapes.U, 0, 0)))
-            x += m.PLATES[key].thickness + 0.1
-        copy(collar, side @ to_right @ Matrix.Translation((x * shapes.U, 0, 0)))
-    for ob in (half, collar, *made.values()):
-        bpy.data.objects.remove(ob)
-    export(f"{out}/barbell.glb")
+    join(shapes.bar_half(front_only=False), "bar")
+    join(shapes.collar(LEVER), "collar")
+    export(f"{out}/bar.glb")
 
 
-def dumbbell(out, kg=30):
+def plates(out, unit):
     start()
-    join(shapes.dumbbell(kg, f"{kg:g}"), "dumbbell")
-    export(f"{out}/dumbbell.glb")
+    for key in PLATES[unit]:
+        join(shapes.plate(m.PLATES[key], segments=128), key)
+    export(f"{out}/plates_{unit}.glb")
+
+
+def dumbbell(out, weight, unit):
+    start()
+    kg = weight * (1 if unit == "kg" else 0.45359237)
+    join(shapes.dumbbell(kg, f"{weight:g}"), "dumbbell")
+    export(f"{out}/dumbbell_{unit}{f'{weight:g}'.replace('.', '_')}.glb")
 
 
 if __name__ == "__main__":
     folder = sys.argv[sys.argv.index("--") + 1]
     os.makedirs(folder, exist_ok=True)
     shapes.knurl = rod
-    barbell(folder)
-    dumbbell(folder)
+    bar(folder)
+    for unit in PLATES:
+        plates(folder, unit)
+        for weight in DUMBBELLS[unit]:
+            dumbbell(folder, weight, unit)

@@ -268,7 +268,6 @@ String codeProblemText(Strings s, CodeProblem problem, String code) => s.ps(swit
 
 String importNoteText(Strings s, ImportNote note) => s.ps(switch (note) {
   ImportNoteEmptyParts() => 'noteEmpty',
-  ImportNoteDropSetsLeftOut() => 'noteDropSets',
   ImportNoteNumbersMoved() => 'noteNumbers',
   ImportNoteCableStackInKilograms() => 'noteCable',
   ImportNoteRulesLeftOut() => 'noteRules',

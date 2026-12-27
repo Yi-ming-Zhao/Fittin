@@ -26,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Fittin uses the camera when you take a progress photo. It stays on this device.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Fittin keeps recording the activity you started while the screen is locked, and stops when you finish.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Fittin uses your location only during an activity you start, to record its route, distance and pace.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Fittin opens your photos only when you choose a progress photo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -51,6 +59,10 @@
 	<string>To scan the code of a plan on another phone.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

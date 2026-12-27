@@ -973,6 +973,34 @@ fn name(request: &Request) -> &'static str {
         Request::QrCode { .. } => "QrCode",
         Request::FreeSuggestions { .. } => "FreeSuggestions",
         Request::StartFree { .. } => "StartFree",
+        Request::Body { .. } => "Body",
+        Request::SetBodyUnit { .. } => "SetBodyUnit",
+        Request::SaveMeasurement { .. } => "SaveMeasurement",
+        Request::DeleteMeasurement { .. } => "DeleteMeasurement",
+        Request::Photos => "Photos",
+        Request::SavePhoto { .. } => "SavePhoto",
+        Request::DeletePhoto { .. } => "DeletePhoto",
+        Request::Cardio { .. } => "Cardio",
+        Request::CardioActivities => "CardioActivities",
+        Request::SaveCardioActivity { .. } => "SaveCardioActivity",
+        Request::DeleteCardioActivity { .. } => "DeleteCardioActivity",
+        Request::CardioRecords { .. } => "CardioRecords",
+        Request::CardioRecord { .. } => "CardioRecord",
+        Request::SaveCardioRecord { .. } => "SaveCardioRecord",
+        Request::DeleteCardioRecord { .. } => "DeleteCardioRecord",
+        Request::StartRecording { .. } => "StartRecording",
+        Request::Record { .. } => "Record",
+        Request::Recording { .. } => "Recording",
+        Request::DiscardRecording { .. } => "DiscardRecording",
+        Request::SaveRecording { .. } => "SaveRecording",
+        Request::Route { .. } => "Route",
+        Request::RouteMap { .. } => "RouteMap",
+        Request::ExportRoute { .. } => "ExportRoute",
+        Request::DeleteRoute { .. } => "DeleteRoute",
+        Request::Routes => "Routes",
+        Request::ImportFile { .. } => "ImportFile",
+        Request::ImportColumns { .. } => "ImportColumns",
+        Request::ImportRecords { .. } => "ImportRecords",
     }
 }
 
@@ -1017,6 +1045,8 @@ fn ask(core: &mut Core, request: &Request) -> Response {
         }
         // A refusal may name the number it refuses.
         Response::Failed(Failure::BadRequest { .. }) => {}
+        // The letters of a code are any letters, also "NaN".
+        Response::ProgramCode(_) => {}
         _ => {
             let shown = format!("{response:?}");
             assert!(!shown.contains("NaN") && !shown.contains(": inf"), "{request:?}: {shown}");
