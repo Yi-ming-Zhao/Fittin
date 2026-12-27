@@ -140,7 +140,7 @@ fn some_days_stand_next_to_as_many_days_before_them() {
     assert_eq!((first.set.workout.as_str(), first.set.at), ("new", START - 3.0 * DAY));
     assert_eq!((first.set.done, now.sets[1].observed.left), (did(105.0, 5, Some(8.5)), Some(3)));
     let hard: Vec<_> = before.sets.iter().map(|one| (one.rated, one.hard)).collect();
-    assert_eq!(hard, [(false, false), (true, true), (true, false)]);
+    assert_eq!(hard, [(true, false), (false, false), (true, true)], "the bench press stands first");
     // What there is to choose from.
     let known: Vec<_> = review
         .exercises
@@ -210,7 +210,7 @@ fn sets_are_weighed_against_a_max_that_was_measured() {
         did(170.0, 3, None),
         did(165.0, 3, None),
         DoneSet { weight: None, reps: 20, rpe: None },
-        did(133.3, 3, None),
+        did(133.4, 3, None),
     ];
     lift(&mut core, "w", "a", "squat", &sets);
     lift(&mut core, "w", "b", "bench_press", &[did(180.0, 5, None)]);
@@ -243,7 +243,7 @@ fn sets_are_weighed_against_a_max_that_was_measured() {
             (Some(66.7), false, None),
         ]
     );
-    // 5 / 20 + 5 / 25 + 3 / 33.35.
+    // 5 / 20 + 5 / 25 + 3 / 33.3.
     assert_eq!((review.reps, review.inol), (7, Some(0.54)));
     assert_eq!(ask(intensity(200.0, 0.0)).reps, 5 + 5 + 1 + 1 + 3);
     assert_eq!(ask(intensity(200.0, 100.0)).reps, 2);
@@ -263,14 +263,16 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
     let table = HistoryTable {
         name: "old.csv".into(),
         content: TableContent::Text {
-            text: "date,exercise,weight kg,seconds\n2025-12-15,Squat,100,60\n".into(),
+            text: "date,exercise,weight,seconds\n2025-12-15,Squat,100kg,60\n".into(),
         },
         order: DateOrder::Clear,
         unit: None,
         columns: vec![],
     };
     let request = Request::ImportHistory { tables: vec![table], offset_minutes: 0 };
-    assert!(matches!(core.answer(request), Response::HistoryPreview(done) if done.new.len() == 1));
+    assert!(
+        matches!(core.answer(request), Response::HistoryPreview(done) if done.added.len() == 1)
+    );
     let review = reviewed(&mut core, period(date(11), date(17), None, 0));
     assert_eq!(counts(&review.now), (1, 1, 0, 0, kg(0.0)));
     let Response::IntensityReview(review) = core.answer(intensity(200.0, 0.0)) else { panic!() };
@@ -304,43 +306,40 @@ fn sets_that_went_another_way_wait_to_be_looked_at() {
     let mut core = core();
     start_with(&mut core, "r", GZCLP, &[("squat", 100.0), ("bench", 80.0)]);
     let view = start_workout(&mut core, "w", Some(0));
-    // The squat: warm-ups, then work sets of which the last is for as many reps as go.
-    let work: Vec<_> = view.entries[0].sets.iter().filter(|set| set.role == Role::Work).collect();
-    assert!(work.len() >= 5, "{}", work.len());
+    let entries = view.entries.iter();
+    let work: Vec<_> =
+        entries.flat_map(|entry| &entry.sets).filter(|set| set.role == Role::Work).collect();
     let id = |at: usize| work[at].id.clone();
-    let planned = work[0].planned.as_ref().unwrap().clone();
-    let weight = weight_for(&planned);
-    let reps = reps_for(planned.reps);
+    let planned = |at: usize| work[at].planned.as_ref().unwrap();
+    let weight = weight_for(planned(0));
+    let reps = reps_for(planned(0).reps);
     let done = |weight: Weight, reps| DoneSet { weight: Some(weight), reps, rpe: None };
     let record = |at: usize, done| Change::Record { set: id(at), done };
-    let last = work.len() - 1;
-    let mut changes: Vec<Change> = (0..last).map(|at| record(at, done(weight, reps))).collect();
+    let mut changes = as_planned(&view);
     // More than planned where the program asks for as many as go is no deviation.
-    let most = reps_for(work[last].planned.as_ref().unwrap().reps);
-    changes.push(record(last, done(weight, most + 4)));
-    // The other exercises: out of this workout.
-    for entry in &view.entries[1..] {
-        changes.push(Change::Skip { entry: entry.id.clone(), skipped: true });
-    }
-    changes.push(Change::Finish);
+    let most = (0..work.len()).find(|&at| matches!(planned(at).reps, Reps::Amrap { .. })).unwrap();
+    let more = done(weight_for(planned(most)), reps_for(planned(most).reps) + 4);
+    changes.extend([record(most, more), Change::Finish]);
     said(&mut core, "w", "all", changes);
     let empty = queue(&mut core, QueueFilter::All);
     assert_eq!((empty.all, empty.deviations, empty.notes, empty.sets.len()), (0, 0, 0, 0));
 
     // Lighter, fewer reps, not done, a note, and not to the standard.
     let lighter = kg(weight.value - 5.0);
+    let [lift, note] = [most + 1, most + 2];
+    assert!(most >= 2, "a lift has more than two sets");
     let low = Observed { standard_met: Some(false), ..seen(None, None, "") };
     let changes = vec![
         record(0, done(lighter, reps)),
         record(1, done(weight, reps + 1)),
-        Change::Clear { set: id(2) },
-        Change::NoteSet { set: id(3), text: "fast".into() },
-        observe(&id(last), low.clone()),
+        Change::Clear { set: id(most) },
+        Change::NoteSet { set: id(lift), text: "fast".into() },
+        observe(&id(note), low.clone()),
     ];
     said(&mut core, "w", "other", changes);
     let all = queue(&mut core, QueueFilter::All);
     assert_eq!((all.all, all.deviations, all.notes), (5, 4, 1));
-    assert_eq!(ids(&all), [id(0), id(1), id(2), id(3), id(last)]);
+    assert_eq!(ids(&all), [id(0), id(1), id(most), id(lift), id(note)]);
     let first = &all.sets[0];
     assert_eq!(
         first.planned,
@@ -350,9 +349,9 @@ fn sets_that_went_another_way_wait_to_be_looked_at() {
     assert_eq!((first.workout.as_str(), first.exercise.id.as_str()), ("w", "squat"));
     assert_eq!((all.sets[2].done, all.sets[3].note.as_str()), (None, "fast"));
     assert_eq!((all.sets[4].observed.clone(), all.sets[3].deviates), (low, false));
-    assert_eq!(ids(&queue(&mut core, QueueFilter::Notes)), [id(3)]);
+    assert_eq!(ids(&queue(&mut core, QueueFilter::Notes)), [id(lift)]);
     let deviations = queue(&mut core, QueueFilter::Deviations);
-    assert_eq!(ids(&deviations), [id(0), id(1), id(2), id(last)]);
+    assert_eq!(ids(&deviations), [id(0), id(1), id(most), id(note)]);
 
     // Looked at: it is gone, and comes back when it is changed.
     let left = mark(&mut core, Some(vec![first.key.clone()]), QueueFilter::All);

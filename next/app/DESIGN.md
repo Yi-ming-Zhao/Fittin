@@ -428,7 +428,8 @@ or the one that is running). Every change is kept on the device at once; coming 
   Replace and Delete. Delete has no question, only Undo.
 - **Sets** are a table (sets × reps, weight, RPE) with number keys docked under it, or text
   ("wu 1x5 50%, 1x1 @8, 4x3 -10%"). The text is checked while typing: a line under it says what
-  is wrong and the place is underlined; what was typed stays.
+  is wrong and the place is underlined; what was typed stays. What follows a set without a rest
+  is a line under its row ("then 8 at −25%"); it is set in the options of the row.
 - **How the weight moves** is one sentence and a choice of patterns (stays, add when done, reps
   first, steps as in GZCLP, by RPE, with the max). "Own rules" opens the full rules, a page
   further in.
@@ -438,8 +439,7 @@ or the one that is running). Every change is kept on the device at once; coming 
 ### 4.2c Free training
 From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
 first); then a card per exercise: name, last time, and sets × reps and weight already filled
-in from it. Sets have − and +, reps and weight open the pads. One primary button, "Start
-training". The list is kept until it is started. A free workout that is open is gone on with
+in from it; each is a cell that opens its pad. One primary button, "Start training". The list is kept until it is started. A free workout that is open is gone on with
 instead. The plan does not move.
 
 ### 4.3 Session

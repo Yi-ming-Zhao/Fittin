@@ -9,6 +9,7 @@ import '../../../app/state.dart';
 import '../../../bridge/core.dart';
 import '../../../design/design.dart';
 import '../../../widgets/set_sheets.dart' show showRpePicker;
+import '../plan_words.dart';
 import '../plans_strings.dart';
 import 'editor_strings.dart';
 import 'editor_words.dart';
@@ -31,6 +32,7 @@ class SetsTable extends StatelessWidget {
     required this.cursor,
     required this.wrong,
     required this.onCell,
+    required this.onDrops,
     required this.onMore,
     required this.onWarmup,
     required this.activeRow,
@@ -44,6 +46,9 @@ class SetsTable extends StatelessWidget {
   /// The rows with something to fix.
   final Set<int> wrong;
   final ValueChanged<SetCursor> onCell;
+
+  /// Opens what follows the sets of a row without a rest.
+  final ValueChanged<int> onDrops;
   final VoidCallback onMore;
   final VoidCallback onWarmup;
 
@@ -97,6 +102,7 @@ class SetsTable extends StatelessWidget {
               cursor: cursor?.group == i ? cursor : null,
               wrong: wrong.contains(i),
               onCell: onCell,
+              onDrops: () => onDrops(i),
             ),
           if (groups.isEmpty)
             Padding(
@@ -144,6 +150,7 @@ class _Row extends StatelessWidget {
     required this.cursor,
     required this.wrong,
     required this.onCell,
+    required this.onDrops,
   });
 
   final int index;
@@ -154,6 +161,7 @@ class _Row extends StatelessWidget {
   final SetCursor? cursor;
   final bool wrong;
   final ValueChanged<SetCursor> onCell;
+  final VoidCallback onDrops;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +214,7 @@ class _Row extends StatelessWidget {
       _ => load.value,
     };
     final rpe = group.rpe;
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
@@ -280,6 +288,34 @@ class _Row extends StatelessWidget {
           ),
         ],
       ),
+    );
+    final drops = dropsText(s, group.drops);
+    if (drops == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        Pressable(
+          key: Key('drops-$index'),
+          onTap: onDrops,
+          haptic: Haptic.selection,
+          borderRadius: BorderRadius.circular(Radii.inner),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Targets.min),
+            padding: const EdgeInsets.only(left: _tag + Space.x2, right: Space.x2, bottom: 6),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                Icon(Icons.south_east_rounded, size: 16, color: t.fgMuted),
+                const SizedBox(width: Space.x2),
+                Expanded(
+                  child: Text(drops, style: type.label.copyWith(color: t.fgDim)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

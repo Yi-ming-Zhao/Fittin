@@ -141,6 +141,22 @@ TrackView? trackOf(ProgramView program, String? id) {
   return null;
 }
 
+/// What follows a set without a rest: "then 8 at −25%, 12 at 15 kg". Null when nothing does.
+String? dropsText(Strings s, List<DropForm> drops) {
+  if (drops.isEmpty) return null;
+  final parts = [
+    for (final DropForm(:reps, :load) in drops)
+      s.ps('dropPart', {'reps': reps, 'load': dropLoadText(load)}),
+  ];
+  return s.ps('dropsThen', {'drops': parts.join(s.ps('dropComma'))});
+}
+
+String dropLoadText(DropLoadForm load) => switch (load) {
+  DropLoadFormLess(:final percent) => '−${number1(percent)}%',
+  DropLoadFormFixed(:final weight) => weightText(weight),
+  _ => '?',
+};
+
 /// Where the weight of a group comes from.
 ///
 /// [first] is for the first workout itself: "85% of your 5RM", not "Starts at …".
@@ -267,7 +283,9 @@ List<SetLine> setLines(Strings s, ProgramView program, SlotView slot) {
           last.min == reps.reps &&
           next.sets == 1 &&
           next.load == group.load &&
-          next.rpe == group.rpe) {
+          next.rpe == group.rpe &&
+          group.drops.isEmpty &&
+          next.drops.isEmpty) {
         sets += 1;
         reps = last;
         notes.add(s.ps('lastAmrap'));
@@ -275,6 +293,7 @@ List<SetLine> setLines(Strings s, ProgramView program, SlotView slot) {
       }
     }
     if (reps is RepsAmrap && notes.isEmpty) notes.add(s.ps('amrap'));
+    if (dropsText(s, group.drops) case final drops?) notes.add(drops);
     final rpe = group.rpe;
     var load = loadText(s, program, slot, group);
     if (rpe != null) {

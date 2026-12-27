@@ -90,6 +90,7 @@ fn loose_spelling_is_read_and_printed_in_the_standard_one() {
         ("3x5 225 Lbs @ 8", "3x5 225lb"), // the RPE is checked below
         ("WU 2x5 60 %w", "wu 2x5 60%w"),
         ("3x5 85 %", "3x5 85%"),
+        ("3x5 -10 %", "3x5 -10%"),
         ("3x5 @8 85%", "3x5 85% @8"),
         ("3x5 085.50%", "3x5 85.5%"),
         ("3x5 000000100kg", "3x5 100kg"),

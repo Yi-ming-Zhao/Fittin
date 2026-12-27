@@ -241,6 +241,8 @@ pub fn responses() -> Vec<(&'static str, Response)> {
                 exercises: FileCount { all: 2, added: 1 },
                 gyms: FileCount { all: 1, added: 1 },
                 palettes: FileCount { all: 0, added: 0 },
+                measurements: FileCount { all: 90, added: 2 },
+                cardio: FileCount { all: 8, added: 0 },
                 missing: 4,
                 nothing_here: false,
             }),

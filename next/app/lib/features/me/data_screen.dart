@@ -14,6 +14,8 @@ import '../cardio/routes_screen.dart';
 import 'import_sheet.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
+import 'table_strings.dart';
+import 'tables_screen.dart';
 
 class DataScreen extends StatefulWidget {
   const DataScreen({super.key});
@@ -153,6 +155,16 @@ class _DataScreenState extends State<DataScreen> {
               sub: s.ms('importSub'),
               trailing: _reading ? const _Turning() : null,
               onTap: _reading ? null : _import,
+            ),
+            SettingsRow(
+              key: const Key('import-tables'),
+              icon: Icons.playlist_add_rounded,
+              label: TableWords(s).title,
+              sub: TableWords(s).rowSub,
+              onTap: () async {
+                final added = await openPage<bool>(context, const TablesScreen());
+                if (added ?? false) await _load();
+              },
             ),
           ],
         ),
