@@ -14,9 +14,9 @@ import '../../widgets/set_details.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import 'rest.dart';
+import 'plates_sheet.dart';
 import 'rest_sheet.dart';
 import 'session_screen.dart';
-import 'slot_button.dart';
 
 /// The pill of a set: "SET 1 / 4", "WARM-UP 2 / 3".
 String pillText(Strings s, EntryView entry, SetView set) {
@@ -57,10 +57,11 @@ bool differsFromPlan(SetView set, Weight? weight, int? reps) {
 }
 
 /// "102.5 kg × 5 @8" as the plan has it, or what it asks for without a weight.
-String planShort(Strings s, SetView set) {
+/// With [hideRpe] "@—": the lifter rates the set before seeing what was planned.
+String planShort(Strings s, SetView set, {bool hideRpe = false}) {
   final planned = set.planned!;
   final weight = targetWeight(planned.target);
-  final rpe = planned.rpe == null ? '' : ' @${number(planned.rpe!)}';
+  final rpe = planned.rpe == null ? '' : ' @${hideRpe ? '—' : number(planned.rpe!)}';
   final reps = repsText(s, planned.reps);
   final then = planned.drops.isEmpty
       ? ''
@@ -172,7 +173,14 @@ class SetCardBody extends StatelessWidget {
             child: _Head(state: state, found: found, rest: rest),
           ),
           if (!panel) _PlanAndLast(state: state, found: found),
-          if (draws) Expanded(child: _Stage(drawing: (room) => _drawing(context, room)!)),
+          if (!panel && state.repeatable(found) != null) _Repeat(state: state, found: found),
+          if (draws)
+            Expanded(
+              child: _Stage(
+                drawing: (room) => _drawing(context, room)!,
+                onTap: shownPlates(set) == null ? null : () => showPlates(context, set),
+              ),
+            ),
           // Without a drawing the numbers have the room to themselves.
           if (draws || low) numbers else Expanded(child: Center(child: numbers)),
           SizedBox(height: compact ? Space.x1 : Space.x2),
@@ -259,24 +267,61 @@ class SetCardBody extends StatelessWidget {
 
 /// The equipment in the middle of the room it has.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.drawing});
+  const _Stage({required this.drawing, required this.onTap});
 
   final Widget Function(double room) drawing;
+
+  /// For plates: which ones, and what changes since the last set.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => box.maxHeight < 50
         ? const SizedBox.shrink()
-        : Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: box.maxWidth,
-                child: Center(child: drawing(box.maxHeight)),
+        : Pressable(
+            key: const Key('drawing'),
+            onTap: onTap,
+            haptic: Haptic.selection,
+            overlay: false,
+            pressedScale: 0.99,
+            tooltip: onTap == null ? null : context.s.ss('platesTitle'),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: Center(child: drawing(box.maxHeight)),
+                ),
               ),
             ),
           ),
   );
+}
+
+/// "Same as last set: 102.5 kg × 5": one tap fills the card, and logs nothing.
+class _Repeat extends StatelessWidget {
+  const _Repeat({required this.state, required this.found});
+
+  final SessionState state;
+  final Found found;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final last = state.repeatable(found)!;
+    final reps = state.repeatsReps(found.set) ? ' × ${last.reps}' : '';
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: FittinChip(
+          key: const Key('same-as-last'),
+          icon: Icons.replay_rounded,
+          label: s.ss('sameAsLast', {'what': '${weightText(last.weight!)}$reps'}),
+          onTap: () => state.repeatLast(found.set.id),
+        ),
+      ),
+    );
+  }
 }
 
 // ---- The top of the card ----
@@ -315,6 +360,19 @@ class _Head extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: RestClock(rest: rest),
             ),
+          ),
+        ),
+      );
+    } else if (state.app.heldRest?.workout == state.widget.workoutId) {
+      right = Align(
+        alignment: Alignment.centerRight,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: FittinChip(
+            key: const Key('rest-start'),
+            icon: Icons.play_arrow_rounded,
+            label: s.ss('restStart'),
+            onTap: state.app.restartRest,
           ),
         ),
       );
@@ -436,6 +494,7 @@ class _PlanAndLast extends StatelessWidget {
     final last = lastDone(found.entry, set);
     if (set.planned == null && last == null) return const SizedBox.shrink();
     final differs = differsFromPlan(set, state.weightOf(set), state.repsOf(set));
+    final hidden = state.hidesTarget(set);
     final quiet = type.label.copyWith(color: t.fgMuted, fontFeatures: type.numInline.fontFeatures);
     Widget side(Key key, String words, VoidCallback onTap, Alignment align, Widget child) =>
         Pressable(
@@ -466,7 +525,7 @@ class _PlanAndLast extends StatelessWidget {
             Flexible(
               child: side(
                 const Key('prescribed'),
-                '${s.ss('prescribed')} ${planShort(s, set)}. ${s.t('whyWeight')}',
+                '${s.ss('prescribed')} ${planShort(s, set, hideRpe: hidden)}. ${s.t('whyWeight')}',
                 () => state.showWhyOf(set.id),
                 Alignment.centerLeft,
                 Row(
@@ -474,7 +533,7 @@ class _PlanAndLast extends StatelessWidget {
                   children: [
                     Text('${s.ss('prescribed')} ', style: quiet),
                     Text(
-                      planShort(s, set),
+                      planShort(s, set, hideRpe: hidden),
                       style: quiet.copyWith(
                         color: differs ? t.accent : t.fgDim,
                         fontWeight: differs ? FontWeight.w600 : FontWeight.w500,
@@ -679,6 +738,13 @@ class SetRpe extends StatelessWidget {
     final (:entry, :set) = found;
     final rpe = state.rpeOf(set);
     final done = set.done;
+    final planned = set.planned?.rpe;
+    // Rated first: only now what was planned.
+    final meaning = rpe == null
+        ? s.ss(done == null ? 'rpeLater' : 'rpeAsk')
+        : state.app.ratesFirst && planned != null
+        ? s.ss('rpeBoth', {'you': number(rpe), 'plan': number(planned)})
+        : rpeMeaning(s, rpe);
     final String which;
     if (shown?.set.id == set.id || done == null) {
       which = s.ss('menuSet');
@@ -716,7 +782,8 @@ class SetRpe extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  rpe != null ? rpeMeaning(s, rpe) : s.ss(done == null ? 'rpeLater' : 'rpeAsk'),
+                  meaning,
+                  key: const Key('rpe-meaning'),
                   maxLines: 1,
                   style: type.label.copyWith(color: rpe == null ? t.fgDim : t.fg),
                 ),

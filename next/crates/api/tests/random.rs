@@ -906,6 +906,12 @@ fn run_request(random: &mut Random, world: &mut World, which: usize) -> Request 
             let id = command_id(random, world, &workout);
             Request::ReleaseWorkout { workout, id }
         }
+        23 if random.one_in(2) => {
+            let workout = world.workout(random);
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            let set = one_of(random, &sets.unwrap_or_default());
+            Request::CheckWeight { workout, set, typed: weight(random) }
+        }
         23 => Request::PreviewRelease { workout: world.workout(random) },
         25 => Request::SetWarmUps {
             exercise: random.pick(&["squat", "leg_press", "nope"]).into(),
@@ -1327,6 +1333,7 @@ fn name(request: &Request) -> &'static str {
         Request::SyncAnswer { .. } => "SyncAnswer",
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
+        Request::CheckWeight { .. } => "CheckWeight",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1496,7 +1503,7 @@ fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
 }
 
 /// How many kinds of requests and of changes a random run sends.
-const REQUESTS: usize = 147;
+const REQUESTS: usize = 148;
 const CHANGES: usize = 25;
 
 /// Whether every request that this core can answer was answered, and every change was done.
