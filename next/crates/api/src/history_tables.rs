@@ -96,7 +96,7 @@ impl Core {
         };
         let preview = HistoryPreview {
             tables: checks,
-            new: cards(&sorted.new),
+            added: cards(&sorted.new),
             same: sorted.same,
             kept: cards(&sorted.kept),
             unknown: unknown.into_iter().collect(),

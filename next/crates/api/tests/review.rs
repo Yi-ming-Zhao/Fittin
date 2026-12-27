@@ -270,7 +270,9 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
         columns: vec![],
     };
     let request = Request::ImportHistory { tables: vec![table], offset_minutes: 0 };
-    assert!(matches!(core.answer(request), Response::HistoryPreview(done) if done.new.len() == 1));
+    assert!(
+        matches!(core.answer(request), Response::HistoryPreview(done) if done.added.len() == 1)
+    );
     let review = reviewed(&mut core, period(date(11), date(17), None, 0));
     assert_eq!(counts(&review.now), (1, 1, 0, 0, kg(0.0)));
     let Response::IntensityReview(review) = core.answer(intensity(200.0, 0.0)) else { panic!() };
