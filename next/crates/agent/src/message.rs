@@ -157,9 +157,6 @@ pub fn title(text: &str) -> String {
         return line.to_string();
     }
     let cut: String = line.chars().take(MOST).collect();
-    let cut = match cut.rsplit_once(' ') {
-        Some((words, _)) if !words.is_empty() => words,
-        _ => &cut,
-    };
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(words, _)| words);
     format!("{}…", cut.trim_end_matches([',', '，', ' ']))
 }

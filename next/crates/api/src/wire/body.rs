@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Weight, WeightUnit};
+use super::{Date, Weight, WeightUnit};
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LengthUnit {
@@ -116,4 +116,83 @@ pub struct PhotoCard {
     /// What the lifter weighed then, in the unit of the body page: the measurement nearest to
     /// it, at most three days away.
     pub weight: Option<f64>,
+}
+
+/// Where a number of a check-in comes from.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadingSource {
+    /// What the lifter says.
+    Own,
+    /// Read off a watch, a ring or a strap.
+    Device,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
+pub struct Reading {
+    pub value: f64,
+    pub source: ReadingSource,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BodyPart {
+    Shoulder,
+    Back,
+    Elbow,
+    Hip,
+    Knee,
+    Other,
+}
+
+/// How the lifter slept and feels on a day. Everything is optional.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CheckInForm {
+    /// From 1 to 5, like the next two.
+    pub sleep_quality: Option<u32>,
+    pub energy: Option<u32>,
+    pub recovery: Option<u32>,
+    /// From 0 to 10.
+    pub discomfort: Option<u32>,
+    /// Where it hurts and what set it off, at most 240 characters. Both are only kept with a
+    /// discomfort above 0.
+    pub part: Option<BodyPart>,
+    pub trigger: String,
+    /// More than 0 and at most 24.
+    pub sleep_hours: Option<Reading>,
+    /// Beats a minute, at most 300.
+    pub resting_heart_rate: Option<Reading>,
+    /// Heart rate variability in milliseconds, at most 3000.
+    pub hrv: Option<Reading>,
+}
+
+/// An entry that asks for an adult's yes. Its words are only read when it is opened.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrivateKind {
+    Cycle,
+    Postpartum,
+    Medication,
+    Supplements,
+}
+
+/// The check-in of a day. It is on this device only: not synced, in no backup and no file,
+/// and the assistant cannot read it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct CheckInView {
+    pub day: Date,
+    pub form: CheckInForm,
+    /// Which private entries there are.
+    pub private: Vec<PrivateKind>,
+    /// The days beside this one. There is no next one after today.
+    pub before: Date,
+    pub after: Option<Date>,
+}
+
+/// Why a check-in cannot be saved.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckInProblem {
+    Scale,
+    Discomfort,
+    Words,
+    SleepHours,
+    HeartRate,
+    Hrv,
 }

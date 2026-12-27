@@ -86,8 +86,8 @@ pub fn fit(messages: &[Message], room: usize) -> Option<Fitted> {
             dropped.push(first(text, KEPT_QUESTION));
         }
         from += 1;
-        // A question goes with its whole answer.
-        while from < question && !matches!(messages[from].said, Said::Lifter { .. }) {
+        // A question goes with its whole answer; the last question ends that.
+        while !matches!(messages[from].said, Said::Lifter { .. }) {
             total -= size(&messages[from]);
             from += 1;
         }

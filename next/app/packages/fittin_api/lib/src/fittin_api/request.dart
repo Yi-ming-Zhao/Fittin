@@ -178,6 +178,11 @@ abstract class Request {
       case 166: return RequestProgramPage.load(deserializer);
       case 167: return RequestDayEvent.load(deserializer);
       case 168: return RequestCheckWeight.load(deserializer);
+      case 169: return RequestCheckIn.load(deserializer);
+      case 170: return RequestSaveCheckIn.load(deserializer);
+      case 171: return RequestPrivateEntry.load(deserializer);
+      case 172: return RequestSavePrivateEntry.load(deserializer);
+      case 173: return RequestClearCheckIn.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -11050,5 +11055,391 @@ class RequestCheckWeight extends Request {
     }());
 
     return fullString ?? 'RequestCheckWeight';
+  }
+}
+
+@immutable
+class RequestCheckIn extends Request {
+  const RequestCheckIn({
+    this.day,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestCheckIn load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestCheckIn(
+      day: TraitHelpers.deserializeOptionDate(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date? day;
+  final int offsetMinutes;
+
+  RequestCheckIn copyWith({
+    Date? Function()? day,
+    int? offsetMinutes,
+  }) {
+    return RequestCheckIn(
+      day: day == null ? this.day : day(),
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(169);
+    TraitHelpers.serializeOptionDate(day, serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestCheckIn
+      && day == other.day
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        day,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'day: $day, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestCheckIn';
+  }
+}
+
+@immutable
+class RequestSaveCheckIn extends Request {
+  const RequestSaveCheckIn({
+    required this.day,
+    required this.form,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestSaveCheckIn load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSaveCheckIn(
+      day: Date.deserialize(deserializer),
+      form: CheckInForm.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date day;
+  final CheckInForm form;
+  final int offsetMinutes;
+
+  RequestSaveCheckIn copyWith({
+    Date? day,
+    CheckInForm? form,
+    int? offsetMinutes,
+  }) {
+    return RequestSaveCheckIn(
+      day: day ?? this.day,
+      form: form ?? this.form,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(170);
+    day.serialize(serializer);
+    form.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSaveCheckIn
+      && day == other.day
+      && form == other.form
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        day,
+        form,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'day: $day, '
+        'form: $form, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSaveCheckIn';
+  }
+}
+
+@immutable
+class RequestPrivateEntry extends Request {
+  const RequestPrivateEntry({
+    required this.day,
+    required this.kind,
+  }) : super();
+
+  static RequestPrivateEntry load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestPrivateEntry(
+      day: Date.deserialize(deserializer),
+      kind: PrivateKind.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date day;
+  final PrivateKind kind;
+
+  RequestPrivateEntry copyWith({
+    Date? day,
+    PrivateKind? kind,
+  }) {
+    return RequestPrivateEntry(
+      day: day ?? this.day,
+      kind: kind ?? this.kind,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(171);
+    day.serialize(serializer);
+    kind.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestPrivateEntry
+      && day == other.day
+      && kind == other.kind;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        day,
+        kind,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'day: $day, '
+        'kind: $kind'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestPrivateEntry';
+  }
+}
+
+@immutable
+class RequestSavePrivateEntry extends Request {
+  const RequestSavePrivateEntry({
+    required this.day,
+    required this.kind,
+    required this.text,
+    required this.adult,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestSavePrivateEntry load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSavePrivateEntry(
+      day: Date.deserialize(deserializer),
+      kind: PrivateKind.deserialize(deserializer),
+      text: deserializer.deserializeString(),
+      adult: deserializer.deserializeBool(),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date day;
+  final PrivateKind kind;
+  final String text;
+  final bool adult;
+  final int offsetMinutes;
+
+  RequestSavePrivateEntry copyWith({
+    Date? day,
+    PrivateKind? kind,
+    String? text,
+    bool? adult,
+    int? offsetMinutes,
+  }) {
+    return RequestSavePrivateEntry(
+      day: day ?? this.day,
+      kind: kind ?? this.kind,
+      text: text ?? this.text,
+      adult: adult ?? this.adult,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(172);
+    day.serialize(serializer);
+    kind.serialize(serializer);
+    serializer.serializeString(text);
+    serializer.serializeBool(adult);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSavePrivateEntry
+      && day == other.day
+      && kind == other.kind
+      && text == other.text
+      && adult == other.adult
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        day,
+        kind,
+        text,
+        adult,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'day: $day, '
+        'kind: $kind, '
+        'text: $text, '
+        'adult: $adult, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSavePrivateEntry';
+  }
+}
+
+@immutable
+class RequestClearCheckIn extends Request {
+  const RequestClearCheckIn({
+    required this.day,
+    required this.offsetMinutes,
+  }) : super();
+
+  static RequestClearCheckIn load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestClearCheckIn(
+      day: Date.deserialize(deserializer),
+      offsetMinutes: deserializer.deserializeInt32(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final Date day;
+  final int offsetMinutes;
+
+  RequestClearCheckIn copyWith({
+    Date? day,
+    int? offsetMinutes,
+  }) {
+    return RequestClearCheckIn(
+      day: day ?? this.day,
+      offsetMinutes: offsetMinutes ?? this.offsetMinutes,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(173);
+    day.serialize(serializer);
+    serializer.serializeInt32(offsetMinutes);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestClearCheckIn
+      && day == other.day
+      && offsetMinutes == other.offsetMinutes;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        day,
+        offsetMinutes,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'day: $day, '
+        'offsetMinutes: $offsetMinutes'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestClearCheckIn';
   }
 }
