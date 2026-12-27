@@ -58,7 +58,9 @@ tests really test something:
   Fix one by adding the missing test, or by deleting code that cannot matter. Only a bug
   that behaves exactly like the real code may be skipped, in `.cargo/mutants.toml`, with
   the reason next to it. Each crate's own tests must catch its bugs: a mutant in `plan`
-  runs only the `plan` tests.
+  runs only the `plan` tests. A whole run takes hours, so it has its own workflow
+  (`next-mutants.yml`): it starts on `main`, and on a branch when the commit message
+  contains `[mutants]`. Run it before a merge.
 
 ## Where to look
 

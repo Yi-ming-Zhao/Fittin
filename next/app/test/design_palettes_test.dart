@@ -112,7 +112,9 @@ void main() {
         'over and the accent': (theme.restOver, theme.accent),
       };
       for (final MapEntry(key: pair, value: (a, b)) in pairs.entries) {
-        expect(looksApart(a, b), isTrue, reason: '$name: $pair');
+        final light = theme.brightness == Brightness.light;
+        final least = light && pair == 'over and the accent' ? overFromAccent : 0.095;
+        expect(looksApart(a, b, least: least), isTrue, reason: '$name: $pair');
       }
       for (final color in [theme.restWithin, theme.restOver]) {
         // Small numbers are written in them.
