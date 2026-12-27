@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:fittin/app/ids.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/summary/share_card.dart';
 import 'package:fittin/features/summary/summary_screen.dart';
@@ -16,18 +17,22 @@ import 'package:material_ui/material_ui.dart';
 import 'helpers.dart';
 
 extension on Harness {
+  Future<void> showSummary(WorkoutView view) async {
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    final summary = MaterialPageRoute<void>(
+      builder: (_) => SummaryScreen(workoutId: view.id, initial: view),
+    );
+    unawaited(navigator.push(summary));
+    await settle();
+  }
+
   /// Days of the program until one has a record, on its summary.
   Future<WorkoutView> toRecord() async {
     await startProgram();
     for (var day = 0; day < 8; day++) {
       final view = await finishDay();
       if (view.records.isEmpty) continue;
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-      final summary = MaterialPageRoute<void>(
-        builder: (_) => SummaryScreen(workoutId: view.id, initial: view),
-      );
-      unawaited(navigator.push(summary));
-      await settle();
+      await showSummary(view);
       return view;
     }
     throw StateError('no record in eight days');
@@ -35,6 +40,52 @@ extension on Harness {
 }
 
 void main() {
+  testWidgets('each set of an exercise: done with its estimate, or left out', (tester) async {
+    final app = await Harness.start(tester);
+    final run = (await app.startProgram()).run!;
+    final view = (await tester.runAsync(() async {
+      final open = await app.core.startWorkout(id: newId(), day: run.nextDay ?? 0);
+      final sets = open.entries.first.sets;
+      final warm = sets.first, work = sets.where((set) => set.role is RoleWork).toList();
+      return app.core.command(
+        workout: open.id,
+        id: newId(),
+        changes: [
+          ChangeRecord(
+            set: warm.id,
+            done: DoneSet(weight: warm.aimWeight, reps: 5),
+          ),
+          ChangeRecord(
+            set: work[0].id,
+            done: DoneSet(weight: kg(100), reps: 5, rpe: 8.5),
+          ),
+          ChangeRecord(
+            set: work[1].id,
+            done: DoneSet(weight: kg(90), reps: 5),
+          ),
+          ChangeSkipSet(set: work[2].id, skipped: true),
+          const ChangeFinish(),
+        ],
+      );
+    }))!;
+    await app.showSummary(view);
+    final sets = view.entries.first.sets;
+    final work = sets.where((set) => set.role is RoleWork).toList();
+    Finder of(SetView set, Finder what) =>
+        find.descendant(of: find.byKey(Key('set-${set.id}')), matching: what);
+    final best = find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label == app.state.s.su('bestSet'),
+    );
+    await app.show(find.byKey(Key('set-${work[2].id}')));
+    expect(of(work[0], find.text('100 × 5')), findsOneWidget, reason: screenText());
+    expect(of(work[0], find.text('8.5')), findsOneWidget);
+    expect(of(work[0], best), findsOneWidget);
+    expect(of(work[1], best), findsNothing);
+    expect(of(work[1], find.text('90 × 5')), findsOneWidget);
+    expect(of(work[2], find.text(app.t('leftOut'))), findsOneWidget);
+    expect(work[2].done, isNull);
+  });
+
   for (final language in ['en', 'zh']) {
     testWidgets('new records are named, with what was the best before: $language', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;

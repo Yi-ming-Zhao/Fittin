@@ -92,9 +92,9 @@ Not in this file:
 | SS-04 | Replace the exercise with another one | screens/active_session_screen.dart | session/session_sheets | `Change::Swap` | T | `app/test/session_test.dart::"the menu of an exercise: add a set, note, skip, bring back, move, swap"` | ✓ |
 | SS-05 | Replace after some sets: the done sets stay with the old exercise and the rest move (1.6 locked Replace once a set was resolved) | lib/src/application/active_session_provider.dart | session/session_sheets | `Change::Swap` | T | `crates/session/tests/changes.rs::a_swap_after_some_sets_keeps_them_with_their_exercise_and_moves_the_rest` | ✓ |
 | SS-06 | A bodyweight replacement drops the weights; the planned lift keeps its progress | lib/src/application/active_session_provider.dart | session/session_sheets | `Change::Swap` | T | `crates/session/tests/program.rs::swap_to_a_bodyweight_exercise_finishes_normally_and_the_lift_keeps_its_progress` | ✓ |
-| SS-07 | Exercise catalog sheet: search, equipment and muscle chips, rows with the equipment icon, "equipment · muscles" and a "custom" tag; 2.0+: without a search the ones like it come first for a swap, then those done lately | widgets/exercise_catalog_sheet.dart | session/exercise_picker | `Request::Exercises` (`query`, `equipment`, `muscle`), `Request::Choices`, `ExerciseCard` | T | `app/test/exercise_picker_test.dart::"for a swap the ones like it come first, then those done lately"`; `app/test/exercise_picker_test.dart::"a search and the filters, one on top of the other"`; `crates/api/tests/choices.rs` | ✓ |
+| SS-07 | Exercise catalog sheet: search, equipment and muscle chips, rows with the equipment icon, "equipment · muscles" and a "custom" tag; 2.0+: without a search the ones like it come first for a swap, then those done lately | widgets/exercise_catalog_sheet.dart | session/exercise_picker, widgets/exercise_finder | `Request::Exercises` (`query`, `equipment`, `muscle`), `Request::Choices`, `ExerciseCard` | T | `app/test/exercise_picker_test.dart::"for a swap the ones like it come first, then those done lately"`; `app/test/exercise_picker_test.dart::"a name that is known is found, one that is not can be added"`; `crates/api/tests/choices.rs` | ✓ |
 | SS-08 | KG/LB display toggle per exercise, only for kg or lb loads | screens/active_session_screen.dart | session/exercise_header | `Weight.unit`; planned: api display unit per entry | D | | |
-| SS-09 | A banner when saving the draft fails, with Retry | screens/active_session_screen.dart | session | `Failure::Storage` | D | | |
+| SS-09 | A banner when saving the draft fails, with Retry | screens/active_session_screen.dart | session/session_screen | `Failure::Storage` | D | `app/test/session_card_test.dart::"a set that could not be saved is said, and Try again saves it once"` | ✓ |
 | SS-10 | GZCLP instructions on the exercise: T1 5RM retest and T2 3×10 restart | screens/active_session_screen.dart | session/exercise_header | `EntryView.hint` | D | | |
 | SS-11 | A set without a known weight asks for one before it can be logged (1.6: a weight of 0 opened the weight dialog) | screens/active_session_screen.dart | session/set_card | `Target::Missing` | D | `app/test/session_test.dart::"an exercise of its own: typed, added with one set, recorded without a weight"` | ✓ |
 
@@ -156,18 +156,19 @@ Not in this file:
 |---|---|---|---|---|---|---|---|
 | SS-44 | Finish asks first ("Confirming will save this workout and advance the next workout plan"; 2.0: a sheet that lists the sets not done) | screens/active_session_screen.dart | session/session_sheets | `Change::Finish` | D | `app/test/session_card_test.dart::"finish says what is not done, keeps training on no, shows the summary on yes"` | ✓ |
 | SS-45 | Finishing runs the progression, loads the next day and refreshes Today, history and analytics | lib/src/application/active_session_provider.dart | session | `Change::Finish`, `WorkoutView.effects` | D | `crates/api/tests/effects.rs::a_good_day_of_gzclp_moves_its_weights_and_a_missed_one_its_stage` | ✓ |
-| SS-46 | 2.0+: A workout summary after Finish, with volume, sets done / total and top e1RM, and highlights only when real (PRs, stage changes); 1.6 showed only the snackbar "Workout saved. Next day loaded." | 2.0+ | history/summary | `WorkoutView`, `Effect::Stage`; planned: analytics volume, e1RM and PRs | D | | |
+| SS-46 | 2.0+: A workout summary after Finish, with volume, sets done / total and top e1RM, and highlights only when real (PRs, stage changes); 1.6 showed only the snackbar "Workout saved. Next day loaded." | 2.0+ | summary | `WorkoutView.totals`, `WorkoutView.records` | D | `app/test/summary_share_test.dart::"new records are named, with what was the best before: en"`; `app/test/session_card_test.dart::"finish says what is not done, keeps training on no, shows the summary on yes"`; `crates/analytics/tests/analytics.rs::a_new_record_beats_every_earlier_set_with_as_many_reps` | ✓ |
 | SS-47 | 2.0+: "What the program does with this": the next weight per lift, and questions about maxes with Yes / Not now | 2.0+ | history/summary | `Effect`, `Request::Decide` | D | `app/test/flow_test.dart::"a program from its start to what it does with the first day"`; `crates/api/tests/effects.rs::a_question_about_a_max_waits_for_the_lifters_answer` | ✓ |
-| SS-48 | 2.0+: Summary per exercise: # · weight × reps · RPE · e1RM; warm-ups dim, skipped sets struck through, the best set marked | 2.0+ | history/summary | `SetView` | D | | |
+| SS-48 | 2.0+: Summary per exercise: # · weight × reps · RPE · e1RM; warm-ups dim, skipped sets struck through, the best set marked | 2.0+ | summary | `SetView` | D | `app/test/summary_share_test.dart::"each set of an exercise: done with its estimate, or left out"` | ✓ |
 | SS-49 | 2.0+: The summary says when a week or the whole program is done | 2.0+ | history/summary | `Effect::WeekDone`, `Effect::ProgramDone` | D | `crates/api/tests/effects.rs::the_last_day_of_a_week_moves_on_and_the_last_week_ends_the_program` | ✓ |
 
 ### Weight tools
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| SS-50 | Weight tools sheet (from the session's calculator button or Me → "Open converter"): exercise name, kg/lb switch, weight input, converted value, default bar weight | widgets/weight_tools_sheet.dart | session/weight_tools | `core::units` | T | | |
-| SS-51 | Weight tools: plate loading for the weight, with what is left over when the plates cannot make it; "Use for current set" applies the value and the unit | widgets/weight_tools_sheet.dart | session/weight_tools | `Request::LoadBar`, `Request::Load`, `Change::Aim` | T | | |
+| SS-50 | Converter (from the set sheet, or Me): kg/lb switch, weight input, converted value, the nearest weight the gym can load | widgets/weight_tools_sheet.dart | me/converter_sheet | `Request::Convert` | T | `app/test/settings_test.dart::"kilograms become pounds, also the other way around"` | ✓ |
+| SS-51 | Converter: plate loading for the weight; "Use for this set" applies the value and the unit | widgets/weight_tools_sheet.dart | me/converter_sheet | `Request::Convert`, `Change::Aim` | T | `app/test/session_card_test.dart::"a weight in pounds from the converter goes to the set"` | ✓ |
 | SS-52 | (core) Plate breakdown with the 1.6 plates (kg 25 … 1.25, lb 45 … 2.5) and bars (20 kg, 45 lb), exact for every standard load, with the rest reported otherwise; kg ↔ lb conversion round-trips | lib/src/domain/weight_tools.dart | — | `core::plates`, `core::rack`, `core::units` | D | `crates/core/src/plates.rs::greedy_breakdown`; `crates/core/src/plates.rs::light_and_unreachable_loads`; `crates/core/tests/properties.rs::unit_conversion_round_trips` | |
+| SS-53 | 2.0+: Share a finished workout as a picture (1080 × 1440) or as text | 2.0+ | summary/share_sheet | — | D | `app/test/summary_share_test.dart::"a workout as a picture of 1080 × 1440, and as text"` | ✓ |
 
 ## 4. Free training
 
@@ -502,7 +503,7 @@ whose feature belongs to another step names that step.
 | XT-14 | "Gyms & plates": gym name, unit, empty bar, collar weight per side, plate stock (weight:quantity), load increment, machine setups (uprights, safeties, footrest, seat); "Clear gyms & use defaults" | widgets/gym_rack_settings.dart @1.7.1, lib/src/domain/gym_rack.dart @1.7.1 | me/gyms | `core::gym` (`Gym`, `Rack`, `PlateStock`); planned: api gym requests, library machine setups | T | | |
 | XT-15 | (core) Limited plate stock and counted collars change the loadable weight; a kg bar with lb plates is exact; a kg program in a lb gym gets lb plates; fixed dumbbells round to the nearest pair | lib/src/domain/gym_rack.dart @1.7.1 | — | `core::rack`, `core::equipment`, `Request::Load` | T | `crates/core/tests/rack.rs::limited_stock_changes_the_answer`; `crates/core/src/plates.rs::collars_are_part_of_the_load`; `crates/core/tests/rack.rs::a_kilogram_bar_with_pound_plates_is_exact`; `crates/api/tests/programs.rs::a_kilogram_program_in_a_pound_gym_is_loaded_with_pound_plates`; `crates/core/tests/equipment.rs::dumbbells_round_to_the_nearest_pair_and_stop_at_both_ends` | |
 | XT-16 | Bar assembly drawing: counted collars or uncounted spring clips; the whole bar, the sleeve and the collar in detail; a warning when the plates exceed the sleeve; fixed dumbbells get their own drawing without barbell controls | widgets/strength_hardware.dart @1.7.1, lib/src/domain/equipment_geometry.dart @1.7.1 | design/plate_bar, design/dumbbell_glyph | `Plates.collar_each`, `Plates.both_sides` | T | | |
-| XT-17 | The weight tools show the loadable weight for the current gym | widgets/weight_tools_sheet.dart @1.7.1 | session/weight_tools | `Request::Load` | T | | |
+| XT-17 | The converter shows the weight the current gym can load | widgets/weight_tools_sheet.dart @1.7.1 | me/converter_sheet | `Request::Convert` (`Converted.loaded`) | T | `app/test/session_card_test.dart::"a weight in pounds from the converter goes to the set"`; `app/test/settings_test.dart::"kilograms become pounds, also the other way around"` | ✓ |
 
 ### Drop segments
 
@@ -569,7 +570,7 @@ Rows per section and per step, and how many rows already name a test. Nothing is
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Shell and startup | 12 |  |  |  |  | 3 |  | 1 |  | 16 | 2 |
 | Today | 13 | 3 | 5 |  |  |  |  |  |  | 21 | 1 |
-| Session | 46 | 6 |  |  |  |  |  |  |  | 52 | 43 |
+| Session | 47 | 6 |  |  |  |  |  |  |  | 53 | 49 |
 | Free training |  | 5 |  |  |  |  |  |  |  | 5 | 1 |
 | Plans | 14 | 20 |  |  |  |  |  |  |  | 34 | 7 |
 | History and records | 9 | 7 |  |  |  |  |  |  |  | 16 | 8 |

@@ -16,6 +16,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_channel.dart';
 import 'helpers.dart';
 
 extension on Harness {
@@ -464,6 +465,22 @@ void main() {
     await app.tap(find.byKey(Key('set-row-${sets[2].id}')));
     await app.more('skip');
     expect((await app.sets(workout))[2].skipped, isTrue);
+  });
+
+  testWidgets('a set that could not be saved is said, and Try again saves it once', (tester) async {
+    late FailingChannel failing;
+    final app = await Harness.start(tester, wrap: (real) => failing = FailingChannel(real));
+    final workout = await app.openDay();
+    failing.failures = 1;
+    await app.tap(find.byKey(const Key('done')));
+    expect(find.text(app.t('errStorage')), findsWidgets, reason: screenText());
+    expect((await app.sets(workout)).first.done, isNull);
+    await app.tap(
+      find.descendant(of: find.byType(Toast), matching: find.text(app.t('retry'))).last,
+    );
+    final sets = await app.sets(workout);
+    expect([for (final set in sets) set.done != null].where((done) => done), hasLength(1));
+    expect(sets.first.done, isNotNull);
   });
 
   testWidgets('finish says what is not done, keeps training on no, shows the summary on yes', (
