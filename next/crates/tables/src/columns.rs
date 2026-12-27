@@ -148,9 +148,12 @@ impl Columns {
     }
 
     /// What is missing that every row needs, or is in the same column as something else that
-    /// every row needs.
+    /// every row needs. Seconds can stand in place of reps.
     pub fn missing(&self) -> Vec<Field> {
-        let at = |field: &Field| self.get(*field);
+        let at = |field: &Field| match field {
+            Field::Reps => self.get(Field::Reps).or(self.get(Field::Seconds)),
+            other => self.get(*other),
+        };
         let twice = |field: &Field| {
             Field::REQUIRED.iter().any(|other| other != field && at(other) == at(field))
         };

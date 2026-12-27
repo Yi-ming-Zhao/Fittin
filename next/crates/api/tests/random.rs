@@ -46,6 +46,8 @@ impl Random {
 #[derive(Default)]
 struct Known {
     sets: Vec<String>,
+    /// Those that the lifter added.
+    own: Vec<String>,
     entries: Vec<String>,
     commands: Vec<String>,
 }
@@ -86,7 +88,8 @@ impl World {
         let known = self.workouts.entry(view.id.clone()).or_default();
         known.entries = view.entries.iter().map(|entry| entry.id.clone()).collect();
         let sets = view.entries.iter().flat_map(|entry| &entry.sets);
-        known.sets = sets.map(|set| set.id.clone()).collect();
+        known.sets = sets.clone().map(|set| set.id.clone()).collect();
+        known.own = sets.filter(|set| set.planned.is_none()).map(|set| set.id.clone()).collect();
     }
 
     fn workout(&self, random: &mut Random) -> String {
@@ -161,6 +164,7 @@ fn new_id(random: &mut Random, world: &mut World, taken: &[String]) -> String {
 }
 
 fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
+    let own = world.workouts.get(workout).map(|known| known.own.clone()).unwrap_or_default();
     let (sets, entries, commands) = match world.workouts.get(workout) {
         Some(known) => (known.sets.clone(), known.entries.clone(), known.commands.clone()),
         None => Default::default(),
@@ -232,7 +236,7 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
         22 if random.one_in(3) => Change::Role {
-            set: one_of(random, &sets),
+            set: one_of(random, &own),
             role: random.pick(&[Role::Warmup, Role::Work]),
         },
         22 if random.one_in(2) => Change::Rest {
@@ -1150,6 +1154,31 @@ fn ask(core: &mut Core, request: &Request) -> Response {
     response
 }
 
+/// Requests this core cannot answer: it is in memory, and has no demo.
+// Nothing is an answer of a server by chance.
+const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo", "SyncAnswer"];
+
+type Counts = BTreeMap<&'static str, (u32, u32)>;
+
+/// A random request, of a kind that was not answered yet or with a change that was not
+/// done yet when one of 100 is. So every kind gets its turn, and the test can be short.
+fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Counts) -> Request {
+    let never = |counts: &Counts, name| counts.get(name).is_none_or(|count| count.0 == 0);
+    for _ in 0..100 {
+        let request = request(random, world);
+        let is_new = match &request {
+            Request::Command { changes, .. } => {
+                changes.iter().any(|change| never(done, change_name(change)))
+            }
+            other => !NEVER.contains(&name(other)) && never(requests, name(other)),
+        };
+        if is_new {
+            return request;
+        }
+    }
+    request(random, world)
+}
+
 /// What a refused request must leave as it was.
 fn snapshot(core: &mut Core, workout: Option<&str>) -> (Response, Option<Response>) {
     let workout = workout.map(|id| ask(core, &Request::Workout { id: id.into() }));
@@ -1162,19 +1191,21 @@ fn random_requests_never_break_the_core() {
     let mut random = Random(0x2545_F491_4F6C_DD1D);
     let mut world = World::default();
     // Answered, refused.
-    let mut requests: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    let mut requests: Counts = BTreeMap::new();
     // Done, ignored.
-    let mut changes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    let mut changes: Counts = BTreeMap::new();
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..2_000 {
+    for step in 0..1_200 {
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
         } else if step % 200 == 199 {
             // A new run now and then keeps the runs short and the test fast.
             start_run(&mut random, &mut world)
+        } else if step % 2 == 0 {
+            new_kind(&mut random, &mut world, &requests, &changes)
         } else {
             request(&mut random, &mut world)
         };
@@ -1281,9 +1312,6 @@ fn random_requests_never_break_the_core() {
     // Every request was answered at least once; a core in memory makes no backups, and
     // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        // Nothing is an answer of a server by chance.
-        const NEVER: [&str; 5] =
-            ["MakeBackup", "RestoreBackup", "BackupContents", "Demo", "SyncAnswer"];
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
@@ -1296,7 +1324,7 @@ fn random_requests_never_break_the_core() {
     let ignored = changes.values().filter(|(_, ignored)| *ignored > 0).count();
     assert!(ignored >= 12, "{changes:?}");
     assert!(
-        finished.len() >= 20 && checked >= 50,
+        finished.len() >= 20 && checked >= 30,
         "{} finished, {checked} checked",
         finished.len()
     );

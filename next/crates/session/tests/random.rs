@@ -257,7 +257,7 @@ fn any_change(
 fn burst(random: &mut Random, known: &Known, own: &str) -> Vec<Change> {
     let entry = entry_id(random, known);
     let entries = random.one_in(2);
-    (0..60)
+    (0..MAX_SETS + 5)
         .map(|number| {
             let id = format!("{own}-{number}");
             if entries {

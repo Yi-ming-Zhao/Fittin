@@ -263,7 +263,7 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
     let table = HistoryTable {
         name: "old.csv".into(),
         content: TableContent::Text {
-            text: "date,exercise,weight,seconds\n2025-12-15,Squat,100kg,60\n".into(),
+            text: "date,exercise,weight (kg),seconds\n2025-12-15,Squat,100,60\n".into(),
         },
         order: DateOrder::Clear,
         unit: None,
