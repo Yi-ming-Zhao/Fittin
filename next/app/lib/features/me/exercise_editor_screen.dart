@@ -14,6 +14,7 @@ import '../../widgets/common.dart' show PadKind, showPad;
 import '../../widgets/exercise_finder.dart' show EquipmentGrid;
 import '../../widgets/exercise_words.dart';
 import 'me_strings.dart';
+import 'me_widgets.dart';
 
 /// The most details of how an exercise is done.
 const _maxTechniques = 6;
@@ -417,19 +418,6 @@ class _ExerciseEditorScreenState extends State<ExerciseEditorScreen> {
             FittinChip(label: word(one), selected: one == chosen, onTap: () => onChanged(one)),
         ],
       );
-}
-
-/// The label over a field.
-class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.x1 + 2),
-    child: Text(text, style: context.type.label.copyWith(color: context.tokens.fgDim)),
-  );
 }
 
 enum MuscleShare { none, first, also }
