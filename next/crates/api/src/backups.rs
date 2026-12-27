@@ -113,6 +113,7 @@ mod files {
             let (files, backup) = self.backup_named(name)?;
             let now = self.now_ms();
             files.backups.restore(&mut self.store, &backup.path, now)?;
+            fittin_sync::restored(&mut self.store)?;
             Ok(())
         }
     }

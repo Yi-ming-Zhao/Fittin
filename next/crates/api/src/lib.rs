@@ -24,6 +24,7 @@ mod program;
 mod programs;
 mod records;
 mod start;
+mod sync;
 pub mod wire;
 mod workout;
 
@@ -347,6 +348,25 @@ impl Core {
             Request::DeleteEverything => {
                 self.delete_everything()?;
                 Response::Home(self.home()?)
+            }
+
+            // Account and sync.
+            Request::Account => Response::Account(self.account()?),
+            Request::OpenAccount { account, device, device_name } => {
+                self.open_account(&account, &device, &device_name)?
+            }
+            Request::SwitchAccount { account, device, device_name } => {
+                self.switch_account(&account, &device, &device_name)?
+            }
+            Request::LeaveAccount => Response::Account(self.leave_account()?),
+            Request::SyncCall => Response::ServerCall(self.sync_call()?),
+            Request::SyncAnswer { status, body } => {
+                Response::Synced(self.sync_answer(status, &body)?)
+            }
+            Request::Conflicts => Response::Conflicts(self.conflicts()?),
+            Request::Settle { conflict, keep, both, new_id } => {
+                self.settle(&conflict, &keep, both, &new_id)?;
+                Response::Conflicts(self.conflicts()?)
             }
         })
     }

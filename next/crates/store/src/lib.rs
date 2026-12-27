@@ -9,10 +9,14 @@
 //!   row, so there is no moment at which a kill leaves half a workout.
 //! * What has been read is kept in memory (`known`), as parsing it is the slow part.
 //! * [`backup`] copies the whole database: daily, before a schema update, before a restore.
+//! * [`sync`] reads what changed for the account and writes what comes from it, in one
+//!   transaction.
+//! * `aside` keeps the data of other accounts, each a whole database of its own.
 //! * [`whole`] writes everything out for the lifter, or deletes everything.
 //! * Documents the app edits as whole trees (plan templates, program progress) are stored
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
+mod aside;
 pub mod backup;
 pub mod exercises;
 pub mod gyms;
@@ -23,6 +27,7 @@ pub mod plans;
 pub mod programs;
 pub mod runs;
 pub mod settings;
+pub mod sync;
 pub mod whole;
 pub mod workouts;
 
@@ -46,6 +51,18 @@ pub enum StoreError {
     Io(#[from] std::io::Error),
     #[error("the path of a database must be valid UTF-8")]
     Path,
+}
+
+impl StoreError {
+    /// A row did not fit the rules of its table, for example a command without its workout.
+    /// The database itself is fine.
+    pub fn is_broken_rule(&self) -> bool {
+        matches!(
+            self,
+            Self::Sqlite(rusqlite::Error::SqliteFailure(error, _))
+                if error.code == rusqlite::ErrorCode::ConstraintViolation
+        )
+    }
 }
 
 pub type Result<T> = std::result::Result<T, StoreError>;

@@ -26,6 +26,8 @@ mod me;
 mod owned;
 #[path = "dart_package/start.rs"]
 mod start;
+#[path = "dart_package/sync.rs"]
+mod sync;
 
 fn registry() -> Registry {
     let mut tracer = Tracer::new(TracerConfig::default());
@@ -66,6 +68,7 @@ fn registry() -> Registry {
     start::trace(&mut tracer);
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
+    sync::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -868,6 +871,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ));
     }
     requests.extend(me::requests());
+    requests.extend(sync::requests());
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
@@ -1076,6 +1080,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
     responses.extend(me::responses());
+    responses.extend(sync::responses());
     (requests, responses)
 }
 

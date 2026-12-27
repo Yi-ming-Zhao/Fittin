@@ -13,6 +13,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use rusqlite::backup::StepResult;
 use rusqlite::{Connection, OpenFlags};
 
 use crate::migrations::LATEST;
@@ -170,6 +171,37 @@ pub fn expired(backups: &[(i64, Why)], now_ms: i64) -> Vec<bool> {
         .collect()
 }
 
+/// Puts everything in `from`, which has today's schema, in the place of everything in
+/// `store`.
+pub(crate) fn replace(store: &mut Store, from: &mut Connection) -> Result<()> {
+    // A database in WAL mode only takes pages of its own size.
+    let page_size = |conn: &Connection| -> rusqlite::Result<i64> {
+        conn.pragma_query_value(None, "page_size", |r| r.get(0))
+    };
+    let wanted = page_size(&store.conn)?;
+    if page_size(from)? != wanted {
+        from.pragma_update(None, "page_size", wanted)?;
+        from.execute_batch("VACUUM")?;
+    }
+    // All pages in one step: one transaction, which is undone when the step fails.
+    store.known.forget_all();
+    let step = rusqlite::backup::Backup::new(from, &mut store.conn)?.step(-1)?;
+    match step {
+        StepResult::Done => {
+            // The commit of a backup does not run SQLite's automatic checkpoint. Without
+            // one, every restore adds the whole database to the WAL.
+            let _ = store.conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
+            Ok(())
+        }
+        // Something else is writing to the database right now.
+        _ => Err(rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+            Some("the database is in use, nothing was restored".to_string()),
+        )
+        .into()),
+    }
+}
+
 #[cfg(not(target_family = "wasm"))]
 pub use files::{Backup, Backups};
 
@@ -178,7 +210,6 @@ mod files {
     use std::fs::{self, File};
     use std::path::{Path, PathBuf};
 
-    use rusqlite::backup::StepResult;
     use rusqlite::{Connection, OpenFlags};
 
     use super::{Why, expired, inspect, snapshot};
@@ -401,32 +432,7 @@ mod files {
         let mut from = Connection::open(work)?;
         from.pragma_update(None, "foreign_keys", "ON")?;
         crate::migrations::migrate(&mut from)?;
-        // A database in WAL mode only takes pages of its own size.
-        let page_size = |conn: &Connection| -> rusqlite::Result<i64> {
-            conn.pragma_query_value(None, "page_size", |r| r.get(0))
-        };
-        let wanted = page_size(&store.conn)?;
-        if page_size(&from)? != wanted {
-            from.pragma_update(None, "page_size", wanted)?;
-            from.execute_batch("VACUUM")?;
-        }
-        // All pages in one step: one transaction, which is undone when the step fails.
-        store.known.forget_all();
-        let step = rusqlite::backup::Backup::new(&from, &mut store.conn)?.step(-1)?;
-        match step {
-            StepResult::Done => {
-                // The commit of a backup does not run SQLite's automatic checkpoint.
-                // Without one, every restore adds the whole database to the WAL.
-                let _ = store.conn.query_row("PRAGMA wal_checkpoint(PASSIVE)", [], |_| Ok(()));
-                Ok(())
-            }
-            // Something else is writing to the database right now.
-            _ => Err(rusqlite::Error::SqliteFailure(
-                rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
-                Some("the database is in use, nothing was restored".to_string()),
-            )
-            .into()),
-        }
+        super::replace(store, &mut from)
     }
 
     /// `restore.part` → `restore.part-journal`: the name of a file with something added.

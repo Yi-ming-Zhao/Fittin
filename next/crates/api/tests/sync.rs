@@ -1,0 +1,464 @@
+//! The account as the app sees it: two cores and a server in memory.
+
+mod common;
+
+use common::*;
+use fittin_api::Core;
+use fittin_api::wire::{
+    AccountOwner, AccountView, Change, Conflict, ConflictAbout, ConflictShows, DoneSet, GymForm,
+    OtherAccount, Request, Response, ServerCall, Status, WeightUnit,
+};
+use serde_json::{Value, json};
+
+/// The list of events of one account. As little as a server can do.
+#[derive(Default)]
+struct Server {
+    events: Vec<Value>,
+}
+
+impl Server {
+    fn answer(&mut self, call: &ServerCall) -> String {
+        assert_eq!(call.path, "/v2/sync");
+        let push: Value = serde_json::from_str(&call.body).unwrap();
+        let mut own = Vec::new();
+        for event in push["events"].as_array().unwrap() {
+            own.push(event["id"].clone());
+            if self.events.iter().all(|known| known["id"] != event["id"]) {
+                let mut event = event.clone();
+                event["seq"] = json!(self.events.len() + 1);
+                self.events.push(event);
+            }
+        }
+        let after = push["after"].as_u64().unwrap() as usize;
+        let news = self.events[after..].iter().map(|event| match own.contains(&event["id"]) {
+            true => json!({ "seq": event["seq"], "id": event["id"] }),
+            false => event.clone(),
+        });
+        let news: Vec<Value> = news.collect();
+        let device = &push["device"];
+        json!({
+            "after": after, "events": news, "upto": self.events.len(), "more": false,
+            "devices": [
+                { "id": device["id"], "name": device["name"], "seen_at": clock() as i64 },
+                { "id": "a", "name": "Phone a", "seen_at": START as i64 },
+            ],
+        })
+        .to_string()
+    }
+
+    fn sync(&mut self, core: &mut Core) {
+        loop {
+            let Response::ServerCall(call) = core.answer(Request::SyncCall) else { panic!() };
+            let body = self.answer(&call);
+            match core.answer(Request::SyncAnswer { status: 200, body }) {
+                Response::Synced(step) if step.more => {}
+                Response::Synced(_) => return,
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+}
+
+fn owner(id: &str) -> AccountOwner {
+    AccountOwner { id: id.into(), email: format!("{id}@example.com") }
+}
+
+fn open(core: &mut Core, account: &str, device: &str) -> Response {
+    core.answer(Request::OpenAccount {
+        account: owner(account),
+        device: device.into(),
+        device_name: format!("Phone {device}"),
+    })
+}
+
+fn signed_in(device: &str) -> Core {
+    let mut core = Core::in_memory(clock).unwrap();
+    assert!(matches!(open(&mut core, "u1", device), Response::Account(_)));
+    core
+}
+
+fn account(core: &mut Core) -> AccountView {
+    match core.answer(Request::Account) {
+        Response::Account(view) => view,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn conflicts(core: &mut Core) -> Vec<Conflict> {
+    match core.answer(Request::Conflicts) {
+        Response::Conflicts(found) => found,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn settle(core: &mut Core, conflict: &Conflict, version: usize, both: bool) -> Vec<Conflict> {
+    let answer = core.answer(Request::Settle {
+        conflict: conflict.id.clone(),
+        keep: conflict.versions[version].id.clone(),
+        both,
+        new_id: "n1".into(),
+    });
+    match answer {
+        Response::Conflicts(left) => left,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn record(set: &str, weight: f64) -> Change {
+    let done = DoneSet { weight: Some(kg(weight)), reps: 5, rpe: None };
+    Change::Record { set: set.into(), done }
+}
+
+fn command(core: &mut Core, id: &str, changes: Vec<Change>) {
+    let request = Request::Command { workout: "w1".into(), id: id.into(), changes };
+    assert!(matches!(core.answer(request), Response::Workout(_)));
+}
+
+fn done(core: &mut Core) -> Vec<(String, f64)> {
+    let Response::Workout(view) = core.answer(Request::Workout { id: "w1".into() }) else {
+        panic!()
+    };
+    let sets = view.entries.iter().flat_map(|entry| &entry.sets);
+    let done = sets.filter_map(|set| Some((set.id.clone(), set.done?.weight?.value)));
+    done.collect()
+}
+
+/// A workout that two devices know, and its first set.
+fn two_in_one_workout(server: &mut Server) -> (Core, Core, String) {
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    a.answer(Request::StartRun {
+        id: "r1".into(),
+        program: GZCLP.into(),
+        maxes: vec![],
+        weights: vec![],
+    });
+    let started = a.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    let Response::Workout(view) = started else { panic!("{started:?}") };
+    let set = view.entries[0].sets.iter().find(|set| set.done.is_none()).unwrap().id.clone();
+    server.sync(&mut a);
+    server.sync(&mut b);
+    (a, b, set)
+}
+
+#[test]
+fn a_core_nobody_signed_in_to_says_so() {
+    let mut core = core();
+    let view = account(&mut core);
+    assert_eq!((view.owner, view.synced_at, view.waiting_workouts), (None, None, 0));
+    refused(core.answer(Request::SyncCall));
+    refused(core.answer(Request::SyncAnswer { status: 200, body: "{}".into() }));
+    refused(open(&mut core, "", "a"));
+    refused(open(&mut core, "u1", ""));
+    assert_eq!(account(&mut core).owner, None);
+}
+
+#[test]
+fn the_view_counts_workouts_and_changes_that_wait() {
+    let mut server = Server::default();
+    set_clock(START);
+    let mut core = signed_in("a");
+    core.answer(Request::SetUnit { unit: WeightUnit::Lbs });
+    core.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    command(&mut core, "c1", vec![Change::NoteWorkout { text: "easy".into() }]);
+    let view = account(&mut core);
+    assert_eq!((view.waiting_workouts, view.waiting_changes, view.synced_at), (1, 1, None));
+    wait(HOUR);
+    server.sync(&mut core);
+    let view = account(&mut core);
+    assert_eq!((view.waiting_workouts, view.waiting_changes), (0, 0));
+    assert_eq!(view.synced_at, Some(START + HOUR));
+    let this: Vec<_> = view.devices.iter().filter(|device| device.this).collect();
+    assert_eq!((this.len(), this[0].name.as_str()), (1, "Phone a"));
+}
+
+#[test]
+fn an_answer_that_is_no_answer_is_refused_and_everything_goes_on() {
+    let mut server = Server::default();
+    set_clock(START);
+    let mut core = signed_in("a");
+    core.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    core.answer(Request::SyncCall);
+    let html = "<html>Welcome to Gym Wi-Fi</html>".to_string();
+    refused(core.answer(Request::SyncAnswer { status: 200, body: html }));
+    assert_eq!(account(&mut core).waiting_workouts, 1);
+    server.sync(&mut core);
+    assert_eq!(account(&mut core).waiting_workouts, 0);
+}
+
+#[test]
+fn a_set_done_twice_is_shown_with_both_and_settled_with_one() {
+    let mut server = Server::default();
+    let (mut a, mut b, set) = two_in_one_workout(&mut server);
+    command(&mut a, "ca", vec![record(&set, 60.0)]);
+    wait(HOUR);
+    command(&mut b, "cb", vec![record(&set, 62.5)]);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    let found = conflicts(&mut b);
+    assert_eq!(found, {
+        let mut of_a = conflicts(&mut a);
+        // Only which of them is "this device" is not the same.
+        for (version, other) in of_a[0].versions.iter_mut().zip(&found[0].versions) {
+            version.this_device = other.this_device;
+        }
+        of_a
+    });
+    let ConflictAbout::Set { workout, exercise, number, warm_up } = &found[0].about else {
+        panic!("{found:?}")
+    };
+    assert_eq!((workout.id.as_str(), workout.started_at), ("w1", START));
+    assert!(!workout.title.is_empty() && !exercise.is_empty());
+    assert_eq!((*number, *warm_up, found[0].both), (1, false, true));
+    let weights: Vec<_> = found[0].versions.iter().map(|version| &version.shows).collect();
+    let shows = |weight| ConflictShows::Set {
+        done: DoneSet { weight: Some(kg(weight)), reps: 5, rpe: None },
+        timed: false,
+    };
+    assert_eq!(weights, [&shows(62.5), &shows(60.0)]);
+    let other = &found[0].versions[1];
+    assert_eq!((other.device.as_deref(), other.this_device), (Some("Phone a"), false));
+    assert_eq!(account(&mut b).conflicts, 1);
+
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    assert_eq!(done(&mut b), [(set.clone(), 60.0)]);
+    // Once more, as from a screen that was open for long, does nothing.
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    for core in [&mut b, &mut a] {
+        server.sync(core);
+    }
+    assert_eq!(done(&mut a), [(set, 60.0)]);
+    assert_eq!(conflicts(&mut a), []);
+}
+
+#[test]
+fn both_sets_can_be_kept() {
+    let mut server = Server::default();
+    let (mut a, mut b, set) = two_in_one_workout(&mut server);
+    command(&mut a, "ca", vec![record(&set, 60.0)]);
+    command(&mut b, "cb", vec![record(&set, 62.5)]);
+    for core in [&mut a, &mut b] {
+        server.sync(core);
+    }
+    let found = conflicts(&mut b);
+    assert_eq!(settle(&mut b, &found[0], 1, true), []);
+    assert_eq!(done(&mut b), [(set.clone(), 62.5), ("s:n1".into(), 60.0)]);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    assert_eq!(done(&mut a), done(&mut b));
+}
+
+#[test]
+fn a_set_of_an_exercise_that_is_gone_can_come_back() {
+    let mut server = Server::default();
+    let (mut a, mut b, set) = two_in_one_workout(&mut server);
+    command(&mut a, "ca", vec![record(&set, 60.0)]);
+    let Response::Workout(view) = b.answer(Request::Workout { id: "w1".into() }) else { panic!() };
+    let entry = view.entries[0].id.clone();
+    let count = view.entries.len();
+    command(&mut b, "cb", vec![Change::RemoveEntry { entry }]);
+    for core in [&mut a, &mut b] {
+        server.sync(core);
+    }
+    let found = conflicts(&mut b);
+    assert_eq!(found[0].versions[0].shows, ConflictShows::Nothing);
+    assert!(!found[0].both, "there is only one");
+    assert_eq!(settle(&mut b, &found[0], 1, false), []);
+    assert_eq!(done(&mut b), [("s:n1".to_string(), 60.0)]);
+    let Response::Workout(view) = b.answer(Request::Workout { id: "w1".into() }) else { panic!() };
+    assert_eq!((view.entries.len(), view.status), (count, Status::Open));
+}
+
+fn note(core: &mut Core) -> String {
+    match core.answer(Request::Workout { id: "w1".into() }) {
+        Response::Workout(view) => view.note,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn two_notes_can_become_one() {
+    let mut server = Server::default();
+    let (mut a, mut b, _) = two_in_one_workout(&mut server);
+    let write = |text: &str| vec![Change::NoteWorkout { text: text.into() }];
+    command(&mut a, "ca", write("knee fine"));
+    command(&mut b, "cb", write("slept badly"));
+    server.sync(&mut a);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    let found = conflicts(&mut a);
+    assert!(matches!(&found[0].about, ConflictAbout::Note { exercise: None, .. }));
+    assert_eq!(settle(&mut a, &found[0], 1, true), []);
+    assert_eq!(note(&mut a), "slept badly\nknee fine");
+}
+
+fn gym(core: &mut Core, name: &str) {
+    let Response::Gyms(gyms) = core.answer(Request::Gyms) else { panic!() };
+    let form = GymForm { name: name.into(), ..gyms[0].form.clone() };
+    let saved = core.answer(Request::SaveGym { id: "gym:1".into(), form });
+    assert!(matches!(saved, Response::Gyms(_)), "{saved:?}");
+}
+
+fn gyms(core: &mut Core) -> Vec<(String, String)> {
+    let Response::Gyms(gyms) = core.answer(Request::Gyms) else { panic!() };
+    let saved = gyms.into_iter().filter(|gym| gym.saved);
+    let mut saved: Vec<_> = saved.map(|gym| (gym.id, gym.form.name)).collect();
+    saved.sort();
+    saved
+}
+
+#[test]
+fn both_gyms_can_be_kept_and_a_choice_needs_a_version() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    gym(&mut a, "Garage");
+    gym(&mut b, "Hall");
+    server.sync(&mut a);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    let found = conflicts(&mut a);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].about, ConflictAbout::Gym { name: "Hall".into() });
+    refused(a.answer(Request::Settle {
+        conflict: found[0].id.clone(),
+        keep: "77".into(),
+        both: false,
+        new_id: "n1".into(),
+    }));
+    assert_eq!(settle(&mut a, &found[0], 1, true), []);
+    let both = [("gym:1".to_string(), "Hall".to_string()), ("gym:n1".into(), "Garage (2)".into())];
+    assert_eq!(gyms(&mut a), both);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    assert_eq!(gyms(&mut b), both);
+    assert_eq!(conflicts(&mut b), []);
+}
+
+#[test]
+fn everything_that_has_a_name_can_be_kept_twice() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    for (core, name) in [(&mut a, "of a"), (&mut b, "of b")] {
+        core.answer(Request::CopyProgram { id: GZCLP.into(), new_id: "user-program:p".into() });
+        let id = "user-program:p".to_string();
+        let renamed = core.answer(Request::RenameProgram { id, name: name.into() });
+        assert!(matches!(renamed, Response::SavedProgram(_)), "{renamed:?}");
+    }
+    for core in [&mut a, &mut b] {
+        server.sync(core);
+    }
+    let found = conflicts(&mut b);
+    let ConflictShows::Program { name, weeks, days } = &found[0].versions[1].shows else {
+        panic!("{found:?}")
+    };
+    assert_eq!((name.as_str(), *weeks > 0, *days > 0), ("of a", true, true));
+    assert_eq!(settle(&mut b, &found[0], 1, true), []);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    let Response::Programs(cards) = a.answer(Request::Programs) else { panic!() };
+    let own: Vec<_> = cards.iter().filter(|card| card.name.starts_with("of")).collect();
+    let mut names: Vec<_> = own.iter().map(|card| card.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["of a (2)", "of b"]);
+}
+
+#[test]
+fn two_programs_at_once_ask_which_one_is_trained() {
+    let mut server = Server::default();
+    set_clock(START);
+    let (mut a, mut b) = (signed_in("a"), signed_in("b"));
+    start_run(&mut a, "ra", GZCLP, Some(100.0));
+    start_run(&mut b, "rb", JACKED, Some(100.0));
+    server.sync(&mut a);
+    server.sync(&mut b);
+    server.sync(&mut a);
+    let run = |core: &mut Core| home(core).run.unwrap().id;
+    assert_eq!([run(&mut a), run(&mut b)], ["rb", "rb"]);
+    let found = conflicts(&mut a);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!((&found[0].about, found[0].both), (&ConflictAbout::ActiveProgram, false));
+    assert_eq!(settle(&mut a, &found[0], 1, false), []);
+    server.sync(&mut a);
+    server.sync(&mut b);
+    assert_eq!([run(&mut a), run(&mut b)], ["ra", "ra"]);
+}
+
+#[test]
+fn two_accounts_on_one_device_never_mix() {
+    let mut server = Server::default();
+    set_clock(START);
+    let mut core = signed_in("a");
+    core.answer(Request::SetLanguage { language: "zh".into() });
+    core.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    command(&mut core, "c1", vec![Change::Finish]);
+    let other = open(&mut core, "u2", "x");
+    let expected = OtherAccount {
+        email: "u1@example.com".into(),
+        workouts: 1,
+        waiting_workouts: 1,
+        waiting_changes: 0,
+    };
+    assert_eq!(other, Response::OtherAccount(expected));
+    assert_eq!(account(&mut core).owner, Some(owner("u1")), "nothing happened yet");
+
+    let switch = |core: &mut Core, to: &str| {
+        let device = format!("of {to}");
+        let request =
+            Request::SwitchAccount { account: owner(to), device, device_name: "Phone".into() };
+        match core.answer(request) {
+            Response::Account(view) => view,
+            other => panic!("{other:?}"),
+        }
+    };
+    let view = switch(&mut core, "u2");
+    assert_eq!((view.owner, view.waiting_workouts), (Some(owner("u2")), 0));
+    let first = home(&mut core);
+    assert_eq!((first.recent.len(), first.settings.language.as_str()), (0, "zh"));
+    let Response::Programs(programs) = core.answer(Request::Programs) else { panic!() };
+    assert_eq!(programs.len(), ALL.len());
+
+    let view = switch(&mut core, "u1");
+    assert_eq!((view.owner, view.waiting_workouts), (Some(owner("u1")), 1));
+    assert_eq!(home(&mut core).recent.len(), 1);
+    server.sync(&mut core);
+    assert_eq!(server.events.iter().filter(|event| event["kind"] == "workout").count(), 1);
+}
+
+#[test]
+fn leaving_the_account_keeps_the_data() {
+    let mut server = Server::default();
+    set_clock(START);
+    let mut core = signed_in("a");
+    core.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    server.sync(&mut core);
+    let Response::Account(view) = core.answer(Request::LeaveAccount) else { panic!() };
+    assert_eq!((view.owner, view.devices.len(), view.synced_at), (None, 0, None));
+    assert_eq!(home(&mut core).open.len(), 1);
+    // The next account starts with it.
+    assert!(matches!(open(&mut core, "u2", "a2"), Response::Account(_)));
+    let mut next = Server::default();
+    next.sync(&mut core);
+    assert_eq!(next.events.iter().filter(|event| event["kind"] == "workout").count(), 1);
+}
+
+#[test]
+fn a_restored_backup_does_not_undo_what_the_account_has() {
+    let mut server = Server::default();
+    let dir = TempDir::new("sync");
+    set_clock(START);
+    let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
+    open(&mut core, "u1", "a");
+    server.sync(&mut core);
+    let Response::Backups(backups) = core.answer(Request::MakeBackup) else { panic!() };
+    core.answer(Request::StartWorkout { id: "w1".into(), day: None });
+    server.sync(&mut core);
+    core.answer(Request::RestoreBackup { name: backups[0].name.clone() });
+    assert_eq!(home(&mut core).open.len(), 0);
+    refused(core.answer(Request::SyncCall));
+    open(&mut core, "u1", "a2");
+    server.sync(&mut core);
+    assert_eq!(home(&mut core).open.len(), 1);
+}

@@ -21,6 +21,9 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 3, name: "programs, runs and workouts", apply: v3 },
     Migration { version: 4, name: "exercises of the lifter", apply: v4 },
     Migration { version: 5, name: "gyms and palettes", apply: v5 },
+    Migration { version: 6, name: "body and cardio", apply: v6 },
+    Migration { version: 7, name: "the assistant", apply: v7 },
+    Migration { version: 8, name: "sync", apply: v8 },
 ];
 
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
@@ -208,6 +211,97 @@ fn v5(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             updated_at_ms INTEGER NOT NULL,
             rev           INTEGER,
             deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        ",
+    )
+}
+
+// Comes with wip/body.
+fn v6(_: &Transaction<'_>) -> rusqlite::Result<()> {
+    Ok(())
+}
+
+// Comes with wip/agent.
+fn v7(_: &Transaction<'_>) -> rusqlite::Result<()> {
+    Ok(())
+}
+
+fn v8(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- What syncs has a `rev`: NULL is new, 0 waits to be sent, and from 1 on it is its
+        -- place in the account. Tables without one stay on this device.
+
+        -- Who did a command, and how far that device had read (`fittin_session::merge`).
+        ALTER TABLE workout_commands ADD COLUMN device TEXT;
+        ALTER TABLE workout_commands ADD COLUMN base INTEGER;
+        -- Kept, but not part of the workout: it would have put away a workout that went on
+        -- on another device.
+        ALTER TABLE workout_commands ADD COLUMN held INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX workout_commands_to_send ON workout_commands(workout_id) WHERE rev IS NULL;
+
+        -- The event a version of a program was sent with. Runs of other devices name it:
+        -- the numbers of versions can differ until both have synced.
+        ALTER TABLE programs ADD COLUMN event TEXT;
+
+        -- Whose data this is and how far it is read: `account`, `email`, `device`, `cursor`...
+        CREATE TABLE sync_state (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        ) STRICT;
+
+        -- Documents as the account has them, without what is not sent yet.
+        CREATE TABLE sync_docs (
+            kind TEXT NOT NULL,
+            key  TEXT NOT NULL,
+            doc  TEXT NOT NULL,                     -- fittin_sync_protocol::docs::Doc
+            here TEXT,                              -- as it is here, when that is not the same
+            PRIMARY KEY (kind, key)
+        ) STRICT;
+
+        -- What this device did and has not read back from the account yet, in order.
+        CREATE TABLE sync_out (
+            position INTEGER PRIMARY KEY,
+            id       TEXT NOT NULL UNIQUE,
+            kind     TEXT NOT NULL,
+            key      TEXT NOT NULL,
+            event    TEXT NOT NULL,                 -- fittin_sync_protocol::Event
+            sent     INTEGER NOT NULL DEFAULT 0,    -- 1: the server has it
+            refused  TEXT                           -- why the server does not take it
+        ) STRICT;
+        CREATE INDEX sync_out_by_document ON sync_out(kind, key);
+
+        -- Events of the account this app could not read. They are safe there.
+        CREATE TABLE sync_unread (
+            seq   INTEGER PRIMARY KEY,
+            event TEXT NOT NULL,
+            why   TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TABLE sync_devices (
+            id         TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            seen_at_ms INTEGER NOT NULL
+        ) STRICT;
+
+        -- The data of other accounts that were signed in on this device, each a whole
+        -- database (`aside`).
+        CREATE TABLE sync_aside (
+            account TEXT PRIMARY KEY,
+            file    BLOB NOT NULL
+        ) STRICT;
+
+        -- Sets and notes another device wrote in a workout and that do not show in it, until
+        -- the lifter chose.
+        CREATE TABLE workout_beside (
+            workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,               -- fittin_session::merge::Beside::name
+            device     TEXT NOT NULL,
+            seq        INTEGER NOT NULL,
+            at_ms      INTEGER NOT NULL,
+            on_what    TEXT NOT NULL,               -- fittin_session::On
+            wrote      TEXT NOT NULL,               -- fittin_session::merge::Wrote
+            PRIMARY KEY (workout_id, name, device)
         ) STRICT;
         ",
     )

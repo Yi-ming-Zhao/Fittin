@@ -9,12 +9,14 @@
 mod form;
 mod me;
 mod start;
+mod sync;
 
 pub use form::*;
 pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
+pub use sync::*;
 
 /// A message is larger than this only by mistake.
 pub const MAX_BYTES: usize = 16 * 1024 * 1024;
@@ -450,6 +452,53 @@ pub enum Request {
     /// Deletes everything the lifter ever entered, and every backup on this device. This
     /// cannot be taken back. Answered with [`Response::Home`].
     DeleteEverything,
+
+    // Account and sync.
+    /// Whose data this is, and how far it is in the account. Answered with
+    /// [`Response::Account`], like [`Request::LeaveAccount`].
+    Account,
+    /// The lifter signed in, or the app starts while they are. The data here becomes part of
+    /// the account with the next sync. `device` is a new unique id; it is only used when this
+    /// data has none. Answered with [`Response::Account`], or with
+    /// [`Response::OtherAccount`] when the data here is somebody else's, and nothing is
+    /// changed.
+    OpenAccount {
+        account: AccountOwner,
+        device: String,
+        device_name: String,
+    },
+    /// Like [`Request::OpenAccount`], but data of somebody else is put aside until they sign
+    /// in again. Answered with [`Response::Account`].
+    SwitchAccount {
+        account: AccountOwner,
+        device: String,
+        device_name: String,
+    },
+    /// All data stays on this device and belongs to nobody. Only for after the account was
+    /// deleted: signing out keeps the owner.
+    LeaveAccount,
+    /// What to send to the server now. Answered with [`Response::ServerCall`].
+    SyncCall,
+    /// What the server answered to the last [`Request::SyncCall`]. Answered with
+    /// [`Response::Synced`], or it fails with [`Failure::BadRequest`] when that was not an
+    /// answer of our server; then nothing is changed and the call is made again later.
+    SyncAnswer {
+        status: u32,
+        body: String,
+    },
+    /// What two devices changed without knowing of each other. Answered with
+    /// [`Response::Conflicts`].
+    Conflicts,
+    /// The lifter chose the version `keep` of a [`Conflict`]. With `both` the version that
+    /// counts stays too, and the other one is added under `new_id`, which is new and
+    /// unique, without a kind in front. Answered with the [`Response::Conflicts`] that are
+    /// left.
+    Settle {
+        conflict: String,
+        keep: String,
+        both: bool,
+        new_id: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -509,6 +558,13 @@ pub enum Response {
     Data(DataView),
     BackupContents(BackupContents),
     Export(ExportFile),
+
+    // Account and sync.
+    Account(AccountView),
+    OtherAccount(OtherAccount),
+    ServerCall(ServerCall),
+    Synced(Synced),
+    Conflicts(Vec<Conflict>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

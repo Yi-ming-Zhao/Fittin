@@ -21,10 +21,12 @@ impl Store {
 
     /// Every row of every table by the name of the table, whatever tables there are: what
     /// is added to the app later is never forgotten here. Stored documents are part of the
-    /// answer, not text inside it. The plans that come with the app are left out.
+    /// answer, not text inside it. The plans that come with the app are left out, and so is
+    /// how far the account is read (tables that start with `sync_`): it has nothing of the
+    /// lifter that is not in the other tables.
     pub fn everything(&self) -> Result<Map<String, Value>> {
         let mut all = Map::new();
-        for table in self.tables()? {
+        for table in self.tables()?.into_iter().filter(|table| !table.starts_with("sync_")) {
             let own = if table == BUILT_IN { " WHERE built_in = 0" } else { "" };
             let mut select =
                 self.conn.prepare(&format!("SELECT * FROM \"{table}\"{own} ORDER BY rowid"))?;
