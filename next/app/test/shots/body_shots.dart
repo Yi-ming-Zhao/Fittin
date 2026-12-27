@@ -38,7 +38,8 @@ void main() {
     await app.show(find.byType(PhotoCompare));
     await s.tester.ensureVisible(find.byType(PhotoCompare));
     await s.picture('photos');
-    await app.tapText(w.all);
+    // The first is that of the photos, the second that of the log.
+    await app.tap(find.text(w.all).first);
     await s.picture('photos-all');
     final photos = (await s.tester.runAsync(app.core.photos))!;
     await app.tap(find.byKey(Key('photo-${photos.last.id}')));

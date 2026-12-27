@@ -196,7 +196,7 @@ void main() {
     await tester.drag(compare, const Offset(-80, 0));
     await tester.pump();
 
-    await app.tapText(app.w.all);
+    await app.tap(find.text(app.w.all).first);
     expect(find.text(app.w.onlyHere), findsOneWidget);
     photos = (await tester.runAsync(app.core.photos))!;
     await app.tap(find.byKey(Key('photo-${photos.last.id}')));
@@ -260,7 +260,8 @@ void main() {
         await tester.tapAt(const Offset(20, 10));
         await app.settle();
         await app.show(find.byType(PhotoCompare));
-        await app.tapText(app.w.all);
+        await app.tap(find.text(app.w.all).first);
+        expect(find.text(app.w.onlyHere), findsOneWidget);
         await expectLater(tester, targets);
         await app.state.navigator.currentState!.maybePop();
         await app.settle();

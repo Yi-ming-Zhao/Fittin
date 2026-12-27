@@ -255,25 +255,29 @@ class _CardioEditorScreenState extends State<CardioEditorScreen> {
         _choose(entry.$1);
       },
     );
+    final side = Space.side(MediaQuery.sizeOf(context).width);
     return PageScaffold(
       layout: PageLayout.detail,
       // The keys of the phone take the place of ours while the note is written.
       bottomBar: typing
           ? null
-          : NumberKeys(
-              onKey: (key) => setState(() {
-                _numbers[_active].type(key, fresh: _fresh);
-                _fresh = false;
-                _problems = const [];
-              }),
-              action: next ? w.next : w.save,
-              actionIcon: next ? Icons.arrow_downward_rounded : Icons.check_rounded,
-              actionKey: const Key('cardio-editor-save'),
-              onAction: _saving
-                  ? null
-                  : next
-                  ? () => missing >= 0 ? _choose(missing) : _save()
-                  : _save,
+          : Padding(
+              padding: EdgeInsets.fromLTRB(side, 0, side, Space.x3),
+              child: NumberKeys(
+                onKey: (key) => setState(() {
+                  _numbers[_active].type(key, fresh: _fresh);
+                  _fresh = false;
+                  _problems = const [];
+                }),
+                action: next ? w.next : w.save,
+                actionIcon: next ? Icons.arrow_downward_rounded : Icons.check_rounded,
+                actionKey: const Key('cardio-editor-save'),
+                onAction: _saving
+                    ? null
+                    : next
+                    ? () => missing >= 0 ? _choose(missing) : _save()
+                    : _save,
+              ),
             ),
       children: [
         ScreenHeader(
