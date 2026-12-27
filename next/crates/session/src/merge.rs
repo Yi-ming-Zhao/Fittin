@@ -34,9 +34,9 @@ pub struct Placed {
 }
 
 impl Placed {
-    /// Whether whoever did this knew of an earlier command.
-    fn saw(&self, earlier: &Self) -> bool {
-        earlier.seq <= self.base || (earlier.device == self.device && earlier.seq < self.seq)
+    /// Whether whoever did this knew of a command: an earlier one, or this one.
+    fn saw(&self, other: &Self) -> bool {
+        other.seq <= self.base || (other.device == self.device && other.seq <= self.seq)
     }
 }
 
@@ -86,9 +86,7 @@ pub fn held(commands: &[Placed]) -> Vec<bool> {
         .iter()
         .map(|this| {
             this.command.changes.iter().any(puts_away)
-                && commands.iter().any(|other| {
-                    works(other) && other.seq != this.seq && !this.saw(other) && !other.saw(this)
-                })
+                && commands.iter().any(|other| works(other) && !this.saw(other) && !other.saw(this))
         })
         .collect()
 }
@@ -162,7 +160,7 @@ pub fn keep_beside(id: &str, start: &Start, commands: &[Placed], kept: &mut Vec<
     let Some(last) = commands.last() else { return };
     // Of every other device its last command, when it was not known.
     let mut others: Vec<&Placed> = Vec::new();
-    for command in commands.iter().filter(|command| command.seq != last.seq && !last.saw(command)) {
+    for command in commands.iter().filter(|command| !last.saw(command)) {
         others.retain(|other| other.device != command.device);
         others.push(command);
     }
@@ -185,10 +183,9 @@ pub fn keep_beside(id: &str, start: &Start, commands: &[Placed], kept: &mut Vec<
     let shows = |all: &Written, name: &str, wrote: &Wrote| {
         all.get(name).is_some_and(|(_, there)| same(there, wrote))
     };
-    let known = |to: &Placed, command: &Placed| command.seq == to.seq || to.saw(command);
-    let shown = |to: &Placed| written(id, start, commands.iter().filter(|c| known(to, c)));
+    let shown = |to: &Placed| written(id, start, commands.iter().filter(|c| to.saw(c)));
     for other in others {
-        let both = commands.iter().filter(|c| known(last, c) && known(other, c));
+        let both = commands.iter().filter(|c| last.saw(c) && other.saw(c));
         let before = written(id, start, both);
         for side in [last, other] {
             for (name, (on, wrote)) in shown(side) {

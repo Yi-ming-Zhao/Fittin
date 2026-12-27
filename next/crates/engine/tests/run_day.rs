@@ -96,7 +96,7 @@ fn every_kind_of_load_becomes_a_weight_with_its_reason_or_says_what_is_missing()
     let squat = TrainingMax::new(kg(187.5));
     let top = loaded(squat.percent(pct(92.5)));
     assert_eq!(top.weight(), Some(kg(172.5)));
-    let back_off = loaded(WorkingLoad::percent_of_top_set(kg(172.5), pct(90.0)));
+    let back_off = loaded(WorkingLoad::percent_of_top_set(kg(172.5), pct(90.0), None));
     assert_eq!(back_off.weight(), Some(kg(155.0)));
     assert_eq!(
         targets(&day.slots[0].sets),
@@ -219,12 +219,18 @@ fn the_top_set_is_the_heaviest_work_set_before_that_is_not_a_back_off() {
     // Not the heavier warm-up, not the set after, and the second back-off is not 80% of the first.
     assert_eq!(weights, [200.0, 100.0, 120.0, 110.0, 108.0, 108.0, 96.0, 130.0, 117.0]);
     let Target::Exact(load) = exact.slots[0].sets[6].target else { panic!() };
-    assert_eq!(load.why(), Why::PercentOfTopSet { share: pct(80.0), top_set: kg(120.0) });
+    assert_eq!(
+        load.why(),
+        Why::PercentOfTopSet { share: pct(80.0), top_set: kg(120.0), rpe: None }
+    );
 
     // On a kilogram rack 225 lb is loaded as 102.5 kg, and the back-off follows the bar.
     let on_rack = plan_day(&program, &state, day_at(0, 0, 0), &Rack::standard_kg()).unwrap();
     let Target::Loaded(back_off) = &on_rack.slots[1].sets[1].target else { panic!() };
-    assert_eq!(back_off.load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(102.5) });
+    assert_eq!(
+        back_off.load.why(),
+        Why::PercentOfTopSet { share: pct(90.0), top_set: kg(102.5), rpe: None }
+    );
     assert_eq!(back_off.total(), kg(92.5));
     // Without a rack it follows the 225 lb, in pounds.
     assert_eq!(exact.slots[1].sets[1].target.weight(), Some(lbs(202.5)));
@@ -265,7 +271,10 @@ fn each_exercise_is_rounded_with_what_it_is_loaded_with_in_the_gym() {
     assert_eq!(squat.loaded.per_side, [(kg(25.0), 1), (kg(15.0), 1)]);
     assert_eq!(squat.to_string(), "101 kg, loaded as 100 kg");
     let Target::Loaded(back_off) = &plan.slots[0].sets[1].target else { panic!() };
-    assert_eq!(back_off.load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(100.0) });
+    assert_eq!(
+        back_off.load.why(),
+        Why::PercentOfTopSet { share: pct(90.0), top_set: kg(100.0), rpe: None }
+    );
     assert_eq!(back_off.total(), kg(90.0));
 
     // The press: one of the dumbbells, no plates, and the back-off follows the dumbbell.
@@ -274,7 +283,10 @@ fn each_exercise_is_rounded_with_what_it_is_loaded_with_in_the_gym() {
     assert!(dumbbells.weights().contains(&press.total()));
     assert_eq!(press.to_string(), "23 kg, loaded as 22.5 kg");
     let Target::Loaded(back_off) = &plan.slots[1].sets[1].target else { panic!() };
-    assert_eq!(back_off.load.why(), Why::PercentOfTopSet { share: pct(90.0), top_set: kg(22.5) });
+    assert_eq!(
+        back_off.load.why(),
+        Why::PercentOfTopSet { share: pct(90.0), top_set: kg(22.5), rpe: None }
+    );
     // 90% of 22.5 kg is 20.25 kg: the 20 kg dumbbells.
     assert_eq!(back_off.total(), kg(20.0));
     assert_eq!(back_off.load.on(&dumbbells), back_off.clone());

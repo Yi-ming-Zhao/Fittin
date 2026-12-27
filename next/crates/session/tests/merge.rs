@@ -206,6 +206,43 @@ fn of_every_device_the_last_word_is_kept() {
     assert_eq!(kept, ["b", "a"]);
 }
 
+#[test]
+fn a_third_device_loses_nothing_of_the_other_two() {
+    let mut account = Account::default();
+    account.add("a", 0, vec![record("e1s1", 100.0)]);
+    account.add("b", 0, vec![record("e1s2", 100.0)]);
+    account.add("c", 0, vec![record("e1s1", 90.0)]);
+    assert_eq!(account.beside(), one("set:set:e1s1", "a", "squat 1: 100 x 5"));
+}
+
+#[test]
+fn what_a_device_kept_beside_goes_when_it_wrote_again_without_reading_the_others() {
+    let kept = |known: &[(&str, u64, &str, f64)]| {
+        let mut account = Account::default();
+        for &(device, base, set, weight) in known {
+            account.add(device, base, vec![record(set, weight)]);
+        }
+        account.beside().into_iter().map(|(_, device, text)| (device, text)).collect::<Vec<_>>()
+    };
+    let is = |device: &str, text: &str| vec![(device.to_string(), text.to_string())];
+    let first = [("a", 0, "e1s1", 100.0), ("b", 0, "e1s1", 102.5)];
+    assert_eq!(kept(&first), is("a", "squat 1: 100 x 5"));
+    // It read what the other did and went on: both numbers are still there to choose from.
+    let read = [first[0], first[1], ("a", 2, "e1s2", 100.0)];
+    assert_eq!(kept(&read), is("a", "squat 1: 100 x 5"));
+    // It has only heard that its own set arrived.
+    let own = [first[0], first[1], ("a", 1, "e1s1", 97.5)];
+    assert_eq!(kept(&own), is("b", "squat 1: 102.5 x 5"));
+    // The last it read of the other it knew before its first number, too.
+    let before = [
+        ("b", 0, "e2s1", 80.0),
+        ("a", 1, "e1s1", 100.0),
+        ("b", 1, "e1s1", 102.5),
+        ("a", 1, "e1s1", 97.5),
+    ];
+    assert_eq!(kept(&before), is("b", "squat 1: 102.5 x 5"));
+}
+
 /// Small, fast and repeatable.
 struct Random(u64);
 

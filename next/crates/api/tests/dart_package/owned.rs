@@ -4,8 +4,8 @@ use fittin_api::wire::{
     ActionForm, BlockForm, CodePreview, CodeProblem, Condition, DayForm, DropForm, DropLoadForm,
     EditText, EquipmentKind, GroupForm, ImportNote, LiftForm, LiftMaxForm, LoadForm, MaxKind,
     ProgramCode, ProgramFault, ProgramForm, ProgramPart, ProgramPlace, ProgramProblem, ProgramView,
-    Reps, Request, Response, ReviewForm, Role, RuleForm, SavedProgram, SlotForm, StageForm,
-    StartForm, TextFault, TextProblem, TrackForm, WeekForm, WeekKind,
+    RatedForm, Reps, Request, Response, ReviewForm, Role, RuleForm, SavedProgram, SlotForm,
+    StageForm, StartForm, TextFault, TextProblem, TrackForm, WeekForm, WeekKind,
 };
 use serde_reflection::Tracer;
 
@@ -41,6 +41,7 @@ fn groups() -> Vec<GroupForm> {
         reps,
         rpe,
         load,
+        rated: until_rpe.then_some(RatedForm { percent: 10.0, hard: 12.0 }),
         drops: vec![
             DropForm { reps: 8, load: DropLoadForm::Less { percent: 25.0 } },
             DropForm { reps: 12, load: DropLoadForm::Fixed { weight: kg(15.0) } },

@@ -542,6 +542,10 @@ fn a_back_off_needs_a_top_set_before_it() {
     assert_eq!(broken(|p| sets(p, "wu 1x5 50%, 4x3 -10%")), missing(2));
     assert_eq!(broken(|p| sets(p, "2x3 -5%, 4x3 -10%")), [missing(1), missing(2)].concat());
     assert_eq!(broken(|p| sets(p, "wu 1x5 50%, 1x1 @8, 2x3 -5%, 4x3 -10%")), []);
+    // Nor a set that only follows one once that is rated.
+    assert_eq!(broken(|p| sets(p, "4x3 r-10%/-12%")), missing(1));
+    assert_eq!(broken(|p| sets(p, "2x3 r-10%/-12%, 4x3 -10%")), [missing(1), missing(2)].concat());
+    assert_eq!(broken(|p| sets(p, "1x1 @8, 2x3 r-10%/-12%, 4x3 -10%")), []);
 }
 
 #[test]

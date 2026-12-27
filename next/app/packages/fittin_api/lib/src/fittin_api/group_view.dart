@@ -10,6 +10,7 @@ class GroupView {
     required this.reps,
     this.rpe,
     required this.load,
+    this.rated,
     required this.drops,
   });
 
@@ -22,6 +23,7 @@ class GroupView {
       reps: Reps.deserialize(deserializer),
       rpe: TraitHelpers.deserializeOptionF64(deserializer),
       load: PlanLoad.deserialize(deserializer),
+      rated: TraitHelpers.deserializeOptionRated(deserializer),
       drops: TraitHelpers.deserializeVectorDropForm(deserializer),
     );
     deserializer.decreaseContainerDepth();
@@ -43,6 +45,7 @@ class GroupView {
   final Reps reps;
   final double? rpe;
   final PlanLoad load;
+  final Rated? rated;
   final List<DropForm> drops;
 
   GroupView copyWith({
@@ -52,6 +55,7 @@ class GroupView {
     Reps? reps,
     double? Function()? rpe,
     PlanLoad? load,
+    Rated? Function()? rated,
     List<DropForm>? drops,
   }) {
     return GroupView(
@@ -61,6 +65,7 @@ class GroupView {
       reps: reps ?? this.reps,
       rpe: rpe == null ? this.rpe : rpe(),
       load: load ?? this.load,
+      rated: rated == null ? this.rated : rated(),
       drops: drops ?? this.drops,
     );
   }
@@ -73,6 +78,7 @@ class GroupView {
     reps.serialize(serializer);
     TraitHelpers.serializeOptionF64(rpe, serializer);
     load.serialize(serializer);
+    TraitHelpers.serializeOptionRated(rated, serializer);
     TraitHelpers.serializeVectorDropForm(drops, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -95,6 +101,7 @@ class GroupView {
       && reps == other.reps
       && rpe == other.rpe
       && load == other.load
+      && rated == other.rated
       && listEquals(drops, other.drops);
   }
 
@@ -106,6 +113,7 @@ class GroupView {
         reps,
         rpe,
         load,
+        rated,
         drops,
       );
 
@@ -121,6 +129,7 @@ class GroupView {
         'reps: $reps, '
         'rpe: $rpe, '
         'load: $load, '
+        'rated: $rated, '
         'drops: $drops'
         ')';
       return true;

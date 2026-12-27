@@ -316,6 +316,7 @@ class WhyPercentOfTopSet extends Why {
   const WhyPercentOfTopSet({
     required this.share,
     required this.topSet,
+    this.rpe,
   }) : super();
 
   static WhyPercentOfTopSet load(BinaryDeserializer deserializer) {
@@ -323,6 +324,7 @@ class WhyPercentOfTopSet extends Why {
     final instance = WhyPercentOfTopSet(
       share: deserializer.deserializeFloat64(),
       topSet: Weight.deserialize(deserializer),
+      rpe: TraitHelpers.deserializeOptionF64(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -330,14 +332,17 @@ class WhyPercentOfTopSet extends Why {
 
   final double share;
   final Weight topSet;
+  final double? rpe;
 
   WhyPercentOfTopSet copyWith({
     double? share,
     Weight? topSet,
+    double? Function()? rpe,
   }) {
     return WhyPercentOfTopSet(
       share: share ?? this.share,
       topSet: topSet ?? this.topSet,
+      rpe: rpe == null ? this.rpe : rpe(),
     );
   }
 
@@ -346,6 +351,7 @@ class WhyPercentOfTopSet extends Why {
     serializer.serializeVariantIndex(4);
     serializer.serializeFloat64(share);
     topSet.serialize(serializer);
+    TraitHelpers.serializeOptionF64(rpe, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -356,13 +362,15 @@ class WhyPercentOfTopSet extends Why {
 
     return other is WhyPercentOfTopSet
       && share == other.share
-      && topSet == other.topSet;
+      && topSet == other.topSet
+      && rpe == other.rpe;
   }
 
   @override
   int get hashCode => Object.hash(
         share,
         topSet,
+        rpe,
       );
 
   @override
@@ -372,7 +380,8 @@ class WhyPercentOfTopSet extends Why {
     assert(() {
       fullString = '$runtimeType('
         'share: $share, '
-        'topSet: $topSet'
+        'topSet: $topSet, '
+        'rpe: $rpe'
         ')';
       return true;
     }());

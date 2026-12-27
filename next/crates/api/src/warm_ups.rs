@@ -100,6 +100,7 @@ impl Planner<'_> {
                     rpe: None,
                     optional: true,
                     back_off: None,
+                    rated: None,
                     target: Target::Loaded(warm_up.load),
                     drops: Vec::new(),
                 })

@@ -14,8 +14,8 @@ use crate::route::Route;
 
 pub use table::{Columns, Field, Table};
 
-/// The largest file, in bytes.
-pub const MAX_FILE: usize = 20 * 1024 * 1024;
+/// The largest file, in bytes: 20 MB.
+pub const MAX_FILE: usize = 20_971_520;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {

@@ -11,13 +11,14 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use fittin_core::Kind;
+use fittin_core::{Kind, Ratio};
 use serde_json::{Value, json};
 
 use fittin_plan::program::from_v1::{Converted, convert};
 use fittin_plan::program::sets::print;
 use fittin_plan::program::{
-    AtEnd, MaxKind, MaxSource, Program, Rule, Slot, Start, Then, Week, WeekKind, When, check,
+    AtEnd, Exercise, MaxKind, MaxSource, Program, Rule, Slot, Start, Then, Week, WeekKind, When,
+    check,
 };
 use fittin_plan::{DropSegment, PlanTemplate, builtin, decode};
 
@@ -809,6 +810,37 @@ fn a_periodized_plan_becomes_weeks_of_shares_of_a_max() {
 }
 
 #[test]
+fn an_exercise_called_like_the_lift_it_follows_has_a_max_beside_it() {
+    let light = exercise(
+        "squat",
+        json!({ "trainingMaxLift": "squat", "trainingMaxMultiplier": 0.8 }),
+        json!([stage("w1", json!({ "basePercent": 1.0 }), sets(3, 5, 0.7), json!([]))]),
+    );
+    let days = json!([workout("a", json!([light]))]);
+    let program = convert(&plan("light", json!({ "engineFamily": "periodized_tm" }), days)).program;
+    assert_eq!(check(&program), []);
+    let lifts: Vec<_> = program.lifts.iter().map(|lift| (lift.id.as_str(), &lift.max)).collect();
+    let share = Ratio::percent(80.0).unwrap();
+    assert_eq!(
+        lifts,
+        [
+            ("squat", &MaxSource::Own(MaxKind::TrainingMax)),
+            ("squat-2", &MaxSource::OfLift { lift: "squat".into(), share }),
+        ]
+    );
+    let slot = &program.blocks[0].weeks[0].days[0].slots[0];
+    assert_eq!(slot.lift.as_deref(), Some("squat-2"));
+}
+
+#[test]
+fn an_exercise_is_known_by_its_name_and_its_translations() {
+    let mut squat = Exercise::named("squat", "Squat");
+    assert_eq!(squat.names().collect::<Vec<_>>(), ["Squat"]);
+    squat.name.translations.insert("zh".into(), "深蹲".into());
+    assert_eq!(squat.names().collect::<Vec<_>>(), ["Squat", "深蹲"]);
+}
+
+#[test]
 fn a_drop_set_of_1_7_keeps_its_drops() {
     use fittin_plan::program::sets::print;
     let mut template = builtin::all().unwrap().remove(0);
@@ -821,4 +853,27 @@ fn a_drop_set_of_1_7_keeps_its_drops() {
     let after = print(&converted.program.tracks[0].stages[0].groups);
     assert_eq!(after, format!("{before} > 8 22.5kg > 12 15kg"));
     assert_eq!(converted.notes, convert(&builtin::all().unwrap()[0]).notes);
+}
+
+#[test]
+fn the_back_offs_of_1_7_keep_their_loads_until_the_top_set_is_rated() {
+    use fittin_plan::program::sets::print;
+    let text = |rule: &str, sets: Value| {
+        let config = json!({ "engineConfig": { "topSetBackoff": rule } });
+        let stages = json!([stage("s", config, sets, json!([]))]);
+        let days = json!([workout("a", json!([exercise("row", json!({}), stages)]))]);
+        let converted = convert(&plan("rated", json!({}), days));
+        assert_eq!(check(&converted.program), []);
+        assert_eq!(converted.notes, []);
+        print(&converted.program.tracks[0].stages[0].groups)
+    };
+    assert_eq!(text("88-90/v1", sets(5, 5, 1.0)), "1x5 w, 4x5 w r-10%/-12%");
+    assert_eq!(text("88-90/v2", sets(5, 5, 1.0)), "5x5 w", "no rule of 1.7.1");
+    // A warm-up has no rating that counts, and follows nothing.
+    let warm_up = json!({ "targetReps": 5, "intensity": 0.5, "kind": "warmup" });
+    let work = json!({ "targetReps": 5, "intensity": 0.8 });
+    let lighter = json!({ "targetReps": 8, "intensity": 0.6 });
+    let mixed = json!([warm_up, work, warm_up, lighter]);
+    let expected = "wu 1x5 50%w, 1x5 80%w, wu 1x5 50%w, 1x8 60%w r-10%/-12%";
+    assert_eq!(text("88-90/v1", mixed), expected);
 }

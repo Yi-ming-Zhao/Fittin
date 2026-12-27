@@ -242,6 +242,8 @@ part 'proposal_view.dart';
 part 'qr_code.dart';
 part 'queue_filter.dart';
 part 'queued_set.dart';
+part 'rated.dart';
+part 'rated_form.dart';
 part 'reading.dart';
 part 'reading_source.dart';
 part 'record_kind.dart';

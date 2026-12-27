@@ -152,6 +152,12 @@ mod tests {
     }
 
     #[test]
+    fn the_names_in_the_database_never_change() {
+        let keys = PrivateKind::ALL.map(PrivateKind::key);
+        assert_eq!(keys, ["cycle", "postpartum", "medication", "supplements"]);
+    }
+
+    #[test]
     fn nothing_has_to_be_filled_in() {
         assert_eq!(check_in(CheckIn::default()), Ok(CheckIn::default()));
         assert_eq!(serde_json::to_string(&CheckIn::default()).unwrap(), "{}");

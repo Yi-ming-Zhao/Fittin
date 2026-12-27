@@ -277,6 +277,7 @@ fn set_of(set: &TableSet, entry: &str, at: i64) -> Set {
         role,
         planned,
         back_off: None,
+        rated: None,
         drops: Vec::new(),
         aim: Aim { weight, reps: Some(reps) },
         done,

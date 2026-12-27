@@ -139,6 +139,7 @@ fn group_form(row: &PlanRow) -> GroupForm {
         },
         rpe: row.rpe.map(fittin_core::Rpe::value),
         load: row.weight.map_or(LoadForm::Open, |fixed| LoadForm::Fixed { weight: weight(fixed) }),
+        rated: None,
         drops: Vec::new(),
     }
 }
@@ -186,9 +187,9 @@ fn page(program: &Program, shown: &Shown) -> String {
         safe(program.description.in_language(language)),
         say(
             "wu: warm-up. %: of your max. w: your working weight. -10%: less than the top set. \
-             @8: RPE 8. 5+: 5 or more reps.",
+             -10%/-12%: less than the top set once it is rated, and after RPE 9 or more. @8: RPE 8. 5+: 5 or more reps.",
             "wu：热身。%：你的极限重量的百分比。w：你的工作重量。-10%：比顶组轻。\
-             @8：RPE 8。5+：5 次或更多。",
+             -10%/-12%：顶组评分后比它轻多少，以及 RPE 9 或更高时。@8：RPE 8。5+：5 次或更多。",
         ),
     );
     for (block, number) in program.blocks.iter().zip(1..) {
