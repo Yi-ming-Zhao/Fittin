@@ -97,6 +97,8 @@ const _en = <String, String>{
   'offlineTitle': 'The server cannot be reached',
   'offlineBody':
       'What you log is saved on this device. It is sent as soon as there is a connection.',
+  'noBackupTitle': 'The backup could not be made',
+  'noBackupBody': 'Fittin backs up what is on this device before it opens your account. That did not work, so nothing was changed. Perhaps there is too little space.',
   'serverTitle': 'The server has a problem',
   'serverBody': 'What you log is saved on this device. The app tries again by itself.',
   'againTitle': 'Sign in again',
@@ -283,6 +285,8 @@ const _zh = <String, String>{
   'and': '{a}和 {b}',
   'offlineTitle': '连不上服务器',
   'offlineBody': '你的记录都保存在这台设备上，有网络后会自动上传。',
+  'noBackupTitle': '没能完成备份',
+  'noBackupBody': '打开账号前，Fittin 会先备份这台设备上的数据。备份没有成功，所以没有改动任何内容。可能是存储空间不足。',
   'serverTitle': '服务器出了问题',
   'serverBody': '你的记录都保存在这台设备上，应用会自动重试。',
   'againTitle': '请重新登录',
