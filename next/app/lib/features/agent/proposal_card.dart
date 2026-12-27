@@ -512,11 +512,21 @@ String? changeInShort(AgentStrings w, AgentProposal proposal) {
     AgentChangeCorrection() ||
     AgentChangeNewWorkout() ||
     AgentChangeDeleteWorkout() ||
-    AgentChangePreference() => true,
+    AgentChangePreference() ||
+    AgentChangeNewMeasurement() ||
+    AgentChangeMeasurementChange() ||
+    AgentChangeDeleteMeasurement() => true,
     _ => false,
   };
   if (rows.isEmpty || !small) return null;
-  final row = rows.first;
+  // The day of a measurement says less than what was measured.
+  final measured = switch (proposal.kind) {
+    AgentChangeNewMeasurement() ||
+    AgentChangeMeasurementChange() ||
+    AgentChangeDeleteMeasurement() => true,
+    _ => false,
+  };
+  final row = measured && rows.length > 1 ? rows[1] : rows.first;
   final parts = [
     if (row.before != null) w.value(row.before!),
     if (row.after != null) w.value(row.after!),

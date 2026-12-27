@@ -137,25 +137,35 @@ abstract class Request {
       case 125: return RequestImportFile.load(deserializer);
       case 126: return RequestImportColumns.load(deserializer);
       case 127: return RequestImportRecords.load(deserializer);
-      case 128: return RequestAgent.load(deserializer);
-      case 129: return RequestSaveAgentSetup.load(deserializer);
-      case 130: return RequestClearAgentSetup.load(deserializer);
-      case 131: return RequestTestAgent.load(deserializer);
-      case 132: return RequestAgentPiece.load(deserializer);
-      case 133: return RequestAgentEnded.load(deserializer);
-      case 134: return RequestChats.load(deserializer);
-      case 135: return RequestChat.load(deserializer);
-      case 136: return RequestDeleteChat.load(deserializer);
-      case 137: return RequestAskAgent.load(deserializer);
-      case 138: return RequestStopAgent.load(deserializer);
-      case 139: return RequestResumeAgent.load(deserializer);
-      case 140: return RequestDecideProposal.load(deserializer);
-      case 141: return RequestUndoProposal.load(deserializer);
-      case 142: return RequestAgentChanges.load(deserializer);
-      case 143: return RequestSetAgentRemembers.load(deserializer);
-      case 144: return RequestSaveAgentPreference.load(deserializer);
-      case 145: return RequestDeleteAgentPreference.load(deserializer);
-      case 146: return RequestAgentDiagnostics.load(deserializer);
+      case 128: return RequestFormView.load(deserializer);
+      case 129: return RequestKeepDraft.load(deserializer);
+      case 130: return RequestDraft.load(deserializer);
+      case 131: return RequestDrafts.load(deserializer);
+      case 132: return RequestDropDraft.load(deserializer);
+      case 133: return RequestPattern.load(deserializer);
+      case 134: return RequestApplyPattern.load(deserializer);
+      case 135: return RequestQrCode.load(deserializer);
+      case 136: return RequestFreeSuggestions.load(deserializer);
+      case 137: return RequestStartFree.load(deserializer);
+      case 138: return RequestAgent.load(deserializer);
+      case 139: return RequestSaveAgentSetup.load(deserializer);
+      case 140: return RequestClearAgentSetup.load(deserializer);
+      case 141: return RequestTestAgent.load(deserializer);
+      case 142: return RequestAgentPiece.load(deserializer);
+      case 143: return RequestAgentEnded.load(deserializer);
+      case 144: return RequestChats.load(deserializer);
+      case 145: return RequestChat.load(deserializer);
+      case 146: return RequestDeleteChat.load(deserializer);
+      case 147: return RequestAskAgent.load(deserializer);
+      case 148: return RequestStopAgent.load(deserializer);
+      case 149: return RequestResumeAgent.load(deserializer);
+      case 150: return RequestDecideProposal.load(deserializer);
+      case 151: return RequestUndoProposal.load(deserializer);
+      case 152: return RequestAgentChanges.load(deserializer);
+      case 153: return RequestSetAgentRemembers.load(deserializer);
+      case 154: return RequestSaveAgentPreference.load(deserializer);
+      case 155: return RequestDeleteAgentPreference.load(deserializer);
+      case 156: return RequestAgentDiagnostics.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -8457,6 +8467,632 @@ class RequestImportRecords extends Request {
 }
 
 @immutable
+class RequestFormView extends Request {
+  const RequestFormView({
+    required this.form,
+  }) : super();
+
+  static RequestFormView load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFormView(
+      form: ProgramForm.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final ProgramForm form;
+
+  RequestFormView copyWith({
+    ProgramForm? form,
+  }) {
+    return RequestFormView(
+      form: form ?? this.form,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(128);
+    form.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFormView
+      && form == other.form;
+  }
+
+  @override
+  int get hashCode => form.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'form: $form'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFormView';
+  }
+}
+
+@immutable
+class RequestKeepDraft extends Request {
+  const RequestKeepDraft({
+    required this.form,
+  }) : super();
+
+  static RequestKeepDraft load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestKeepDraft(
+      form: ProgramForm.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final ProgramForm form;
+
+  RequestKeepDraft copyWith({
+    ProgramForm? form,
+  }) {
+    return RequestKeepDraft(
+      form: form ?? this.form,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(129);
+    form.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestKeepDraft
+      && form == other.form;
+  }
+
+  @override
+  int get hashCode => form.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'form: $form'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestKeepDraft';
+  }
+}
+
+@immutable
+class RequestDraft extends Request {
+  const RequestDraft({
+    this.id,
+  }) : super();
+
+  static RequestDraft load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDraft(
+      id: TraitHelpers.deserializeOptionStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String? id;
+
+  RequestDraft copyWith({
+    String? Function()? id,
+  }) {
+    return RequestDraft(
+      id: id == null ? this.id : id(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(130);
+    TraitHelpers.serializeOptionStr(id, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDraft
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDraft';
+  }
+}
+
+@immutable
+class RequestDrafts extends Request {
+  const RequestDrafts(
+  ) : super();
+
+  static RequestDrafts load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDrafts(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(131);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDrafts;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDrafts';
+  }
+}
+
+@immutable
+class RequestDropDraft extends Request {
+  const RequestDropDraft({
+    this.id,
+  }) : super();
+
+  static RequestDropDraft load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDropDraft(
+      id: TraitHelpers.deserializeOptionStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String? id;
+
+  RequestDropDraft copyWith({
+    String? Function()? id,
+  }) {
+    return RequestDropDraft(
+      id: id == null ? this.id : id(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(132);
+    TraitHelpers.serializeOptionStr(id, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDropDraft
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDropDraft';
+  }
+}
+
+@immutable
+class RequestPattern extends Request {
+  const RequestPattern({
+    required this.slot,
+    this.track,
+  }) : super();
+
+  static RequestPattern load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestPattern(
+      slot: SlotForm.deserialize(deserializer),
+      track: TraitHelpers.deserializeOptionTrackForm(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final SlotForm slot;
+  final TrackForm? track;
+
+  RequestPattern copyWith({
+    SlotForm? slot,
+    TrackForm? Function()? track,
+  }) {
+    return RequestPattern(
+      slot: slot ?? this.slot,
+      track: track == null ? this.track : track(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(133);
+    slot.serialize(serializer);
+    TraitHelpers.serializeOptionTrackForm(track, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestPattern
+      && slot == other.slot
+      && track == other.track;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        slot,
+        track,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'slot: $slot, '
+        'track: $track'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestPattern';
+  }
+}
+
+@immutable
+class RequestApplyPattern extends Request {
+  const RequestApplyPattern({
+    required this.slot,
+    this.track,
+    required this.pattern,
+    required this.newTrack,
+  }) : super();
+
+  static RequestApplyPattern load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestApplyPattern(
+      slot: SlotForm.deserialize(deserializer),
+      track: TraitHelpers.deserializeOptionTrackForm(deserializer),
+      pattern: PatternForm.deserialize(deserializer),
+      newTrack: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final SlotForm slot;
+  final TrackForm? track;
+  final PatternForm pattern;
+  final String newTrack;
+
+  RequestApplyPattern copyWith({
+    SlotForm? slot,
+    TrackForm? Function()? track,
+    PatternForm? pattern,
+    String? newTrack,
+  }) {
+    return RequestApplyPattern(
+      slot: slot ?? this.slot,
+      track: track == null ? this.track : track(),
+      pattern: pattern ?? this.pattern,
+      newTrack: newTrack ?? this.newTrack,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(134);
+    slot.serialize(serializer);
+    TraitHelpers.serializeOptionTrackForm(track, serializer);
+    pattern.serialize(serializer);
+    serializer.serializeString(newTrack);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestApplyPattern
+      && slot == other.slot
+      && track == other.track
+      && pattern == other.pattern
+      && newTrack == other.newTrack;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        slot,
+        track,
+        pattern,
+        newTrack,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'slot: $slot, '
+        'track: $track, '
+        'pattern: $pattern, '
+        'newTrack: $newTrack'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestApplyPattern';
+  }
+}
+
+@immutable
+class RequestQrCode extends Request {
+  const RequestQrCode({
+    required this.text,
+  }) : super();
+
+  static RequestQrCode load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestQrCode(
+      text: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String text;
+
+  RequestQrCode copyWith({
+    String? text,
+  }) {
+    return RequestQrCode(
+      text: text ?? this.text,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(135);
+    serializer.serializeString(text);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestQrCode
+      && text == other.text;
+  }
+
+  @override
+  int get hashCode => text.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'text: $text'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestQrCode';
+  }
+}
+
+@immutable
+class RequestFreeSuggestions extends Request {
+  const RequestFreeSuggestions({
+    required this.exercises,
+  }) : super();
+
+  static RequestFreeSuggestions load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestFreeSuggestions(
+      exercises: TraitHelpers.deserializeVectorExerciseName(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ExerciseName> exercises;
+
+  RequestFreeSuggestions copyWith({
+    List<ExerciseName>? exercises,
+  }) {
+    return RequestFreeSuggestions(
+      exercises: exercises ?? this.exercises,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(136);
+    TraitHelpers.serializeVectorExerciseName(exercises, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestFreeSuggestions
+      && listEquals(exercises, other.exercises);
+  }
+
+  @override
+  int get hashCode => exercises.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'exercises: $exercises'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestFreeSuggestions';
+  }
+}
+
+@immutable
+class RequestStartFree extends Request {
+  const RequestStartFree({
+    required this.id,
+    required this.exercises,
+  }) : super();
+
+  static RequestStartFree load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestStartFree(
+      id: deserializer.deserializeString(),
+      exercises: TraitHelpers.deserializeVectorFreeExercise(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+  final List<FreeExercise> exercises;
+
+  RequestStartFree copyWith({
+    String? id,
+    List<FreeExercise>? exercises,
+  }) {
+    return RequestStartFree(
+      id: id ?? this.id,
+      exercises: exercises ?? this.exercises,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(137);
+    serializer.serializeString(id);
+    TraitHelpers.serializeVectorFreeExercise(exercises, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestStartFree
+      && id == other.id
+      && listEquals(exercises, other.exercises);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        exercises,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id, '
+        'exercises: $exercises'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestStartFree';
+  }
+}
+
+@immutable
 class RequestAgent extends Request {
   const RequestAgent(
   ) : super();
@@ -8471,7 +9107,7 @@ class RequestAgent extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(128);
+    serializer.serializeVariantIndex(138);
     serializer.decreaseContainerDepth();
   }
 
@@ -8537,7 +9173,7 @@ class RequestSaveAgentSetup extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(129);
+    serializer.serializeVariantIndex(139);
     serializer.serializeString(baseUrl);
     serializer.serializeString(model);
     serializer.serializeUint32(contextTokens);
@@ -8594,7 +9230,7 @@ class RequestClearAgentSetup extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(130);
+    serializer.serializeVariantIndex(140);
     serializer.decreaseContainerDepth();
   }
 
@@ -8638,7 +9274,7 @@ class RequestTestAgent extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(131);
+    serializer.serializeVariantIndex(141);
     serializer.decreaseContainerDepth();
   }
 
@@ -8699,7 +9335,7 @@ class RequestAgentPiece extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(132);
+    serializer.serializeVariantIndex(142);
     serializer.serializeString(call);
     serializer.serializeString(text);
     serializer.decreaseContainerDepth();
@@ -8769,7 +9405,7 @@ class RequestAgentEnded extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(133);
+    serializer.serializeVariantIndex(143);
     serializer.serializeString(call);
     end.serialize(serializer);
     serializer.decreaseContainerDepth();
@@ -8839,7 +9475,7 @@ class RequestChats extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(134);
+    serializer.serializeVariantIndex(144);
     TraitHelpers.serializeOptionF64(before, serializer);
     serializer.serializeUint32(limit);
     serializer.decreaseContainerDepth();
@@ -8909,7 +9545,7 @@ class RequestChat extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(135);
+    serializer.serializeVariantIndex(145);
     serializer.serializeString(id);
     TraitHelpers.serializeOptionU32(before, serializer);
     serializer.decreaseContainerDepth();
@@ -8974,7 +9610,7 @@ class RequestDeleteChat extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(136);
+    serializer.serializeVariantIndex(146);
     serializer.serializeString(id);
     serializer.decreaseContainerDepth();
   }
@@ -9048,7 +9684,7 @@ class RequestAskAgent extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(137);
+    serializer.serializeVariantIndex(147);
     serializer.serializeString(chat);
     serializer.serializeString(id);
     serializer.serializeString(text);
@@ -9121,7 +9757,7 @@ class RequestStopAgent extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(138);
+    serializer.serializeVariantIndex(148);
     serializer.serializeString(chat);
     serializer.decreaseContainerDepth();
   }
@@ -9185,7 +9821,7 @@ class RequestResumeAgent extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(139);
+    serializer.serializeVariantIndex(149);
     serializer.serializeString(chat);
     serializer.serializeInt32(offsetMinutes);
     serializer.decreaseContainerDepth();
@@ -9260,7 +9896,7 @@ class RequestDecideProposal extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(140);
+    serializer.serializeVariantIndex(150);
     serializer.serializeString(id);
     serializer.serializeBool(confirm);
     serializer.serializeInt32(offsetMinutes);
@@ -9329,7 +9965,7 @@ class RequestUndoProposal extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(141);
+    serializer.serializeVariantIndex(151);
     serializer.serializeString(id);
     serializer.decreaseContainerDepth();
   }
@@ -9376,7 +10012,7 @@ class RequestAgentChanges extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(142);
+    serializer.serializeVariantIndex(152);
     serializer.decreaseContainerDepth();
   }
 
@@ -9432,7 +10068,7 @@ class RequestSetAgentRemembers extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(143);
+    serializer.serializeVariantIndex(153);
     serializer.serializeBool(on);
     serializer.decreaseContainerDepth();
   }
@@ -9496,7 +10132,7 @@ class RequestSaveAgentPreference extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(144);
+    serializer.serializeVariantIndex(154);
     serializer.serializeString(id);
     serializer.serializeString(text);
     serializer.decreaseContainerDepth();
@@ -9561,7 +10197,7 @@ class RequestDeleteAgentPreference extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(145);
+    serializer.serializeVariantIndex(155);
     TraitHelpers.serializeOptionStr(id, serializer);
     serializer.decreaseContainerDepth();
   }
@@ -9608,7 +10244,7 @@ class RequestAgentDiagnostics extends Request {
 
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(146);
+    serializer.serializeVariantIndex(156);
     serializer.decreaseContainerDepth();
   }
 

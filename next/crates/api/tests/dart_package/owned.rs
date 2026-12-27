@@ -130,7 +130,7 @@ fn day() -> DayForm {
     DayForm { name: both("Day 1", "第 1 天"), minutes: Some(60), slots: vec![slot, bare] }
 }
 
-fn form() -> ProgramForm {
+pub fn form() -> ProgramForm {
     let starts = [
         StartForm::Ask,
         StartForm::Weight { weight: kg(60.0) },

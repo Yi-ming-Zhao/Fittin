@@ -13,16 +13,18 @@ only moves on the screen, so the picture is exact.
 | `materials.py` | powder coat, casting, chrome, bare steel, brass, urethane; no texture files |
 | `studio.py` | the soft boxes, the cameras, the render settings |
 | `render.py` | renders the parts, whole loads to compare with, and the big pictures |
+| `glb.py` | the same meshes, lighter, as GLB files for a 3D viewer (bar and collar, kg plates, lb plates, dumbbells) |
 | `pack.py` | makes `assets/equipment/*.webp` and `lib/design/components/equipment_parts.dart` |
 
 ## Build
 
 Needs Blender 4.5 LTS and, for `pack.py`, Python with Pillow and numpy. The letters are Inter in one
-heavy weight, made from the app's own font (OFL):
+heavy weight, made from the app's own font (OFL; `--remove-overlaps` needs `skia-pathops`, without it
+strokes that cross leave holes in the raised letters):
 
 ```sh
 cd next/app
-fonttools varLib.instancer assets/fonts/Inter-Variable.ttf opsz=32 wght=850 -o /tmp/heavy.ttf
+fonttools varLib.instancer --remove-overlaps assets/fonts/Inter-Variable.ttf opsz=32 wght=850 -o /tmp/heavy.ttf
 export FITTIN_HEAVY_FONT=/tmp/heavy.ttf
 for what in stage front dumbbells; do
   blender -b --factory-startup --python tool/models/render.py -- $what /tmp/parts
@@ -30,9 +32,19 @@ done
 python3 tool/models/pack.py /tmp/parts
 ```
 
-One part again: `… render.py -- stage /tmp/parts kg25`. A whole load as Blender sees it, to compare
-the app with: `… -- load /tmp/parts kg25 kg15 kg1_25`. The big pictures: `… -- hero /tmp/parts kg25`
-and `… -- hero_dumbbells /tmp/parts 30`.
+With `FITTIN_GPU=1` it renders on the first card that `CUDA_VISIBLE_DEVICES` shows (OptiX), else on
+the processor with `THREADS` threads. `--spp 512` for the final parts, about 40 to see something.
+
+One part again: `… render.py -- stage /tmp/parts kg25`. Other pictures:
+
+| Command | Picture |
+|---|---|
+| `lineup OUT kg` (`lb`, `bells 10 30`) | all plates of a unit, or some dumbbells, in a row |
+| `load OUT kg25 kg15 kg1_25` | a whole load as Blender sees it, to compare the app with |
+| `hero OUT kg25 …`, `hero_collar`, `hero_knurl`, `hero_dumbbells OUT 30` | large stills |
+| `hero_bar OUT kg25 kg25 …` | the whole bar on the floor, the innermost plates facing in |
+
+GLB files: `blender -b --factory-startup --python tool/models/glb.py -- /tmp/glb draco`.
 
 ## Measures and sources
 
@@ -71,6 +83,7 @@ ours follow from the weight. Grey hammertone enamel on cast iron, the lb plates'
 
 **Collar** ([data sheet 3001681](https://cdn.shopify.com/s/files/1/0262/8157/4456/files/3001681_product-sheet-eleiko-ipf-powerlifting-competition-barbell-collars-pair.pdf)):
 2.5 kg, 120 × 94 × 70, 50 mm bore, chrome, a hexagon with a grooved ring and a screw with a T lever.
+It is the model made for IPF meets; the round collars of newer meets are not modelled.
 
 **Dumbbells** (data sheets of a competition maker's urethane dumbbells, article 3060990, sheets
 `-0010` to `-0600`, [30 kg](https://media.eleiko.com/admin/download-product-sheet.aspx?language=en-us&articlecode=3060990-0300&view=true)):
@@ -81,4 +94,5 @@ grip 130; head × length 150 × 253 (10 kg), 170 × 312 (20), 180 × 362 (30), 1
 
 The equipment follows the measures and the general look of competition equipment. It carries no maker's
 name, logo or federation mark: where a plate has a brand, ours say FITTIN and CALIBRATED. The weight
-stands at the top and the bottom of a plate, because the sleeve and the collar hide the sides.
+stands at the top and the bottom of a plate, because the sleeve and the collar hide the sides. In the
+app every plate shows its face; the rule book turns the innermost one inward, where nobody could read it.

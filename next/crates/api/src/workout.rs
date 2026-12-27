@@ -210,7 +210,7 @@ impl Core {
     }
 
     /// Starts a workout, unless one with this id is there: then it was asked twice.
-    fn start_from(
+    pub(crate) fn start_from(
         &mut self,
         id: &str,
         start: impl FnOnce(&Self) -> Result<Start, Failure>,
@@ -702,7 +702,7 @@ pub(crate) fn track_name(program: &Program, track: &str, shown: &Shown) -> Strin
 pub(crate) fn stage_name(program: &Program, track: &str, stage: &str, language: &str) -> String {
     let known = program.tracks.iter().find(|known| known.id == track);
     let stage_of = known.and_then(|known| known.stages.iter().find(|s| s.id == stage));
-    stage_of.map_or(stage, |stage| stage.title(language)).to_string()
+    stage_of.map_or(stage.to_string(), |stage| stage.title(language))
 }
 
 pub(crate) fn card_of(workout: &Workout, program: Option<&Program>, shown: &Shown) -> WorkoutCard {

@@ -45,7 +45,7 @@ TEXT = {
         "back": "^(Back to the workout|Continue|Resume)", "log": "Log set", "undo": "Undo",
         "close": "Close", "weight": "Type the weight", "menu": "Menu", "classic": "Classic list",
         "card": "Cards", "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ",
-        "add": "Add exercise", "rest": r"^Rest\s+\d", "enter": "Enter weight",
+        "add": "Add exercise", "rest": r"Rest\s+\d", "enter": "Enter weight",
         "more": "More reps", "set": "Set", "shorter": "15 seconds less", "replace": "Replace",
         "reps": "Enter reps", "leave": "Back", "share": "Share", "convert": "Kilograms and pounds",
     },
@@ -54,7 +54,7 @@ TEXT = {
         "back": "^(回到训练|继续)", "log": "记录这组", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
         "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加动作",
-        "rest": r"^休息\s+\d", "enter": "输入重量", "more": "加一次", "set": "确定", "shorter": "少 15 秒",
+        "rest": r"休息\s+\d", "enter": "输入重量", "more": "加一次", "set": "确定", "shorter": "少 15 秒",
         "replace": "替换", "reps": "输入次数", "leave": "返回", "share": "分享", "convert": "公斤与磅换算",
     },
 }

@@ -110,8 +110,8 @@ fn a_program_is_read_a_week_at_a_time() {
     assert!(rules.contains("add ") && rules.contains("go to stage"), "{rules}");
     assert_eq!(lines(&turn.items)[1], "read: Program \"GZCLP 4-Day 12-Week\" Some(1)");
 
-    let (last, _) = read(&mut core, "get_program", json!({ "program": TSA, "week": 9 }));
-    assert_eq!((&last["week"], &last["current_week"]), (&json!(9), &Value::Null));
+    let (last, _) = read(&mut core, "get_program", json!({ "program": TSA, "week": 2 }));
+    assert_eq!((&last["week"], &last["current_week"]), (&json!(2), &Value::Null));
     assert!(last["days"][0]["exercises"][0]["sets"].as_str().unwrap().contains('x'));
     for wrong in [json!({ "week": 99 }), json!({ "program": "none" })] {
         let (answer, _) = read(&mut core, "get_program", wrong);
@@ -229,6 +229,24 @@ fn a_chart_is_drawn_from_the_log() {
     // It is there again when the conversation is opened later.
     let view = chat(&mut core, &turn.chat);
     assert!(view.items.contains(&turn.items[1]));
+}
+
+#[test]
+fn the_hard_sets_of_each_muscle_are_read() {
+    let mut core = trained();
+    let (told, turn) = read(&mut core, "get_volume", json!({ "weeks": 2 }));
+    let muscles = &told["muscles"];
+    let each = muscles["each"].as_array().unwrap();
+    let sets = |one: &Value| one["hard_sets_a_week"].as_f64().unwrap();
+    assert!(each.windows(2).all(|two| sets(&two[0]) >= sets(&two[1])), "{told}");
+    let quadriceps = each.iter().find(|one| one["muscle"] == "quadriceps").unwrap();
+    assert!(sets(quadriceps) > 0.0 && quadriceps["most_from"][0] == "Squat", "{told}");
+    let named = |muscle: &Value| each.iter().any(|one| one["muscle"] == *muscle);
+    assert!(!muscles["without_a_set"].as_array().unwrap().iter().any(named), "{told}");
+    let week = &told["weeks_from_monday"][0];
+    assert_eq!((&week["from"], &week["not_over_yet"]), (&json!("2025-12-15"), &json!(true)));
+    assert!(week["squat"]["hard_sets"].as_u64().unwrap() > 0, "{told}");
+    assert_eq!(lines(&turn.items)[1], "read: Volume \"\" Some(2)");
 }
 
 #[test]

@@ -45,10 +45,10 @@ class AgentStrings {
     '使用你自己的服务：任何兼容 OpenAI 接口的服务都可以。',
   );
   String get privacy => _(
-    'Your questions and the training data they need go straight from this device to the service you '
+    'Your questions and the training and body data they need go straight from this device to the service you '
         'connect, and nowhere else. Your key stays on this device; your photos, name and account are '
         'never sent.',
-    '你的问题和回答所需的训练数据，会从这台设备直接发送到你连接的服务，不会发到别处。密钥只留在这台设备上；照片、姓名和账号永远不会发送。',
+    '你的问题和回答所需的训练与身体数据，会从这台设备直接发送到你连接的服务，不会发到别处。密钥只留在这台设备上；照片、姓名和账号永远不会发送。',
   );
   String get enterKeyTitle => _('Enter your key again', '请再次输入密钥');
   String enterKeyBody(String host) => _(
@@ -63,8 +63,8 @@ class AgentStrings {
   String get askNext => _('What should I expect in my next workout?', '下一次训练会是什么样？');
   String get askReview => _('What went wrong in my last workouts?', '最近几次训练哪里做得不好？');
   String get askDeload => _('Add a deload week to my plan', '给我的计划加一个减量周');
+  String get askMuscles => _('Which muscles get too little work?', '哪些肌群练得太少？');
   String get askPlan => _('Which plan fits three days a week?', '每周三练，适合哪个计划？');
-  String get askTime => _('I have little time this week. What can I leave out?', '这周时间不多，哪些可以跳过？');
   String get askHint => _('Ask about your training', '问问你的训练');
   String get steerHint => _('Add something for the next step', '补充说明，下一步会读到');
   String get send => _('Send', '发送');
@@ -92,6 +92,8 @@ class AgentStrings {
       AgentToolExercises() => _('Looking for exercises', '正在查找动作'),
       AgentToolChart() => _('Drawing a chart', '正在画图'),
       AgentToolProposal() => _('Preparing a change', '正在准备修改'),
+      AgentToolVolume() => _('Counting your sets', '正在统计组数'),
+      AgentToolBody() => _('Reading your measurements', '正在查看身体数据'),
       _ => _('Reading', '正在读取'),
     },
     _ => '',
@@ -114,6 +116,11 @@ class AgentStrings {
       AgentToolProgress() => _('$subject over $n weeks', '$subject，最近 $n 周'),
       AgentToolExercises() => _('$n exercise${n == 1 ? '' : 's'}', '$n 个动作'),
       AgentToolSettings() => _('Units and formula', '单位和公式'),
+      AgentToolVolume() => _(
+        'Sets for each muscle, last ${n == 1 ? 'week' : '$n weeks'}',
+        '各肌群的组数，最近 $n 周',
+      ),
+      AgentToolBody() => _('$n measurement${n == 1 ? '' : 's'}', '$n 次身体测量'),
       _ => _('Your data', '你的数据'),
     };
   }
@@ -156,6 +163,9 @@ class AgentStrings {
     AgentChangeNewPalette() => _('New palette', '新配色'),
     AgentChangePaletteChange() => _('Change to a palette', '修改配色'),
     AgentChangeDeletePalette() => _('Delete a palette', '删除配色'),
+    AgentChangeNewMeasurement() => _('Add a measurement', '补记身体数据'),
+    AgentChangeMeasurementChange() => _('Correct a measurement', '更正身体数据'),
+    AgentChangeDeleteMeasurement() => _('Delete a measurement', '删除身体数据'),
     _ => _('Change', '修改'),
   };
   String get confirm => _('Confirm', '确认');
@@ -210,6 +220,9 @@ class AgentStrings {
     ChangeLabelMoreMuscles() => _('Other muscles', '辅助肌肉'),
     ChangeLabelBrightness() => _('Look', '明暗'),
     ChangeLabelColor(:final part) => this.part(part),
+    ChangeLabelBodyWeight() => _('Body weight', '体重'),
+    ChangeLabelBodyFat() => _('Body fat', '体脂'),
+    ChangeLabelWaist() => _('Waist', '腰围'),
     _ => '',
   };
 
@@ -252,6 +265,9 @@ class AgentStrings {
     ChangeValueMuscles(:final value) => s.musclesOf(value),
     ChangeValueDark(:final value) => value ? _('dark', '深色') : _('light', '浅色'),
     ChangeValueColor(:final value) => value,
+    ChangeValuePercent(:final value) => '${number(value)}%',
+    ChangeValueLength(:final value) =>
+      '${number(value.value)} ${value.unit is LengthUnitCm ? 'cm' : 'in'}',
     _ => '',
   };
 

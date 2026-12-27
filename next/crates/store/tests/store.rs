@@ -52,6 +52,26 @@ fn migrations_are_numbered_in_order() {
 }
 
 #[test]
+fn settings_with_the_same_beginning_come_the_last_one_first_and_can_be_removed() {
+    let mut store = Store::open_in_memory().unwrap();
+    store.set_setting("draft:a", "1", 5).unwrap();
+    store.set_setting("draft:b", "2", 7).unwrap();
+    store.set_setting("drafty", "no", 8).unwrap();
+    // The characters SQL searches with are not special here.
+    store.set_setting("draft%c", "no", 9).unwrap();
+    let under = |store: &Store, prefix| -> Vec<String> {
+        store.settings_under(prefix).unwrap().into_iter().map(|(key, _, _)| key).collect()
+    };
+    assert_eq!(under(&store, "draft:"), ["draft:b", "draft:a"]);
+    assert_eq!(under(&store, "draft%"), ["draft%c"]);
+    store.set_setting("draft:a", "3", 10).unwrap();
+    assert_eq!(store.settings_under("draft:").unwrap()[0], ("draft:a".into(), "3".into(), 10));
+    store.remove_setting("draft:a").unwrap();
+    store.remove_setting("draft:never").unwrap();
+    assert_eq!(under(&store, "draft:"), ["draft:b"]);
+}
+
+#[test]
 fn a_setting_keeps_its_last_value_and_survives_reopening() {
     let path = temp_db("settings");
     let mut store = Store::open(&path).unwrap();

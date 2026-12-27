@@ -4,9 +4,9 @@ use fittin_api::wire::{
     AgentCall, AgentChange, AgentEnd, AgentFault, AgentFaultKind, AgentPreference, AgentProposal,
     AgentSetup, AgentSetupProblem, AgentTest, AgentTestResult, AgentTested, AgentTool, AgentView,
     AnswerEnd, ChangeLabel, ChangeRow, ChangeValue, ChartPoint, ChatCard, ChatChart, ChatItem,
-    ChatPhase, ChatSpan, ChatTurn, ChatView, Difference, DoneSet, EquipmentKind, Length, LengthUnit, MaxKind, Muscle,
-    PalettePart, ProgramCopy, ProposalState, Request, Response, TextBlock, TextCell, TextKind,
-    TextRow, ToolLine, WeekKind, WeightUnit,
+    ChatPhase, ChatSpan, ChatTurn, ChatView, Difference, DoneSet, EquipmentKind, Length,
+    LengthUnit, MaxKind, Muscle, PalettePart, ProgramCopy, ProposalState, Request, Response,
+    TextBlock, TextCell, TextKind, TextRow, ToolLine, WeekKind, WeightUnit,
 };
 use serde_reflection::Tracer;
 

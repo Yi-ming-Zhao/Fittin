@@ -22,14 +22,17 @@ Date _date(DateTime day) => Date(year: day.year, month: day.month, day: day.day)
 typedef _Chosen = (DateTime first, DateTime last);
 
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+  const CalendarScreen({super.key, this.byPlan = false});
+
+  /// Opens on the weeks of the program, when there is one; else on this month.
+  final bool byPlan;
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
 class _CalendarScreenState extends State<CalendarScreen> with Reads<TrainingDays, CalendarScreen> {
-  _View _view = _View.month;
+  late _View _view = widget.byPlan ? _View.plan : _View.month;
 
   /// The first day of the month that is shown; that of today until the lifter goes back.
   DateTime? _month;
@@ -75,6 +78,7 @@ class _CalendarScreenState extends State<CalendarScreen> with Reads<TrainingDays
 
   List<Widget> _page(TrainingDays page) {
     final w = context.w;
+    if (_view == _View.plan && page.planWeeks.isEmpty) _view = _View.month;
     final days = {for (final day in page.days) _day(day.date): day};
     final chosen = _tapped ?? _newest(page);
     return [

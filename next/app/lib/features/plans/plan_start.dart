@@ -1,5 +1,5 @@
 /// Starting a plan: every max on one sheet, typed one after the other on keys that stay in
-/// place, then the first weights of week 1 to look over, then Start.
+/// place, then the first weights of week 1 to look over and to change, then Start.
 library;
 
 import 'package:flutter/services.dart';
@@ -11,6 +11,7 @@ import '../../app/state.dart';
 import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_sheets.dart' show showWeightPad;
 import 'plan_words.dart';
 import 'plans_api.dart';
 import 'plans_strings.dart';
@@ -19,6 +20,9 @@ import 'plans_widgets.dart';
 /// What is entered so far; kept while the lifter goes from the review back to the maxes.
 class _Entry {
   _Entry(this.max) : text = max.max == null ? '' : number(max.max!.value), unit = max.max?.unit;
+
+  /// The one-rep max of a lift the plan takes a five-rep max of.
+  _Entry.one(this.max) : text = '';
 
   final MaxView max;
   final row = GlobalKey();
@@ -46,7 +50,6 @@ Future<void> startPlan(BuildContext context, ProgramView program) async {
     title: s.ps(switch (kinds.length == 1 ? kinds.first : null) {
       MaxKindTrainingMax() => 'maxesTitleTm',
       MaxKindOneRepMax() => 'maxesTitleOne',
-      MaxKindFiveRepMax() => 'maxesTitleFive',
       _ => 'maxes',
     }),
     builder: (context) => _MaxesSheet(
@@ -93,7 +96,16 @@ class _MaxesSheetState extends State<_MaxesSheet> {
   /// The first key replaces what the row shows, as on every number pad of the app.
   bool _fresh = true;
 
-  List<_Entry> get _rows => [...widget.needed, if (_all) ...widget.optional];
+  /// The plan takes five-rep maxes. Many lifters know their one-rep max better: the core
+  /// works out the other from it.
+  late final bool _five =
+      widget.needed.isNotEmpty &&
+      widget.needed.every((entry) => entry.max.kind is MaxKindFiveRepMax);
+  late final List<_Entry> _ones = [for (final entry in widget.needed) _Entry.one(entry.max)];
+  bool _one = false;
+
+  List<_Entry> get _needed => _one ? _ones : widget.needed;
+  List<_Entry> get _rows => [..._needed, if (_all) ...widget.optional];
   bool get _last => _at >= _rows.length - 1;
 
   void _go(int at) {
@@ -128,17 +140,28 @@ class _MaxesSheetState extends State<_MaxesSheet> {
     if (!_last) _go(_at + 1);
   }
 
-  void _next() {
+  Future<void> _next() async {
     if (!_last) return _go(_at + 1);
-    final own = context.appRead.unit;
-    _review(context, widget.program, widget.runId, [
-      for (final entry in [...widget.needed, ...widget.optional])
-        if (entry.weight(own) case final weight?) LiftMax(lift: entry.max.lift, max: weight),
-    ]);
+    final app = context.appRead;
+    final own = app.unit;
+    final maxes = await app.attempt(
+      () async => [
+        for (final entry in [..._needed, ...widget.optional])
+          if (entry.weight(own) case final weight?)
+            LiftMax(
+              lift: entry.max.lift,
+              max: _one && _ones.contains(entry) ? await app.core.fiveRepMax(weight) : weight,
+            ),
+      ],
+      retry: again(_next),
+    );
+    if (maxes == null || !mounted) return;
+    await _review(context, widget.program, widget.runId, maxes);
   }
 
   /// One line of help: what the main lifts take of these maxes, or what the kind means.
   String _help(Strings s) {
+    if (_one) return s.ps('maxesHelpOne');
     final shares = {
       for (final track in widget.program.tracks)
         if (track.start case TrackStartOfMax(:final share)) share,
@@ -158,6 +181,19 @@ class _MaxesSheetState extends State<_MaxesSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_five) ...[
+          FittinSegmented<bool>(
+            key: const Key('max-kind'),
+            value: _one,
+            options: [(false, s.ps('kFiveRm').trim()), (true, s.ps('kOneRm').trim())],
+            onChanged: (one) => setState(() {
+              _one = one;
+              _at = 0;
+              _fresh = true;
+            }),
+          ),
+          const SizedBox(height: Space.x3),
+        ],
         Text(_help(s), style: context.type.label.copyWith(color: t.fgDim)),
         const SizedBox(height: Space.x3),
         Flexible(
@@ -296,6 +332,12 @@ class StartReviewScreen extends StatefulWidget {
 
 class _StartReviewScreenState extends State<StartReviewScreen> {
   List<PlannedDay>? _days;
+
+  /// What the plan and the lifter's own training say, by track.
+  Map<String, FirstWeight> _first = const {};
+
+  /// What the lifter changed here, by track.
+  final _own = <String, Weight>{};
   Failure? _failure;
   bool _starting = false;
 
@@ -309,17 +351,69 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
     final app = context.appRead;
     if (_failure != null) setState(() => _failure = null);
     final loaded = await app.attempt(() async {
+      final id = widget.program.program.id;
       try {
-        return (await app.core.startPreview(widget.program.program.id, widget.maxes), null);
+        if (_first.isEmpty) {
+          _first = {
+            for (final first in await app.core.startReview(id, widget.maxes, const []))
+              first.track: first,
+          };
+        }
+        return (await app.core.startPreview(id, widget.maxes, weights: _weights), null);
       } on CoreFailed catch (error) {
         return (null, error.failure);
       }
     });
     if (loaded == null || !mounted) return;
     setState(() {
-      _days = loaded.$1;
+      _days = loaded.$1 ?? _days;
       _failure = loaded.$2;
     });
+  }
+
+  /// The weights the plan does not know itself: those entered here, and those from the
+  /// lifter's own sets, which Start agrees to.
+  List<TrackWeight> get _weights => [
+    for (final first in _first.values)
+      if (_own[first.track] ?? (first.source is FirstWeightSourceSuggested ? first.weight : null)
+          case final weight?)
+        TrackWeight(track: first.track, weight: weight),
+  ];
+
+  /// Asks for the first weight of a track. The weight it had is one tap away.
+  Future<void> _change(FirstWeight first, String name) async {
+    final app = context.appRead;
+    final s = app.s;
+    final before = first.weight;
+    final now = _own[first.track] ?? before;
+    final unit = now?.unit ?? app.unit;
+    final typed = await showWeightPad(
+      context,
+      title: s.ps('firstWeightOf'),
+      eyebrow: name,
+      value: now?.value,
+      unit: unitText(unit),
+      quick: [
+        if (before != null && before.unit == unit)
+          (
+            s.ps(first.source is FirstWeightSourceSuggested ? 'quickSuggested' : 'quickPlan', {
+              'w': number(before.value),
+            }),
+            before.value,
+          ),
+      ],
+    );
+    if (typed == null || !mounted) return;
+    final weight = Weight(
+      value: typed.value,
+      unit: typed.unit == 'lb' ? const WeightUnitLbs() : const WeightUnitKg(),
+    );
+    if (weight.value <= 0 || (before != null && sameWeight(weight, before))) {
+      _own.remove(first.track);
+    } else {
+      _own[first.track] = weight;
+    }
+    await _load();
   }
 
   SlotView? _planned(int day, int slot) => widget.program.blocks.first.weeks.first.days
@@ -349,6 +443,8 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
         })
       else if (!all)
         s.ps('reviewSub'),
+      if (_first.values.any((first) => first.source is FirstWeightSourceSuggested))
+        s.ps('reviewSuggested'),
       if (chosen > 0) s.ps(all ? 'reviewAll' : 'reviewSome'),
     ].join('\n');
   }
@@ -362,6 +458,7 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
         id: widget.runId,
         program: widget.program.program.id,
         maxes: widget.maxes,
+        weights: _weights,
       ),
       retry: again(_start),
     );
@@ -435,10 +532,14 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
                   const PlanDivider(),
                   for (final (j, slot) in day.slots.indexed)
                     _LoadRow(
+                      key: Key('review-${i + 1}-${j + 1}'),
                       program: widget.program,
                       slot: slot,
                       plan: _planned(i, j),
                       maxes: widget.maxes,
+                      first: _first[_planned(i, j)?.track],
+                      own: _own.containsKey(_planned(i, j)?.track),
+                      onChange: _change,
                     ),
                 ],
               ),
@@ -451,10 +552,14 @@ class _StartReviewScreenState extends State<StartReviewScreen> {
 
 class _LoadRow extends StatelessWidget {
   const _LoadRow({
+    super.key,
     required this.program,
     required this.slot,
     required this.plan,
     required this.maxes,
+    required this.first,
+    required this.own,
+    required this.onChange,
   });
 
   final ProgramView program;
@@ -467,6 +572,15 @@ class _LoadRow extends StatelessWidget {
   /// What the lifter entered.
   final List<LiftMax> maxes;
 
+  /// The first weight of its track; null when the weight is a share of a max, which is
+  /// changed on the page before.
+  final FirstWeight? first;
+
+  /// The lifter entered the weight here.
+  final bool own;
+
+  final void Function(FirstWeight first, String name) onChange;
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -476,19 +590,31 @@ class _LoadRow extends StatelessWidget {
     if (work.isEmpty) return const SizedBox.shrink();
     final weight = targetWeight(work.first.target);
     final plan = this.plan;
-    final source =
-        sourceText(s, program, plan, work.first) ??
-        (plan == null ? null : missingMax(s, program, plan, maxes));
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.x3),
+    final first = this.first;
+    final source = own
+        ? s.ps('srcOwn')
+        : (first == null ? null : firstWeightText(s, first)) ??
+              sourceText(s, program, plan, work.first) ??
+              (plan == null ? null : missingMax(s, program, plan, maxes));
+    final name = slot.exercise.name;
+    final value = weight == null
+        ? Text('—', style: type.numInline.copyWith(color: t.fgFaint))
+        : BigNum(number(weight.value), unit: unitText(weight.unit), size: NumSize.inline);
+    // A weight that is nobody's to enter: the lifter's own, a band, a time.
+    final fixed = switch (first?.source) {
+      null => true,
+      FirstWeightSourceUnknown(:final why) => why is NoSuggestionNoWeight,
+      _ => false,
+    };
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.x2),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(slot.exercise.name, style: type.body.copyWith(fontWeight: FontWeight.w500)),
+                Text(name, style: type.body.copyWith(fontWeight: FontWeight.w500)),
                 Text(
                   [plannedSets(s, work), ?source].join(' · '),
                   style: type.label.copyWith(color: t.fgMuted),
@@ -497,15 +623,42 @@ class _LoadRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Space.x3),
-          weight == null
-              ? Text(
-                  '—',
-                  semanticsLabel: s.ps('srcChoose'),
-                  style: type.numInline.copyWith(color: t.fgFaint),
-                )
-              : BigNum(number(weight.value), unit: unitText(weight.unit), size: NumSize.inline),
+          if (fixed)
+            Padding(
+              padding: const EdgeInsets.only(right: Space.x3),
+              child: value,
+            )
+          else
+            Container(
+              constraints: const BoxConstraints(minHeight: 40, minWidth: 72),
+              padding: const EdgeInsets.symmetric(horizontal: Space.x3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.inner),
+                border: Border.all(
+                  color: own ? t.accent : t.border,
+                  width: own ? 1 : hairline(context),
+                ),
+              ),
+              child: value,
+            ),
         ],
       ),
+    );
+    final said = [
+      name,
+      plannedSets(s, work),
+      ?source,
+      weight == null ? s.ps('srcChoose') : weightText(weight),
+    ].join(', ');
+    if (fixed) return Semantics(label: said, excludeSemantics: true, child: row);
+    return Pressable(
+      onTap: () => onChange(first!, name),
+      haptic: Haptic.selection,
+      borderRadius: BorderRadius.circular(Radii.inner),
+      semanticLabel: said,
+      excludeChildSemantics: true,
+      child: row,
     );
   }
 }

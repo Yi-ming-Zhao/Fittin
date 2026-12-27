@@ -1,0 +1,133 @@
+import 'package:fittin/app/preview.dart';
+import 'package:fittin/bridge/core.dart';
+import 'package:fittin/features/session/card_stack.dart';
+import 'package:fittin/widgets/set_strings.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'shots.dart';
+
+extension on Shooter {
+  /// The app's clock goes on by [time]; what counts on the screen follows at once.
+  Future<void> later(Duration time) async {
+    final now = app.state.nowMs;
+    app.state.nowMs = () => now() + time.inMilliseconds;
+    await tester.pump(const Duration(seconds: 1));
+    await app.settle();
+  }
+
+  Future<void> close() async {
+    await tester.tapAt(const Offset(20, 40));
+    await app.settle();
+  }
+
+  /// A line of the sheet behind the dock's More.
+  Future<void> line(String text) async {
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tapText(text);
+  }
+
+  Future<void> back() => app.tap(find.byTooltip(app.t('back')).last);
+
+  /// Adds the exercise [id] and goes to its first set, at [weight].
+  Future<void> add(String id, String name, String? weight) async {
+    await line(app.t('addExercise'));
+    await app.searchExercise(name);
+    await app.tap(find.byKey(Key('exercise-$id')));
+    await tester.pump(const Duration(seconds: 4));
+    await app.settle();
+    if (weight != null) {
+      await app.tap(find.byKey(const Key('weight-row')));
+      await app.pad(weight);
+    }
+    for (var i = 0; i < 8; i++) {
+      await app.tap(
+        find.descendant(
+          of: find.byKey(const Key('reps-steps')),
+          matching: find.byIcon(Icons.add_rounded),
+        ),
+      );
+    }
+  }
+}
+
+/// The session: a set before, during and after, both rests, every sheet and both ways to
+/// log; and the summary with its share picture.
+void main() {
+  shots('session', (s) async {
+    final app = s.app;
+    await app.tap(find.byKey(const Key('start-day')));
+    await s.picture('warm-up');
+    final sets = app.session.view!.entries.first.sets;
+    app.session.pick(sets.firstWhere((set) => set.role is RoleWork).id);
+    await app.settle();
+    await s.picture('work');
+    await app.tap(find.byKey(const Key('weight-row')));
+    await s.picture('pad');
+    await app.pad('102.5');
+    await s.picture('offer');
+    await app.tap(find.byTooltip(app.t('onlyThis')));
+    await app.tap(find.byKey(const Key('done')));
+    await s.later(const Duration(seconds: 84));
+    await s.picture('rest-within');
+    await app.rate(8);
+    await s.picture('rated');
+    await app.tap(find.byKey(const Key('rest')));
+    await s.picture('rest-sheet');
+    await s.close();
+    await s.later(const Duration(seconds: 121));
+    await s.picture('rest-over');
+    await app.tap(find.byKey(const Key('rest')));
+    await s.picture('rest-sheet-over');
+    await s.close();
+    await app.tap(find.byKey(const Key('dock-more')));
+    await s.picture('set-sheet');
+    await s.close();
+    await app.swipe(SwipeDirection.right);
+    await s.picture('done');
+    final amrap = [
+      for (final entry in app.session.view!.entries)
+        for (final set in entry.sets)
+          if (set.planned?.reps is RepsAmrap) set.id,
+    ];
+    if (amrap.isNotEmpty) {
+      app.session.pick(amrap.first);
+      await app.settle();
+      await s.picture('amrap');
+    }
+    await s.line(app.state.s.ss('modeClassic'));
+    await s.close();
+    await s.picture('list');
+  });
+
+  shots('session', demo: Demo.open, (s) async {
+    final app = s.app;
+    await app.tap(find.byKey(const Key('continue-workout')));
+    await s.picture('open');
+    await app.tap(find.byKey(const Key('exercise-title')));
+    await s.picture('exercises');
+    await s.close();
+    await s.line(app.t('addExercise'));
+    await s.picture('picker');
+    await s.back();
+    await app.more('replace');
+    await s.picture('swap');
+    await s.back();
+    await s.line(app.state.s.ss('convertLine'));
+    await s.picture('convert');
+    await s.close();
+    await s.close();
+    await s.add('dumbbell_row', 'dumbbell row', '22.5');
+    await s.picture('dumbbell');
+    await s.add('leg_press', 'leg press', '120');
+    await s.picture('machine');
+    await s.add('pull_up', 'pull-up', null);
+    await s.picture('bodyweight');
+    await app.tap(find.byKey(const Key('finish')));
+    await s.picture('finish');
+    await app.tap(find.byKey(const Key('finish-yes')));
+    await s.picture('summary', tall: 1700);
+    await app.tap(find.byKey(const Key('share')));
+    await s.picture('share');
+  });
+}

@@ -173,8 +173,8 @@ class _Begin extends StatelessWidget {
       if (lift != null) (Icons.trending_up_rounded, w.sampleQuestion(lift)),
       if (app.home?.run != null) ...[
         (Icons.event_rounded, w.askNext),
+        if (lift != null) (Icons.balance_rounded, w.askMuscles),
         (Icons.self_improvement_rounded, w.askDeload),
-        (Icons.edit_calendar_rounded, w.askTime),
       ] else ...[
         if (lift != null) (Icons.query_stats_rounded, w.askReview),
         (Icons.layers_rounded, w.askPlan),

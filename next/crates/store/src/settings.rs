@@ -30,4 +30,20 @@ impl Store {
         )?;
         Ok(())
     }
+
+    /// The keys that start with `prefix`, with their values and when they were set, the last
+    /// one first.
+    pub fn settings_under(&self, prefix: &str) -> Result<Vec<(String, String, i64)>> {
+        let mut found = self.conn.prepare_cached(
+            "SELECT key, value, updated_at_ms FROM settings WHERE substr(key, 1, length(?1)) = ?1
+             ORDER BY updated_at_ms DESC, key",
+        )?;
+        let rows = found.query_map([prefix], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn remove_setting(&mut self, key: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+        Ok(())
+    }
 }

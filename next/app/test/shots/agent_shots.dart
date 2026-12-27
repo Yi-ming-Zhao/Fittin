@@ -79,6 +79,13 @@ void main() => shots('agent', (s) async {
   await s.picture('09-palette', tall: 1000);
   await app.tap(find.byKey(const Key('proposal-yes')));
   await s.picture('10-palette-on');
+  await app.tap(find.byKey(const Key('chat-new')));
+  await ask('Which muscles get too little work?', '哪些肌群练得太少？');
+  await s.picture('14-muscles');
+  await app.tap(find.byKey(const Key('chat-new')));
+  await ask('I weighed 92.4 this morning', '今早体重 92.4');
+  await s.picture('15-weigh-in');
+  await app.tap(find.byKey(const Key('proposal-yes')));
   await app.tap(find.byKey(const Key('chats')));
   await s.picture('11-chats');
   await app.tap(find.byKey(const Key('open-changes')));

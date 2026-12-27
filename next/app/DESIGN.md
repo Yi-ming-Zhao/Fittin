@@ -351,7 +351,9 @@ Scroll view on the canvas. Top to bottom:
      While its rest runs the pill floats right above the tab bar and the page ends that
      much lower, so its last rows are never stuck under it.
    - The calendar button opens "Choose today's workout": the days of this week, the next
-     one marked, done ones checked.
+     one marked, done ones checked. Above them days of earlier weeks that were given
+     back ("From week 2": Train it now, Leave it out), below them "Skip Day 2 this week",
+     which asks once: nothing is recorded and no weight moves.
    - **No plan**: the same card with eyebrow "No active plan", title "Choose a training
      plan", body line, buttons Browse plans (primary), Free training, Record cardio (1.6).
 3. **Two stat cards side by side** (1.6): Cycle — eyebrow "Cycle", `numStat` "42%",
@@ -399,8 +401,46 @@ that only help to suggest accessory weights are folded behind "13 accessory maxe
 first weight, and the weight right in `numInline`. Without a weight a row has its sets and
 "—"; one line under the intro says once that a dash is chosen in the first workout (the only
 line when no exercise has a weight). A lift whose max was left out says "5RM not entered". Back returns to the maxes as typed; "Start plan" → Today.
-**Later steps** (editor, paste, scan, share): their buttons open a sheet with an `EmptyState`
-that says what comes.
+A weight in the review that is not a share of a max sits in a hairline box: a tap opens the
+weight pad, with the plan's or the suggested weight one tap away. Weights from the lifter's
+own sets are used as they stand and say why ("From 80 kg × 8 on 3 Dec, 10% lighter"); one line
+at the top says they are light on purpose. Plans that take five-rep maxes have a 5RM / 1RM
+switch over the rows.
+**With a plan**: ⋯ in the header holds Make a copy, Rename and Delete (the last two only for
+the lifter's own; the plan that is running says "Stop the plan first"). A plan that was stopped
+has a card at the top: "Stopped in week 2 of 12", its workouts and date, "Go on in week 2".
+**Share**: a sheet with the QR code, always black on white with its margin, one line on how to
+read it, and "Copy as text" as the only button. Too large for a code: the sheet says so and
+text is the way. **Paste**: one field, checked as it changes; under it the plan (stats, days,
+what is different here) and "Add to my plans". **Scan**: the camera over the whole page, on
+phones only; a plan code leads to the same preview, any other says what is wrong and scanning
+goes on.
+
+### 4.2b The plan editor
+Plan → day → exercise → sets, one level per page, with the path at the top ("My plan ›
+Day 1"); a tap on a part of it goes there. Nothing has its own Save: Save on the first page
+keeps the whole plan, and a line under the name says when that makes a copy (a built-in plan,
+or the one that is running). Every change is kept on the device at once; coming back says
+"Your changes are still here" with "Start over".
+- **Weeks** are chips; equal weeks in a row are one chip ("1–12"). A change goes to all of
+  them; "Change one week alone" splits it off.
+- **Cards** (days, exercises) have one grip: drag it to move the card, tap it for Copy,
+  Replace and Delete. Delete has no question, only Undo.
+- **Sets** are a table (sets × reps, weight, RPE) with number keys docked under it, or text
+  ("wu 1x5 50%, 1x1 @8, 4x3 -10%"). The text is checked while typing: a line under it says what
+  is wrong and the place is underlined; what was typed stays.
+- **How the weight moves** is one sentence and a choice of patterns (stays, add when done, reps
+  first, steps as in GZCLP, by RPE, with the max). "Own rules" opens the full rules, a page
+  further in.
+- **Problems** are one quiet line over the dock; a tap goes to the place. They are not shown
+  for a plan that was just begun, until Save is pressed.
+
+### 4.2c Free training
+From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
+first); then a card per exercise: name, last time, and sets × reps and weight already filled
+in from it. Sets have − and +, reps and weight open the pads. One primary button, "Start
+training". The list is kept until it is started. A free workout that is open is gone on with
+instead. The plan does not move.
 
 ### 4.3 Session
 Full screen, no tab bar, on the canvas. In the gym it is touched a hundred times: one tap logs a
@@ -687,7 +727,7 @@ Four states of one tab, with one primary action each:
   (numbers from your log, you confirm every change, every change can be undone), and beside a
   lock, in two sentences, what is sent where. "Connect a model" is pinned above the tab bar.
 - **An empty conversation**: "What do you want to know?", a dot with the model's name, and
-  three or four questions about the lifter's own lifts and plan, each its own card.
+  three or four questions about the lifter's own lifts, muscles and plan, each its own card.
 - **A conversation**: a 56 px line with its title, Conversations and New. Questions are
   bubbles on the right (`surfaceHi`); answers are plain text on the canvas, not boxes.
   What was looked up is one quiet line ("Read 3 things in your log") that opens. A chart is
@@ -704,6 +744,10 @@ A **proposal** is the only card with buttons in a conversation: "Suggested chang
 about, before → after (one weight as `numStat`, otherwise rows), why, in `warningSubtle` what
 the plan does differently because of it, then "Not now" and the primary "Confirm". Decided, it
 is one line: a check or a dash, before → after, Undo. **Changes** lists all confirmed ones.
+The colours of a palette are discs, not codes; one that changes shows its old colour on the left
+half. A confirmed palette is put on at once, and Undo puts the old one back. A changed plan says
+where it goes: a new plan, while the current one goes on. Under the last answer stands what the
+service counted for it ("4.5k tokens"), when it tells.
 
 ## 5. Everything else
 

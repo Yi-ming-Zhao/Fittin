@@ -8,6 +8,8 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../progress/calendar_screen.dart';
+import '../progress/lift_screen.dart';
 import 'today_strings.dart';
 
 /// Where a run is in its whole program: the week counted over all blocks.
@@ -67,6 +69,8 @@ class TodayStats extends StatelessWidget {
               ? '${w.round(run.round + 1)}${cycle.weeks == 1 ? '' : ' · ${w.week(cycle.week + 1)}'}'
               : w.weekOf(cycle.week + 1, cycle.weeks),
           footer: ProgressStrip(value: cycle.share),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => const CalendarScreen(byPlan: true))),
         )
       else if (placing)
         _CycleSkeleton(label: w.cycle),
@@ -111,7 +115,7 @@ class _CycleSkeleton extends StatelessWidget {
   );
 }
 
-/// The estimated max of one lift; a tap or a swipe shows the next.
+/// The estimated max of one lift. A swipe shows the next, a tap opens the page of the lift.
 class TrendPager extends StatefulWidget {
   const TrendPager({super.key, required this.trends});
 
@@ -144,7 +148,8 @@ class _TrendPagerState extends State<TrendPager> {
               if (v.abs() > 80) _go(v < 0 ? 1 : -1);
             },
       child: StatCard(
-        onTap: pages ? () => _go(1) : null,
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => LiftScreen(exercise: trend.exercise))),
         label: '${shortLift(trend.exercise, zh: s.zh)} e1RM',
         value: estimateNumber(trend.e1rm),
         unit: unitText(trend.e1rm.unit),

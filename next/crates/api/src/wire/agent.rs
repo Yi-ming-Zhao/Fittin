@@ -8,8 +8,8 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    Difference, DoneSet, EquipmentKind, ExerciseName, Length, MaxKind, Muscle, PalettePart, WeekKind,
-    Weight, WeightUnit,
+    Difference, DoneSet, EquipmentKind, ExerciseName, Length, MaxKind, Muscle, PalettePart,
+    WeekKind, Weight, WeightUnit,
 };
 
 /// What the AI tab needs to begin.

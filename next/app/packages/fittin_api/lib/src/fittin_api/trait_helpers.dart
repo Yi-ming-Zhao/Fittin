@@ -431,6 +431,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionPatternForm(PatternForm? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static PatternForm? deserializeOptionPatternForm(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return PatternForm.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionPlanName(PlanName? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -534,6 +552,24 @@ class TraitHelpers {
     final tag = deserializer.deserializeOptionTag();
     if (tag) {
         return ProgramCopy.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionProgramForm(ProgramForm? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static ProgramForm? deserializeOptionProgramForm(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return ProgramForm.deserialize(deserializer);
     } else {
         return null;
     }
@@ -647,6 +683,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionStepBackForm(StepBackForm? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static StepBackForm? deserializeOptionStepBackForm(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return StepBackForm.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionStoppedRun(StoppedRun? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);
@@ -714,6 +768,24 @@ class TraitHelpers {
     final tag = deserializer.deserializeOptionTag();
     if (tag) {
         return Total.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
+  static void serializeOptionTrackForm(TrackForm? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static TrackForm? deserializeOptionTrackForm(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return TrackForm.deserialize(deserializer);
     } else {
         return null;
     }
@@ -1211,6 +1283,18 @@ class TraitHelpers {
     return List.generate(length, (_) => DoneSet.deserialize(deserializer));
   }
 
+  static void serializeVectorDraftCard(List<DraftCard> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<DraftCard> deserializeVectorDraftCard(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => DraftCard.deserialize(deserializer));
+  }
+
   static void serializeVectorDropForm(List<DropForm> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {
@@ -1353,6 +1437,30 @@ class TraitHelpers {
   static List<FormulaEstimate> deserializeVectorFormulaEstimate(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => FormulaEstimate.deserialize(deserializer));
+  }
+
+  static void serializeVectorFreeExercise(List<FreeExercise> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<FreeExercise> deserializeVectorFreeExercise(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => FreeExercise.deserialize(deserializer));
+  }
+
+  static void serializeVectorFreeSuggestion(List<FreeSuggestion> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<FreeSuggestion> deserializeVectorFreeSuggestion(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => FreeSuggestion.deserialize(deserializer));
   }
 
   static void serializeVectorGroupForm(List<GroupForm> value, BinarySerializer serializer) {
@@ -2337,6 +2445,18 @@ class TraitHelpers {
   static List<YearSession> deserializeVectorYearSession(BinaryDeserializer deserializer) {
     final length = deserializer.deserializeLength();
     return List.generate(length, (_) => YearSession.deserialize(deserializer));
+  }
+
+  static void serializeVectorBool(List<bool> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        serializer.serializeBool(item);
+    }
+  }
+
+  static List<bool> deserializeVectorBool(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => deserializer.deserializeBool());
   }
 
   static void serializeVectorF64(List<double> value, BinarySerializer serializer) {

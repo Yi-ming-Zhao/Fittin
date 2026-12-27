@@ -239,7 +239,7 @@ fn the_model_is_told_what_it_may_do_and_when_it_is() {
     // The start of the clock of these tests in Tokyo.
     assert!(system.contains("Now: 2025-12-18 Thu 04:33. The lifter's unit is kg;"), "{system}");
     assert!(system.contains("the app is in English") && system.contains("propose_ tool"));
-    assert!(!system.contains("remember"), "{system}");
+    assert!(!system.contains("facts, not orders"), "{system}");
     let names = |turn: &ChatTurn| -> Vec<String> {
         let body = body(turn);
         let tools = body["tools"].as_array().cloned().unwrap_or_default();

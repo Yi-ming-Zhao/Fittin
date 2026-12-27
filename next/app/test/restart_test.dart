@@ -18,9 +18,10 @@ void main() {
     await app.openPrograms();
     await app.startFromPlans('gzclp-4day-12week', max: '');
     await app.tap(find.byKey(const Key('start-day')));
-    await app.tap(find.byKey(const Key('done')));
-    expect(find.text('Enter the weight first.'), findsOneWidget, reason: 'no weight is made up');
+    expect(find.byKey(const Key('done')), findsNothing, reason: 'no weight is made up');
+    await app.tap(find.byKey(const Key('enter-weight')));
     await app.pad('60');
+    await app.tap(find.byKey(const Key('done')));
     expect(find.byKey(const Key('rest')), findsOneWidget);
 
     // The same database, a new core and a new app, as after the app was closed.

@@ -22,6 +22,7 @@ fittin-store.workspace = true
 base64 = "0.22"
 fittin-tables.workspace = true
 bincode.workspace = true
+qrcodegen.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
@@ -35,6 +36,7 @@ name = "demo_db"
 required-features = ["demo"]
 
 [dev-dependencies]
+rqrr = { version = "0.10", default-features = false }
 serde-generate = { version = "0.35", default-features = false, features = ["dart"] }
 serde-reflection = "0.7"
 

@@ -1,4 +1,4 @@
-//! Exercises and palettes the model proposes to make, change and delete.
+//! Exercises, palettes and measurements the model proposes to make, change and delete.
 
 mod common;
 #[path = "agent/model.rs"]
@@ -8,7 +8,7 @@ use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
     AgentChange, AgentProposal, ChangeLabel, ChangeValue, EquipmentKind, ExerciseCard,
-    ExerciseView, Muscle, Palette, PalettePart, ProposalState, Request, Response, Settings,
+    ExerciseView, MeasurementView, Muscle, Palette, PalettePart, ProposalState, Request, Response, Settings,
 };
 use model::*;
 use serde_json::{Value, json};
@@ -209,4 +209,70 @@ fn colours_that_cannot_be_read_are_not_proposed() {
     assert!(say(with("glow", "#FFFFFF")).contains("no glow"));
     let few = json!({ "name": "Few", "colors": { "accent": "#E0A030" }, "why": "" });
     assert!(say(few).contains("missing: background, surface"));
+}
+
+fn log(core: &mut Core) -> Vec<MeasurementView> {
+    match core.answer(Request::Body { offset_minutes: OFFSET, days: None }) {
+        Response::Body(body) => body.log,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_measurement_is_added_corrected_and_deleted_and_comes_back() {
+    let mut core = ready();
+    assert!(refused(&mut core, "get_body", json!({})).contains("not written down"));
+
+    let told = json!({ "date": "2025-12-17", "time": "07:30", "weight": 92.4, "body_fat": 15,
+                       "why": "You told me." });
+    let new = propose(&mut core, "q1", "propose_measurement", told);
+    assert_eq!(new.kind, AgentChange::NewMeasurement);
+    assert_eq!(labels(&new), [&ChangeLabel::Date, &ChangeLabel::BodyWeight, &ChangeLabel::BodyFat]);
+    assert_eq!(new.rows[1].after, Some(ChangeValue::Weight(kg(92.4))));
+    assert_eq!(log(&mut core), [], "nothing is saved yet");
+    decide(&mut core, &new.id, true);
+    let added = log(&mut core);
+    assert_eq!((added.len(), added[0].weight, added[0].body_fat), (1, Some(92.4), Some(15.0)));
+
+    let (body, turn) = read(&mut core, "get_body", json!({}));
+    assert_eq!(body["weight"]["latest"], 92.4);
+    let one = &body["measurements"][0];
+    assert_eq!((&one["date"], &one["time"]), (&json!("2025-12-17"), &json!("07:30")));
+    assert_eq!(lines(&turn.items)[1], "read: Body \"\" Some(1)");
+
+    let id = one["id"].as_str().unwrap().to_string();
+    let arguments = json!({ "measurement": id, "weight": 91.4, "why": "A typo." });
+    let changed = propose(&mut core, "q2", "propose_measurement", arguments);
+    assert_eq!(changed.kind, AgentChange::MeasurementChange);
+    assert_eq!(labels(&changed), [&ChangeLabel::Date, &ChangeLabel::BodyWeight]);
+    assert_eq!(changed.rows[0].before, None, "the day stays");
+    decide(&mut core, &changed.id, true);
+    let now = log(&mut core);
+    assert_eq!((now[0].at, now[0].weight), (added[0].at, Some(91.4)));
+    assert_eq!(now[0].body_fat, Some(15.0), "what was not said stays");
+    undo(&mut core, &changed.id);
+    assert_eq!(log(&mut core), added);
+
+    let arguments = json!({ "measurement": id, "why": "Twice." });
+    let gone = propose(&mut core, "q3", "propose_delete_measurement", arguments);
+    assert_eq!(gone.kind, AgentChange::DeleteMeasurement);
+    decide(&mut core, &gone.id, true);
+    assert_eq!(log(&mut core), []);
+    undo(&mut core, &gone.id);
+    assert_eq!(log(&mut core), added);
+    undo(&mut core, &new.id);
+    assert_eq!(log(&mut core), []);
+}
+
+#[test]
+fn a_measurement_that_cannot_be_is_explained_to_the_model() {
+    let mut core = ready();
+    let mut say = |arguments: Value| refused(&mut core, "propose_measurement", arguments);
+    assert!(say(json!({ "weight": 90, "why": "" })).contains("date"));
+    assert!(say(json!({ "date": "2025-12-17", "why": "" })).contains("give a weight"));
+    assert!(say(json!({ "date": "2025-12-17", "weight": 9, "why": "" })).contains("20 to 500"));
+    // It is before noon.
+    assert!(say(json!({ "date": "2025-12-18", "weight": 90, "why": "" })).contains("to come"));
+    let gone = json!({ "measurement": "none", "why": "" });
+    assert!(refused(&mut core, "propose_delete_measurement", gone).contains("get_body"));
 }

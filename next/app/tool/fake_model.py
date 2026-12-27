@@ -65,6 +65,10 @@ def answer(body):
         return deload(zh, had)
     if re.search(r"palette|colou?rs|配色|颜色", question, re.I):
         return palette(zh, had)
+    if re.search(r"muscle|肌", question, re.I):
+        return muscles(zh, had)
+    if re.search(r"weigh|体重", question, re.I):
+        return weigh_in(zh, had, question, body)
     if re.search(r"time|leave out|时间|跳过", question, re.I):
         return skip(zh, had)
     if re.search(r"light|heavy|lower|reset|轻|重一点|降", question, re.I):
@@ -98,6 +102,49 @@ def trend(zh, had, name):
         f"- You trained it **{workouts} times** in that time.\n\n"
         "Go on with the plan as it is. I would not change anything here."
     ), []
+
+
+MUSCLES = {
+    "chest": "胸部", "anterior_deltoids": "三角肌前束", "lateral_deltoids": "三角肌中束",
+    "rear_deltoids": "三角肌后束", "triceps": "肱三头肌", "biceps": "肱二头肌",
+    "lats": "背阔肌", "upper_back": "上背部", "lower_back": "下背部", "glutes": "臀部",
+    "quadriceps": "股四头肌", "hamstrings": "腘绳肌", "core": "核心", "forearms": "前臂",
+}
+
+
+def muscles(zh, had):
+    if "get_volume" not in had:
+        return "", [("get_volume", {"weeks": 4})]
+    told = had["get_volume"]["muscles"]
+    name = lambda key: MUSCLES.get(key, key) if zh else key.replace("_", " ").capitalize()
+    each = [one for one in told["each"] if one["muscle"] in MUSCLES]
+    rows = [(one["muscle"], one["hard_sets_a_week"]) for one in each]
+    rows = rows[:3] + rows[-2:] if len(rows) > 5 else rows
+    rows += [(muscle, 0) for muscle in told["without_a_set"][:2]]
+    least = [name(muscle) for muscle, _ in rows[-2:]]
+    head = "| 肌群 | 每周组数 |" if zh else "| Muscle | Hard sets a week |"
+    table = "\n".join([head, "|---|---|"] + [f"| {name(muscle)} | {sets:g} |" for muscle, sets in rows])
+    if zh:
+        return (
+            f"练得最少的是**{'**和**'.join(least)}**。最近四周平均：\n\n{table}\n\n"
+            "可以在上肢日最后加两组。要我改到计划里吗？"
+        ), []
+    return (
+        f"**{'** and **'.join(least)}** get the least. The average of the last four weeks:\n\n"
+        f"{table}\n\nTwo sets at the end of an upper-body day would do. Shall I put them into your plan?"
+    ), []
+
+
+def weigh_in(zh, had, question, body):
+    if "propose_measurement" in had:
+        return decided(zh, had["propose_measurement"], "记好了。" if zh else "It is written down.")
+    if "get_body" not in had:
+        return "", [("get_body", {"days": 30})]
+    # The day is in what the app told the model.
+    date = re.search(r"Now: (\d{4}-\d\d-\d\d)", body["messages"][0]["content"])[1]
+    weight = float(re.search(r"\d+(\.\d+)?", question)[0])
+    why = "你刚告诉我的数值。" if zh else "The number you just told me."
+    return "", [("propose_measurement", {"date": date, "time": "00:30", "weight": weight, "why": why})]
 
 
 def decided(zh, result, done):

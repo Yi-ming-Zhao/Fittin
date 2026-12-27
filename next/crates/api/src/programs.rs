@@ -97,13 +97,17 @@ impl Core {
             && self.is_own(&form.id)?
             && self.active_program()?.as_deref() != Some(form.id.as_str());
         if !in_place {
-            return Ok(Response::SavedProgram(self.save_new(&program, new_id)?));
+            let saved = self.save_new(&program, new_id)?;
+            self.drop_draft(&form.id)?;
+            return Ok(Response::SavedProgram(saved));
         }
         let (newest, version) = self.wanted(&form.id)?;
         if version > form.version && *newest != program {
             return Ok(Response::NewerProgram { version });
         }
-        Ok(Response::SavedProgram(self.save(&program, false)?))
+        let saved = self.save(&program, false)?;
+        self.drop_draft(&form.id)?;
+        Ok(Response::SavedProgram(saved))
     }
 
     fn save(&mut self, program: &Program, copied: bool) -> Result<SavedProgram, Failure> {
@@ -166,7 +170,7 @@ impl Core {
         }
         let now = self.now_ms();
         self.store.delete_program(id, now)?;
-        Ok(())
+        self.drop_draft(id)
     }
 
     // ---- Text ----

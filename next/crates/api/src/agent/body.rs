@@ -14,9 +14,9 @@ use crate::Core;
 use crate::convert::ms;
 use crate::numbers::offset_ms;
 use crate::wire::{
-    AgentChange, BodyValue, ChangeLabel, ChangeValue, Date, Failure, Length, LengthUnit,
-    LiftGroup, MeasurementForm, MeasurementProblem, Muscle, MuscleSets, Response, VolumeBy,
-    VolumeWeek, Weight, Work,
+    AgentChange, BodyValue, ChangeLabel, ChangeValue, Date, Failure, Length, LengthUnit, LiftGroup,
+    MeasurementForm, MeasurementProblem, Muscle, MuscleSets, Response, VolumeBy, VolumeWeek,
+    Weight, Work,
 };
 
 const USUAL_VOLUME_WEEKS: u32 = 4;
@@ -66,7 +66,8 @@ fn work(work: Work) -> Value {
 }
 
 fn week(week: &VolumeWeek) -> Value {
-    let mut told = json!({ "from": date(week.first), "to": date(week.last), "all": work(week.all) });
+    let mut told =
+        json!({ "from": date(week.first), "to": date(week.last), "all": work(week.all) });
     if week.current {
         told["not_over_yet"] = json!(true);
     }
@@ -184,7 +185,8 @@ impl Core {
         put(&mut read, "body_fat_percent", value(&body.body_fat, offset));
         put(&mut read, "waist", value(&body.waist, offset));
         if log.len() > MOST_MEASUREMENTS {
-            read["more"] = json!(format!("{} older ones are not listed", log.len() - MOST_MEASUREMENTS));
+            read["more"] =
+                json!(format!("{} older ones are not listed", log.len() - MOST_MEASUREMENTS));
         }
         Ok((read, Shown::of("", Some(log.len()))))
     }
