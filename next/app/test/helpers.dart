@@ -227,6 +227,15 @@ class Harness {
     await settle(frames: const Duration(milliseconds: 1000));
   }
 
+  /// From Today: a workout without a plan, and still without an exercise.
+  Future<void> startEmpty() async {
+    await tap(find.byKey(const Key('free-training')));
+    // It begins with the choice of exercises.
+    state.navigator.currentState!.pop();
+    await settle();
+    await tap(find.byKey(const Key('free-blank')));
+  }
+
   Future<void> openHistory() => tapText(t('history'));
 
   /// From Today: History → More → the workouts put away. Without a finished workout there
