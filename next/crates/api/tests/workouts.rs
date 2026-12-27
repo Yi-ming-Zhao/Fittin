@@ -650,6 +650,8 @@ fn a_workout_keeps_the_explanations_it_was_started_with() {
     train(&mut core, "w4", 0);
     assert_eq!(planned(&workout(&mut core, "w0")), targets(&first));
     assert_eq!(planned(&workout(&mut core, "w4")), targets(&next));
+    let program = workout(&mut core, "w0").program.unwrap();
+    assert_eq!((program.name.as_str(), program.version), ("GZCLP 4-Day 12-Week", 1));
     let Target::Load(load) = &planned(&workout(&mut core, "w4"))[0][3] else { panic!() };
     assert_eq!(
         load.why,

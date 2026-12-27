@@ -1798,6 +1798,17 @@ pub struct WorkoutView {
     pub records: Vec<NewRecord>,
     /// While the workout is open, a set is done and another is left to do.
     pub rest: Option<RestView>,
+    /// The program it was started from, as it was then. `None` for a workout of the lifter's
+    /// own.
+    pub program: Option<ProgramVersion>,
+}
+
+/// A program that was changed since has a newer version.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ProgramVersion {
+    pub name: String,
+    /// From 1.
+    pub version: u32,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do

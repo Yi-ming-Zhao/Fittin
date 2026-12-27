@@ -226,6 +226,7 @@ part 'program_part.dart';
 part 'program_place.dart';
 part 'program_problem.dart';
 part 'program_use.dart';
+part 'program_version.dart';
 part 'program_view.dart';
 part 'progress.dart';
 part 'proposal_state.dart';

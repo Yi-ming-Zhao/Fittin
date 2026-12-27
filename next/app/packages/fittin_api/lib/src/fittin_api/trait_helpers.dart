@@ -611,6 +611,24 @@ class TraitHelpers {
     }
   }
 
+  static void serializeOptionProgramVersion(ProgramVersion? value, BinarySerializer serializer) {
+    if (value == null) {
+        serializer.serializeOptionTag(false);
+    } else {
+        serializer.serializeOptionTag(true);
+        value.serialize(serializer);
+    }
+  }
+
+  static ProgramVersion? deserializeOptionProgramVersion(BinaryDeserializer deserializer) {
+    final tag = deserializer.deserializeOptionTag();
+    if (tag) {
+        return ProgramVersion.deserialize(deserializer);
+    } else {
+        return null;
+    }
+  }
+
   static void serializeOptionReading(Reading? value, BinarySerializer serializer) {
     if (value == null) {
         serializer.serializeOptionTag(false);

@@ -3,7 +3,11 @@
 @TestOn('vm')
 library;
 
+import 'dart:io';
+
+import 'package:fittin/app/shell.dart';
 import 'package:fittin/bridge/core.dart';
+import 'package:fittin/design/design.dart';
 import 'package:fittin/features/plans/plans_screen.dart';
 import 'package:fittin/features/session/card_stack.dart';
 import 'package:fittin/features/summary/summary_strings.dart';
@@ -13,7 +17,37 @@ import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
+/// Counts who asks for a connection, and gives none.
+class _NoNetwork extends HttpOverrides {
+  int asked = 0;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    asked++;
+    throw const SocketException('no connection');
+  }
+}
+
 void main() {
+  testWidgets('training and every tab work signed out, and nothing asks for a connection', (
+    tester,
+  ) async {
+    final before = HttpOverrides.current;
+    final network = _NoNetwork();
+    HttpOverrides.global = network;
+    addTearDown(() => HttpOverrides.global = before);
+    final app = await Harness.start(tester);
+    await app.startProgram();
+    final finished = await app.finishDay();
+    for (final tab in shellTabs) {
+      await app.openTab(tab);
+      expect(tester.takeException(), isNull, reason: tab);
+      expect(find.byType(ErrorState), findsNothing, reason: '$tab: ${screenText()}');
+    }
+    expect((await tester.runAsync(app.core.history))!.single.id, finished.id);
+    expect(network.asked, 0);
+  });
+
   testWidgets('a program from its start to what it does with the first day', (tester) async {
     final app = await Harness.start(tester);
     await app.openPrograms();

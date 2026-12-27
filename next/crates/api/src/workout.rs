@@ -24,7 +24,8 @@ use crate::program::lift_named;
 use crate::warm_ups::Planner;
 use crate::wire::{
     CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
-    PlaceView, PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
+    PlaceView, PlannedSet, ProgramVersion, RestView, SetView, Status, Target, WorkoutCard,
+    WorkoutView,
 };
 use crate::{Core, Shown};
 
@@ -568,6 +569,10 @@ impl Core {
             totals: totals(workout, &shown),
             records: self.records(workout, &shown)?,
             rest: rest_view(workout),
+            program: running.as_ref().map(|running| ProgramVersion {
+                name: running.program.name.in_language(language).to_string(),
+                version: running.run.program_version as u32,
+            }),
         })
     }
 

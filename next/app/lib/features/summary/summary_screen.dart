@@ -249,6 +249,15 @@ class SummaryScreenState extends State<SummaryScreen> {
           RecordsCard(records: view.records),
         ],
         ProgramOutcome(view: view, record: record),
+        if (record && view.program != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.x3),
+            child: Text(
+              s.su('fromPlan', {'program': view.program!.name, 'version': view.program!.version}),
+              key: const Key('plan-version'),
+              style: context.type.label.copyWith(color: context.tokens.fgMuted),
+            ),
+          ),
         SectionLabel(s.su('exercises')),
         if (record && finished && view.entries.isNotEmpty)
           Padding(
@@ -846,6 +855,7 @@ class _SetLine extends StatelessWidget {
                       ),
               ),
               for (final more in [
+                if (otherPlanText(s, set) case final plan when plan.isNotEmpty) plan,
                 for (final drop in set.drops) '↳ ${dropText(drop)}',
                 if (observedText(s, set.observed) case final seen when seen.isNotEmpty) seen,
               ])

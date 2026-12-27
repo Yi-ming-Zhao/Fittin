@@ -224,6 +224,26 @@ String aimText(Strings s, SetView set) {
   return '$reps × ${weight == null ? s.t('yourWeight') : weightText(weight)}$rpe';
 }
 
+/// What the plan asked for when the workout began, for a set that went another way. Empty for
+/// one that was done as planned, and for one the plan does not know.
+String otherPlanText(Strings s, SetView set) {
+  final planned = set.planned, done = set.done;
+  if (planned == null || done == null) return '';
+  final weight = targetWeight(planned.target);
+  final same = weight == null || done.weight != null && sameWeight(weight, done.weight!);
+  final reps = switch (planned.reps) {
+    RepsFixed(:final reps) => done.reps == reps,
+    RepsRange(:final min, :final max) => done.reps >= min && done.reps <= max,
+    RepsAmrap(:final min) => done.reps >= min,
+    RepsSeconds(:final seconds) => done.reps >= seconds,
+    _ => true,
+  };
+  if (same && reps) return '';
+  final rpe = planned.rpe == null ? '' : ' @${number(planned.rpe!)}';
+  final load = weight == null ? '' : ' × ${weightText(weight)}';
+  return s.t('planWas', {'plan': '${repsText(s, planned.reps)}$load$rpe'});
+}
+
 /// "5 × 100 kg @8", "8 reps", "30 s".
 String doneText(Strings s, DoneSet done, {bool timed = false}) {
   final rpe = done.rpe == null ? '' : ' @${number(done.rpe!)}';
