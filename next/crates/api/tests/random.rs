@@ -61,7 +61,7 @@ struct World {
     form: Option<ProgramForm>,
     code: String,
     released: Vec<DayPlace>,
-    /// Every run that was asked for, also those that were refused.
+    /// Every run that was started.
     runs: Vec<String>,
     next: usize,
 }
@@ -643,9 +643,36 @@ fn start_run(random: &mut Random, world: &mut World) -> Request {
     let maxes = (0..random.below(5))
         .map(|_| LiftMax { lift: random.pick(&lifts).into(), max: weight(random) })
         .collect();
-    let id = world.fresh("r");
-    world.runs.push(id.clone());
-    Request::StartRun { id, program, maxes, weights: weights(random) }
+    Request::StartRun { id: world.fresh("r"), program, maxes, weights: weights(random) }
+}
+
+/// How every random run begins: a week and a day of GZCLP, then days of that week given
+/// back, one lifted again, one skipped and one left. Random requests hardly ever get there.
+fn days_given_back() -> Vec<Request> {
+    let start = |lift: &str| LiftMax { lift: lift.into(), max: kg(100.0) };
+    let mut requests = vec![Request::StartRun {
+        id: "first".into(),
+        program: GZCLP.into(),
+        maxes: ["squat", "bench", "deadlift", "overhead_press"].map(start).into(),
+        weights: vec![],
+    }];
+    for (at, day) in [0, 1, 2, 3, 0].into_iter().enumerate() {
+        let workout = format!("first{at}");
+        requests.push(Request::StartWorkout { id: workout.clone(), day: Some(day) });
+        requests.push(Request::Command {
+            workout,
+            id: "done".into(),
+            changes: vec![Change::Finish],
+        });
+    }
+    for at in 0..3 {
+        requests.push(Request::ReleaseWorkout { workout: format!("first{at}"), id: "back".into() });
+    }
+    let place = |day| DayPlace { round: 0, block: 0, week: 0, day };
+    requests.push(Request::StartReleased { id: "again".into(), at: place(0) });
+    requests.push(Request::SkipReleased { id: "never".into(), at: place(1) });
+    requests.push(Request::Home);
+    requests
 }
 
 fn name(request: &Request) -> &'static str {
@@ -796,11 +823,12 @@ fn random_requests_never_break_the_core() {
     let mut changes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
     let mut finished = BTreeSet::new();
     let mut checked = 0;
-    let start = start_run(&mut random, &mut world);
-    ask(&mut core, &start);
+    let mut first = days_given_back().into_iter();
     for step in 0..2_000 {
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
-        let request = if step % 200 == 199 {
+        let request = if let Some(request) = first.next() {
+            request
+        } else if step % 200 == 199 {
             // A new run now and then keeps the runs short and the test fast.
             start_run(&mut random, &mut world)
         } else {
@@ -877,6 +905,9 @@ fn random_requests_never_break_the_core() {
                 }
             }
             Response::Home(home) => {
+                if let Request::StartRun { id, .. } = &request {
+                    world.runs.push(id.clone());
+                }
                 let run = home.run.as_ref();
                 world.proposals = run
                     .map(|run| run.proposals.iter().map(|p| p.key.clone()).collect())

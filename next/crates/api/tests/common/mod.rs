@@ -254,7 +254,6 @@ pub fn skip(core: &mut Core, id: &str, day: u32) -> WorkoutView {
     send(core, id, &format!("{id}-done"), vec![Change::Finish])
 }
 
-/// Every planned set of a day, slot by slot.
 /// The sets the program has, without the warm-ups that are put before them.
 pub fn of_the_program(slot: &PlannedSlot) -> Vec<&PlannedSet> {
     let added = |set: &&PlannedSet| {
@@ -264,6 +263,7 @@ pub fn of_the_program(slot: &PlannedSlot) -> Vec<&PlannedSet> {
     slot.sets.iter().filter(|set| !added(set)).collect()
 }
 
+/// Every planned set of a day, slot by slot.
 pub fn targets(day: &PlannedDay) -> Vec<Vec<Target>> {
     let of_slot = |slot| of_the_program(slot).iter().map(|set| set.target.clone()).collect();
     day.slots.iter().map(of_slot).collect()
