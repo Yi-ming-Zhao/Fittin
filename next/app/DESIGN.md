@@ -260,7 +260,8 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   `AppState.say` shows a toast).
 - `SettingsRow` / `RowGroup` — 56 px rows (icon, label, optional sub line, value, chevron) in
   a card with hairlines inset to the label (12 px above and below a row with a sub line);
-  `danger` rows in `danger`. A long value has at most half of the row and two lines.
+  `danger` rows in `danger`. A value too long for the line goes
+  under its label.
 - `PaletteTile` (`PalettePicker` in the gallery, a grid of two on Me → Appearance) — a small
   canvas of its palette with "Aa" in its display font, "142.5" in its number font and four
   swatches; the chosen one has an `accent` border and a check. The glass goes from 0.35 to

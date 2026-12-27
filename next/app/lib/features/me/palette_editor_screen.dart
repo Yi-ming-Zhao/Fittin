@@ -16,12 +16,12 @@ import 'look_widgets.dart';
 import 'me_strings.dart';
 import 'me_widgets.dart';
 
-/// A new palette that looks like [theme] and passes the checks: some palettes of the app
-/// have two neighbouring series that are close, so the colour of cardio is the first one
-/// that is far enough from strength.
+/// A new palette that looks like [theme] and passes the checks. In some palettes of the app
+/// the first colours of the charts are close to each other, so strength and cardio are the
+/// first two that are far enough apart.
 Future<Palette> startFrom(Core core, Strings s, FittinTheme theme, String name) async {
   final id = 'user-palette:${newId()}';
-  Palette made(Color cardio) {
+  Palette made(Color strength, Color cardio) {
     final colors = {
       'background': theme.bg,
       'surface': theme.surfaceSolid,
@@ -29,7 +29,7 @@ Future<Palette> startFrom(Core core, Strings s, FittinTheme theme, String name) 
       'mutedForeground': theme.fgMuted,
       'accent': theme.accent,
       'accentInk': theme.accentInk,
-      'strength': theme.chartSeries.first,
+      'strength': strength,
       'cardio': cardio,
       'success': theme.success,
       'warning': theme.warning,
@@ -47,12 +47,15 @@ Future<Palette> startFrom(Core core, Strings s, FittinTheme theme, String name) 
     );
   }
 
-  for (final cardio in theme.chartSeries.skip(1)) {
-    final palette = made(cardio);
-    final checks = await core.checkPalette(palette);
-    if (checks.every((check) => check.passes)) return palette;
+  final series = theme.chartSeries;
+  for (final (i, strength) in series.indexed) {
+    for (final cardio in series.skip(i + 1)) {
+      final palette = made(strength, cardio);
+      final checks = await core.checkPalette(palette);
+      if (checks.every((check) => check.passes)) return palette;
+    }
   }
-  return made(theme.chartSeries[1]);
+  return made(series[0], series[1]);
 }
 
 class PaletteEditorScreen extends StatefulWidget {

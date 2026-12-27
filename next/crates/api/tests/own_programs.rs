@@ -392,8 +392,8 @@ fn a_text_that_is_no_program_is_not_imported() {
 #[test]
 fn what_a_1x_plan_had_and_2_0_has_not_is_told_once() {
     let mut core = core();
-    let gzclp = fittin_plan::builtin::all().unwrap().into_iter();
-    let mut gzclp = gzclp.find(|template| template.id == GZCLP).unwrap();
+    let mut templates = fittin_plan::builtin::all().unwrap().into_iter();
+    let mut gzclp = templates.find(|template| template.id == GZCLP).unwrap();
     assert_eq!(preview(&mut core, &code_of_template(&gzclp).unwrap()).notes, []);
     for exercise in &mut gzclp.phases[0].workouts[0].exercises {
         exercise.stages[0].sets[0].target_reps = 5000;
