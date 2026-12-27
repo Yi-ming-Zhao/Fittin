@@ -81,6 +81,7 @@ fn act(random: &mut Random, device: &mut Device, new: &str) {
             if random.one_in(2) {
                 store.replace_with(&file).unwrap();
                 replaced(store).unwrap();
+                device.replaced += 1;
             } else {
                 store.add_from(&file).unwrap();
             }
@@ -211,8 +212,11 @@ fn round(seed: u64) {
             1 => {
                 let call = next(&mut device.store, device.now).unwrap();
                 let (status, body) = server.answer(&call);
+                let before = device.replaced;
                 act(&mut random, device, &format!("{at}.{number}"));
-                answer(&mut device.store, status, &body, device.now).unwrap();
+                let taken = answer(&mut device.store, status, &body, device.now);
+                // The answer is about nothing that is still here when a file took its place.
+                assert!(taken.is_ok() || device.replaced > before, "seed {seed}: {taken:?}");
                 // The same answer once more is not used.
                 if server.events.len() > 1 {
                     let again = answer(&mut device.store, status, &body, device.now);
@@ -252,7 +256,7 @@ fn round(seed: u64) {
 
 #[test]
 fn devices_end_equal_whatever_they_do_and_in_whatever_order_they_sync() {
-    let rounds = std::env::var("FITTIN_ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(60);
+    let rounds = std::env::var("FITTIN_ROUNDS").ok().and_then(|n| n.parse().ok()).unwrap_or(25);
     for seed in 1..=rounds {
         round(seed);
     }

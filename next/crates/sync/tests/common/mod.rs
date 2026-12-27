@@ -82,6 +82,8 @@ pub struct Device {
     pub now: i64,
     /// A file with everything, written some time ago.
     pub file: Option<Map<String, Value>>,
+    /// How often such a file took the place of everything.
+    pub replaced: u32,
 }
 
 impl Device {
@@ -93,7 +95,7 @@ impl Device {
     }
 
     pub fn signed_out() -> Self {
-        Self { store: Store::open_in_memory().unwrap(), now: 1_000, file: None }
+        Self { store: Store::open_in_memory().unwrap(), now: 1_000, file: None, replaced: 0 }
     }
 
     /// One question and its answer.

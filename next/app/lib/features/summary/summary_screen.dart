@@ -14,6 +14,7 @@ import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/question_card.dart';
 import '../../widgets/set_sheets.dart';
+import '../../widgets/set_details.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../session/session_screen.dart';
@@ -844,6 +845,20 @@ class _SetLine extends StatelessWidget {
                         style: num.copyWith(color: best ? t.accent : t.fgDim),
                       ),
               ),
+              for (final more in [
+                for (final drop in set.drops) '↳ ${dropText(drop)}',
+                if (observedText(s, set.observed) case final seen when seen.isNotEmpty) seen,
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(left: 34, bottom: 6),
+                  child: Text(
+                    more,
+                    style: type.label.copyWith(
+                      color: t.fgDim,
+                      fontFeatures: type.numInline.fontFeatures,
+                    ),
+                  ),
+                ),
               if (set.note.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(left: 34, bottom: 6),

@@ -81,8 +81,18 @@ void main() {
     await s.picture('rest-sheet-over');
     await s.close();
     await app.tap(find.byKey(const Key('dock-more')));
-    await s.picture('set-sheet');
-    await s.close();
+    await s.picture('set-sheet', tall: 1200);
+    await app.tap(find.byKey(const Key('set-drops')));
+    await app.tap(find.byKey(const Key('drop-add')));
+    await app.pad('80');
+    await app.pad('8');
+    await s.picture('drops');
+    await app.tap(find.byKey(const Key('drops-save')));
+    await app.tap(find.byKey(const Key('dock-more')));
+    await app.tap(find.byKey(const Key('set-saw')));
+    await app.tap(find.byKey(const Key('saw-helped')));
+    await s.picture('how-it-went');
+    await app.tap(find.byKey(const Key('saw-save')));
     await app.swipe(SwipeDirection.right);
     await s.picture('done');
     final amrap = [

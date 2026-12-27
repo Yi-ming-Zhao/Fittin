@@ -279,6 +279,8 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
     assert_eq!((review.reps, review.inol), (0, None));
     let set = &review.sets[0];
     assert_eq!((set.percent, set.left_out), (None, Some(LeftOut::NoWeight)));
+    // So that 60 is not read as reps.
+    assert!(set.set.timed);
 }
 
 fn queue(core: &mut Core, show: QueueFilter) -> ReviewQueue {

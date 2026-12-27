@@ -11,6 +11,7 @@ class ReviewedSet {
     required this.volume,
     required this.rated,
     required this.hard,
+    required this.timed,
   });
 
   static ReviewedSet deserialize(BinaryDeserializer deserializer) {
@@ -23,6 +24,7 @@ class ReviewedSet {
       volume: Weight.deserialize(deserializer),
       rated: deserializer.deserializeBool(),
       hard: deserializer.deserializeBool(),
+      timed: deserializer.deserializeBool(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -44,6 +46,7 @@ class ReviewedSet {
   final Weight volume;
   final bool rated;
   final bool hard;
+  final bool timed;
 
   ReviewedSet copyWith({
     ExerciseName? exercise,
@@ -53,6 +56,7 @@ class ReviewedSet {
     Weight? volume,
     bool? rated,
     bool? hard,
+    bool? timed,
   }) {
     return ReviewedSet(
       exercise: exercise ?? this.exercise,
@@ -62,6 +66,7 @@ class ReviewedSet {
       volume: volume ?? this.volume,
       rated: rated ?? this.rated,
       hard: hard ?? this.hard,
+      timed: timed ?? this.timed,
     );
   }
 
@@ -74,6 +79,7 @@ class ReviewedSet {
     volume.serialize(serializer);
     serializer.serializeBool(rated);
     serializer.serializeBool(hard);
+    serializer.serializeBool(timed);
     serializer.decreaseContainerDepth();
   }
 
@@ -95,7 +101,8 @@ class ReviewedSet {
       && observed == other.observed
       && volume == other.volume
       && rated == other.rated
-      && hard == other.hard;
+      && hard == other.hard
+      && timed == other.timed;
   }
 
   @override
@@ -107,6 +114,7 @@ class ReviewedSet {
         volume,
         rated,
         hard,
+        timed,
       );
 
   @override
@@ -121,7 +129,8 @@ class ReviewedSet {
         'observed: $observed, '
         'volume: $volume, '
         'rated: $rated, '
-        'hard: $hard'
+        'hard: $hard, '
+        'timed: $timed'
         ')';
       return true;
     }());

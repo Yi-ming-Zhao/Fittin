@@ -10,6 +10,7 @@ import '../../app/state.dart';
 import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_details.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import 'rest.dart';
@@ -61,8 +62,11 @@ String planShort(Strings s, SetView set) {
   final weight = targetWeight(planned.target);
   final rpe = planned.rpe == null ? '' : ' @${number(planned.rpe!)}';
   final reps = repsText(s, planned.reps);
-  if (weight == null) return planned.reps is RepsSeconds ? reps : '× $reps$rpe';
-  return '${number(weight.value)} × $reps$rpe';
+  final then = planned.drops.isEmpty
+      ? ''
+      : ' ${s.ss('dropsThen', {'what': dropsText(planned.drops)})}';
+  if (weight == null) return planned.reps is RepsSeconds ? reps : '× $reps$rpe$then';
+  return '${number(weight.value)} × $reps$rpe$then';
 }
 
 /// The glass of a set with 1.6's warm slope of light, its hairline (which takes the colour

@@ -1,5 +1,5 @@
 /// The text of an answer: what the core made of the model's Markdown, in the type of the
-/// app. Long-press selects it; a link is copied, never opened by itself.
+/// app. Long-press selects it; a link shows where it goes before it opens.
 library;
 
 import 'package:flutter/gestures.dart';
@@ -239,15 +239,27 @@ class _SpanTextState extends State<SpanText> {
     _taps.clear();
   }
 
-  TapGestureRecognizer _copies(String link) {
-    final tap = TapGestureRecognizer()
-      ..onTap = () {
-        final app = context.appRead;
-        Clipboard.setData(ClipboardData(text: link));
-        app.say(AgentStrings(app.s).linkCopied);
-      };
+  TapGestureRecognizer _opens(String link) {
+    final tap = TapGestureRecognizer()..onTap = () => _open(link);
     _taps.add(tap);
     return tap;
+  }
+
+  /// The words of a link come from the model and can say anything, so the address is shown.
+  Future<void> _open(String link) async {
+    final app = context.appRead;
+    final w = AgentStrings(app.s);
+    final open = await showFittinDialog<bool>(
+      context,
+      title: w.openLink,
+      body: link,
+      actions: [DialogAction(w.openInBrowser, true), DialogAction(w.copyLink, false)],
+    );
+    if (open == null) return;
+    final address = Uri.tryParse(link);
+    if (open && address != null) return app.device.openUrl(address);
+    await Clipboard.setData(ClipboardData(text: link));
+    app.say(w.linkCopied);
   }
 
   @override
@@ -272,7 +284,7 @@ class _SpanTextState extends State<SpanText> {
             TextSpan(
               text: span.text,
               style: style(span),
-              recognizer: span.link == null ? null : _copies(span.link!),
+              recognizer: span.link == null ? null : _opens(span.link!),
             ),
           if (widget.caret)
             WidgetSpan(

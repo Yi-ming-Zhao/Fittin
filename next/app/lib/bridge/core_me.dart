@@ -95,6 +95,10 @@ extension CoreMe on Core {
   Future<ExerciseView> exercise(String id) async =>
       (await _as<ResponseExercise>(RequestExercise(id: id))).value;
 
+  /// Whether [exercise] gets warm-ups where the program has none, from the next workout on.
+  Future<ExerciseView> setWarmUps(String exercise, {required bool on}) async =>
+      (await _as<ResponseExercise>(RequestSetWarmUps(exercise: exercise, on: on))).value;
+
   /// Throws [ExerciseRefused] when something is wrong with it.
   Future<ExerciseView> saveExercise(String id, ExerciseForm form, {String? copiedFrom}) async {
     final response = await ask(RequestSaveExercise(id: id, form: form, copiedFrom: copiedFrom));
