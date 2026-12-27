@@ -90,7 +90,7 @@ void main() {
     final player = app.phone.players.all.last;
     await app.tap(find.byKey(const Key('video-play')));
     expect(player.playing, isTrue);
-    await app.tap(find.text('½×'));
+    await app.tap(find.byKey(const Key('video-speed')));
     expect(player.speed, 0.5);
     // Where it is stopped, the part begins; the file stays whole.
     await app.tap(find.byKey(const Key('video-part')));
@@ -175,6 +175,8 @@ void main() {
       ..hasCamera = false
       ..next = null;
     await app.tap(find.byKey(const Key('set-video')));
+    // The sheet is as high as its lines.
+    expect(tester.getSize(find.byType(SheetFrame)).height, lessThan(300));
     expect(find.byKey(const Key('video-camera')), findsNothing);
     await app.tap(find.byKey(const Key('video-gallery')));
     expect(app.phone.clips.asked.last, isFalse);
@@ -280,7 +282,7 @@ void main() {
     expect((mine.position, began > Duration.zero), (Duration.zero, true));
     await app.tap(find.byKey(const Key('compare-play')));
     expect((mine.playing, other.playing), (true, true));
-    await app.tap(find.text('½×').last);
+    await app.tap(find.byKey(const Key('compare-speed')));
     expect((mine.speed, other.speed), (0.5, 0.5));
     await mine.seek(const Duration(seconds: 2));
     await app.tap(find.byKey(const Key('compare-frame-on')));
@@ -360,7 +362,7 @@ void main() {
         await app.tap(find.byKey(const Key('video-part')));
         await app.tap(find.byKey(const Key('video-start-here')));
         await expectLater(tester, targets);
-        await app.tap(find.byKey(const Key('video-part-done')));
+        await app.tap(find.byKey(const Key('video-part')));
         await app.tap(find.byKey(const Key('video-draw')));
         await app.drawOn([(0.3, 0.2), (0.3, 0.6), (0.8, 0.6)]);
         await expectLater(tester, targets);
@@ -371,9 +373,9 @@ void main() {
         await expectLater(tester, targets);
         expect(
           tester.getSize(find.byKey(const Key('video-picture'))).height,
-          greaterThan(size.width < 360 ? 70 : 260),
+          greaterThan(size.width < 360 ? 140 : 300),
         );
-        final play = tester.getRect(find.byKey(const Key('video-speed')));
+        final play = tester.getRect(find.byKey(const Key('video-bar')));
         expect(play.left, greaterThanOrEqualTo(Space.side(size.width) - 0.1));
         await app.tap(find.byKey(const Key('video-compare')));
         await expectLater(tester, targets);

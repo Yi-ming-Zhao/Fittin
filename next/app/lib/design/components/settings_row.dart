@@ -22,6 +22,7 @@ class RowGroup extends StatelessWidget {
     return FittinCard(
       padding: EdgeInsets.zero,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)

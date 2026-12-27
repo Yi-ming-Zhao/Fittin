@@ -417,7 +417,7 @@ class _VideoScreenState extends State<VideoScreen> {
                 padding: const EdgeInsets.all(Space.x3),
                 child: Text(
                   note.text,
-                  maxLines: 4,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.label.copyWith(color: t.fg),
                 ),
@@ -522,6 +522,14 @@ class _VideoScreenState extends State<VideoScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
+              SpeedButton(
+                key: const Key('video-speed'),
+                speed: _speed,
+                onChanged: (speed) {
+                  setState(() => _speed = speed);
+                  unawaited(player.setSpeed(speed));
+                },
+              ),
               GlassIconButton(
                 key: const Key('video-frame-back'),
                 icon: Icons.keyboard_arrow_left_rounded,
@@ -552,17 +560,15 @@ class _VideoScreenState extends State<VideoScreen> {
                 tooltip: w.frameOn,
                 onPressed: () => _step(oneFrame),
               ),
+              GlassIconButton(
+                key: const Key('video-part'),
+                icon: Icons.content_cut_rounded,
+                tooltip: w.part,
+                active: _tool == _Tool.part,
+                onPressed: () =>
+                    setState(() => _tool = _tool == _Tool.part ? _Tool.play : _Tool.part),
+              ),
             ],
-          ),
-          const SizedBox(height: Space.x3),
-          FittinSegmented<double>(
-            key: const Key('video-speed'),
-            value: _speed,
-            options: const [(1, '1×'), (0.5, '½×'), (0.25, '¼×')],
-            onChanged: (speed) {
-              setState(() => _speed = speed);
-              unawaited(player.setSpeed(speed));
-            },
           ),
           const SizedBox(height: Space.x1),
           _tools(
@@ -571,16 +577,50 @@ class _VideoScreenState extends State<VideoScreen> {
                     ('start-here', w.startHere, () => _mark(start: true)),
                     ('end-here', w.endHere, () => _mark(end: true)),
                     if (marked) ('whole', w.whole, _mark),
-                    ('part-done', context.s.t('done'), () => setState(() => _tool = _Tool.play)),
                   ]
                 : [
                     ('write', w.note, _write),
                     ('draw', w.draw, _draw),
                     ('compare', w.compare, _compare),
-                    ('part', w.part, () => setState(() => _tool = _Tool.part)),
                   ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// How fast: a tap goes on to the next speed.
+class SpeedButton extends StatelessWidget {
+  const SpeedButton({super.key, required this.speed, required this.onChanged});
+
+  final double speed;
+  final ValueChanged<double> onChanged;
+
+  static const _speeds = [(1.0, '1×'), (0.5, '½×'), (0.25, '¼×')];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final now = _speeds.indexWhere((one) => one.$1 == speed);
+    return Pressable(
+      onTap: () => onChanged(_speeds[(now + 1) % _speeds.length].$1),
+      haptic: Haptic.selection,
+      borderRadius: BorderRadius.circular(Radii.pill),
+      semanticLabel: '${VideoStrings(context.s).speed}, ${_speeds[now].$2}',
+      excludeChildSemantics: true,
+      child: SizedBox.square(
+        dimension: Targets.min,
+        child: Center(
+          child: Text(
+            _speeds[now].$2,
+            maxLines: 1,
+            style: context.type.body.copyWith(
+              fontWeight: FontWeight.w600,
+              color: speed == 1 ? t.fg : t.accent,
+            ),
+          ),
+        ),
       ),
     );
   }

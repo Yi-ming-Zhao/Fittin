@@ -23,20 +23,22 @@ Future<void> _add(BuildContext context, String workout, String set) async {
   final from = await showFittinSheet<_From>(
     context,
     title: w.addShort,
-    builder: (sheet) => RowGroup(
-      children: [
-        for (final (from, icon, label) in [
-          if (app.phone.clips.hasCamera) (_From.camera, Icons.videocam_outlined, w.camera),
-          (_From.gallery, Icons.video_library_outlined, w.gallery),
-          (_From.file, Icons.inventory_2_outlined, w.fromFile),
-        ])
-          SettingsRow(
-            key: Key('video-${from.name}'),
-            icon: icon,
-            label: label,
-            onTap: () => Navigator.of(sheet).pop(from),
-          ),
-      ],
+    builder: (sheet) => SingleChildScrollView(
+      child: RowGroup(
+        children: [
+          for (final (from, icon, label) in [
+            if (app.phone.clips.hasCamera) (_From.camera, Icons.videocam_outlined, w.camera),
+            (_From.gallery, Icons.video_library_outlined, w.gallery),
+            (_From.file, Icons.inventory_2_outlined, w.fromFile),
+          ])
+            SettingsRow(
+              key: Key('video-${from.name}'),
+              icon: icon,
+              label: label,
+              onTap: () => Navigator.of(sheet).pop(from),
+            ),
+        ],
+      ),
     ),
   );
   if (from == null) return;
