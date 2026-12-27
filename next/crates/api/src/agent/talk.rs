@@ -516,7 +516,7 @@ impl Core {
 
     /// The same call once more, after a while.
     fn again(&mut self, mut run: Run) -> Result<ChatTurn, Failure> {
-        let wait = WAITS_MS[run.tries.min(WAITS_MS.len() - 1)];
+        let wait = WAITS_MS[run.tries];
         run.tries += 1;
         self.call(run, wait)
     }

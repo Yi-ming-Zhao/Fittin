@@ -319,6 +319,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
     train(&mut core, "w3", 2);
     let undone = undo(&mut core, &proposal.id);
     assert_eq!((undone.state, undone.can_undo), (ProposalState::Undone, false));
+    assert_eq!(undone.decided_at, Some(clock()));
     assert_eq!(undo(&mut core, &proposal.id), undone);
     assert_eq!(working(&mut core, &track), "124 kg");
     assert_eq!(changes(&mut core), [undone]);

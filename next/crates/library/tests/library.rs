@@ -2,6 +2,7 @@ use fittin_core::{Kind, Weight, WeightUnit};
 use fittin_library::{
     Choice, Execution, Exercise, Filter, Fit, Found, Library, LoadMeaning, Loading, Movement,
     Muscle, Muscles, Names, Origin, Technique, Variation, Wrong, built_in, check, choices, key,
+    kind_labels,
 };
 
 fn exercise(id: &str) -> &'static Exercise {
@@ -314,4 +315,17 @@ fn an_exercise_is_stored_and_read_back() {
     let least: Exercise = serde_json::from_str(least).unwrap();
     assert_eq!(least.step, Weight::kg(2.5).unwrap());
     assert_eq!((least.origin, least.execution), (Origin::Own, Execution::default()));
+}
+
+#[test]
+fn a_library_gives_back_all_the_exercises_of_the_lifter() {
+    let gone = Exercise { origin: Origin::Deleted, ..own("user-exercise:2", "Sled", "") };
+    let mine = vec![own("user-exercise:1", "Belt Squat", "腰带深蹲"), gone];
+    assert_eq!(Library::new(mine.clone()).all_own(), mine);
+}
+
+#[test]
+fn every_kind_of_equipment_has_a_name_in_both_languages() {
+    assert_eq!(kind_labels(Kind::Barbell), ["barbell", "杠铃"]);
+    assert_eq!(kind_labels(Kind::Mixed), ["mixed", "混合"]);
 }

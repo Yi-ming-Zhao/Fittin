@@ -115,7 +115,8 @@ impl Loaded {
             }
         }
         changes.retain(|&(_, count)| count != 0);
-        changes.sort_by_key(|&(plate, count)| (count > 0, std::cmp::Reverse(plate.mass())));
+        changes
+            .sort_by_key(|&(plate, count)| (count.is_positive(), std::cmp::Reverse(plate.mass())));
         changes
     }
 }

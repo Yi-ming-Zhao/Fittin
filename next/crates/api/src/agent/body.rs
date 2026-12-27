@@ -327,3 +327,66 @@ fn values(form: &MeasurementForm) -> [Option<ChangeValue>; 4] {
         note.map(ChangeValue::Text),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::{BodyPoint, WeightUnit};
+
+    #[test]
+    fn a_length_has_its_unit() {
+        assert_eq!([LengthUnit::Cm, LengthUnit::Inch].map(length_unit), ["cm", "in"]);
+    }
+
+    #[test]
+    fn a_week_tells_only_the_lifts_that_got_a_hard_set() {
+        let day = |day| Date { year: 2025, month: 12, day };
+        let volume = Weight { value: 500.0, unit: WeightUnit::Kg };
+        let work = |hard_sets| Work { volume, hard_sets };
+        let told = week(&VolumeWeek {
+            first: day(15),
+            last: day(21),
+            plan: None,
+            current: false,
+            workouts: vec![],
+            all: work(1),
+            squat: work(1),
+            bench: work(0),
+            deadlift: work(0),
+            other: work(0),
+            exercises: vec![],
+        });
+        let one = json!({ "hard_sets": 1, "volume": "500 kg" });
+        let expected =
+            json!({ "from": "2025-12-15", "to": "2025-12-21", "all": one, "squat": one });
+        assert_eq!(told, expected);
+    }
+
+    #[test]
+    fn the_average_of_each_week_is_told_when_there_are_two() {
+        // Monday, 15 December 2025.
+        const MONDAY: f64 = 1_765_756_800_000.0;
+        const DAY: f64 = 86_400_000.0;
+        let told = |points: &[(f64, f64)]| {
+            let points = points.iter().map(|&(day, average)| {
+                let at = MONDAY + day * DAY;
+                BodyPoint { at, value: average, average }
+            });
+            let of = BodyValue {
+                latest: Some(92.0),
+                at: Some(MONDAY + 7.0 * DAY),
+                change: None,
+                before_at: None,
+                average: None,
+                days: 1,
+                week_change: None,
+                points: points.collect(),
+            };
+            value(&of, 0).unwrap()["average_by_week_of"].clone()
+        };
+        assert_eq!(told(&[(0.0, 92.0), (6.0, 92.5)]), Value::Null);
+        // The last one of a week, to the tenth.
+        let two = told(&[(0.0, 92.0), (6.0, 92.46), (7.0, 91.84)]);
+        assert_eq!(two, json!({ "2025-12-15": 92.5, "2025-12-22": 91.8 }));
+    }
+}
