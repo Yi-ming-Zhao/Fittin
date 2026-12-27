@@ -202,6 +202,7 @@ func NewServer() (*Server, error) {
 	mux.HandleFunc("/v1/private-routes/", server.withAuth(server.handlePrivateRoute))
 	mux.HandleFunc("/v1/agent/chat-completions", server.withAuth(server.handleAgentChatCompletions))
 	mux.HandleFunc("/v1/maps/area", server.withNoStore(server.withAuth(server.handleAreaMap)))
+	server.handleEventLog(mux)
 
 	server.httpServer = &http.Server{
 		Addr:              cfg.Addr,
@@ -361,7 +362,8 @@ func isRateLimitedRequest(r *http.Request) bool {
 	if strings.HasPrefix(r.URL.Path, "/v1/auth/") {
 		return true
 	}
-	return r.Method != http.MethodGet && strings.HasPrefix(r.URL.Path, "/v1/")
+	return r.Method != http.MethodGet &&
+		(strings.HasPrefix(r.URL.Path, "/v1/") || strings.HasPrefix(r.URL.Path, "/v2/"))
 }
 
 type authRequest struct {

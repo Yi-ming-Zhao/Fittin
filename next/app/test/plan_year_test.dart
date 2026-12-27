@@ -66,7 +66,7 @@ void main() {
     await app.tapKey('year-end');
     final to = day(before[0].last).add(const Duration(days: 1, hours: 2));
     await app.tapKey('pick-${to.month}-${to.day}');
-    expect(find.text(app.y('alsoMoves').toUpperCase()), findsOneWidget, reason: screenText());
+    expect(find.text(app.y('alsoMoves')), findsOneWidget, reason: screenText());
     await app.tapKey('year-save');
     phases = await app.phases();
     expect(day(phases[0].last), DateTime(to.year, to.month, to.day));

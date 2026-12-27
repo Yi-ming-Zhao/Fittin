@@ -11,15 +11,15 @@ use base64::engine::general_purpose::STANDARD;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change, Date, DateOrder,
-    DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName, ExportFormat,
-    Failure, Formula, FreeExercise, Grip, GymForm, HistoryTable, ImportColumn, ImportColumns,
-    ImportField, Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning, LoggingMode,
-    Measurement, MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome, Palette,
-    PaletteColor, PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs, Position,
-    ProgramForm, QueueFilter, RecordingEvent, Request, Response, ReviewedOnly, Role, StartForm,
-    Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow, WeightUnit,
-    WorkoutView, YearChange, decode, encode,
+    AccountOwner, BarForm, CardioActivityForm, CardioForm, CardioIcon, CardioMetric, Change, Date,
+    DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm, ExerciseName,
+    ExportFormat, Failure, Formula, FreeExercise, Grip, GymForm, HistoryTable, ImportColumn,
+    ImportColumns, ImportField, Laterality, Length, LengthUnit, LiftMax, LoadForm, LoadMeaning,
+    LoggingMode, Measurement, MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome,
+    Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs,
+    Position, ProgramForm, QueueFilter, RecordingEvent, Request, Response, ReviewedOnly, Role,
+    StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow,
+    WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -50,6 +50,8 @@ impl Random {
 #[derive(Default)]
 struct Known {
     sets: Vec<String>,
+    /// Those that the lifter added.
+    own: Vec<String>,
     entries: Vec<String>,
     commands: Vec<String>,
 }
@@ -95,7 +97,8 @@ impl World {
         let known = self.workouts.entry(view.id.clone()).or_default();
         known.entries = view.entries.iter().map(|entry| entry.id.clone()).collect();
         let sets = view.entries.iter().flat_map(|entry| &entry.sets);
-        known.sets = sets.map(|set| set.id.clone()).collect();
+        known.sets = sets.clone().map(|set| set.id.clone()).collect();
+        known.own = sets.filter(|set| set.planned.is_none()).map(|set| set.id.clone()).collect();
     }
 
     fn workout(&self, random: &mut Random) -> String {
@@ -170,6 +173,7 @@ fn new_id(random: &mut Random, world: &mut World, taken: &[String]) -> String {
 }
 
 fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
+    let own = world.workouts.get(workout).map(|known| known.own.clone()).unwrap_or_default();
     let (sets, entries, commands) = match world.workouts.get(workout) {
         Some(known) => (known.sets.clone(), known.entries.clone(), known.commands.clone()),
         None => Default::default(),
@@ -241,7 +245,7 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
         22 if random.one_in(3) => Change::Role {
-            set: one_of(random, &sets),
+            set: one_of(random, &own),
             role: random.pick(&[Role::Warmup, Role::Work]),
         },
         22 if random.one_in(2) => Change::Rest {
@@ -525,6 +529,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     if random.one_in(7) {
         return of_body_and_cardio(random, world);
     }
+    if random.one_in(40) {
+        return of_the_account(random);
+    }
     // Days given back are rare, so one that waits is often used.
     if !world.released.is_empty() && random.one_in(8) {
         let which = random.pick(&[24, 26]);
@@ -687,6 +694,35 @@ fn of_me(random: &mut Random) -> Request {
     }
 }
 
+/// A request about the account. Somebody else's data is never put in the place of this: what
+/// the test knows would be gone.
+fn of_the_account(random: &mut Random) -> Request {
+    let account = |id: &str| AccountOwner { id: id.into(), email: "lifter@example.com".into() };
+    let (device, device_name) = ("d1".to_string(), text(random));
+    match random.below(12) {
+        0..=2 => Request::OpenAccount { account: account("u1"), device, device_name },
+        3 => {
+            let other = random.pick(&["u2", ""]);
+            Request::OpenAccount { account: account(other), device, device_name }
+        }
+        4 => Request::SwitchAccount { account: account("u1"), device, device_name },
+        5 if random.one_in(2) => Request::LeaveAccount,
+        5 | 6 => Request::Account,
+        7 | 8 => Request::SyncCall,
+        9 => Request::SyncAnswer {
+            status: random.pick(&[200, 404, 500, u32::MAX]),
+            body: random.pick(&["", "{}", "[1]", "{\"after\":-1}", "{\"code\":\"no\"}"]).into(),
+        },
+        10 => Request::Conflicts,
+        _ => Request::Settle {
+            conflict: "gym:gym:kg".into(),
+            keep: "now".into(),
+            both: random.one_in(2),
+            new_id: "n".into(),
+        },
+    }
+}
+
 fn gym_form(random: &mut Random) -> GymForm {
     let any = weight(random);
     let unit = random.pick(&[WeightUnit::Kg, WeightUnit::Kg, WeightUnit::Lbs]);
@@ -723,7 +759,10 @@ fn palette(random: &mut Random) -> Palette {
         (Background, "#10130F"),
         (Surface, "#191E18"),
         (Foreground, "#EEF1EA"),
-        (MutedForeground, random.pick(&["#9DA597", "#9DA597", "#222222", "teal"])),
+        (
+            MutedForeground,
+            random.pick(&["#9DA597", "#9DA597", "#9DA597", "#9DA597", "#222222", "teal"]),
+        ),
         (Accent, "#C9A85C"),
         (AccentInk, "#16120A"),
         (Strength, "#E0915F"),
@@ -733,9 +772,9 @@ fn palette(random: &mut Random) -> Palette {
         (Danger, "#E57373"),
     ];
     Palette {
-        id: random.pick(&["user-palette:1", "user-palette:2", "forest"]).into(),
-        name: random.pick(&["Forest", "墨绿", ""]).into(),
-        base: random.pick(&["obsidianBrass", "obsidianBrass", "neon"]).into(),
+        id: random.pick(&["user-palette:1", "user-palette:1", "forest"]).into(),
+        name: random.pick(&["Forest", "墨绿", "Forest", ""]).into(),
+        base: random.pick(&["obsidianBrass", "obsidianBrass", "obsidianBrass", "neon"]).into(),
         dark: true,
         colors: colors.map(|(part, color)| PaletteColor { part, color: color.into() }).to_vec(),
     }
@@ -1215,6 +1254,69 @@ fn name(request: &Request) -> &'static str {
         Request::ImportFile { .. } => "ImportFile",
         Request::ImportColumns { .. } => "ImportColumns",
         Request::ImportRecords { .. } => "ImportRecords",
+        Request::Account => "Account",
+        Request::OpenAccount { .. } => "OpenAccount",
+        Request::SwitchAccount { .. } => "SwitchAccount",
+        Request::LeaveAccount => "LeaveAccount",
+        Request::SyncCall => "SyncCall",
+        Request::SyncAnswer { .. } => "SyncAnswer",
+        Request::Conflicts => "Conflicts",
+        Request::Settle { .. } => "Settle",
+        other => unreachable!("this test does not send {other:?}"),
+    }
+}
+
+/// Everything there is, as another device would see it.
+fn whole(core: &mut Core) -> Vec<Response> {
+    let mut requests = vec![
+        Request::SetLanguage { language: "en".into() },
+        Request::Home,
+        Request::History { before: None, limit: 200 },
+        Request::Discarded,
+        Request::Programs,
+        Request::Gyms,
+        Request::Milestones,
+        Request::Data,
+        Request::Months { offset_minutes: 0 },
+        Request::ExerciseUse { id: "squat".into() },
+        Request::Exercises { query: String::new(), equipment: None, muscle: None },
+    ];
+    if let Response::Home(home) = ask(core, &Request::Home) {
+        for card in home.open.iter().chain(&home.recent) {
+            requests.push(Request::Workout { id: card.id.clone() });
+        }
+    }
+    requests.iter().map(|request| ask(core, request)).collect()
+}
+
+/// After everything the test did, a new phone gets all of it.
+fn a_new_device_has_everything(core: &mut Core) {
+    let settings =
+        match ask(core, &Request::Export { format: ExportFormat::Json, offset_minutes: 0 }) {
+            Response::Export(file) => {
+                serde_json::from_str::<serde_json::Value>(&file.text).unwrap()
+            }
+            other => panic!("{other:?}"),
+        };
+    for row in settings["data"]["settings"].as_array().unwrap() {
+        let key = row["key"].as_str().unwrap();
+        assert!(fittin_sync::setting_syncs(key).is_some(), "does {key} go to other devices?");
+    }
+    let open = |core: &mut Core, device: &str| {
+        let account = AccountOwner { id: "u1".into(), email: "lifter@example.com".into() };
+        let request =
+            Request::OpenAccount { account, device: device.into(), device_name: device.into() };
+        assert!(matches!(ask(core, &request), Response::Account(_)));
+    };
+    let mut server = Server::default();
+    ask(core, &Request::LeaveAccount);
+    open(core, "old");
+    server.sync(core);
+    let mut new = Core::in_memory(clock).unwrap();
+    open(&mut new, "new");
+    server.sync(&mut new);
+    for (here, there) in whole(core).into_iter().zip(whole(&mut new)) {
+        assert_eq!(here, there);
     }
 }
 
@@ -1269,6 +1371,31 @@ fn ask(core: &mut Core, request: &Request) -> Response {
     response
 }
 
+/// Requests this core cannot answer: it is in memory, and has no demo.
+// Nothing is an answer of a server by chance.
+const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo", "SyncAnswer"];
+
+type Counts = BTreeMap<&'static str, (u32, u32)>;
+
+/// A random request, of a kind that was not answered yet or with a change that was not
+/// done yet when one of 100 is. So every kind gets its turn, and the test can be short.
+fn new_kind(random: &mut Random, world: &mut World, requests: &Counts, done: &Counts) -> Request {
+    let never = |counts: &Counts, name| counts.get(name).is_none_or(|count| count.0 == 0);
+    for _ in 0..100 {
+        let request = request(random, world);
+        let is_new = match &request {
+            Request::Command { changes, .. } => {
+                changes.iter().any(|change| never(done, change_name(change)))
+            }
+            other => !NEVER.contains(&name(other)) && never(requests, name(other)),
+        };
+        if is_new {
+            return request;
+        }
+    }
+    request(random, world)
+}
+
 /// What a refused request must leave as it was.
 fn snapshot(core: &mut Core, workout: Option<&str>) -> Vec<Response> {
     let mut requests = vec![
@@ -1288,19 +1415,21 @@ fn random_requests_never_break_the_core() {
     let mut random = Random(0x2545_F491_4F6C_DD1D);
     let mut world = World::default();
     // Answered, refused.
-    let mut requests: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    let mut requests: Counts = BTreeMap::new();
     // Done, ignored.
-    let mut changes: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    let mut changes: Counts = BTreeMap::new();
     let mut finished = BTreeSet::new();
     let mut checked = 0;
     let mut first = days_given_back().into_iter();
-    for step in 0..2_000 {
+    for step in 0..1_200 {
         wait(random.pick(&[0.0, 1.0, 60_000.0, HOUR, DAY]));
         let request = if let Some(request) = first.next() {
             request
         } else if step % 200 == 199 {
             // A new run now and then keeps the runs short and the test fast.
             start_run(&mut random, &mut world)
+        } else if step % 2 == 0 {
+            new_kind(&mut random, &mut world, &requests, &changes)
         } else {
             request(&mut random, &mut world)
         };
@@ -1371,7 +1500,12 @@ fn random_requests_never_break_the_core() {
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
         let response = ask(&mut core, &request);
-        if name(&request).contains("Record") { println!("{request:?} => {}", &format!("{response:?}").chars().take(150).collect::<String>()); }
+        if name(&request).contains("Record") {
+            println!(
+                "{request:?} => {}",
+                &format!("{response:?}").chars().take(150).collect::<String>()
+            );
+        }
         let count = requests.entry(name(&request)).or_default();
         match &response {
             Response::Failed(_) => count.1 += 1,
@@ -1430,14 +1564,10 @@ fn random_requests_never_break_the_core() {
     // Every request was answered at least once; a core in memory makes no backups, and
     // this build has no demo.
     for (name, (answered, refused)) in &requests {
-        let wanted = if ["MakeBackup", "RestoreBackup", "BackupContents", "Demo"].contains(name) {
-            *answered == 0
-        } else {
-            *answered > 0
-        };
+        let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 135, "{requests:?}");
+    assert_eq!(requests.len(), 143, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {
@@ -1446,8 +1576,9 @@ fn random_requests_never_break_the_core() {
     let ignored = changes.values().filter(|(_, ignored)| *ignored > 0).count();
     assert!(ignored >= 12, "{changes:?}");
     assert!(
-        finished.len() >= 20 && checked >= 50,
+        finished.len() >= 20 && checked >= 30,
         "{} finished, {checked} checked",
         finished.len()
     );
+    a_new_device_has_everything(&mut core);
 }

@@ -44,6 +44,7 @@ fn reviewed() -> ReviewedSet {
         volume: kg(800.0),
         rated: true,
         hard: true,
+        timed: false,
     }
 }
 
@@ -121,6 +122,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
         observed: observed(),
         note: "慢".into(),
         deviates: true,
+        timed: true,
     };
     let bare = QueuedSet { planned: None, done: None, note: String::new(), ..queued.clone() };
     let queue = ReviewQueue { sets: vec![queued, bare], all: 2, deviations: 2, notes: 1 };

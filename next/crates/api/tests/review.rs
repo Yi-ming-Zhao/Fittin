@@ -263,7 +263,7 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
     let table = HistoryTable {
         name: "old.csv".into(),
         content: TableContent::Text {
-            text: "date,exercise,weight,seconds\n2025-12-15,Squat,100kg,60\n".into(),
+            text: "date,exercise,weight (kg),seconds\n2025-12-15,Squat,100,60\n".into(),
         },
         order: DateOrder::Clear,
         unit: None,
@@ -279,6 +279,8 @@ fn a_set_of_seconds_has_no_volume_and_no_share_of_a_max() {
     assert_eq!((review.reps, review.inol), (0, None));
     let set = &review.sets[0];
     assert_eq!((set.percent, set.left_out), (None, Some(LeftOut::NoWeight)));
+    // So that 60 is not read as reps.
+    assert!(set.set.timed);
 }
 
 fn queue(core: &mut Core, show: QueueFilter) -> ReviewQueue {

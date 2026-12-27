@@ -306,7 +306,7 @@ fn free_name(name: &Text, taken: &[Arc<Program>]) -> Text {
 }
 
 /// The exercise the lifter means by a name.
-fn called(name: &str, shown: &Shown) -> Option<Exercise> {
+pub(crate) fn called(name: &str, shown: &Shown) -> Option<Exercise> {
     let own = shown.library.all_own().iter().filter(|own| own.origin != Origin::Deleted);
     let own = own.map(Found::Exercise).find(|own| own.is_called(name));
     let found = own.or_else(|| shown.library.find("", std::iter::once(name)))?;

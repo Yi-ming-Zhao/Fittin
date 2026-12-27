@@ -9,6 +9,7 @@ import 'package:fittin_api/fittin_api.dart';
 export 'package:fittin_api/fittin_api.dart';
 
 export 'core_me.dart';
+export 'core_sync.dart';
 
 /// Carries one encoded request to the core and brings back its encoded response.
 abstract interface class CoreChannel {
@@ -47,6 +48,9 @@ class Core {
   int get pending => _pending;
   int _pending = 0;
 
+  /// Hears of every request, after it was answered: the account looks for what is new then.
+  void Function(Request request)? onAnswered;
+
   /// Sends [request]. A failure answer is thrown as [CoreFailed].
   Future<Response> ask(Request request) async {
     _pending++;
@@ -54,6 +58,7 @@ class Core {
       final bytes = await _channel.send(request.bincodeSerialize());
       final response = Response.bincodeDeserialize(bytes);
       if (response is ResponseFailed) throw CoreFailed(response.value);
+      onAnswered?.call(request);
       return response;
     } finally {
       _pending--;
@@ -252,6 +257,37 @@ class Core {
       (await _expect<ResponseHistory>(
         RequestWorkoutsBetween(first: first, last: last, offsetMinutes: _offset),
       )).value;
+
+  /// Some days next to as many days before them.
+  Future<PeriodReview> reviewPeriod(Date first, Date last, ReviewedOnly? only) async =>
+      (await _expect<ResponsePeriodReview>(
+        RequestReviewPeriod(first: first, last: last, only: only, offsetMinutes: _offset),
+      )).value;
+
+  /// The sets of an exercise against a measured [max], which is used for this answer only.
+  Future<IntensityReview> relativeIntensity(
+    Date first,
+    Date last,
+    ReviewedOnly only,
+    Weight max,
+    double atLeast,
+  ) async => (await _expect<ResponseIntensityReview>(
+    RequestRelativeIntensity(
+      first: first,
+      last: last,
+      only: only,
+      max: max,
+      atLeast: atLeast,
+      offsetMinutes: _offset,
+    ),
+  )).value;
+
+  Future<ReviewQueue> reviewQueue(QueueFilter show) async =>
+      (await _expect<ResponseReviewQueue>(RequestReviewQueue(show: show))).value;
+
+  /// Marks sets as looked at; without [keys] all that [show] has.
+  Future<ReviewQueue> markReviewed(List<String>? keys, QueueFilter show) async =>
+      (await _expect<ResponseReviewQueue>(RequestMarkReviewed(keys: keys, show: show))).value;
 
   Future<Settings> setFormula(Formula formula) async =>
       (await _expect<ResponseSettings>(RequestSetFormula(formula: formula))).value;
