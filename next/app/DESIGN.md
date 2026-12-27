@@ -777,8 +777,8 @@ records, then import and the routes on this device as rows.
 - The record of a workout shows the still (64 × 48) under the set; nothing without one.
 - The player: the picture as large as it goes, a tap plays or stops. Below it the bar (the part to
   play thick, its marks in the accent, the rest faint, a dot over it for each note), one picture
-  back, play (64 px), one picture on, the speeds 1×, ½× and ¼×, and one line of tools: Note,
-  Draw, Compare, Trim. Trim puts "Start here" / "End here" / "Whole video" in that line. Marks
+  back, play (64 px), one picture on; at the ends of that row the speed (a tap goes from 1× to ½×
+  and ¼×) and the scissors. Then one line of tools: Note, Draw, Compare. The scissors put "Start here" / "End here" / "Whole video" in that line. Marks
   only: the file is never changed.
 - Note and Draw belong to the moment where the video stands. Two points make a line, three an
   angle in whole degrees; a point can be dragged. While drawing, only "Remove last point",

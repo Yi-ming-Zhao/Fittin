@@ -177,6 +177,8 @@ void main() {
     await app.weighed({0: 81.4, 1: 81.9});
     await app.openTab('body');
     await app.tapText(app.w.addPhoto);
+    // The sheet is as high as its lines.
+    expect(tester.getSize(find.byType(SheetFrame)).height, lessThan(300));
     await app.tap(find.byKey(const Key('photo-camera')));
     expect(app.phone.photos.asked, [true]);
     expect(app.phone.photos.files.length, 1);

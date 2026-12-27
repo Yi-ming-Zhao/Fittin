@@ -35,7 +35,7 @@ void main() => shots('video', (s) async {
   await player.seek(const Duration(seconds: 9));
   await app.settle();
   await s.picture('player-part');
-  await app.tap(find.byKey(const Key('video-part-done')));
+  await app.tap(find.byKey(const Key('video-part')));
   await app.tap(find.byKey(const Key('video-draw')));
   await s.picture('draw-empty');
   final picture = s.tester.getRect(find.byKey(const Key('video-draw-on')));
@@ -48,7 +48,7 @@ void main() => shots('video', (s) async {
   await app.tap(find.byKey(const Key('video-write')));
   await s.tester.enterText(
     find.byKey(const Key('video-words')),
-    app.state.s.zh ? '底部躯干前倾，起立时先抬臀部。' : 'Chest drops at the bottom, hips come up first.',
+    app.state.s.zh ? '最低点上身前倾，起立时先抬臀部。' : 'Chest drops at the bottom, hips come up first.',
   );
   await app.settle();
   await s.picture('note-sheet');
