@@ -191,7 +191,9 @@ pub struct GroupForm {
     /// From 1 to 10, in halves.
     pub rpe: Option<f64>,
     pub load: LoadForm,
-    /// What follows each set without a rest; at most 20.
+    /// What follows each set without a rest; at most 20. Drafts kept before 2.0 had drops
+    /// do not have it.
+    #[serde(default)]
     pub drops: Vec<DropForm>,
 }
 
