@@ -1,4 +1,5 @@
 //! A model that says what the test wants, through the requests the app sends.
+#![allow(dead_code)]
 
 use fittin_api::Core;
 use fittin_api::wire::{

@@ -27,14 +27,14 @@ class PalettePicker extends StatelessWidget {
           id.storageKey,
           FittinPaletteRegistry.themeOf(id),
           s.t('palette_${id.storageKey}'),
-          controller == null ? null : () => controller.setPalette(id),
+          controller == null ? null : () => controller.setPalette(id.storageKey),
         ),
       for (final custom in controller?.customPalettes ?? const <CustomThemePalette>[])
         (
           custom.id,
-          themeFromCustomPalette(custom),
+          controller!.themeOf(custom),
           custom.name,
-          () => controller!.setCustomPalette(custom),
+          () => controller.setPalette(custom.id),
         ),
     ];
     return SizedBox(
@@ -68,12 +68,16 @@ class PaletteTile extends StatelessWidget {
     required this.name,
     required this.selected,
     this.onTap,
+    this.width = 124,
   });
 
   final FittinTheme theme;
   final String name;
   final bool selected;
   final VoidCallback? onTap;
+
+  /// Null fills the width it is given (the grid of Appearance).
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +92,7 @@ class PaletteTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(Radii.card),
       pressedScale: 0.97,
       child: SizedBox(
-        width: 124,
+        width: width,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -168,6 +168,7 @@ pub fn three() -> Start {
     Start {
         at: 1_000,
         source: Some(Source { run: "r".into(), day: day_at(0, 0, 0) }),
+        gym: None,
         entries: vec![
             entry(
                 "e1",

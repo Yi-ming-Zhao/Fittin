@@ -125,7 +125,8 @@ fn a_run_with_a_wrong_part_starts_nothing() {
             lift: "squat".into(),
             name: squat.name.clone(),
             kind: MaxKind::FiveRepMax,
-            max: Some(kg(100.0))
+            max: Some(kg(100.0)),
+            needed: true,
         }
     );
     assert!(run.maxes[1..].iter().all(|max| max.max.is_none()), "{:?}", run.maxes);

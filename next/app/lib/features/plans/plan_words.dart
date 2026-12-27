@@ -98,36 +98,12 @@ String shortKind(Strings s, MaxKind kind) => s.ps(switch (kind) {
 /// a full-width bracket, which has its own room ("做 3 × 10（重新开始）时").
 String _tidy(String text) => text.trim().replaceAll(RegExp(' {2,}'), ' ').replaceAll('） ', '）');
 
-/// The maxes the program cannot do without, and those that only help to suggest a weight
-/// where the lifter chooses it: lifts whose sets are all open.
-({List<MaxView> needed, List<MaxView> optional}) splitMaxes(ProgramView program) {
-  final open = <String>{}, loaded = <String>{};
-  for (final block in program.blocks) {
-    for (final week in block.weeks) {
-      for (final day in week.days) {
-        for (final slot in day.slots) {
-          for (final group in slot.groups.where((group) => group.role is RoleWork)) {
-            final load = group.load;
-            if (load is PlanLoadOfMax) loaded.add(load.lift);
-            if (load is PlanLoadOpen) {
-              open.add(slot.exercise.name);
-            } else {
-              loaded.add(slot.exercise.name);
-            }
-          }
-        }
-      }
-    }
-  }
-  for (final track in program.tracks) {
-    if (track.start case TrackStartOfMax(:final lift)) loaded.add(lift);
-  }
-  bool optional(MaxView max) => open.contains(max.name) && !loaded.contains(max.name);
-  return (
-    needed: [...program.maxes.where((max) => !optional(max))],
-    optional: [...program.maxes.where(optional)],
-  );
-}
+/// The maxes the program takes weights from, and those that only help to suggest a weight
+/// where the lifter chooses it.
+({List<MaxView> needed, List<MaxView> optional}) splitMaxes(ProgramView program) => (
+  needed: [...program.maxes.where((max) => max.needed)],
+  optional: [...program.maxes.where((max) => !max.needed)],
+);
 
 /// A share as the page says it: whole percents, or a half when the plan really has one. The
 /// weight itself is worked out by the core from the exact share.

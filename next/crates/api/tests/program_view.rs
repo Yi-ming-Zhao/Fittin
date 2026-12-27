@@ -56,6 +56,21 @@ fn a_card_says_what_a_program_is_and_whether_it_is_being_run() {
 }
 
 #[test]
+fn a_program_needs_only_the_maxes_it_takes_weights_from() {
+    let mut core = core();
+    let mut needed = |id| -> Vec<String> {
+        let maxes = view(&mut core, id).maxes.into_iter();
+        maxes.filter(|max| max.needed).map(|max| max.lift).collect()
+    };
+    let four = ["squat", "bench", "deadlift", "overhead_press"];
+    assert_eq!(needed(GZCLP), four);
+    assert_eq!(needed(POWERBUILDING), four[..3]);
+    assert_eq!(needed(JACKED), four);
+    assert_eq!(needed(TSA), four[..3]);
+    assert_eq!(needed(SHENSHI), [""; 0]);
+}
+
+#[test]
 fn a_plan_the_lifter_made_is_not_built_in() {
     let dir = TempDir::new("own-plan");
     set_clock(START);
@@ -593,9 +608,23 @@ fn the_view_of_everything() -> ProgramView {
                 name: "Squat".into(),
                 kind: OneRepMax,
                 max: Some(kg(150.0)),
+                needed: true,
             },
-            MaxView { lift: "bench".into(), name: "Bench".into(), kind: FiveRepMax, max: None },
-            MaxView { lift: "press".into(), name: "Press".into(), kind: TrainingMax, max: None },
+            MaxView {
+                lift: "bench".into(),
+                name: "Bench".into(),
+                kind: FiveRepMax,
+                max: None,
+                needed: true,
+            },
+            MaxView {
+                lift: "press".into(),
+                name: "Press".into(),
+                kind: TrainingMax,
+                max: None,
+                // No weight is a share of it.
+                needed: false,
+            },
         ],
     }
 }

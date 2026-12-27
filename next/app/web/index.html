@@ -47,10 +47,19 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body style="margin:0">
+  <svg id="fittin-bar" width="176" height="72" viewBox="0 0 176 72" aria-hidden="true"
+    style="position:fixed;inset:0;margin:auto">
+    <path d="M12 36H164" stroke="var(--bar)" stroke-width="3" stroke-linecap="round"/>
+    <g fill="var(--collar)">
+      <rect x="42.5" y="23.5" width="7" height="25" rx="3.5"/>
+      <rect x="126.5" y="23.5" width="7" height="25" rx="3.5"/>
+    </g>
+  </svg>
   <script>
-    // The page has the palette's background before the first frame, so it does not flash
-    // another colour (Obsidian Brass unless the prefs name another; the alpha's light
-    // theme became Porcelain Ink). Values from lib/design/palettes.dart.
+    // The page has the palette's background and the bare bar of the app before the first
+    // frame, so nothing flashes, and the splash of the app only slides the plates on
+    // (Obsidian Brass unless the prefs name another; the alpha's light theme became
+    // Porcelain Ink). Values from lib/design/palettes.dart, the bar from lib/app/splash.dart.
     (() => {
       const backgrounds = {
         obsidianBrass: '#090806',
@@ -62,16 +71,38 @@
         inkSaffron: '#090A0E',
         oliveManuscript: '#0D0E09',
       };
+      // The collars and the bar: fg and fgDim.
+      const bars = {
+        obsidianBrass: ['#F7F1E5', '#C9C0B1'],
+        midnightCobalt: ['#F4F7FF', '#C5CDE0'],
+        bordeauxVelvet: ['#FCEFF2', '#D7C2C7'],
+        porcelainInk: ['#211D19', '#514A43'],
+        espressoEmber: ['#F7EBDD', '#D0BEAA'],
+        graphiteOrchid: ['#F5F1F7', '#C8C0CC'],
+        inkSaffron: ['#F4F1E9', '#C8C2B4'],
+        oliveManuscript: ['#F2F0E1', '#C5C2AD'],
+      };
       let palette = new URLSearchParams(location.search).get('palette');
+      let own;
       try {
         const prefs = JSON.parse(localStorage.getItem('fittin.prefs') ?? '{}') ?? {};
         palette ??= prefs.palette ?? (prefs.theme === 'light' ? 'porcelainInk' : null);
+        own = (prefs.customPalettes ?? []).find((made) => made.id === palette)?.colors;
       } catch (_) {
         // No local storage (private mode): the default.
       }
-      const background = backgrounds[palette] ?? backgrounds.obsidianBrass;
+      const color = (value) => (/^#[0-9a-f]{6}$/i.test(value) ? value : null);
+      const background =
+        color(own?.background) ?? backgrounds[palette] ?? backgrounds.obsidianBrass;
+      const [collar, bar] = color(own?.foreground)
+        ? [own.foreground, own.foreground]
+        : (bars[palette] ?? bars.obsidianBrass);
       document.body.style.background = background;
       document.getElementById('fittin-theme-color')?.setAttribute('content', background);
+      const mark = document.getElementById('fittin-bar');
+      mark.style.setProperty('--bar', bar);
+      mark.style.setProperty('--collar', collar);
+      addEventListener('flutter-first-frame', () => mark.remove(), { once: true });
     })();
   </script>
   <!--

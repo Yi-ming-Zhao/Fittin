@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
@@ -105,6 +106,35 @@ class _WebDevice implements Device {
       // Not supported here.
     }
   }
+
+  @override
+  Future<bool> shareFile(String name, String text, {required String type}) async {
+    final blob = web.Blob([text.toJS].toJS, web.BlobPropertyBag(type: '$type;charset=utf-8'));
+    final url = web.URL.createObjectURL(blob);
+    final link = web.document.createElement('a') as web.HTMLAnchorElement
+      ..href = url
+      ..download = name;
+    web.document.body?.append(link);
+    link
+      ..click()
+      ..remove();
+    // The browser reads it after this turn.
+    Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
+    return true;
+  }
+
+  @override
+  Future<void> openUrl(Uri url) async => web.window.open('$url', '_blank', 'noopener');
+
+  @override
+  Future<String> fetch(Uri url) async {
+    final response = await web.window.fetch('$url'.toJS).toDart;
+    if (!response.ok) throw StateError('answered ${response.status}');
+    return (await response.text().toDart).toDart;
+  }
+
+  @override
+  String get system => 'web';
 
   @override
   bool get isWeb => true;

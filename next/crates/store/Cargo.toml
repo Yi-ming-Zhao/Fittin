@@ -8,17 +8,16 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+fittin-core.workspace = true
 fittin-agent.workspace = true
 fittin-engine.workspace = true
 fittin-library.workspace = true
+fittin-look.workspace = true
 fittin-plan.workspace = true
 fittin-session.workspace = true
 rusqlite.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-
-[dev-dependencies]
-fittin-core.workspace = true
 
 # Its own `main`: it runs its own binary again as the process that is killed.
 [[test]]

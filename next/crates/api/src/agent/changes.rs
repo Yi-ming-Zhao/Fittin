@@ -518,7 +518,7 @@ impl Core {
         let end = args.minutes.map_or(at - 1, |minutes| at + i64::from(minutes) * 60_000);
         let changes = changes.iter().map(|one| session_change(one, &library));
         let changes = changes.collect::<Result<Vec<_>, _>>()?;
-        let mut record = Record::new(id, Start { at, source: None, entries: Vec::new() });
+        let mut record = Record::new(id, Start { at, ..Start::default() });
         record.push(Command { id: format!("{id}-done"), at: end, changes });
         if !record.replay().ignored.is_empty() {
             return no("this workout has more exercises or sets than fit");

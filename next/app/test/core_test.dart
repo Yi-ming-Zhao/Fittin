@@ -55,7 +55,14 @@ void main() {
     final core = Core(
       _Scripted(
         const ResponseSettings(
-          value: Settings(unit: WeightUnitKg(), language: 'en', formula: FormulaEpley()),
+          value: Settings(
+            unit: WeightUnitKg(),
+            language: 'en',
+            formula: FormulaEpley(),
+            restSound: true,
+            restVibration: true,
+            palettes: [],
+          ),
         ),
       ),
     );

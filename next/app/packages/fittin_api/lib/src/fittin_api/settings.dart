@@ -8,6 +8,12 @@ class Settings {
     required this.language,
     required this.formula,
     this.displayName,
+    this.logging,
+    required this.restSound,
+    required this.restVibration,
+    this.palette,
+    this.glass,
+    required this.palettes,
   });
 
   static Settings deserialize(BinaryDeserializer deserializer) {
@@ -17,6 +23,12 @@ class Settings {
       language: deserializer.deserializeString(),
       formula: Formula.deserialize(deserializer),
       displayName: TraitHelpers.deserializeOptionStr(deserializer),
+      logging: TraitHelpers.deserializeOptionLoggingMode(deserializer),
+      restSound: deserializer.deserializeBool(),
+      restVibration: deserializer.deserializeBool(),
+      palette: TraitHelpers.deserializeOptionStr(deserializer),
+      glass: TraitHelpers.deserializeOptionF64(deserializer),
+      palettes: TraitHelpers.deserializeVectorPalette(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -35,18 +47,36 @@ class Settings {
   final String language;
   final Formula formula;
   final String? displayName;
+  final LoggingMode? logging;
+  final bool restSound;
+  final bool restVibration;
+  final String? palette;
+  final double? glass;
+  final List<Palette> palettes;
 
   Settings copyWith({
     WeightUnit? unit,
     String? language,
     Formula? formula,
     String? Function()? displayName,
+    LoggingMode? Function()? logging,
+    bool? restSound,
+    bool? restVibration,
+    String? Function()? palette,
+    double? Function()? glass,
+    List<Palette>? palettes,
   }) {
     return Settings(
       unit: unit ?? this.unit,
       language: language ?? this.language,
       formula: formula ?? this.formula,
       displayName: displayName == null ? this.displayName : displayName(),
+      logging: logging == null ? this.logging : logging(),
+      restSound: restSound ?? this.restSound,
+      restVibration: restVibration ?? this.restVibration,
+      palette: palette == null ? this.palette : palette(),
+      glass: glass == null ? this.glass : glass(),
+      palettes: palettes ?? this.palettes,
     );
   }
 
@@ -56,6 +86,12 @@ class Settings {
     serializer.serializeString(language);
     formula.serialize(serializer);
     TraitHelpers.serializeOptionStr(displayName, serializer);
+    TraitHelpers.serializeOptionLoggingMode(logging, serializer);
+    serializer.serializeBool(restSound);
+    serializer.serializeBool(restVibration);
+    TraitHelpers.serializeOptionStr(palette, serializer);
+    TraitHelpers.serializeOptionF64(glass, serializer);
+    TraitHelpers.serializeVectorPalette(palettes, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -74,7 +110,13 @@ class Settings {
       && unit == other.unit
       && language == other.language
       && formula == other.formula
-      && displayName == other.displayName;
+      && displayName == other.displayName
+      && logging == other.logging
+      && restSound == other.restSound
+      && restVibration == other.restVibration
+      && palette == other.palette
+      && glass == other.glass
+      && listEquals(palettes, other.palettes);
   }
 
   @override
@@ -83,6 +125,12 @@ class Settings {
         language,
         formula,
         displayName,
+        logging,
+        restSound,
+        restVibration,
+        palette,
+        glass,
+        palettes,
       );
 
   @override
@@ -94,7 +142,13 @@ class Settings {
         'unit: $unit, '
         'language: $language, '
         'formula: $formula, '
-        'displayName: $displayName'
+        'displayName: $displayName, '
+        'logging: $logging, '
+        'restSound: $restSound, '
+        'restVibration: $restVibration, '
+        'palette: $palette, '
+        'glass: $glass, '
+        'palettes: $palettes'
         ')';
       return true;
     }());

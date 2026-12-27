@@ -5,15 +5,20 @@
 //! phones and desktops, `fittin-web` in a browser worker. Nothing else is exported to the app.
 
 mod agent;
+mod all_data;
 mod backups;
+mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
+mod exercise_use;
 mod exercises;
 mod first_weights;
 mod form;
+mod gyms;
 mod home;
 mod last_time;
+mod me;
 mod numbers;
 mod place;
 mod program;
@@ -85,15 +90,19 @@ impl Core {
             files: None,
         };
         if core.store.setting(BUILT_IN_PLANS)?.as_deref() != Some(VERSION) {
-            let plans =
-                builtin::all().map_err(|error| Failure::Bug { detail: error.to_string() })?;
-            for plan in &plans {
-                core.store.save_template(plan, true, core.now_ms())?;
-            }
-            // Written last, so a stop in the middle repeats the work next time.
-            core.store.set_setting(BUILT_IN_PLANS, VERSION, core.now_ms())?;
+            core.add_built_in_plans()?;
         }
         Ok(core)
+    }
+
+    fn add_built_in_plans(&mut self) -> Result<(), Failure> {
+        let plans = builtin::all().map_err(|error| Failure::Bug { detail: error.to_string() })?;
+        for plan in &plans {
+            self.store.save_template(plan, true, self.now_ms())?;
+        }
+        // Written last, so a stop in the middle repeats the work next time.
+        self.store.set_setting(BUILT_IN_PLANS, VERSION, self.now_ms())?;
+        Ok(())
     }
 
     /// Answers encoded bytes with encoded bytes. Bytes that are not a request get
@@ -124,8 +133,12 @@ impl Core {
             }),
             Request::Settings => Response::Settings(self.settings()?),
             Request::SetUnit { unit } => {
+                let changed = self.settings()?.unit != unit;
                 let now = self.now_ms();
                 self.store.set_setting(UNIT, unit_text(unit), now)?;
+                if changed {
+                    self.gym_follows_unit(unit)?;
+                }
                 Response::Settings(self.settings()?)
             }
             Request::LoadBar { wanted } => Response::BarLoad(load_bar(wanted)?),
@@ -209,6 +222,13 @@ impl Core {
             Request::SetMilestones { exercises } => {
                 self.set_milestones(&exercises)?;
                 Response::Milestones(self.milestones()?)
+            }
+            Request::Choices { instead_of } => {
+                Response::Choices(self.choices(instead_of.as_deref())?)
+            }
+            Request::SetRest { exercise, seconds } => {
+                self.set_rest(&exercise, seconds)?;
+                Response::Settings(self.settings()?)
             }
             Request::Backups => Response::Backups(self.backups()?),
             Request::MakeBackup => {
@@ -299,6 +319,40 @@ impl Core {
                 self.skip_released(&id, at)?;
                 Response::Home(self.home()?)
             }
+
+            // Me: settings, palettes, gyms, all data.
+            Request::SetLogging { mode } => Response::Settings(self.set_logging(mode)?),
+            Request::SetRestSignal { sound, vibration } => {
+                Response::Settings(self.set_rest_signal(sound, vibration)?)
+            }
+            Request::SetPalette { id } => Response::Settings(self.set_palette(&id)?),
+            Request::SetGlass { opacity } => Response::Settings(self.set_glass(opacity)?),
+            Request::CheckPalette { palette } => {
+                Response::PaletteChecks(me::check_palette(&palette)?)
+            }
+            Request::SavePalette { palette } => self.save_palette(&palette)?,
+            Request::DeletePalette { id } => Response::Settings(self.delete_palette(&id)?),
+            Request::Gyms => Response::Gyms(self.gyms()?),
+            Request::SaveGym { id, form } => self.save_gym(&id, &form)?,
+            Request::UseGym { id } => Response::Gyms(self.use_gym(&id)?),
+            Request::DeleteGym { id } => Response::Gyms(self.delete_gym(&id)?),
+            Request::GymSample { form, bar, wanted, pick } => {
+                self.gym_sample(&form, bar.as_deref(), wanted, pick)?
+            }
+            Request::Convert { weight, to } => Response::Converted(gyms::convert(weight, to)?),
+            Request::ExerciseUse { id } => Response::ExerciseUse(self.exercise_use(&id)?),
+            Request::Data => Response::Data(self.data()?),
+            Request::BackupContents { name } => {
+                Response::BackupContents(self.backup_contents(&name)?)
+            }
+            Request::Export { format, offset_minutes } => {
+                Response::Export(self.export(format, offset_minutes)?)
+            }
+            Request::DeleteEverything => {
+                self.delete_everything()?;
+                self.assistant = agent::Assistant::default();
+                Response::Home(self.home()?)
+            }
             Request::Agent => Response::Agent(self.agent()?),
             Request::SaveAgentSetup { base_url, model, context_tokens } => {
                 self.save_agent_setup(&base_url, &model, context_tokens)?
@@ -343,11 +397,17 @@ impl Core {
         };
         let formula = OneRepMaxFormula::from_key(self.store.setting(FORMULA)?.as_deref());
         let display_name = self.store.setting(DISPLAY_NAME)?.filter(|name| !name.is_empty());
-        Ok(Settings {
+        self.with_me(Settings {
             unit,
             language: self.language()?,
             formula: convert::formula(formula),
             display_name,
+            logging: None,
+            rest_sound: true,
+            rest_vibration: true,
+            palette: None,
+            glass: None,
+            palettes: Vec::new(),
         })
     }
 
@@ -365,11 +425,6 @@ impl Core {
     /// The language of the names the core sends.
     fn language(&self) -> Result<String, Failure> {
         Ok(self.store.setting(LANGUAGE)?.unwrap_or_else(|| "en".to_string()))
-    }
-
-    /// The unit of the lifter's gym.
-    fn unit(&self) -> Result<fittin_core::WeightUnit, Failure> {
-        Ok(convert::core_unit(self.settings()?.unit))
     }
 
     #[cfg(not(any(test, feature = "demo")))]

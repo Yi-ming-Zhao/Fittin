@@ -274,6 +274,7 @@ fn a_working_weight_changes_only_when_the_lifter_confirms() {
             state: ProposalState::Waiting,
             decided_at: None,
             can_undo: false,
+            copy: None,
         }
     );
     assert_eq!(days(&mut core), planned, "nothing has changed");

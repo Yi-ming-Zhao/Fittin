@@ -22,6 +22,8 @@ use serde_reflection::{
 
 #[path = "dart_package/agent.rs"]
 mod agent;
+#[path = "dart_package/me.rs"]
+mod me;
 #[path = "dart_package/owned.rs"]
 mod owned;
 #[path = "dart_package/start.rs"]
@@ -64,6 +66,8 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::Technique>().unwrap();
     owned::trace(&mut tracer);
     start::trace(&mut tracer);
+    tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
+    me::trace(&mut tracer);
     agent::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
@@ -206,6 +210,8 @@ fn every_change() -> Vec<wire::Change> {
         Change::Superset { entries: vec!["e2".into(), "e3".into()], label: Some("A".into()) },
         Change::Skip { entry: "e3".into(), skipped: true },
         Change::SkipSet { set: "e1s3".into(), skipped: true },
+        Change::Rest { entry: "e1".into(), seconds: Some(150) },
+        Change::Rest { entry: "e2".into(), seconds: None },
         Change::NoteWorkout { text: "knees ok".into() },
         Change::NoteEntry { entry: "e1".into(), text: String::new() },
         Change::NoteSet { set: "e1s1".into(), text: "fast".into() },
@@ -246,6 +252,7 @@ fn run_view(week_kind: wire::WeekKind) -> wire::RunView {
     let max = |lift: &str, kind, max| wire::MaxView {
         lift: lift.into(),
         name: lift.to_uppercase(),
+        needed: kind != TrainingMax,
         kind,
         max,
     };
@@ -335,6 +342,17 @@ fn card(
             },
         ],
         totals: totals(finished_at.is_some()),
+        rest: (status == wire::Status::Open).then(rest_view),
+    }
+}
+
+/// A rest of an exercise that plans none.
+fn rest_view() -> wire::RestView {
+    wire::RestView {
+        set: "e1s2".into(),
+        entry: "e1".into(),
+        since: 1_766_000_400_000.0,
+        planned: None,
     }
 }
 
@@ -523,6 +541,7 @@ fn workout_view() -> wire::WorkoutView {
         e1rm: Some(kg(126.167)),
         note: "fast".into(),
         same_after: vec!["e1s2".into(), "e1s3".into()],
+        step: Some(kg(2.5)),
     };
     let bare = wire::SetView {
         id: "n1".into(),
@@ -538,6 +557,7 @@ fn workout_view() -> wire::WorkoutView {
         e1rm: None,
         note: String::new(),
         same_after: vec![],
+        step: None,
     };
     let entry = wire::EntryView {
         id: "e1".into(),
@@ -556,6 +576,7 @@ fn workout_view() -> wire::WorkoutView {
         last_time: vec![],
         last_time_at: None,
         last_time_other_day: false,
+        own_rest: Some(150),
     };
     wire::WorkoutView {
         id: "w1".into(),
@@ -583,6 +604,7 @@ fn workout_view() -> wire::WorkoutView {
         ],
         totals: totals(true),
         records: start::records(),
+        rest: Some(wire::RestView { planned: Some(180), ..rest_view() }),
     }
 }
 
@@ -812,6 +834,9 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ("delete-exercise", Request::DeleteExercise { id: "user-exercise:1".into() }),
         ("milestones", Request::Milestones),
         ("set-milestones", Request::SetMilestones { exercises: vec!["squat".into()] }),
+        ("set-rest", Request::SetRest { exercise: "squat".into(), seconds: Some(240) }),
+        ("choices", Request::Choices { instead_of: Some("squat".into()) }),
+        ("set-rest-none", Request::SetRest { exercise: "squat".into(), seconds: None }),
         ("program", Request::Program { id: "gzclp".into() }),
         ("months", Request::Months { offset_minutes: -300 }),
         ("months-utc", Request::Months { offset_minutes: 0 }),
@@ -845,12 +870,20 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             },
         ));
     }
+    requests.extend(me::requests());
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
         formula: wire::Formula::Epley,
         display_name: Some("小明".into()),
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
     };
+    let plain = settings.clone();
     let trend = |change_30d| wire::LiftTrend {
         exercise: name("squat", "Squat"),
         e1rm: kg(152.5),
@@ -893,6 +926,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             language: "en".to_string(),
             formula,
             display_name,
+            ..plain.clone()
         })
     };
     requests.extend(owned::requests());
@@ -915,6 +949,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             Response::About(About { version: String::new(), schema: 0, plans: vec![] }),
         ),
         ("settings", formula(wire::Formula::Epley, None)),
+        ("settings-changed", Response::Settings(me::settings(settings.clone()))),
         ("settings-brzycki", formula(wire::Formula::Brzycki, Some("Sam".into()))),
         ("settings-landers", formula(wire::Formula::Landers, None)),
         ("settings-lombardi", formula(wire::Formula::Lombardi, None)),
@@ -996,6 +1031,17 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
             ]),
         ),
         (
+            "choices",
+            Response::Choices(vec![
+                wire::Choices {
+                    group: wire::ChoiceGroup::Similar,
+                    exercises: vec![exercise_card()],
+                },
+                wire::Choices { group: wire::ChoiceGroup::Recent, exercises: vec![] },
+                wire::Choices { group: wire::ChoiceGroup::Others, exercises: vec![] },
+            ]),
+        ),
+        (
             "milestones",
             Response::Milestones(wire::Milestones {
                 chosen: true,
@@ -1033,6 +1079,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     ];
     responses.extend(owned::responses(program_view(program_card)));
     responses.extend(start::responses());
+    responses.extend(me::responses());
     responses.extend(agent::responses());
     (requests, responses)
 }

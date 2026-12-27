@@ -3,8 +3,8 @@
 
 use fittin_core::equipment::MAX_LISTED;
 use fittin_core::{
-    Equipment, Listed, ListedError, Loaded, Loads, Mass, NoStep, Pick, PlateStock, Rack, Sides,
-    Steps, Weight, WeightUnit,
+    Equipment, Listed, ListedError, Loaded, Loads, Mass, NoStep, Pick, PlateStock, Rack, Row,
+    Sides, Steps, Weight, WeightUnit,
 };
 
 fn kg(value: f64) -> Weight {
@@ -352,4 +352,37 @@ fn equipment_gives_what_the_thing_inside_gives() {
     let wanted = kg(101.3).mass();
     assert_eq!(Loads::load(&rack, wanted, Pick::Heavier), rack.load(wanted, Pick::Heavier));
     assert_eq!(Loads::nearest(&rack, wanted), rack.nearest(wanted));
+}
+
+fn row(first: f64, last: f64, step: f64) -> Row {
+    Row { first: kg(first), last: kg(last), step: kg(step) }
+}
+
+#[test]
+fn weights_are_told_as_rows_and_the_rows_give_them_again() {
+    let mut rack = Listed::range(kg(1.0), kg(10.0), kg(1.0)).unwrap().weights().to_vec();
+    rack.extend(Listed::range(kg(12.5), kg(50.0), kg(2.5)).unwrap().weights());
+    let rack = listed(&rack);
+    assert_eq!(rack.rows(), [row(1.0, 10.0, 1.0), row(12.5, 50.0, 2.5)]);
+    assert_eq!(Listed::of_rows(&rack.rows()).unwrap(), rack);
+    // One missing in the middle, and one alone at the end.
+    let gap = listed(&[5.0, 10.0, 20.0, 25.0, 30.0, 32.0].map(kg));
+    assert_eq!(gap.rows(), [row(5.0, 10.0, 5.0), row(20.0, 30.0, 5.0), row(32.0, 32.0, 32.0)]);
+    assert_eq!(Listed::of_rows(&gap.rows()).unwrap(), gap);
+    // A row is in one unit: 5 kg, then 25 and 45 lb.
+    let mixed = listed(&[kg(5.0), lb(25.0), lb(45.0)]);
+    let pounds = Row { first: lb(25.0), last: lb(45.0), step: lb(20.0) };
+    assert_eq!(mixed.rows(), [row(5.0, 5.0, 5.0), pounds]);
+    assert_eq!(Listed::of_rows(&mixed.rows()).unwrap(), mixed);
+}
+
+#[test]
+fn a_weight_in_two_rows_is_there_once() {
+    let both = Listed::of_rows(&[row(10.0, 20.0, 2.0), row(5.0, 20.0, 5.0)]).unwrap();
+    assert_eq!(both, listed(&[5.0, 10.0, 12.0, 14.0, 15.0, 16.0, 18.0, 20.0].map(kg)));
+    assert_eq!(Listed::of_rows(&[]), Err(ListedError::Empty));
+    assert_eq!(Listed::of_rows(&[row(10.0, 5.0, 1.0)]), Err(ListedError::Empty));
+    let many = |rows: usize| Listed::of_rows(&vec![row(5.0, 10.0, 5.0); rows]);
+    assert_eq!(many(40).unwrap(), listed(&[kg(5.0), kg(10.0)]));
+    assert_eq!(many(41), Err(ListedError::TooMany));
 }

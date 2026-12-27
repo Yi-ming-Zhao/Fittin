@@ -365,7 +365,7 @@ impl Core {
                     }
                     None => read["not_done"] = json!(true),
                 }
-                put(&mut read, "note", Some(&set.note).filter(|note| !note.is_empty()));
+                put(&mut read, "note", Some(set.note.as_str()).filter(|note| !note.is_empty()));
                 read
             });
             let mut read = json!({
@@ -389,8 +389,8 @@ impl Core {
             },
             "exercises": entries.collect::<Vec<_>>(),
         });
-        put(&mut read, "name", Some(&view.title).filter(|title| !title.is_empty()));
-        put(&mut read, "note", Some(&view.note).filter(|note| !note.is_empty()));
+        put(&mut read, "name", Some(view.title.as_str()).filter(|title| !title.is_empty()));
+        put(&mut read, "note", Some(view.note.as_str()).filter(|note| !note.is_empty()));
         let subject = if view.title.is_empty() { dates::iso(day) } else { view.title };
         Ok((read, Shown::of(subject, None)))
     }

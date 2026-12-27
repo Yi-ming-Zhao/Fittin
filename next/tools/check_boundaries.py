@@ -23,8 +23,10 @@ from pathlib import Path
 
 NEXT = Path(__file__).resolve().parent.parent
 
-DOMAIN = {"core", "plan", "engine", "session", "history", "analytics", "library", "body", "cardio",
-          "agent"}
+DOMAIN = {
+    "core", "plan", "engine", "session", "history", "analytics", "library", "look", "body", "cardio",
+    "agent",
+}
 CLIENT = DOMAIN | {"sync-protocol", "store", "sync", "media"}
 
 # crate -> fittin crates it may depend on (design.md, "Crate map").
@@ -36,6 +38,7 @@ ALLOWED: dict[str, set[str]] = {
     "history": {"core", "plan", "engine"},
     "analytics": {"core", "plan"},
     "library": {"core"},
+    "look": set(),
     "body": {"core"},
     "cardio": {"core"},
     # The conversation and the tools as text. Its network is in the app, and `api` answers
