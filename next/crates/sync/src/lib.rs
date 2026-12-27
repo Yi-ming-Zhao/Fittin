@@ -19,9 +19,8 @@ use fittin_sync_protocol::{
 };
 use serde_json::{Value, json};
 
-/// Settings that belong to the lifter and not to the device. Everything else in the
-/// settings, like the language, stays here.
-const SETTINGS: [&str; 10] = [
+/// Settings that belong to the lifter and go with them to every device.
+const OF_THE_LIFTER: [&str; 11] = [
     "unit",
     "formula",
     "display_name",
@@ -32,8 +31,12 @@ const SETTINGS: [&str; 10] = [
     "rest_vibration",
     "palette",
     "glass",
+    "without_warm_ups",
 ];
-const SETTINGS_FROM: &str = "rest:";
+/// The rest after sets of an exercise.
+const RESTS: &str = "rest:";
+/// Settings that stay on the device.
+const OF_THE_DEVICE: [&str; 2] = ["language", "built_in_plans"];
 
 // The names in `sync_state`.
 const ACCOUNT: &str = "account";
@@ -200,8 +203,17 @@ pub fn gather(store: &mut Store, now_ms: i64) -> Result<()> {
     Ok(s.commit(false)?)
 }
 
+/// Whether a setting goes to the other devices. `None`: nobody decided about it, so it stays
+/// here, and a test fails.
+pub fn setting_syncs(key: &str) -> Option<bool> {
+    if OF_THE_LIFTER.contains(&key) || key.starts_with(RESTS) {
+        return Some(true);
+    }
+    OF_THE_DEVICE.contains(&key).then_some(false)
+}
+
 fn syncs(kind: Kind, key: &str) -> bool {
-    kind != Kind::Setting || SETTINGS.contains(&key) || key.starts_with(SETTINGS_FROM)
+    kind != Kind::Setting || setting_syncs(key) == Some(true)
 }
 
 /// Makes the events of this device.

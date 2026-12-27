@@ -16,7 +16,7 @@ fn loaded(target: &Target) -> (Weight, Weight, Why, Vec<(f64, u32)>) {
 }
 
 fn set(day: &PlannedDay, slot: usize, set: usize) -> (Weight, Weight, Why, Vec<(f64, u32)>) {
-    loaded(&day.slots[slot].sets[set].target)
+    loaded(&of_the_program(&day.slots[slot])[set].target)
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn a_share_of_a_one_rep_max_and_an_rpe_are_explained_and_loaded() {
     );
     // A supported row is a machine: the nearest step of 2.5 kg, 52.24 kg as 52.5 kg.
     assert_eq!(set(&first, 3, 0), (kg(52.5), kg(52.24), rpe(10, 7.0, 0.653, 80.0), vec![]));
-    let Target::Load(row) = &first.slots[3].sets[0].target else { panic!() };
+    let Target::Load(row) = &of_the_program(&first.slots[3])[0].target else { panic!() };
     assert_eq!(row.plates, None);
 }
 
@@ -116,7 +116,11 @@ fn a_working_weight_and_its_step_are_explained_and_loaded() {
 }
 
 /// What the explanation says the exact weight is.
-fn explained(why: &Why) -> Option<Weight> {
+fn explained(why: &Why, unit: WeightUnit) -> Option<Weight> {
+    let bar = match unit {
+        WeightUnit::Kg => kg(20.0),
+        WeightUnit::Lbs => lbs(45.0),
+    };
     let times = |share: f64, of: &Weight| Weight { value: share * of.value, unit: of.unit };
     Some(match why {
         Why::Fixed => return None,
@@ -125,6 +129,8 @@ fn explained(why: &Why) -> Option<Weight> {
         | Why::Rpe { share, max, .. } => times(*share, max),
         Why::PercentOfTopSet { share, top_set } => times(*share, top_set),
         Why::PercentOfWorking { share, working } => times(*share, working),
+        Why::EmptyBar => bar,
+        Why::WarmUp { share, work } => times(*share, work),
         Why::Step { last, by, heavier } => {
             assert_eq!(last.unit, by.unit);
             let sign = if *heavier { 1.0 } else { -1.0 };
@@ -136,7 +142,7 @@ fn explained(why: &Why) -> Option<Weight> {
 /// The plates of a load make its weight, and its exact weight is what its explanation
 /// says. Gives how many loads had plates.
 fn check(load: &Load, at: &str) -> usize {
-    if let Some(exact) = explained(&load.why) {
+    if let Some(exact) = explained(&load.why, load.exact.unit) {
         assert_eq!(exact.unit, load.exact.unit, "{at}");
         assert!((exact.value - load.exact.value).abs() < 0.000_51, "{at}: {load:?}");
     }
@@ -187,8 +193,12 @@ fn every_week(program: &str, unit: fittin_api::WeightUnit, weeks: u32) -> (usize
             for (slot, set) in sets {
                 if let Target::Load(load) = &set.target {
                     let at = format!("{program} week {week} day {} {}", card.day, slot.exercise.id);
-                    loads += 1;
-                    with_plates += check(load, &at);
+                    let plates = check(load, &at);
+                    // Those of the program: a warm-up that is added is checked, not counted.
+                    if !matches!(load.why, Why::EmptyBar | Why::WarmUp { .. }) {
+                        loads += 1;
+                        with_plates += plates;
+                    }
                 }
             }
         }

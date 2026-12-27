@@ -82,10 +82,12 @@ class _AboutScreenState extends State<AboutScreen> {
           highlight: true,
           padding: const EdgeInsets.symmetric(vertical: Space.x8, horizontal: Space.card),
           child: Column(
+            // As wide as the card, so that everything is in its middle.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FittinMark(width: 132),
+              const Center(child: FittinMark(width: 132)),
               const SizedBox(height: Space.x5),
-              const Wordmark(size: 26),
+              const Center(child: Wordmark(size: 26)),
               const SizedBox(height: Space.x2),
               Text(
                 s.ms('tagline'),

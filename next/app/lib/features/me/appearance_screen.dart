@@ -19,10 +19,10 @@ class AppearanceScreen extends StatelessWidget {
   Future<void> _new(BuildContext context) async {
     final app = context.appRead;
     final design = context.design;
-    await openPage<void>(
-      context,
-      PaletteEditorScreen(start: startFrom(app.s, design.tokens, paletteName(context))),
-    );
+    final name = paletteName(context);
+    final start = await app.attempt(() => startFrom(app.core, app.s, design.tokens, name));
+    if (start == null || !context.mounted) return;
+    await openPage<void>(context, PaletteEditorScreen(start: start));
   }
 
   Future<void> _delete(BuildContext context, Palette palette) async {
@@ -226,14 +226,19 @@ class _GlassCard extends StatelessWidget {
               children: [
                 SizedBox(
                   height: Targets.min,
-                  child: Slider(
-                    key: const Key('glass-opacity'),
-                    value: design.glassOpacity,
-                    min: Glass.minOpacity,
-                    max: Glass.maxOpacity,
-                    semanticFormatterCallback: (value) => '${(value * 100).round()}%',
-                    onChanged: (value) => app.design.setGlassOpacity(value, done: false),
-                    onChangeEnd: app.design.setGlassOpacity,
+                  child: MergeSemantics(
+                    child: Semantics(
+                      label: s.t('glassOpacity'),
+                      child: Slider(
+                        key: const Key('glass-opacity'),
+                        value: design.glassOpacity,
+                        min: Glass.minOpacity,
+                        max: Glass.maxOpacity,
+                        semanticFormatterCallback: (value) => '${(value * 100).round()}%',
+                        onChanged: (value) => app.design.setGlassOpacity(value, done: false),
+                        onChangeEnd: app.design.setGlassOpacity,
+                      ),
+                    ),
                   ),
                 ),
                 Row(

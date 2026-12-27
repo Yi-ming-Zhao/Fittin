@@ -25,6 +25,7 @@ mod programs;
 mod records;
 mod start;
 mod sync;
+mod warm_ups;
 pub mod wire;
 mod workout;
 
@@ -348,6 +349,9 @@ impl Core {
             Request::DeleteEverything => {
                 self.delete_everything()?;
                 Response::Home(self.home()?)
+            }
+            Request::SetWarmUps { exercise, on } => {
+                Response::Exercise(self.set_warm_ups(&exercise, on)?)
             }
 
             // Account and sync.

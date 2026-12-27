@@ -453,6 +453,14 @@ pub enum Request {
     /// cannot be taken back. Answered with [`Response::Home`].
     DeleteEverything,
 
+    // Step T6: warm-ups.
+    /// Whether an exercise gets warm-up sets where the program has none. A workout that is
+    /// going on stays as it is. Answered with [`Response::Exercise`].
+    SetWarmUps {
+        exercise: String,
+        on: bool,
+    },
+
     // Account and sync.
     /// Whose data this is, and how far it is in the account. Answered with
     /// [`Response::Account`], like [`Request::LeaveAccount`].
@@ -1115,12 +1123,40 @@ pub struct Load {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum Why {
     Fixed,
-    PercentOfOneRepMax { share: f64, max: Weight },
-    PercentOfTrainingMax { share: f64, max: Weight },
-    Rpe { reps: u32, rpe: f64, share: f64, max: Weight },
-    PercentOfTopSet { share: f64, top_set: Weight },
-    Step { last: Weight, by: Weight, heavier: bool },
-    PercentOfWorking { share: f64, working: Weight },
+    PercentOfOneRepMax {
+        share: f64,
+        max: Weight,
+    },
+    PercentOfTrainingMax {
+        share: f64,
+        max: Weight,
+    },
+    Rpe {
+        reps: u32,
+        rpe: f64,
+        share: f64,
+        max: Weight,
+    },
+    PercentOfTopSet {
+        share: f64,
+        top_set: Weight,
+    },
+    Step {
+        last: Weight,
+        by: Weight,
+        heavier: bool,
+    },
+    PercentOfWorking {
+        share: f64,
+        working: Weight,
+    },
+    /// A warm-up that the program does not have ([`Request::SetWarmUps`]): the bar alone.
+    EmptyBar,
+    /// The same, on the way to `work`, the first work set.
+    WarmUp {
+        share: f64,
+        work: Weight,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1636,6 +1672,9 @@ pub struct ExerciseView {
     pub copied_from: Option<ExerciseName>,
     /// The lifter deleted it.
     pub deleted: bool,
+    /// Whether a workout begins it with warm-up sets when the program has none. `None` for an
+    /// exercise that is not loaded with plates: it never gets any.
+    pub warm_ups: Option<bool>,
 }
 
 /// What the lifter fills in about an exercise.

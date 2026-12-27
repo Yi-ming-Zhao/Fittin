@@ -68,9 +68,9 @@ Not in this file:
 | TD-08 | "In progress" dot and Resume when a workout is open (2.0: "Resume · 7 of 18 sets") | widgets/today_workout_hero_card.dart | today/hero | `Home.open` | D | | |
 | TD-09 | Tapping the hero starts or resumes the session with the slide/fade route; a failure is shown | widgets/today_workout_hero_card.dart | today/hero | `Request::StartWorkout`, `Request::Workout` | D | | |
 | TD-10 | 2.0+: Starting twice (a double tap) opens one workout | 2.0+ | today/hero | `Request::StartWorkout` (id made by the app) | D | `crates/api/tests/workouts.rs::a_workout_is_started_once_with_the_sets_of_its_day` | |
-| TD-11 | "Choose today's workout": the remaining days of the week, #1 "Currently scheduled", the others "Move to today"; two changes at once are prevented | widgets/today_workout_hero_card.dart | today/choose_sheet | `RunView.days`, `Request::StartWorkout` (`day`) | T | | |
-| TD-12 | "Skip this training day": a confirm, then the day is skipped with no record and no progression | widgets/today_workout_hero_card.dart | today/choose_sheet | planned: engine skip a day | T | | |
-| TD-13 | The share button opens Share for the active plan | widgets/today_workout_hero_card.dart | today/header | planned: plan share code | T | | |
+| TD-11 | "Choose today's workout": the remaining days of the week, #1 "Currently scheduled", the others "Move to today"; two changes at once are prevented | widgets/today_workout_hero_card.dart | today/choose_sheet | `RunView.days`, `Request::StartWorkout` (`day`), `RunView.released`, `Request::StartReleased` | T | `crates/api/tests/released.rs::an_older_day_waits_on_its_own_and_the_run_stays_where_it_is` | |
+| TD-12 | "Skip this training day": a confirm, then the day is skipped with no record and no progression | widgets/today_workout_hero_card.dart | today/choose_sheet | `Request::SkipDay`, `Request::SkipReleased` | T | `crates/api/tests/run_control.rs::a_day_is_left_out_without_a_record_and_without_a_change_of_weights` | |
+| TD-13 | The share button opens Share for the active plan | widgets/today_workout_hero_card.dart | today/header | `Request::ShareProgram` | T | `crates/api/tests/own_programs.rs::a_built_in_program_is_shared_whole_and_by_its_name` | |
 | TD-14 | No active plan: "Choose a training plan" with Browse plans (opens the Plans tab), Free training and Record cardio | widgets/today_workout_hero_card.dart | today/hero | `Home.run` is none | D | | |
 | TD-15 | Loading skeletons; an error card with Retry; "no active plan" hides the section instead of showing an error | screens/home_dashboard_screen.dart | today | — | D | | |
 | TD-16 | Cycle card (only with training history): "CYCLE", %, bar, "week X of Y · day N of M"; a tap opens Advanced analytics | screens/home_dashboard_screen.dart | today/stat_cards | `RunView` | P | | |
@@ -190,7 +190,7 @@ Not in this file:
 | PL-03 | 2.0+: The active plan comes first as a larger card with its week and "Next: <day>" | 2.0+ | plans/library | `RunView` | D | | |
 | PL-04 | Five built-in plans: GZCLP 4-Day 12-Week, Jacked & Tan 2.0, TSA Intermediate Approach 2.0, 12-Week Powerbuilding 4-Day, Shen's Five-Day Split (沈师五分划) | lib/src/data/seeds/*.dart | plans/library | `Request::Programs` | D | `crates/api/tests/programs.rs::there_are_five_programs_with_their_shape` | |
 | PL-05 | Plan, day and lift names in English and Chinese | localization/plan_text.dart | plans | `Request::SetLanguage` | D | `crates/api/tests/programs.rs::names_come_in_the_language_of_the_settings`; `crates/api/tests/programs.rs::the_main_lifts_have_a_name_in_each_language` | |
-| PL-06 | "+ New plan" opens the plan editor | screens/plan_library_screen.dart | plans/library | — | T | | |
+| PL-06 | "+ New plan" opens the plan editor | screens/plan_library_screen.dart | plans/library | `Request::ProgramForm` (no `id`) | T | `crates/api/tests/own_programs.rs::a_program_is_made_changed_in_its_place_and_started` | |
 
 ### Detail and start
 
@@ -203,12 +203,12 @@ Not in this file:
 | PL-11 | Start ("Switch plan") makes the plan the active one; asking twice starts one run | screens/plan_library_screen.dart | plans/detail | `Request::StartRun` | D | `crates/api/tests/programs.rs::the_same_run_asked_twice_is_one_run_and_a_new_one_takes_its_place` | |
 | PL-12 | Each max the plan needs is entered before it starts (2.0: a sheet per max with the number pad and help for its kind) | screens/plan_library_screen.dart | plans/start | `Request::Setup`, `Request::StartRun` | D | `app/test/flow_test.dart::"a program from its start to what it does with the first day"` | |
 | PL-13 | 2.0+: "I don't know" for a max: those sets ask for a weight instead | 2.0+ | plans/start | `Target::Missing` | D | | |
-| PL-14 | 5RM plans: "Estimate 5RM from 1RM"; the main lift then starts at 85 % | lib/src/domain/starting_load_estimator.dart | plans/start | planned: engine 5RM estimate | T | | |
-| PL-15 | Start-load review for a new plan: suggested loads, a source label, warnings, an editable "Confirmed load", then "Confirm & start" | widgets/plan_start_load_review_dialog.dart | plans/start | planned: api start-load review | T | | |
+| PL-14 | 5RM plans: "Estimate 5RM from 1RM"; the main lift then starts at 85 % | lib/src/domain/starting_load_estimator.dart | plans/start | `Request::FiveRepMax` | T | `crates/api/tests/run_control.rs::a_five_rep_max_is_worked_out_from_a_single` | |
+| PL-15 | Start-load review for a new plan: suggested loads, a source label, warnings, an editable "Confirmed load", then "Confirm & start" | widgets/plan_start_load_review_dialog.dart | plans/start | `Request::StartReview` (`FirstWeight`), `Request::StartRun` (`weights`) | T | `crates/api/tests/first_weights.rs::what_the_program_says_and_what_it_works_out_are_shown_with_their_source`; `crates/api/tests/first_weights.rs::a_set_with_the_wanted_reps_is_the_best_ground` | |
 | PL-16 | Stop plan | screens/plan_library_screen.dart | plans/detail | `Request::EndRun` | T | `crates/api/tests/programs.rs::an_ended_run_keeps_its_workouts_and_nothing_is_planned_after_it` | |
-| PL-17 | Resume a stopped plan where it was | screens/plan_library_screen.dart | plans/detail | planned: api resume a run | T | | |
-| PL-18 | Restart: a confirm, then the maxes and the start-load review again | screens/plan_library_screen.dart | plans/detail | `Request::StartRun` | T | | |
-| PL-19 | 2.0+: Delete a custom plan from the plan screen (1.6: only through the AI) | 2.0+ | plans/detail | planned: api delete a plan | T | | |
+| PL-17 | Resume a stopped plan where it was | screens/plan_library_screen.dart | plans/detail | `ProgramView.stopped`, `Request::ResumeRun` | T | `crates/api/tests/run_control.rs::a_stopped_run_goes_on_where_it_was` | |
+| PL-18 | Restart: a confirm, then the maxes and the start-load review again | screens/plan_library_screen.dart | plans/detail | `Request::Setup` (the maxes of the last run), `Request::StartReview`, `Request::StartRun` | T | `crates/api/tests/run_control.rs::a_restart_begins_with_the_maxes_the_last_run_ended_with` | |
+| PL-19 | 2.0+: Delete a custom plan from the plan screen (1.6: only through the AI) | 2.0+ | plans/detail | `Request::DeleteProgram` | T | `crates/api/tests/own_programs.rs::a_deleted_program_leaves_the_list_and_its_workouts_stay` | |
 
 ### Day detail
 
@@ -221,24 +221,24 @@ Not in this file:
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| PL-22 | Editor header: Share (the draft) and Save; a banner says built-in and active plans save as a copy and custom plans are edited in place; the toast after saving says which ("Template updated." or "Saved as a new template copy.") | screens/plan_editor_screen.dart | plans/editor | planned: api save a plan (the store keeps versions) | T | | |
-| PL-23 | Validation banner; tapping an issue goes to it | screens/plan_editor_screen.dart | plans/editor | `plan::program::check` (problems with their place) | T | | |
+| PL-22 | Editor header: Share (the draft) and Save; a banner says built-in and active plans save as a copy and custom plans are edited in place; the toast after saving says which ("Template updated." or "Saved as a new template copy.") | screens/plan_editor_screen.dart | plans/editor | `Request::SaveProgram`, `Request::ShareForm` | T | `crates/api/tests/own_programs.rs::a_built_in_program_and_the_current_one_are_saved_as_a_copy` | |
+| PL-23 | Validation banner; tapping an issue goes to it | screens/plan_editor_screen.dart | plans/editor | `Request::CheckProgram` (`ProgramProblem.place`) | T | `crates/api/tests/own_programs.rs::a_program_with_problems_is_not_saved` | |
 | PL-24 | (core) Plan validation refuses what 1.6 refuses | lib/src/domain/template_validation.dart | — | `plan::validate` | T | `crates/plan/tests/validation_parity.rs::validation_matches_dart` | |
-| PL-25 | Plan settings: name, description, schedule mode Linear or Periodized; Periodized: day and week slot chips with one day editor; Linear: all days and "Add workout" | lib/src/application/template_editor_provider.dart | plans/editor | `plan::program` (blocks, weeks, days) | T | | |
-| PL-26 | Day editor: name, day label, minutes; move up or down, duplicate, delete | screens/plan_editor_screen.dart | plans/editor | `plan::program` | T | | |
-| PL-27 | Exercise editor: move, duplicate, delete, "Add exercise"; name, rest seconds, start weight, load unit (kg, lbs, bodyweight, cable stack, %1RM), equipment (general, barbell, dumbbell, machine, cable, bodyweight); advanced: movement ID, tier T1/T2/T3, the training max it maps to (none, squat, bench, deadlift, OHP) | screens/plan_editor_screen.dart | plans/editor | `plan::program` | T | | |
-| PL-28 | Stages (name; move, duplicate, delete; "Add stage") with sets: role (warm-up, working), type (straight, top, back-off, AMRAP, warm-up), reps, intensity, target RPE; move, duplicate, delete; "Add set" | screens/plan_editor_screen.dart | plans/editor | `plan::program::sets` | T | | |
-| PL-29 | Progression rules on success and on failure: Stay, Add weight, Multiply, Jump to stage, with an amount, a multiplier or a stage; a rule can be deleted | screens/plan_editor_screen.dart | plans/editor | `plan::program::Rule` | T | | |
-| PL-30 | 2.0+: A day's sets can also be typed as text ("wu 1x5 50%, 1x1 @8, 4x3 -10%") | 2.0+ | plans/editor | `plan::program::sets` (text form) | T | | |
+| PL-25 | Plan settings: name, description, schedule mode Linear or Periodized; Periodized: day and week slot chips with one day editor; Linear: all days and "Add workout" | lib/src/application/template_editor_provider.dart | plans/editor | `ProgramForm` (`blocks`, `weeks`, `days`) | T | `crates/api/tests/own_programs.rs::a_program_is_made_changed_in_its_place_and_started` | |
+| PL-26 | Day editor: name, day label, minutes; move up or down, duplicate, delete | screens/plan_editor_screen.dart | plans/editor | `DayForm` | T | | |
+| PL-27 | Exercise editor: move, duplicate, delete, "Add exercise"; name, rest seconds, start weight, load unit (kg, lbs, bodyweight, cable stack, %1RM), equipment (general, barbell, dumbbell, machine, cable, bodyweight); advanced: movement ID, tier T1/T2/T3, the training max it maps to (none, squat, bench, deadlift, OHP) | screens/plan_editor_screen.dart | plans/editor | `SlotForm`, `LiftForm`, `TrackForm` | T | | |
+| PL-28 | Stages (name; move, duplicate, delete; "Add stage") with sets: role (warm-up, working), type (straight, top, back-off, AMRAP, warm-up), reps, intensity, target RPE; move, duplicate, delete; "Add set" | screens/plan_editor_screen.dart | plans/editor | `StageForm`, `GroupForm` | T | | |
+| PL-29 | Progression rules on success and on failure: Stay, Add weight, Multiply, Jump to stage, with an amount, a multiplier or a stage; a rule can be deleted | screens/plan_editor_screen.dart | plans/editor | `RuleForm` | T | | |
+| PL-30 | 2.0+: A day's sets can also be typed as text ("wu 1x5 50%, 1x1 @8, 4x3 -10%") | 2.0+ | plans/editor | `Request::{SetsText, ReadSets, DayText, ReadDay}` | T | `crates/api/tests/program_text.rs::sets_are_typed_and_read`; `crates/api/tests/program_text.rs::a_day_is_typed_and_what_the_text_does_not_say_stays` | |
 
 ### Share and import
 
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
-| PL-31 | Share: "Share training plan" with the plan name; a dotted QR code on white up to 2953 bytes, otherwise "Plan too large for QR"; "Copy plan data", with a dialog of selectable text when copying fails | screens/share_screen.dart | plans/share | planned: api plan share code | T | | |
-| PL-32 | "Paste plan": paste a code, Preview, "Import copy"; the filter then shows Custom | screens/share_screen.dart (PastePlanDialog) | plans/import | planned: api import a share code | T | | |
-| PL-33 | "Scan plan QR" imports at once; an invalid code says so and the scanner retries after 2 s | screens/share_screen.dart (QRScannerScreen) | plans/import | planned: api import a share code | T | | |
-| PL-34 | Share codes stay 1.6 codes (`fittin-plan:` + gzip + base64url, with the size limits); a 1.6 code imports into 2.0 | lib/src/application/services/export_service.dart | plans/import | planned: plan share code (`plan` keeps every 1.x field) | T | | |
+| PL-31 | Share: "Share training plan" with the plan name; a dotted QR code on white up to 2953 bytes, otherwise "Plan too large for QR"; "Copy plan data", with a dialog of selectable text when copying fails | screens/share_screen.dart | plans/share | `Request::ShareProgram` (`text`, `qr`, `fits_qr`) | T | `crates/api/tests/own_programs.rs::a_large_program_has_a_code_that_does_not_fit_in_a_picture` | |
+| PL-32 | "Paste plan": paste a code, Preview, "Import copy"; the filter then shows Custom | screens/share_screen.dart (PastePlanDialog) | plans/import | `Request::ReadCode`, `Request::ImportCode` | T | `crates/api/tests/own_programs.rs::a_program_of_the_lifter_is_shared_with_what_others_do_not_have` | |
+| PL-33 | "Scan plan QR" imports at once; an invalid code says so and the scanner retries after 2 s | screens/share_screen.dart (QRScannerScreen) | plans/import | `Request::ImportCode` | T | `crates/api/tests/own_programs.rs::a_text_that_is_no_program_is_not_imported` | |
+| PL-34 | Share codes stay 1.6 codes (`fittin-plan:` + gzip + base64url, with the size limits); a 1.6 code imports into 2.0 | lib/src/application/services/export_service.dart | plans/import | `Request::ShareProgram`, `Request::ImportCode` | T | `crates/api/tests/own_programs.rs::a_plan_of_1x_can_be_changed_shared_and_deleted`; `crates/api/tests/own_programs.rs::what_a_1x_plan_had_and_2_0_has_not_is_told_once` | |
 
 ## 6. History and records
 
@@ -256,8 +256,8 @@ Not in this file:
 | HI-10 | History edit: a date/time picker; Save without a dialog; a new weight does not change the later sets | screens/active_session_screen.dart | history/correct | `Change::StartedAt` | T | | |
 | HI-11 | Editing says whether the program changes (1.6: "updated" or "updated, no progression rewrite"; 2.0: "This would change…" with Apply or Keep current loads) | screens/workout_record_detail_screen.dart | history/correct | `Request::Preview`, `Request::CommandKeeping` | T | `app/test/correct_test.dart::"a correction shows what it would change, and can keep the loads"`; `crates/api/tests/corrections.rs::a_correction_keeping_the_loads_changes_only_the_workout` | |
 | HI-12 | "Delete only": the workout goes and the plan stays where it is | screens/workout_record_detail_screen.dart | history/record | `Change::Discard` sent with `Request::CommandKeeping` | T | `crates/api/tests/corrections.rs::a_workout_taken_out_of_the_past_moves_the_place_unless_it_is_kept` | |
-| HI-13 | "Delete and release" (not for free workouts): the day becomes available again | screens/workout_record_detail_screen.dart | history/record | `Change::Discard` (the place moves back) | T | `crates/api/tests/corrections.rs::a_workout_taken_out_of_the_past_moves_the_place_unless_it_is_kept` | |
-| HI-14 | Released older days wait in a recovery queue, offered in "Choose today's workout" | lib/src/domain/microcycle_schedule.dart | today/choose_sheet | planned: engine recovery queue | T | | |
+| HI-13 | "Delete and release" (not for free workouts): the day becomes available again | screens/workout_record_detail_screen.dart | history/record | `Request::PreviewRelease`, `Request::ReleaseWorkout` | T | `crates/api/tests/released.rs::a_day_of_this_week_is_open_again`; `crates/api/tests/released.rs::the_last_workout_of_a_week_takes_the_run_back_to_that_week` | |
+| HI-14 | Released older days wait in a recovery queue, offered in "Choose today's workout" | lib/src/domain/microcycle_schedule.dart | today/choose_sheet | `RunView.released`, `Request::StartReleased`, `Request::SkipReleased` | T | `crates/api/tests/released.rs::an_older_day_waits_on_its_own_and_the_run_stays_where_it_is` | |
 | HI-15 | 2.0+: A set left out can be logged later; the workout stays finished | 2.0+ | history/correct | `Change::Record` | T | `app/test/correct_test.dart::"a set left out can be logged as done, and the workout stays finished"` | |
 | HI-16 | 2.0+: An unfinished workout can be continued from its record | 2.0+ | history/record | `Request::Workout` | D | | |
 

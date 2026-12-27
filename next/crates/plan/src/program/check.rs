@@ -231,6 +231,10 @@ impl Check<'_> {
     }
 
     fn day(&mut self, at: Place, day: &Day) {
+        // Every list of days shows them by name.
+        if day.name.text.is_empty() {
+            self.add(at, What::Empty);
+        }
         self.count(at, Part::Slots, day.slots.len(), MAX_SLOTS);
         if day.minutes.is_some_and(|minutes| !(1..=MAX_MINUTES).contains(&minutes)) {
             self.add(at, What::Minutes);
