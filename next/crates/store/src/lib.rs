@@ -19,7 +19,7 @@
 //!   as JSON in the 1.x wire format; rows the app queries are normal columns.
 
 pub mod agent;
-mod aside;
+pub mod aside;
 pub mod backup;
 pub mod body;
 pub mod cardio;

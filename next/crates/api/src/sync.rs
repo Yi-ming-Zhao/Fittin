@@ -8,11 +8,13 @@ use fittin_plan::program::{Program, Role};
 use fittin_session::merge::{Beside, Wrote};
 use fittin_session::{Change, Command, On, Workout};
 use fittin_store::StoreError;
+use fittin_store::aside::can_be_account;
 use fittin_sync::{Account, Choice, Kind, SyncError};
 use fittin_sync_protocol::Device;
 use fittin_sync_protocol::docs::Version;
 use serde_json::{Value, json};
 
+use crate::agent::Assistant;
 use crate::convert::{bad, done, ms};
 use crate::numbers::timed;
 use crate::wire::{
@@ -130,16 +132,21 @@ impl Core {
         })
     }
 
-    /// Makes the data on this device that of `account`, unless it is somebody else's.
+    /// Makes the data on this device that of `account`, unless it is somebody else's. Data
+    /// of nobody becomes theirs when they have none here. Otherwise their own comes back, and
+    /// that of nobody is kept in a backup.
     pub(crate) fn open_account(
         &mut self,
         account: &AccountOwner,
         device: &str,
         device_name: &str,
     ) -> Result<Response, Failure> {
-        let fits = |text: &str, most: usize| !text.is_empty() && text.chars().count() <= most;
-        if !fits(&account.id, MAX_ID) || !fits(&account.email, MAX_EMAIL) || !fits(device, MAX_ID) {
-            return Err(bad("an account needs an id and an e-mail address, a device an id"));
+        can_be_opened(account, device)?;
+        if fittin_sync::state(&self.store)?.is_none() && self.store.has_aside(&account.id)? {
+            self.write_live()?;
+            let in_a_backup = self.backup_before_taking()?;
+            self.store.bring_back(&account.id, !in_a_backup)?;
+            self.forget_who_was_here();
         }
         let name = device_name.trim().chars().take(MAX_NAME).collect();
         let device = Device { id: device.to_string(), name };
@@ -168,11 +175,20 @@ impl Core {
         device: &str,
         device_name: &str,
     ) -> Result<Response, Failure> {
+        can_be_opened(account, device)?;
         let owner = fittin_sync::state(&self.store)?.map(|state| state.account.id);
         if let Some(owner) = owner.filter(|owner| *owner != account.id) {
+            self.write_live()?;
             self.store.change_owner(&owner, &account.id)?;
+            self.forget_who_was_here();
         }
         self.open_account(account, device, device_name)
+    }
+
+    /// What is in memory is of the one whose data was here.
+    fn forget_who_was_here(&mut self) {
+        (self.live, self.upload) = (None, None);
+        self.assistant = Assistant::default();
     }
 
     pub(crate) fn sync_call(&mut self) -> Result<ServerCall, Failure> {
@@ -481,9 +497,23 @@ impl Core {
     /// The account was deleted, or the lifter keeps this device out of it from now on. All
     /// data stays, and belongs to nobody.
     pub(crate) fn leave_account(&mut self) -> Result<AccountView, Failure> {
-        fittin_sync::leave(&mut self.store)?;
+        let now = self.now_ms();
+        fittin_sync::leave(&mut self.store, now)?;
         self.account()
     }
+}
+
+/// Refused before anything is changed.
+fn can_be_opened(account: &AccountOwner, device: &str) -> Result<(), Failure> {
+    let fits = |text: &str, most: usize| !text.is_empty() && text.chars().count() <= most;
+    if !can_be_account(&account.id)
+        || !fits(&account.id, MAX_ID)
+        || !fits(&account.email, MAX_EMAIL)
+        || !fits(device, MAX_ID)
+    {
+        return Err(bad("an account needs an id and an e-mail address, a device an id"));
+    }
+    Ok(())
 }
 
 /// The changes that put what another device wrote into the workout: in its place, or beside
