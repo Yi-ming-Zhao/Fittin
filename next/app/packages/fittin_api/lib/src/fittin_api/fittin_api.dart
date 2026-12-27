@@ -318,6 +318,7 @@ part 'why.dart';
 part 'work.dart';
 part 'work_set.dart';
 part 'workout_card.dart';
+part 'workout_program.dart';
 part 'workout_view.dart';
 part 'year_change.dart';
 part 'year_phase.dart';

@@ -658,6 +658,15 @@ fn a_workout_keeps_the_explanations_it_was_started_with() {
 }
 
 #[test]
+fn a_workout_names_its_program_and_the_version_it_was_started_with() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 140.0)]);
+    let started = start_workout(&mut core, "w0", Some(0));
+    let program = started.program.expect("it was started from a program");
+    assert_eq!((program.name.as_str(), program.version), ("GZCLP 4-Day 12-Week", 1));
+}
+
+#[test]
 fn an_open_workout_whose_suggestion_moved_shows_the_weight_it_kept() {
     let mut core = core();
     start_with(&mut core, "r", TSA, &[("squat", 100.0)]);

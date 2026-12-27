@@ -10,12 +10,12 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/table_files.dart';
+import '../../widgets/table_parts.dart';
+import '../../widgets/table_words.dart';
 import '../../widgets/workout_row.dart';
 import 'backups_screen.dart';
 import 'me_strings.dart';
-import 'me_widgets.dart';
-import 'table_files.dart';
-import 'table_strings.dart';
 
 /// A file or what was pasted. Its sheets are written the same way, so a question about it is
 /// asked once.
@@ -92,11 +92,7 @@ class _TablesScreenState extends State<TablesScreen> {
 
   Future<void> _paste() async {
     final w = TableWords(context.appRead.s);
-    final text = await showFittinSheet<String>(
-      context,
-      title: w.paste,
-      builder: (_) => const _PasteSheet(),
-    );
+    final text = await pasteCells(context);
     if (text == null || text.trim().isEmpty || !mounted) return;
     setState(() => _fault = null);
     await _add(_Source(w.pasted, readTables(w.pasted, utf8.encode(text))));
@@ -174,32 +170,15 @@ class _TablesScreenState extends State<TablesScreen> {
   }
 
   Future<void> _column(_Source source, int sheet, TableCheck check, TableField field) async {
-    final w = TableWords(context.appRead.s);
-    final now = check.columns.where((one) => one.field == field).firstOrNull?.column;
-    final first = switch (source.sheets[sheet].content) {
-      TableContentCells(:final rows) => rows.elementAtOrNull(1),
-      _ => null,
-    };
-    final chosen = await showFittinSheet<int>(
+    final chosen = await chooseColumn(
       context,
-      eyebrow: source.sheets[sheet].name,
-      title: w.field(field),
-      builder: (context) => SingleChildScrollView(
-        child: RowGroup(
-          children: [
-            for (final (i, heading) in check.header.indexed)
-              SettingsRow(
-                key: Key('table-column-$i'),
-                label: heading.trim().isEmpty ? '${i + 1}' : heading,
-                sub: first?.elementAtOrNull(i),
-                trailing: now == i
-                    ? Icon(Icons.check_rounded, size: 20, color: context.tokens.accent)
-                    : const SizedBox.shrink(),
-                onTap: () => Navigator.of(context).pop(i),
-              ),
-          ],
-        ),
-      ),
+      table: source.sheets[sheet].name,
+      check: check,
+      field: field,
+      sample: switch (source.sheets[sheet].content) {
+        TableContentCells(:final rows) => rows.elementAtOrNull(1),
+        _ => null,
+      },
     );
     if (chosen == null || !mounted) return;
     source.columns[sheet]
@@ -209,31 +188,13 @@ class _TablesScreenState extends State<TablesScreen> {
   }
 
   Future<void> _allColumns(_Source source, int sheet, TableCheck check) async {
-    final w = TableWords(context.appRead.s);
-    final field = await showFittinSheet<TableField>(
+    final field = await chooseField(
       context,
-      eyebrow: source.sheets[sheet].name,
-      title: w.columns,
-      builder: (context) => SingleChildScrollView(
-        child: RowGroup(
-          children: [
-            for (final field in tableFields)
-              SettingsRow(
-                key: Key('table-field-${field.runtimeType}'),
-                label: w.field(field),
-                value: _heading(check, field) ?? '—',
-                onTap: () => Navigator.of(context).pop(field),
-              ),
-          ],
-        ),
-      ),
+      table: source.sheets[sheet].name,
+      check: check,
+      fields: tableFields,
     );
     if (field != null && mounted) await _column(source, sheet, check, field);
-  }
-
-  String? _heading(TableCheck check, TableField field) {
-    final at = check.columns.where((one) => one.field == field).firstOrNull?.column;
-    return at == null ? null : check.header.elementAtOrNull(at);
   }
 
   @override
@@ -342,7 +303,7 @@ class _TablesScreenState extends State<TablesScreen> {
             ],
           ),
           if (source.asksOrder) ...[
-            _Question(w.dates),
+            TableQuestion(w.dates),
             FittinSegmented<DateOrder>(
               key: const Key('table-order'),
               value: source.order,
@@ -365,7 +326,7 @@ class _TablesScreenState extends State<TablesScreen> {
             ],
           ],
           if (source.asksUnit) ...[
-            _Question(w.unit),
+            TableQuestion(w.unit),
             FittinSegmented<WeightUnit?>(
               key: const Key('table-unit'),
               value: source.unit,
@@ -440,7 +401,7 @@ class _TablesScreenState extends State<TablesScreen> {
         ],
       ),
       for (final field in missing) ...[
-        _Question(w.whichColumn(field)),
+        TableQuestion(w.whichColumn(field)),
         SecondaryButton(
           key: Key('table-choose-${field.runtimeType}'),
           label: w.choose,
@@ -567,70 +528,4 @@ String _span(Strings s, WorkoutCard first, WorkoutCard last) {
   String month(WorkoutCard card) => monthText(s, at(card.startedAt).year, at(card.startedAt).month);
   final from = month(first), to = month(last);
   return from == to ? from : s.ms('fromTo', {'from': from, 'to': to});
-}
-
-class _Question extends StatelessWidget {
-  const _Question(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.x4, bottom: Space.x3),
-    child: Text(text, style: context.type.body.copyWith(fontWeight: FontWeight.w500)),
-  );
-}
-
-class _PasteSheet extends StatefulWidget {
-  const _PasteSheet();
-
-  @override
-  State<_PasteSheet> createState() => _PasteSheetState();
-}
-
-class _PasteSheetState extends State<_PasteSheet> {
-  final _text = TextEditingController();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final w = TableWords(context.s);
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(w.pasteHint, style: context.type.body.copyWith(color: context.tokens.fgDim)),
-          const SizedBox(height: Space.x4),
-          TextField(
-            key: const Key('table-text'),
-            controller: _text,
-            autofocus: true,
-            minLines: 5,
-            maxLines: 8,
-            autocorrect: false,
-            enableSuggestions: false,
-            keyboardType: TextInputType.multiline,
-            style: context.type.label.copyWith(fontWeight: FontWeight.w400),
-          ),
-          const SizedBox(height: Space.x5),
-          ListenableBuilder(
-            listenable: _text,
-            builder: (context, _) => PrimaryButton(
-              key: const Key('table-read'),
-              label: w.read,
-              onPressed: _text.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.of(context).pop(_text.text),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

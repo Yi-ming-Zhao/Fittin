@@ -220,6 +220,7 @@ void main() {
     // The clipboard is where another phone would paste from.
     app.state.navigator.currentState!.popUntil((route) => route.isFirst);
     await app.settle(frames: const Duration(milliseconds: 800));
+    await app.tapKey('plan-import');
     await app.tapKey('plan-paste');
     await app.tapKey('import-paste');
     expect(find.byKey(const Key('import-keep')), findsOneWidget, reason: screenText());
@@ -236,6 +237,7 @@ void main() {
     expect(find.byKey(const Key('qr')), findsOneWidget, reason: screenText());
     app.state.navigator.currentState!.popUntil((route) => route.isFirst);
     await app.settle(frames: const Duration(milliseconds: 800));
+    await app.tapKey('plan-import');
     await app.tapKey('plan-paste');
     await tester.enterText(find.byKey(const Key('import-code')), 'fittin-plan:@$gzclp');
     await app.settle();
@@ -248,6 +250,7 @@ void main() {
   testWidgets('what is no plan code says why', (tester) async {
     final app = await Harness.start(tester);
     await app.openTab('plans');
+    await app.tapKey('plan-import');
     await app.tapKey('plan-paste');
     for (final (text, problem) in [
       ('hello', 'codeNot'),
@@ -309,6 +312,7 @@ void main() {
       expectTargets(tester, 'more');
       app.state.navigator.currentState!.popUntil((route) => route.isFirst);
       await app.settle(frames: const Duration(milliseconds: 800));
+      await app.tapKey('plan-import');
       await app.tapKey('plan-paste');
       final code = (await tester.runAsync(() => app.core.shareProgram(id)))!;
       await tester.enterText(find.byKey(const Key('import-code')), code.text);

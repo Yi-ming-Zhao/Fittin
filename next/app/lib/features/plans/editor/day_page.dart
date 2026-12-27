@@ -8,6 +8,8 @@ import '../../../app/state.dart';
 import '../../../bridge/core.dart';
 import '../../../design/design.dart';
 import '../pick_exercises_screen.dart';
+import '../plan_table_screen.dart';
+import '../plan_table_strings.dart';
 import '../plans_strings.dart';
 import 'choice_card.dart';
 import 'editor_api.dart';
@@ -407,6 +409,20 @@ Future<void> showDayOptions(
         s.es('duplicate'),
         () => editor.change((draft) => copyDay(draft, at)),
         key: const Key('day-copy'),
+      ),
+      RowOf(
+        Icons.table_chart_outlined,
+        PlanTableWords(s).addTitle,
+        () async {
+          final slots = await exercisesFromTable(context, day: dayName(s, day, at.day));
+          if (slots == null || slots.isEmpty) return;
+          editor.change(
+            (draft) => draft.withSlots(at, (old) => [...old, ...slots]),
+            undo: PlanTableWords(s).added(slots.length),
+          );
+        },
+        key: const Key('day-table'),
+        more: true,
       ),
       // On the page of the day its place is not in sight.
       if (onGone == null && at.day > 0)

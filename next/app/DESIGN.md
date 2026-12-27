@@ -435,6 +435,19 @@ or the one that is running). Every change is kept on the device at once; coming 
   further in.
 - **Problems** are one quiet line over the dock; a tap goes to the place. They are not shown
   for a plan that was just begun, until Save is pressed.
+- **Undo** is a round button beside ⋯ once something was changed; its toast has Redo. ⋯ has
+  "Changes", every step since the plan was opened, in words; a tap goes to it.
+- **A plan saved elsewhere** never loses to a draft, nor a draft to it: a sheet says both, place
+  by place ("Yours", "Saved"), and the lifter keeps the draft as a copy or uses the saved plan.
+- **A block** is copied whole from the options of a week, with working weights of its own.
+
+**From outside** (Plans › the arrow): scan, paste, or **a table**. The table is on one page: a
+file, pasted cells or an empty one; then the cells, and below them what they become. A tap on a
+cell opens its line at the bottom; "Choose to here" takes a range, which gets one value, is
+filled down or pasted over. What cannot be read is marked in the cell and listed; a tap goes
+there. Nothing is saved before "Make the plan". In a day the same page adds its exercises.
+**To outside**: "Print or save as a page" in ⋯ of a plan; the calendar button of a day asks for
+the date and gives the event to the phone.
 
 ### 4.2c Free training
 From Today. Opens on the exercise finder ("What do you train today?", the ones done lately
