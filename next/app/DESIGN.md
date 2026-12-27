@@ -749,6 +749,12 @@ half. A confirmed palette is put on at once, and Undo puts the old one back. A c
 where it goes: a new plan, while the current one goes on. Under the last answer stands what the
 service counted for it ("4.5k tokens"), when it tells.
 
+**Old workouts from a table** (Me, data): files or pasted cells first, one card each. Under
+its name stands what the core could not know, as a question with the answers beside it (order
+of the dates, kg or lb, which column), then the rows that cannot be read, by their number in
+the file. When nothing is open, three numbers (new, here already, left as is), the button, and
+the newest workouts that would come. A question stays after its answer, so it can be changed.
+
 ## 5. Everything else
 
 Every other screen is built in step T–X from the same components, following the 1.6

@@ -36,6 +36,8 @@ mod progress;
 mod review;
 #[path = "dart_package/start.rs"]
 mod start;
+#[path = "dart_package/sync.rs"]
+mod sync;
 #[path = "dart_package/tables.rs"]
 mod tables;
 #[path = "dart_package/year.rs"]
@@ -89,6 +91,7 @@ fn registry() -> Registry {
     body_cardio::trace(&mut tracer);
     editor::trace(&mut tracer);
     agent::trace(&mut tracer);
+    sync::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -940,6 +943,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
         ));
     }
     requests.extend(me::requests());
+    requests.extend(sync::requests());
     let settings = Settings {
         unit: WeightUnit::Kg,
         language: "zh".to_string(),
@@ -1162,6 +1166,7 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     responses.extend(body_cardio::responses());
     responses.extend(editor::responses(program_view(program_card)));
     responses.extend(agent::responses());
+    responses.extend(sync::responses());
     (requests, responses)
 }
 

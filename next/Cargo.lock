@@ -208,6 +208,8 @@ dependencies = [
  "fittin-plan",
  "fittin-session",
  "fittin-store",
+ "fittin-sync",
+ "fittin-sync-protocol",
  "fittin-tables",
  "qrcodegen",
  "rqrr",
@@ -320,10 +322,35 @@ dependencies = [
  "fittin-look",
  "fittin-plan",
  "fittin-session",
+ "fittin-sync-protocol",
  "rusqlite",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fittin-sync"
+version = "0.1.0"
+dependencies = [
+ "fittin-body",
+ "fittin-cardio",
+ "fittin-core",
+ "fittin-engine",
+ "fittin-plan",
+ "fittin-session",
+ "fittin-store",
+ "fittin-sync-protocol",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "fittin-sync-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
