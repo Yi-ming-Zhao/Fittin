@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use fittin_api::Core;
-use fittin_api::wire::{Change, DoneSet, DropSet, Observed, Outcome, SetView, WorkoutView};
+use fittin_api::wire::{Change, DoneSet, DropSet, Observed, Outcome, Role, SetView, WorkoutView};
 use fittin_plan::program::{AtEnd, Rule, Then, When};
 
 fn drop(weight: Option<f64>, reps: u32) -> DropSet {
@@ -73,6 +73,35 @@ fn drops_are_part_of_their_set() {
     let request =
         fittin_api::Request::Command { workout: "w".into(), id: "c5".into(), changes: vec![wrong] };
     refused(core.answer(request));
+}
+
+/// As the app sends a workout that was trained without it: everything in one command.
+#[test]
+fn drops_in_the_command_of_their_set_are_kept() {
+    let dir = TempDir::new("one-command");
+    let maxes = [("squat", 100.0), ("bench", 70.0), ("deadlift", 120.0), ("overhead_press", 45.0)];
+    let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
+    start_with(&mut core, "r", GZCLP, &maxes);
+    let open = start_workout(&mut core, "w", Some(0));
+    let sets = &open.entries[0].sets;
+    let work: Vec<&str> =
+        sets.iter().filter(|set| set.role == Role::Work).map(|set| set.id.as_str()).collect();
+    let record = |set: &str, weight| Change::Record { set: set.into(), done: done(weight, 5) };
+    let drops = vec![drop(Some(80.0), 8), drop(None, 12)];
+    let changes = vec![
+        record(&sets[0].id, 20.0),
+        record(work[0], 100.0),
+        Change::Drops { set: work[0].into(), done: drops.clone() },
+        record(work[1], 90.0),
+        Change::SkipSet { set: work[2].into(), skipped: true },
+        Change::Finish,
+    ];
+    let view = send(&mut core, "w", "c1", changes);
+    assert_eq!(view.ignored, []);
+    assert_eq!(set(&view, work[0]).drops, drops);
+    // And they are in the file, not only in the answer.
+    let mut core = Core::open(dir.file("fittin.db"), clock).unwrap();
+    assert_eq!(set(&workout(&mut core, "w"), work[0]).drops, drops);
 }
 
 #[test]
