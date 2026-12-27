@@ -495,9 +495,11 @@ fn write_again(workout: &Workout, beside: &Beside, both: bool, new_id: &str) -> 
     };
     let fits = |entry: &&fittin_session::Entry| entry.exercise.id == exercise.id;
     if let On::Set(id) = &beside.on
-        && !both && workout.set(id).is_some_and(|(entry, _)| fits(&entry)) {
-            return vec![Change::Record { set: id.clone(), done: performed }];
-        }
+        && !both
+        && workout.set(id).is_some_and(|(entry, _)| fits(&entry))
+    {
+        return vec![Change::Record { set: id.clone(), done: performed }];
+    }
     let same = workout.entries.iter().find(|there| there.id == *entry).filter(fits);
     let entry = same.or_else(|| workout.entries.iter().find(fits));
     let mut changes = Vec::new();

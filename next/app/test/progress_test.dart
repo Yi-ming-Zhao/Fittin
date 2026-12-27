@@ -384,7 +384,7 @@ void main() {
     await app.tapText(ReviewStrings(app.state.s).intensity);
     await app.open(const Key('review-max'));
     for (final digit in '200'.split('')) {
-      await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));
+      await tester.tap(find.descendant(of: find.byType(NumberPad), matching: find.text(digit)));
       await tester.pump();
     }
     await app.tapText(app.t('set'));

@@ -217,6 +217,35 @@ void main() {
     expect(history, findsOneWidget);
   });
 
+  testWidgets('a link shows where it goes before it opens', (tester) async {
+    final (app, w) = await connected(tester);
+    model.says('[my plan](https://example.com/plan)');
+    await ask(app, 'Where is it?');
+    final link = find.text('my plan', findRichText: true);
+    await app.tap(link);
+    expect(find.text('https://example.com/plan'), findsOneWidget);
+    expect(app.device.opened, isEmpty);
+    await app.tap(find.text(w.openInBrowser));
+    expect(app.device.opened, [Uri.parse('https://example.com/plan')]);
+  });
+
+  testWidgets('a body weight is written down when it is confirmed', (tester) async {
+    final (app, w) = await connected(tester);
+    model.calls([
+      (
+        'propose_measurement',
+        {'date': '2025-01-02', 'time': '07:30', 'weight': 92.4, 'why': 'You told me.'},
+      ),
+    ]);
+    await ask(app, 'I weighed 92.4');
+    expect(find.text('Body weight'), findsOneWidget);
+    expect(find.text('92.4 kg', findRichText: true), findsOneWidget);
+    model.says('It is written down.');
+    await app.tap(find.byKey(const Key('proposal-yes')));
+    expect(find.text(w.kind(const AgentChangeNewMeasurement())), findsOneWidget);
+    expect(find.textContaining('92.4 kg'), findsOneWidget);
+  });
+
   testWidgets('a proposal changes nothing until it is confirmed, and can be undone', (
     tester,
   ) async {
