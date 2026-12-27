@@ -203,7 +203,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
       children: [
         ScreenHeader(
           eyebrow: BodyStrings(context.s).body,
-          title: w.title,
+          title: w.pageTitle,
           subtitle: w.promise,
           back: true,
           bottom: Space.x4,
@@ -491,17 +491,21 @@ class _Scale extends StatelessWidget {
           container: true,
           explicitChildNodes: true,
           label: label,
-          child: Wrap(
-            children: [
-              for (var n = from; n <= to; n++)
-                FittinChip(
-                  key: Key('$name-$n'),
-                  label: '$n',
-                  number: true,
-                  selected: value == n,
-                  onTap: () => onChanged(value == n ? null : n),
-                ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) => Wrap(
+              // Five stay in one row on the smallest phone too.
+              spacing: ((box.maxWidth - 5 * Targets.min) / 4).clamp(0, Space.x1),
+              children: [
+                for (var n = from; n <= to; n++)
+                  FittinChip(
+                    key: Key('$name-$n'),
+                    label: '$n',
+                    number: true,
+                    selected: value == n,
+                    onTap: () => onChanged(value == n ? null : n),
+                  ),
+              ],
+            ),
           ),
         ),
       ],

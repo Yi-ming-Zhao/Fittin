@@ -14,6 +14,9 @@ class CheckInStrings {
   String _(String en, String zh) => s.zh ? zh : en;
 
   String get title => _('Private check-in', '私密日记');
+
+  /// Large, on a small phone, its line would end inside "check-in": a word joiner forbids it.
+  String get pageTitle => title.replaceFirst('-', '-\u2060');
   String get rowSub => _('Sleep, recovery, how you feel', '睡眠、恢复和身体感受');
   String get promise => _(
     'Everything is optional. Fittin does not sync it, puts it in no backup, and the AI never sees it.',

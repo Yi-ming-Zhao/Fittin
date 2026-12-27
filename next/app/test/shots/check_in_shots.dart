@@ -36,7 +36,7 @@ void main() => shots('check_in', (s) async {
   await app.tapText(w.adultYes);
   await tester.enterText(
     find.byKey(const Key('words')),
-    s.app.state.s.zh ? '肌酸 5 克' : 'Creatine, 5 g',
+    s.app.state.s.zh ? '每天 5 克' : 'Creatine, 5 g',
   );
   await tester.pump();
   await s.picture('words');
