@@ -98,27 +98,61 @@ class PlanStats extends StatelessWidget {
   }
 }
 
-/// What a button opens that comes with a later step: what it will do, said plainly.
-Future<void> showLater(
-  BuildContext context, {
-  required String title,
-  required String body,
-  required IconData icon,
-}) {
-  final s = context.appRead.s;
-  return showFittinSheet<void>(
-    context,
-    title: title,
-    builder: (context) => SingleChildScrollView(
-      child: EmptyState(
-        icon: icon,
-        tag: s.ps('laterTag'),
-        title: title,
-        body: body,
-        action: s.ps('laterClose'),
-        onAction: () => Navigator.of(context).pop(),
+/// Asks for the name of a plan. Null when it was closed.
+Future<String?> showPlanNameSheet(BuildContext context, String name) => showFittinSheet<String>(
+  context,
+  title: context.appRead.s.ps('rename'),
+  eyebrow: name,
+  builder: (_) => _NameSheet(name),
+);
+
+class _NameSheet extends StatefulWidget {
+  const _NameSheet(this.name);
+
+  final String name;
+
+  @override
+  State<_NameSheet> createState() => _NameSheetState();
+}
+
+class _NameSheetState extends State<_NameSheet> {
+  late final _text = TextEditingController(text: widget.name)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.of(context).pop(_text.text.trim());
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        key: const Key('plan-name'),
+        controller: _text,
+        autofocus: true,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.done,
+        style: context.type.body,
+        buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+        onSubmitted: (_) => _done(),
       ),
-    ),
+      const SizedBox(height: Space.x4),
+      ValueListenableBuilder(
+        valueListenable: _text,
+        builder: (context, text, _) => PrimaryButton(
+          key: const Key('plan-name-done'),
+          label: context.s.ps('rename'),
+          onPressed: text.text.trim().isEmpty ? null : _done,
+        ),
+      ),
+    ],
   );
 }
 

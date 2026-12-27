@@ -43,20 +43,6 @@ extension on Harness {
   }
 }
 
-/// Every button on screen is at least 48 px each way.
-void expectTargets(WidgetTester tester, String where) {
-  for (final element in find.byType(Pressable).hitTestable().evaluate()) {
-    final pressable = element.widget as Pressable;
-    if (!pressable.enabled) continue;
-    final size = element.size!;
-    expect(
-      size.width >= 47.9 && size.height >= 47.9,
-      isTrue,
-      reason: '$where: ${pressable.semanticLabel} is $size',
-    );
-  }
-}
-
 void main() {
   setUpAll(loadFonts);
 
@@ -197,7 +183,7 @@ void main() {
     await app.tap(find.byKey(const Key('plan-$gzclp')));
     await tester.tap(find.byKey(const Key('plan-start')));
     await app.settle();
-    expect(find.text(app.p('maxesTitleFive')), findsOneWidget, reason: screenText());
+    expect(find.text(app.p('maxes')), findsOneWidget, reason: screenText());
     Future<void> type(String digits) async {
       for (final digit in digits.split('')) {
         await tester.tap(find.descendant(of: find.byType(NumberKeys), matching: find.text(digit)));

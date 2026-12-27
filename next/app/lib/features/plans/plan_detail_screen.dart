@@ -5,14 +5,18 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
+import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import 'editor/editor_frame.dart' show RowOf, showRows;
 import 'plan_day_screen.dart';
 import 'plan_editor_screen.dart';
+import 'plan_share_sheet.dart';
 import 'plan_start.dart';
 import 'plan_words.dart';
+import 'plans_api.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
 
@@ -142,6 +146,117 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
     app.say(app.s.ps('stopped', {'name': program.program.name}));
   }
 
+  /// What is done with the plan itself, not with its training.
+  Future<void> _more(ProgramView program) {
+    final s = context.appRead.s;
+    final card = program.program;
+    return showRows(
+      context,
+      title: card.name,
+      rows: [
+        RowOf(
+          key: const Key('plan-copy'),
+          Icons.copy_rounded,
+          s.ps('copyPlan'),
+          () => _copy(card),
+          sub: card.builtin ? s.ps('copyPlanSub') : null,
+        ),
+        if (!card.builtin) ...[
+          RowOf(
+            key: const Key('plan-rename'),
+            Icons.edit_note_rounded,
+            s.ps('rename'),
+            () => _rename(card),
+            more: true,
+          ),
+          RowOf(
+            key: const Key('plan-delete'),
+            Icons.delete_outline_rounded,
+            s.ps('deletePlan'),
+            card.active ? () => context.appRead.say(s.ps('deleteActive')) : () => _delete(card),
+            sub: card.active ? s.ps('deleteActive') : s.ps('deleteSub'),
+            danger: true,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _copy(ProgramCard card) async {
+    final app = context.appRead;
+    final id = 'user-program:${newId()}';
+    final saved = await app.attempt(
+      () => app.core.copyProgram(card.id, newId: id),
+      retry: again(() => _copy(card)),
+    );
+    if (saved == null) return;
+    await app.refreshHome();
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => PlanDetailScreen(id: saved.id)));
+    app.say(app.s.ps('copiedPlan', {'name': saved.name}));
+  }
+
+  Future<void> _rename(ProgramCard card) async {
+    final app = context.appRead;
+    final name = await showPlanNameSheet(context, card.name);
+    if (name == null || name.isEmpty || name == card.name) return;
+    final saved = await app.attempt(() => app.core.renameProgram(card.id, name));
+    if (saved != null) await app.refreshHome();
+  }
+
+  Future<void> _delete(ProgramCard card) async {
+    final app = context.appRead;
+    final s = app.s;
+    final yes = await showFittinDialog<bool>(
+      context,
+      title: s.ps('deleteTitle', {'name': card.name}),
+      body: s.ps('deleteBody'),
+      actions: [
+        DialogAction(s.t('cancel'), false),
+        DialogAction(s.ps('deletePlan'), true, destructive: true),
+      ],
+    );
+    if (yes != true || !mounted) return;
+    final navigator = Navigator.of(context);
+    final done = await app.attempt(() async {
+      await app.core.deleteProgram(card.id);
+      return true;
+    });
+    if (done != true) return;
+    navigator.popUntil((route) => route.isFirst);
+    await app.refreshHome();
+    app.say(s.ps('deleted', {'name': card.name}));
+  }
+
+  /// Goes on with the run that was stopped. A plan that is going on is stopped by it.
+  Future<void> _resume(StoppedRun stopped) async {
+    final app = context.appRead;
+    final s = app.s;
+    final running = app.home?.run;
+    if (running != null && !running.finished) {
+      final yes = await showFittinDialog<bool>(
+        context,
+        title: s.ps('resumeTitle'),
+        body: s.ps('resumeBody', {'name': running.program}),
+        actions: [
+          DialogAction(s.t('cancel'), false),
+          DialogAction(s.ps('resume'), true, primary: true),
+        ],
+      );
+      if (yes != true || !mounted) return;
+    }
+    if (_stopping) return;
+    setState(() => _stopping = true);
+    final home = await app.attempt(() => app.core.resumeRun(stopped.run));
+    if (!mounted) return;
+    setState(() => _stopping = false);
+    if (home == null) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    app.showHome(home);
+    app.openTab('today');
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -191,12 +306,30 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
                   eyebrow: s.ps(program.program.builtin ? 'builtin' : 'custom'),
                   title: program.program.name,
                   bottom: Space.x4,
+                  trailing: [
+                    GlassIconButton(
+                      key: const Key('plan-more'),
+                      icon: Icons.more_horiz_rounded,
+                      tooltip: s.ps('morePlan'),
+                      onPressed: () => _more(program),
+                    ),
+                  ],
                 ),
                 if (run != null) ...[
                   ActiveMark(
                     run.finished
                         ? s.ps('activeDone')
                         : s.ps('activeNow', {'i': now, 'n': program.program.weeks}),
+                  ),
+                  const SizedBox(height: Space.x4),
+                ],
+                if (program.stopped case final stopped? when run == null) ...[
+                  _Stopped(
+                    stopped: stopped,
+                    week: placeWeek(program, stopped.place),
+                    weeks: program.program.weeks,
+                    busy: _stopping,
+                    onResume: () => _resume(stopped),
                   ),
                   const SizedBox(height: Space.x4),
                 ],
@@ -247,6 +380,8 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
               active: run != null,
               busy: _stopping,
               onEdit: () => openPlanEditor(context, program: program.program),
+              onShare: () =>
+                  showPlanShare(context, name: program.program.name, id: program.program.id),
               onStart: () => startPlan(context, program),
               onManage: run == null ? null : () => _manage(program, run),
             ),
@@ -257,6 +392,51 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
   }
 
   static double _barHeight(BuildContext context) => Targets.gym + Space.x2 * 2;
+}
+
+/// A run that was stopped before its end: where it was, and the way back.
+class _Stopped extends StatelessWidget {
+  const _Stopped({
+    required this.stopped,
+    required this.week,
+    required this.weeks,
+    required this.busy,
+    required this.onResume,
+  });
+
+  final StoppedRun stopped;
+  final int week;
+  final int weeks;
+  final bool busy;
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final type = context.type;
+    final t = context.tokens;
+    return FittinCard(
+      key: const Key('plan-stopped'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.ps('stoppedIn', {'i': week, 'n': weeks}), style: type.heading),
+          const SizedBox(height: Space.x1),
+          Text(
+            [s.pn('stoppedAfter', stopped.workouts), dateText(s, stopped.endedAt)].join(' · '),
+            style: type.label.copyWith(color: t.fgMuted),
+          ),
+          const SizedBox(height: Space.x4),
+          SecondaryButton(
+            key: const Key('plan-resume'),
+            label: s.ps('resumeAt', {'i': week}),
+            icon: Icons.play_arrow_rounded,
+            onPressed: busy ? null : onResume,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Description extends StatefulWidget {
@@ -690,6 +870,7 @@ class _BottomBar extends StatelessWidget {
     required this.active,
     required this.busy,
     required this.onEdit,
+    required this.onShare,
     required this.onStart,
     required this.onManage,
   });
@@ -697,6 +878,7 @@ class _BottomBar extends StatelessWidget {
   final bool active;
   final bool busy;
   final VoidCallback onEdit;
+  final VoidCallback onShare;
   final VoidCallback onStart;
   final VoidCallback? onManage;
 
@@ -721,12 +903,7 @@ class _BottomBar extends StatelessWidget {
             key: const Key('plan-share'),
             icon: Icons.ios_share_rounded,
             tooltip: s.ps('share'),
-            onPressed: () => showLater(
-              context,
-              title: s.ps('share'),
-              body: s.ps('laterShareBody'),
-              icon: Icons.qr_code_rounded,
-            ),
+            onPressed: onShare,
           ),
           const SizedBox(width: Space.x2),
           Expanded(

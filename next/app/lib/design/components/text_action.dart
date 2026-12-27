@@ -14,6 +14,7 @@ class TextAction extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.accent = false,
+    this.danger = false,
     this.height = Targets.min,
   });
 
@@ -23,6 +24,9 @@ class TextAction extends StatelessWidget {
 
   /// In the accent: only when it is the screen's one primary thing to do.
   final bool accent;
+
+  /// Deletes something.
+  final bool danger;
   final double height;
 
   @override
@@ -30,6 +34,8 @@ class TextAction extends StatelessWidget {
     final t = context.tokens;
     final ink = onPressed == null
         ? t.fgFaint
+        : danger
+        ? t.danger
         : accent
         ? t.accent
         : t.fgDim;

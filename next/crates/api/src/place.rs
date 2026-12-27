@@ -1,12 +1,9 @@
-//! Where the lifter trains, until gyms can be described in the app: one bar with the
-//! usual plates for barbell lifts, a full row of dumbbells, and for everything else the
-//! steps of the exercise itself.
+//! Where the lifter trains: a gym, and for what it does not have the steps of the exercise
+//! itself.
 
 use std::sync::Arc;
 
-use fittin_core::{
-    Equipment, Gym, GymDoc, How, Item, Kind, Listed, Loads, Steps, Weight, WeightUnit,
-};
+use fittin_core::{Equipment, Gym, Loads, Steps, Weight, WeightUnit};
 use fittin_engine::run;
 use fittin_library::{Found, Library, Loading, built_in};
 use fittin_plan::program::Exercise;
@@ -14,24 +11,8 @@ use fittin_plan::program::Exercise;
 use crate::Core;
 use crate::wire::Failure;
 
-const DUMBBELLS: &str = "dumbbells";
-
-/// The dumbbells of a well-equipped gym: 1 to 10 kg by 1 and on to 100 kg by 2.5, or 2.5 to
-/// 25 lb by 2.5 and on to 200 lb by 5.
-fn dumbbells(unit: WeightUnit) -> Option<Listed> {
-    let row = |first: f64, step: f64, last: f64| {
-        let count = ((last - first) / step) as u32;
-        (0..=count).map(move |at| Weight::new(first + step * f64::from(at), unit))
-    };
-    let rows = match unit {
-        WeightUnit::Kg => row(1.0, 1.0, 10.0).chain(row(12.5, 2.5, 100.0)),
-        WeightUnit::Lbs => row(2.5, 2.5, 25.0).chain(row(30.0, 5.0, 200.0)),
-    };
-    Listed::new(rows.collect::<Option<_>>()?).ok()
-}
-
 pub(crate) struct Place {
-    gym: Gym,
+    gym: Arc<Gym>,
     library: Arc<Library>,
     unit: WeightUnit,
     /// Every step that some exercise has.
@@ -39,18 +20,8 @@ pub(crate) struct Place {
 }
 
 impl Place {
-    pub(crate) fn standard(unit: WeightUnit, library: Arc<Library>) -> Result<Self, Failure> {
-        let bug = |detail: String| Failure::Bug { detail };
-        let mut doc: GymDoc =
-            Gym::standard("Gym", unit).map_err(|error| bug(error.to_string()))?.into();
-        let row = dumbbells(unit).ok_or_else(|| bug("no dumbbells".to_string()))?;
-        doc.items.insert(
-            DUMBBELLS.to_string(),
-            Item { name: "Dumbbells".to_string(), how: How::Listed { weights: row } },
-        );
-        doc.kinds.insert(Kind::Dumbbell, DUMBBELLS.to_string());
-        let gym = Gym::new(doc).map_err(|error| bug(error.to_string()))?;
-
+    pub(crate) fn new(gym: Arc<Gym>, library: Arc<Library>) -> Self {
+        let unit = gym.unit();
         let known = built_in().iter().chain(library.all_own());
         let known = known.filter_map(|exercise| Loading::of(None, Some(exercise), unit).step);
         let mut steps: Vec<(Weight, Equipment)> = Vec::new();
@@ -61,7 +32,7 @@ impl Place {
                 steps.push((step, Equipment::Steps(made)));
             }
         }
-        Ok(Self { gym, library, unit, steps })
+        Self { gym, library, unit, steps }
     }
 
     /// How the exercise is loaded: as the program says, and then as the library does.
@@ -79,7 +50,10 @@ impl Place {
     pub(crate) fn equipment_for(&self, exercise: &Exercise) -> Option<&Equipment> {
         let loading = self.loading(exercise);
         let kind = loading.kind.filter(|_| !loading.special);
-        self.gym.equipment_for(&exercise.id, kind).or_else(|| {
+        // The lifter chose a bar for the exercise of the library, whatever a program calls it.
+        let known = self.library.find(&exercise.id, exercise.names());
+        let id = known.map_or(exercise.id.as_str(), Found::id);
+        self.gym.equipment_for(id, kind).or_else(|| {
             let step = loading.step?;
             self.steps.iter().find(|(known, _)| *known == step).map(|(_, made)| made)
         })
@@ -93,8 +67,14 @@ impl run::Gym for Place {
 }
 
 impl Core {
+    /// Where the lifter trains now.
     pub(crate) fn place(&self) -> Result<Place, Failure> {
-        Place::standard(self.unit()?, self.store.library()?)
+        Ok(Place::new(self.active_gym()?.gym, self.store.library()?))
+    }
+
+    /// The gym a workout was started in, by the id it kept.
+    pub(crate) fn place_of(&self, started_in: Option<&str>) -> Result<Place, Failure> {
+        Ok(Place::new(self.gym_of(started_in)?, self.store.library()?))
     }
 }
 
@@ -109,9 +89,14 @@ mod tests {
     use fittin_plan::program::from_v1::convert;
 
     use super::*;
+    use crate::gyms::usual;
+
+    fn standard(unit: WeightUnit, library: Arc<Library>) -> Place {
+        Place::new(Arc::new(usual("Gym", unit).unwrap()), library)
+    }
 
     fn place(unit: WeightUnit) -> Place {
-        Place::standard(unit, Arc::default()).unwrap()
+        standard(unit, Arc::default())
     }
 
     /// What makes the weights: for a stack, its step.
@@ -239,7 +224,7 @@ mod tests {
         stack.id = "user-exercise:1".to_string();
         stack.origin = Origin::Own;
         stack.step = Weight::lbs(7.0).unwrap();
-        let place = Place::standard(WeightUnit::Lbs, Arc::new(Library::new(vec![stack]))).unwrap();
+        let place = standard(WeightUnit::Lbs, Arc::new(Library::new(vec![stack])));
         let made = |id: &str| made(place.equipment_for(&Exercise::named(id, "")));
         assert_eq!(made("user-exercise:1"), "7 lb");
         assert_eq!(made("leg_curl"), "5 lb");

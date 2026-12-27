@@ -53,7 +53,18 @@ pub fn lbs(value: f64) -> Weight {
 
 /// The settings as they are before the lifter changes more than the unit.
 pub fn settings(unit: WeightUnit) -> Settings {
-    Settings { unit, language: "en".into(), formula: Formula::Epley, display_name: None }
+    Settings {
+        unit,
+        language: "en".into(),
+        formula: Formula::Epley,
+        display_name: None,
+        logging: None,
+        rest_sound: true,
+        rest_vibration: true,
+        palette: None,
+        glass: None,
+        palettes: vec![],
+    }
 }
 
 /// A new core in memory, at the start of the clock.

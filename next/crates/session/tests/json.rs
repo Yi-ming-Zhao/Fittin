@@ -67,6 +67,8 @@ fn every_change() -> Vec<Change> {
         Change::Undo { command: "c3".into() },
         Change::SkipSet { set: "e1s4".into(), skipped: true },
         Change::SkipSet { set: "e1s4".into(), skipped: false },
+        Change::Rest { entry: "e1".into(), seconds: Some(150) },
+        Change::Rest { entry: "e1".into(), seconds: None },
     ]
 }
 
@@ -227,6 +229,8 @@ fn the_stored_form_of_changes_and_of_a_start_stays_the_same() {
     // What is left out reads back as nothing.
     let start: Start = serde_json::from_str(r#"{"at":5}"#).unwrap();
     assert_eq!(start, Start { at: 5, ..Start::default() });
+    let there = Start { at: 5, gym: Some("gym:1".into()), ..Start::default() };
+    assert_eq!(serde_json::to_string(&there).unwrap(), r#"{"at":5,"gym":"gym:1"}"#);
     let set: fittin_session::Set = serde_json::from_str(r#"{"id":"s","role":"work"}"#).unwrap();
     assert_eq!(set.aim, fittin_session::Aim::default());
     assert_eq!((set.planned, set.done, set.done_at, set.note.as_str()), (None, None, None, ""));

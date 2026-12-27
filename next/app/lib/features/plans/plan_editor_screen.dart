@@ -19,6 +19,7 @@ import 'editor/plan_draft.dart';
 import 'editor/plan_editor.dart';
 import 'editor/week_sheet.dart';
 import 'plan_detail_screen.dart';
+import 'plan_share_sheet.dart';
 import 'plans_strings.dart';
 
 /// Opens the editor of a program, or of a new one without [program].
@@ -106,6 +107,17 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
           : _editor.draft!.base.name.text.trim(),
       eyebrow: s.ps(_editor.isNew ? 'newPlan' : 'edit'),
       rows: [
+        RowOf(
+          Icons.ios_share_rounded,
+          s.es('shareDraft'),
+          () => showPlanShare(
+            context,
+            name: _editor.draft!.base.name.text.trim(),
+            form: _editor.draft!.form,
+          ),
+          key: const Key('editor-share'),
+          more: true,
+        ),
         if (!_editor.isNew && !_copies)
           RowOf(
             Icons.file_copy_outlined,

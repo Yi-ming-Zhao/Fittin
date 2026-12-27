@@ -8,8 +8,11 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../platform/scanner.dart';
 import 'plan_detail_screen.dart';
 import 'plan_editor_screen.dart';
+import 'plan_import_screen.dart';
+import 'plan_scan_screen.dart';
 import 'plan_words.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
@@ -66,9 +69,10 @@ class _PlansScreenState extends State<PlansScreen> {
     });
   }
 
-  void _open(ProgramCard program) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => PlanDetailScreen(id: program.id)));
+  void _push(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  void _open(ProgramCard program) => _push(PlanDetailScreen(id: program.id));
 
   Future<void> _new() => openPlanEditor(context);
 
@@ -115,24 +119,15 @@ class _PlansScreenState extends State<PlansScreen> {
               key: const Key('plan-paste'),
               icon: Icons.content_paste_rounded,
               tooltip: s.ps('pastePlan'),
-              onPressed: () => showLater(
-                context,
-                title: s.ps('pastePlan'),
-                body: s.ps('laterPasteBody'),
-                icon: Icons.content_paste_rounded,
-              ),
+              onPressed: () => _push(const PlanImportScreen()),
             ),
-            GlassIconButton(
-              key: const Key('plan-scan'),
-              icon: Icons.qr_code_scanner_rounded,
-              tooltip: s.ps('scanPlan'),
-              onPressed: () => showLater(
-                context,
-                title: s.ps('scanPlan'),
-                body: s.ps('laterScanBody'),
+            if (canScan(app.device))
+              GlassIconButton(
+                key: const Key('plan-scan'),
                 icon: Icons.qr_code_scanner_rounded,
+                tooltip: s.ps('scanPlan'),
+                onPressed: () => _push(const PlanScanScreen()),
               ),
-            ),
           ],
         ),
         FittinSegmented<PlanFilter>(

@@ -8,7 +8,7 @@ import '../../../app/format.dart';
 import '../../../app/state.dart';
 import '../../../bridge/core.dart';
 import '../../../design/design.dart';
-import '../../../widgets/exercise_picker.dart';
+import '../pick_exercises_screen.dart';
 import '../plans_strings.dart';
 import 'choice_card.dart';
 import 'editor_frame.dart';
@@ -36,7 +36,11 @@ class MaxesPage extends StatelessWidget {
   }.toList();
 
   Future<void> _add(BuildContext context) async {
-    final chosen = await pickOneExercise(context, title: editor.s.es('addMax'));
+    final chosen = await pickOneExercise(
+      context,
+      title: editor.s.es('addMax'),
+      eyebrow: editor.s.es('maxes'),
+    );
     if (chosen == null || editor.draft!.lift(chosen.id) != null) return;
     editor.change(
       (draft) => draft.withBase(

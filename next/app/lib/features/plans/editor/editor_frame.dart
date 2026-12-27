@@ -46,70 +46,74 @@ class EditorPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     final side = Space.side(MediaQuery.sizeOf(context).width);
+    // The page is no Scaffold: it makes room for the keyboard of the phone itself.
     return PageScaffold.body(
       layout: PageLayout.detail,
-      body: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              key: const Key('editor-page'),
-              controller: controller,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, Space.x5, side, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: Targets.min,
-                      child: Row(
-                        children: [
-                          Transform.translate(
-                            offset: const Offset(-2, 0),
-                            child: GlassIconButton(
-                              key: const Key('header-back'),
-                              icon: Icons.chevron_left_rounded,
-                              tooltip: s.t('back'),
-                              onPressed: () => Navigator.of(context).maybePop(),
+      body: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          children: [
+            Expanded(
+              child: CustomScrollView(
+                key: const Key('editor-page'),
+                controller: controller,
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(side, Space.x5, side, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: Targets.min,
+                        child: Row(
+                          children: [
+                            Transform.translate(
+                              offset: const Offset(-2, 0),
+                              child: GlassIconButton(
+                                key: const Key('header-back'),
+                                icon: Icons.chevron_left_rounded,
+                                tooltip: s.t('back'),
+                                onPressed: () => Navigator.of(context).maybePop(),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: Space.x1),
-                          Expanded(
-                            child: eyebrow != null
-                                ? Padding(
-                                    padding: const EdgeInsets.only(left: Space.x1),
-                                    child: Eyebrow(eyebrow!),
-                                  )
-                                : _Path(crumbs),
-                          ),
-                          if (menu != null)
-                            GlassIconButton(
-                              key: const Key('editor-menu'),
-                              icon: Icons.more_horiz_rounded,
-                              tooltip: s.es('more'),
-                              onPressed: menu,
+                            const SizedBox(width: Space.x1),
+                            Expanded(
+                              child: eyebrow != null
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(left: Space.x1),
+                                      child: Eyebrow(eyebrow!),
+                                    )
+                                  : _Path(crumbs),
                             ),
-                        ],
+                            if (menu != null)
+                              GlassIconButton(
+                                key: const Key('editor-menu'),
+                                icon: Icons.more_horiz_rounded,
+                                tooltip: s.es('more'),
+                                onPressed: menu,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                for (final sliver in slivers)
-                  SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: side),
-                    sliver: sliver,
+                  for (final sliver in slivers)
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: side),
+                      sliver: sliver,
+                    ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: dock == null
+                          ? Space.x10 + MediaQuery.paddingOf(context).bottom
+                          : Space.x6,
+                    ),
                   ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: dock == null
-                        ? Space.x10 + MediaQuery.paddingOf(context).bottom
-                        : Space.x6,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          ?dock,
-        ],
+            ?dock,
+          ],
+        ),
       ),
     );
   }

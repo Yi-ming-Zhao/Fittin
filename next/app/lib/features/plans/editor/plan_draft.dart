@@ -240,6 +240,36 @@ class PlanDraft {
   PlanDraft withSlot(SlotAt at, SlotForm Function(SlotForm) change) =>
       withSlots(at.day, (slots) => replaced(slots, at.slot, change(slots[at.slot])));
 
+  /// Every exercise of the plan changed the same way.
+  PlanDraft withEverySlot(SlotForm Function(SlotForm) change) => PlanDraft(base, [
+    for (final block in blocks)
+      block.copyWith(
+        runs: [
+          for (final run in block.runs)
+            run.withWeek(
+              run.week.copyWith(
+                days: [
+                  for (final day in run.week.days) day.copyWith(slots: [...day.slots.map(change)]),
+                ],
+              ),
+            ),
+        ],
+      ),
+  ]);
+
+  /// The track with other steps. Rules of single weeks that go to a step it does not have
+  /// any more are left out with it.
+  PlanDraft withSteps(TrackForm track) {
+    final steps = {for (final stage in track.stages) stage.id};
+    bool lost(RuleForm rule) =>
+        rule.then.any((action) => action is ActionFormGoToStage && !steps.contains(action.stage));
+    return withTrack(track).withEverySlot(
+      (slot) => slot.track == track.id && slot.rules.any(lost)
+          ? slot.copyWith(rules: [...slot.rules.where((rule) => !lost(rule))])
+          : slot,
+    );
+  }
+
   PlanDraft withTrack(TrackForm track) => withBase(
     (base) => base.copyWith(
       tracks: base.tracks.any((one) => one.id == track.id)

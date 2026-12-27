@@ -202,7 +202,7 @@ class _ExercisePageState extends State<ExercisePage> {
       _cursor = null;
     });
     _editor.change((draft) {
-      var now = done.track == null ? draft : draft.withTrack(done.track!);
+      var now = done.track == null ? draft : draft.withSteps(done.track!);
       now = now.withSlot(_at, (_) => done.slot).tidied();
       // Percentages need a max to be of.
       return withSets(now, _at, now.groupsOf(done.slot));
@@ -272,7 +272,7 @@ class _ExercisePageState extends State<ExercisePage> {
               child: _Steps(
                 labels: [
                   for (final first in tables)
-                    workLines(s, draft, slot, track!.stages[first].groups).firstOrNull?.sets ??
+                    setsName(s, draft, slot, track!.stages[first].groups) ??
                         stageText(track.stages[first].name.text),
                 ],
                 chosen: tables.indexOf(_stage),

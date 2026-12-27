@@ -8,7 +8,7 @@ import '../../../app/format.dart';
 import '../../../app/state.dart';
 import '../../../bridge/core.dart';
 import '../../../design/design.dart';
-import '../../../widgets/exercise_picker.dart';
+import '../../../widgets/exercise_words.dart';
 import '../plan_words.dart';
 import 'choice_card.dart';
 import 'editor_frame.dart';
@@ -36,7 +36,7 @@ class ExerciseRows extends StatelessWidget {
     final labels = [
       ?slot.tier,
       if (slot.superset case final label?) s.es('turnsTag', {'label': label}),
-      if (slot.equipment case final kind?) equipmentText(s, kind),
+      if (slot.equipment case final kind?) s.equipment(kind),
     ];
     return RowGroup(
       children: [
@@ -338,7 +338,7 @@ class ExerciseRows extends StatelessWidget {
           for (final kind in [null, ...equipmentKinds])
             (
               'equipment-$kind',
-              kind == null ? s.es('auto') : equipmentText(s, kind),
+              kind == null ? s.es('auto') : s.equipment(kind),
               slot.equipment == kind,
               () => _slot((slot) => slot.copyWith(equipment: () => kind)),
             ),

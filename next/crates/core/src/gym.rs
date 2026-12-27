@@ -185,6 +185,12 @@ impl Gym {
         &self.doc.name
     }
 
+    /// The unit the lifter counts in here: that of the collars, which also a gym without a
+    /// bar has. A bar or a plate may be of the other one.
+    pub fn unit(&self) -> WeightUnit {
+        self.doc.collar_each.unit()
+    }
+
     /// The item with this id, ready to round loads.
     pub fn item(&self, id: &str) -> Option<&Equipment> {
         self.equipment.get(id)

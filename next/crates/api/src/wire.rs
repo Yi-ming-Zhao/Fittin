@@ -8,10 +8,14 @@
 
 mod editor;
 mod form;
+mod free;
+mod me;
 mod start;
 
 pub use editor::*;
 pub use form::*;
+pub use free::*;
+pub use me::*;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 pub use start::*;
@@ -349,6 +353,107 @@ pub enum Request {
         at: DayPlace,
     },
 
+    // Session, second round.
+    /// The rest the lifter always takes after a set of this exercise, from 1 to 3600
+    /// seconds: workouts started from now on have it in place of what the program says.
+    /// `None`: as the program says. A workout that is open changes with [`Change::Rest`].
+    /// Answered with [`Response::Settings`].
+    SetRest {
+        exercise: String,
+        seconds: Option<u32>,
+    },
+    /// The exercises to choose from before anything is searched, in groups. `instead_of`:
+    /// one of them takes the place of this exercise, so the ones like it come first and
+    /// it is not among them itself. Answered with [`Response::Choices`].
+    Choices {
+        instead_of: Option<String>,
+    },
+
+    // Me: settings, palettes, gyms, all data. The types are in `wire/me.rs`.
+    /// Answered with [`Response::Settings`].
+    SetLogging {
+        mode: LoggingMode,
+    },
+    /// What happens when a rest is over. Answered with [`Response::Settings`].
+    SetRestSignal {
+        sound: bool,
+        vibration: bool,
+    },
+    /// Chooses a palette of the app or of the lifter. Answered with [`Response::Settings`].
+    SetPalette {
+        id: String,
+    },
+    /// How much glass covers what is behind it, from 0.35 to 1. Answered with
+    /// [`Response::Settings`].
+    SetGlass {
+        opacity: f64,
+    },
+    /// Looks at a palette while it is edited. Answered with [`Response::PaletteChecks`].
+    CheckPalette {
+        palette: Palette,
+    },
+    /// Saves a palette over the one with the same id. Answered with
+    /// [`Response::Settings`], or with [`Response::PaletteChecks`] when a check does not
+    /// pass, and nothing is saved.
+    SavePalette {
+        palette: Palette,
+    },
+    /// When it was the chosen one, the app is back to its first palette. Answered with
+    /// [`Response::Settings`].
+    DeletePalette {
+        id: String,
+    },
+    /// The gyms of the lifter, the active one first. Never empty.
+    Gyms,
+    /// Saves a gym over the one with the same id. The app makes the id of a new one: `gym:`
+    /// and something unique. Answered with [`Response::Gyms`], or with
+    /// [`Response::GymProblems`] and nothing is saved.
+    SaveGym {
+        id: String,
+        form: GymForm,
+    },
+    /// Weights are rounded to what this gym has from now on, also those of the sets of an
+    /// open workout that are not done yet. Answered with [`Response::Gyms`].
+    UseGym {
+        id: String,
+    },
+    /// Workouts that were done there keep their weights. Answered with [`Response::Gyms`].
+    DeleteGym {
+        id: String,
+    },
+    /// What a gym makes of a weight, saved or not. Without `bar` on its main bar. Answered
+    /// with [`Response::GymSample`] or [`Response::GymProblems`].
+    GymSample {
+        form: GymForm,
+        bar: Option<String>,
+        wanted: Weight,
+        pick: Pick,
+    },
+    /// Answered with [`Response::Converted`].
+    Convert {
+        weight: Weight,
+        to: WeightUnit,
+    },
+    /// Answered with [`Response::ExerciseUse`].
+    ExerciseUse {
+        id: String,
+    },
+    /// How much data there is. Answered with [`Response::Data`].
+    Data,
+    /// What is in a backup, before it is put back. Answered with
+    /// [`Response::BackupContents`].
+    BackupContents {
+        name: String,
+    },
+    /// The lifter's data as a file. `offset_minutes` is as in [`Request::Months`]. Answered
+    /// with [`Response::Export`].
+    Export {
+        format: ExportFormat,
+        offset_minutes: i32,
+    },
+    /// Deletes everything the lifter ever entered, and every backup on this device. This
+    /// cannot be taken back. Answered with [`Response::Home`].
+    DeleteEverything,
     // The plan editor.
     /// A form as the page of the program will show it, and what is wrong with it. Nothing is
     /// saved. Answered with [`Response::FormView`].
@@ -386,6 +491,21 @@ pub enum Request {
         track: Option<TrackForm>,
         pattern: PatternForm,
         new_track: String,
+    },
+    /// The squares of the QR code of a text. Answered with [`Response::QrCode`].
+    QrCode {
+        text: String,
+    },
+    /// What to start with on each of these exercises, trained without a plan. Answered with
+    /// [`Response::FreeSuggestions`].
+    FreeSuggestions {
+        exercises: Vec<ExerciseName>,
+    },
+    /// Starts a workout of the lifter's own. No program moves by it. Asked twice with the
+    /// same id, it starts one. Answered with [`Response::Workout`].
+    StartFree {
+        id: String,
+        exercises: Vec<FreeExercise>,
     },
 }
 
@@ -432,6 +552,20 @@ pub enum Response {
     StartReview(Vec<FirstWeight>),
     Weight(Weight),
 
+    // Session, second round.
+    /// In the order of [`ChoiceGroup`]; none of them is empty.
+    Choices(Vec<Choices>),
+
+    // Me: settings, palettes, gyms, all data.
+    PaletteChecks(Vec<PaletteCheck>),
+    Gyms(Vec<GymView>),
+    GymProblems(Vec<GymProblem>),
+    GymSample(GymSample),
+    Converted(Converted),
+    ExerciseUse(ExerciseUse),
+    Data(DataView),
+    BackupContents(BackupContents),
+    Export(ExportFile),
     // The plan editor.
     FormView(FormView),
     Draft(Draft),
@@ -439,6 +573,9 @@ pub enum Response {
     /// `None`: the lifter's own rules.
     Pattern(Option<PatternForm>),
     Patterned(Patterned),
+    QrCode(QrCode),
+    /// In the order they were asked for.
+    FreeSuggestions(Vec<FreeSuggestion>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -463,6 +600,18 @@ pub struct Settings {
     pub formula: Formula,
     /// `None` until the lifter gives one.
     pub display_name: Option<String>,
+    /// `None` until the lifter chooses.
+    pub logging: Option<LoggingMode>,
+    /// A sound when a rest is over.
+    pub rest_sound: bool,
+    pub rest_vibration: bool,
+    /// The id of a palette of the app or of one of `palettes`. `None` until the lifter
+    /// chooses.
+    pub palette: Option<String>,
+    /// From 0.35 to 1. `None` until the lifter chooses.
+    pub glass: Option<f64>,
+    /// Those the lifter made, in that order.
+    pub palettes: Vec<Palette>,
 }
 
 /// The ways to estimate a one-rep max from a set to failure (`fittin_core::e1rm`).
@@ -1045,6 +1194,8 @@ pub struct WorkoutView {
     /// What the lifter never did before this workout; at most one of each kind for an
     /// exercise. Empty until it is finished.
     pub records: Vec<NewRecord>,
+    /// While the workout is open, a set is done and another is left to do.
+    pub rest: Option<RestView>,
 }
 
 /// What a workout adds up to. Exercises that are skipped do not count, and nor do
@@ -1097,6 +1248,8 @@ pub struct EntryView {
     pub last_time: Vec<DoneSet>,
     pub last_time_at: Option<f64>,
     pub last_time_other_day: bool,
+    /// The lifter's own rest for this exercise ([`Request::SetRest`]), in seconds.
+    pub own_rest: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1127,6 +1280,9 @@ pub struct SetView {
     /// The sets after this one with the same plan that are not done: "also change the 3
     /// remaining sets like this one?".
     pub same_after: Vec<String>,
+    /// How much heavier the next weight the gym has is than the one that was done, or else
+    /// the one aimed at. `None` without a weight, and when nothing is heavier.
+    pub step: Option<Weight>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]
@@ -1280,6 +1436,45 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    // Session, second round.
+    /// How long the rest after a set of this exercise is meant to be in this workout, from
+    /// 1 to 3600 seconds. `None`: as long as it takes. See [`Request::SetRest`].
+    Rest {
+        entry: String,
+        seconds: Option<u32>,
+    },
+}
+
+/// Exercises to choose from ([`Request::Choices`]). Each is in one group only.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Choices {
+    pub group: ChoiceGroup,
+    pub exercises: Vec<ExerciseCard>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceGroup {
+    /// The same movement for the same muscles, then other movements that train the same
+    /// muscle first of all; at most 8, the ones the lifter knows first.
+    Similar,
+    /// Done lately: at most 8, the newest first.
+    Recent,
+    /// All the others, by name.
+    Others,
+}
+
+/// The rest since the set done last. The app counts it up until the next set is done.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct RestView {
+    /// The set done last, and its exercise in the workout.
+    pub set: String,
+    pub entry: String,
+    /// When it was done.
+    pub since: f64,
+    /// How long the rest is meant to be, in seconds: after a warm-up 60 at most. `None`
+    /// when the exercise says nothing, and when the lifter goes straight on with the next
+    /// exercise of a superset.
+    pub planned: Option<u32>,
 }
 
 /// A workout in a list.
@@ -1293,6 +1488,8 @@ pub struct WorkoutCard {
     pub title: String,
     pub lines: Vec<CardLine>,
     pub totals: Totals,
+    /// As in [`WorkoutView`].
+    pub rest: Option<RestView>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

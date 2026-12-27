@@ -7,7 +7,7 @@ import '../../../app/ids.dart';
 import '../../../app/state.dart';
 import '../../../bridge/core.dart';
 import '../../../design/design.dart';
-import '../../../widgets/exercise_picker.dart';
+import '../pick_exercises_screen.dart';
 import '../plans_strings.dart';
 import 'choice_card.dart';
 import 'editor_api.dart';
@@ -57,7 +57,8 @@ class _DayPageState extends State<DayPage> {
     final day = _editor.draft!.day(_at)!;
     final chosen = await pickExercises(
       context,
-      title: s.es('addTo', {'day': dayName(s, day, _at.day)}),
+      title: s.es('addExercise'),
+      eyebrow: dayName(s, day, _at.day),
     );
     if (chosen.isEmpty || !mounted) return;
     _editor.change((draft) => draft.withSlots(_at, (slots) => [...slots, ...chosen.map(newSlot)]));
@@ -239,7 +240,7 @@ class _DayPageState extends State<DayPage> {
 }
 
 /// A new exercise of a day: three sets of eight, with a weight the lifter chooses.
-SlotForm newSlot(ExerciseName exercise) => SlotForm(
+SlotForm newSlot(ExerciseCard exercise) => SlotForm(
   exercise: exercise.id,
   name: typedText(exercise.name),
   groups: const [
@@ -287,7 +288,11 @@ PlanDraft copyDay(PlanDraft draft, DayAt at) {
 Future<void> replaceExercise(BuildContext context, PlanEditor editor, SlotAt at) async {
   final s = editor.s;
   final old = editor.draft!.slot(at)!;
-  final next = await pickOneExercise(context, title: s.es('replaceOne', {'name': old.name.text}));
+  final next = await pickOneExercise(
+    context,
+    title: s.es('replace'),
+    eyebrow: s.es('replaceOne', {'name': old.name.text}),
+  );
   if (next == null || next.id == old.exercise || !context.mounted) return;
   final others = editor.draft!.slots.where((one) => one.$2.exercise == old.exercise).length - 1;
   var all = false;
@@ -312,27 +317,7 @@ Future<void> replaceExercise(BuildContext context, PlanEditor editor, SlotAt at)
   );
   editor.change(
     (draft) => all
-        ? PlanDraft(draft.base, [
-            for (final block in draft.blocks)
-              block.copyWith(
-                runs: [
-                  for (final run in block.runs)
-                    run.withWeek(
-                      run.week.copyWith(
-                        days: [
-                          for (final day in run.week.days)
-                            day.copyWith(
-                              slots: [
-                                for (final slot in day.slots)
-                                  slot.exercise == old.exercise ? swap(slot) : slot,
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-          ])
+        ? draft.withEverySlot((slot) => slot.exercise == old.exercise ? swap(slot) : slot)
         : draft.withSlot(at, swap),
     undo: s.es('replaced', {'old': old.name.text, 'new': next.name}),
   );

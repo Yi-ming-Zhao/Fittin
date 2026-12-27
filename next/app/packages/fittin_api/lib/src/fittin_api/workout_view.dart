@@ -17,6 +17,7 @@ class WorkoutView {
     required this.effects,
     required this.totals,
     required this.records,
+    this.rest,
   });
 
   static WorkoutView deserialize(BinaryDeserializer deserializer) {
@@ -35,6 +36,7 @@ class WorkoutView {
       effects: TraitHelpers.deserializeVectorEffect(deserializer),
       totals: Totals.deserialize(deserializer),
       records: TraitHelpers.deserializeVectorNewRecord(deserializer),
+      rest: TraitHelpers.deserializeOptionRestView(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -62,6 +64,7 @@ class WorkoutView {
   final List<Effect> effects;
   final Totals totals;
   final List<NewRecord> records;
+  final RestView? rest;
 
   WorkoutView copyWith({
     String? id,
@@ -77,6 +80,7 @@ class WorkoutView {
     List<Effect>? effects,
     Totals? totals,
     List<NewRecord>? records,
+    RestView? Function()? rest,
   }) {
     return WorkoutView(
       id: id ?? this.id,
@@ -92,6 +96,7 @@ class WorkoutView {
       effects: effects ?? this.effects,
       totals: totals ?? this.totals,
       records: records ?? this.records,
+      rest: rest == null ? this.rest : rest(),
     );
   }
 
@@ -110,6 +115,7 @@ class WorkoutView {
     TraitHelpers.serializeVectorEffect(effects, serializer);
     totals.serialize(serializer);
     TraitHelpers.serializeVectorNewRecord(records, serializer);
+    TraitHelpers.serializeOptionRestView(rest, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -137,7 +143,8 @@ class WorkoutView {
       && listEquals(ignored, other.ignored)
       && listEquals(effects, other.effects)
       && totals == other.totals
-      && listEquals(records, other.records);
+      && listEquals(records, other.records)
+      && rest == other.rest;
   }
 
   @override
@@ -155,6 +162,7 @@ class WorkoutView {
         effects,
         totals,
         records,
+        rest,
       );
 
   @override
@@ -175,7 +183,8 @@ class WorkoutView {
         'ignored: $ignored, '
         'effects: $effects, '
         'totals: $totals, '
-        'records: $records'
+        'records: $records, '
+        'rest: $rest'
         ')';
       return true;
     }());

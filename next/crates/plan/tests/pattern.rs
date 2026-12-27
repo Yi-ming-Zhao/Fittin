@@ -200,6 +200,25 @@ fn steps_have_fewer_reps_each() {
 }
 
 #[test]
+fn a_step_without_a_name_is_called_by_its_work_sets() {
+    let title = |sets: &str| {
+        let stage = Stage {
+            id: "s1".into(),
+            name: String::new(),
+            translations: Default::default(),
+            groups: parse(sets).unwrap(),
+            rules: vec![],
+        };
+        stage.title("en")
+    };
+    assert_eq!(title("wu 1x5 50%, 2x5, 1x5+"), "3×5+");
+    assert_eq!(title("2x5, 1x6+"), "2×5 + 1×6+");
+    assert_eq!(title("1x1 @8, 4x3 -10%"), "1×1 + 4×3");
+    assert_eq!(title("2x8-12, 1x8-12"), "3×8-12");
+    assert_eq!(title("wu 1x5"), "s1");
+}
+
+#[test]
 fn the_sets_of_a_track_stay_with_the_track() {
     let ladder = Track {
         id: "t1".into(),

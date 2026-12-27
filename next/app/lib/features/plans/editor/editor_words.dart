@@ -256,13 +256,19 @@ Move ruleMove(
   );
 }
 
+/// Sets in short: "3 × 5+", "1 × 1 + 4 × 3"; null without work sets.
+String? setsName(Strings s, PlanDraft draft, SlotForm slot, List<GroupForm> groups) {
+  final lines = workLines(s, draft, slot, groups);
+  return lines.isEmpty ? null : lines.map((line) => line.sets).join(' + ');
+}
+
 /// A step is called by its name, or by its sets: "4 × 3".
 String stageName(Strings s, PlanDraft draft, TrackForm track, int at) {
   final stage = track.stages[at];
   final name = stage.name.text.trim();
   if (name.isNotEmpty) return stageText(name);
   final slot = draft.slots.where((one) => one.$2.track == track.id).firstOrNull?.$2;
-  final sets = slot == null ? null : workLines(s, draft, slot, stage.groups).firstOrNull?.sets;
+  final sets = slot == null ? null : setsName(s, draft, slot, stage.groups);
   return sets ?? s.es('stepN', {'n': at + 1});
 }
 

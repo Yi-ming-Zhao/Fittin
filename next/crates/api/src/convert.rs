@@ -6,8 +6,8 @@ use fittin_plan::program as plan;
 
 use crate::wire::{
     DayPlace, DoneSet, EquipmentKind, Failure, Formula, Grip, Laterality, Load, LoadMeaning,
-    MaxKind, Measurement, Missing, Movement, Muscle, Pick, PlateCount, Plates, Position, Reps,
-    Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
+    MaxKind, Measurement, Missing, Movement, Muscle, PalettePart, Pick, PlateCount, Plates,
+    Position, Reps, Role, Target, Technique, Variation, WeekKind, Weight, WeightUnit, Why,
 };
 
 /// Enums that have the same words on both sides, and the way there and back.
@@ -43,6 +43,7 @@ same_words! {
     fittin_library::Grip => Grip { Standard, Pronated, Supinated, Neutral, Mixed, Hook }
     fittin_library::Position => Position { Standing, Seated, Supine, Prone, Incline, Decline, Hanging, Kneeling }
     fittin_library::Measurement => Measurement { Repetitions, Duration, Distance }
+    fittin_look::Part => PalettePart { Background, Surface, Foreground, MutedForeground, Accent, AccentInk, Strength, Cardio, Success, Warning, Danger }
     fittin_library::Technique => Technique { Paused, Tempo, DropSet, TwentyOne, Assisted, Explosive, Isometric, Partial, Deficit, Elevated, ConstantTension }
 }
 
@@ -233,6 +234,15 @@ pub(crate) fn plates_for(
 ) -> Option<Plates> {
     let loaded = equipment?.nearest(wanted.mass());
     (loaded.total == wanted.mass()).then(|| plates(equipment, &loaded)).flatten()
+}
+
+/// How far it is from the weight of the equipment nearest to `shown` to the next heavier
+/// one. Nothing when there is none.
+pub(crate) fn step_at(equipment: Option<&Equipment>, shown: fittin_core::Weight) -> Option<Weight> {
+    let equipment = equipment?;
+    let here = equipment.nearest(shown.mass()).total;
+    let next = equipment.load(here, fittin_core::Pick::Heavier)?;
+    Some(weight((next.total - here).to_weight(next.weight().unit())))
 }
 
 fn exact(load: WorkingLoad) -> Weight {

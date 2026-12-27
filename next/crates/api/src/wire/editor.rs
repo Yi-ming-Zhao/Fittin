@@ -64,3 +64,11 @@ pub struct Draft {
     pub form: Option<ProgramForm>,
     pub changed_at: Option<f64>,
 }
+
+/// A QR code: `size` squares each way, row by row, dark or not. The empty margin of four
+/// squares around it is not in it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct QrCode {
+    pub size: u32,
+    pub dark: Vec<bool>,
+}

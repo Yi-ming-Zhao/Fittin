@@ -13,6 +13,7 @@ use crate::rack::{Loaded, Pick, Rack};
 use crate::weight::{Mass, Weight};
 
 pub const MAX_LISTED: usize = 400;
+pub const MAX_ROWS: usize = 40;
 
 /// Something that makes weights.
 pub trait Loads {
@@ -86,10 +87,52 @@ impl Listed {
         Self::new(weights)
     }
 
+    /// The weights of all rows together. A weight that is in two rows is there once.
+    pub fn of_rows(rows: &[Row]) -> Result<Self, ListedError> {
+        if rows.len() > MAX_ROWS {
+            return Err(ListedError::TooMany);
+        }
+        let mut weights = Vec::new();
+        for row in rows {
+            weights.extend(Self::range(row.first, row.last, row.step)?.weights);
+        }
+        weights.sort_by_key(|weight| weight.mass());
+        weights.dedup_by_key(|weight| weight.mass());
+        Self::new(weights)
+    }
+
     /// Lightest first.
     pub fn weights(&self) -> &[Weight] {
         &self.weights
     }
+
+    /// The weights as few rows, the way a lifter says it: 1 to 10 by 1, then 12.5 to 50 by
+    /// 2.5. [`Listed::of_rows`] gives the same weights again.
+    pub fn rows(&self) -> Vec<Row> {
+        let mut rows: Vec<Row> = Vec::new();
+        for &weight in &self.weights {
+            if let Some(row) = rows.last_mut()
+                && row.last.unit() == weight.unit()
+            {
+                let step = (weight.mass() - row.last.mass()).to_weight(weight.unit());
+                if row.first == row.last || row.step == step {
+                    (row.last, row.step) = (weight, step);
+                    continue;
+                }
+            }
+            rows.push(Row { first: weight, last: weight, step: weight });
+        }
+        rows
+    }
+}
+
+/// Weights with the same step between them: `first`, `first + step`, … `last`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Row {
+    pub first: Weight,
+    pub last: Weight,
+    /// Of a single weight it says nothing.
+    pub step: Weight,
 }
 
 impl Loads for Listed {

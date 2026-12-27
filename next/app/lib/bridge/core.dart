@@ -8,6 +8,8 @@ import 'package:fittin_api/fittin_api.dart';
 
 export 'package:fittin_api/fittin_api.dart';
 
+export 'core_me.dart';
+
 /// Carries one encoded request to the core and brings back its encoded response.
 abstract interface class CoreChannel {
   /// Throws [CoreUnavailable] when the core cannot be reached.
@@ -171,6 +173,12 @@ class Core {
   }) async => (await _expect<ResponseWorkout>(
     RequestCommandKeeping(workout: workout, id: id, changes: changes),
   )).value;
+
+  /// The rest the lifter always takes with [exercise], in seconds; null for what the
+  /// program says. For workouts started from now on.
+  Future<Settings> setRest(String exercise, int? seconds) async =>
+      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds)))
+          .value;
 
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;
