@@ -152,7 +152,7 @@ class _RestSheetState extends State<_RestSheet> {
           const SizedBox(height: Space.x5),
           RowGroup(
             children: [
-              _SwitchRow(
+              SwitchRow(
                 key: const Key('rest-always'),
                 icon: Icons.push_pin_outlined,
                 label: s.ss('restAlways'),
@@ -161,7 +161,7 @@ class _RestSheetState extends State<_RestSheet> {
                 onChanged: (value) => setState(() => choice.always = value),
               ),
               // Kept in the core with the other settings: Me has the same two.
-              _SwitchRow(
+              SwitchRow(
                 key: const Key('rest-sound'),
                 icon: Icons.volume_up_outlined,
                 label: s.ss('restSound'),
@@ -171,7 +171,7 @@ class _RestSheetState extends State<_RestSheet> {
                   app.change(() => app.core.setRestSignal(sound: value, vibration: vibration));
                 },
               ),
-              _SwitchRow(
+              SwitchRow(
                 key: const Key('rest-vibrates'),
                 icon: Icons.vibration_rounded,
                 label: s.ss('restVibrates'),
@@ -279,39 +279,4 @@ class _Preset extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    this.sub,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? sub;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Semantics(
-      toggled: value,
-      child: SettingsRow(
-        icon: icon,
-        label: label,
-        sub: sub,
-        trailing: ExcludeSemantics(
-          child: IgnorePointer(
-            child: Switch(value: value, onChanged: onChanged),
-          ),
-        ),
-        onTap: () => onChanged(!value),
-      ),
-    ),
-  );
 }

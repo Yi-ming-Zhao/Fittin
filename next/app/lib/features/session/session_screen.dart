@@ -15,6 +15,7 @@ import '../../app/ids.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import '../../widgets/set_details.dart';
 import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
@@ -499,6 +500,15 @@ class SessionState extends State<SessionScreen> {
     final found = findSet(next, set.id);
     if (found == null) return;
     final after = nextAfter(next, found.entry.id, set.id);
+    final planned = found.set.planned?.drops ?? const <DropSet>[];
+    if (planned.isNotEmpty) {
+      app.say(
+        app.s.ss('dropsAsk', {'what': dropsText(planned)}),
+        action: app.s.ss('dropsAskDid'),
+        onAction: () => _saveDrops(set.id, planned),
+        seconds: 12,
+      );
+    }
     setState(() {
       rpe.remove(set.id);
       _typed.remove(set.id);
@@ -538,6 +548,36 @@ class SessionState extends State<SessionScreen> {
   /// A set the lifter added is a warm-up, or a work set after all.
   Future<void> setRole(String setId, Role role) =>
       send((view) => [ChangeRole(set: setId, role: role)]);
+
+  String _lineOf(Found found) =>
+      '${found.entry.exercise.name} · ${setLabel(app.s, found.entry, found.set)}';
+
+  /// What followed a set without a rest.
+  Future<void> drops(String setId) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    final drops = await showDrops(context, line: _lineOf(found), set: found.set);
+    if (drops != null && mounted) await _saveDrops(setId, drops);
+  }
+
+  Future<void> _saveDrops(String setId, List<DropSet> drops) => send((view) {
+    final now = findSet(view, setId)?.set.drops;
+    return now == null || listEquals(now, drops) ? null : [ChangeDrops(set: setId, done: drops)];
+  });
+
+  /// What the lifter saw in a set.
+  Future<void> observe(String setId) async {
+    final view = this.view;
+    final found = view == null ? null : findSet(view, setId);
+    if (found == null) return;
+    final seen = await showObserved(context, line: _lineOf(found), now: found.set.observed);
+    if (seen == null || !mounted || seen == found.set.observed) return;
+    await send((view) => [ChangeObserve(set: setId, observed: seen)]);
+  }
+
+  Future<void> removeSets(List<String> sets) =>
+      send((view) => [for (final set in sets) ChangeRemoveSet(set: set)]);
 
   // ---- Asking for numbers ----
 

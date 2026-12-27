@@ -169,3 +169,39 @@ class SettingsRow extends StatelessWidget {
     );
   }
 }
+
+/// A row that is switched on and off, the whole row at a tap.
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({
+    super.key,
+    this.icon,
+    required this.label,
+    this.sub,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData? icon;
+  final String label;
+  final String? sub;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      toggled: value,
+      child: SettingsRow(
+        icon: icon,
+        label: label,
+        sub: sub,
+        onTap: () => onChanged(!value),
+        trailing: ExcludeSemantics(
+          child: IgnorePointer(
+            child: Switch(value: value, onChanged: onChanged),
+          ),
+        ),
+      ),
+    ),
+  );
+}
