@@ -153,6 +153,11 @@ class Core {
     RequestExercises(query: query, equipment: equipment, muscle: muscle),
   )).value;
 
+  /// The exercises to choose from before anything is searched. For a swap of the exercise
+  /// [insteadOf] the ones like it come first.
+  Future<List<Choices>> choices({String? insteadOf}) async =>
+      (await _expect<ResponseChoices>(RequestChoices(insteadOf: insteadOf))).value;
+
   /// What these changes to a finished workout would change in the program, making none.
   Future<List<Difference>> preview({
     required String workout,
@@ -172,8 +177,7 @@ class Core {
   /// The rest the lifter always takes with [exercise], in seconds; null for what the
   /// program says. For workouts started from now on.
   Future<Settings> setRest(String exercise, int? seconds) async =>
-      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds)))
-          .value;
+      (await _expect<ResponseSettings>(RequestSetRest(exercise: exercise, seconds: seconds))).value;
 
   Future<List<BackupCard>> backups() async =>
       (await _expect<ResponseBackups>(const RequestBackups())).value;

@@ -203,6 +203,10 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) }
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
+        22 if random.one_in(3) => Change::Role {
+            set: one_of(random, &sets),
+            role: random.pick(&[Role::Warmup, Role::Work]),
+        },
         22 if random.one_in(2) => Change::Rest {
             entry: one_of(random, &entries),
             seconds: random.pick(&[None, Some(0), Some(90), Some(3600), Some(3601)]),
@@ -459,6 +463,7 @@ fn change_name(change: &Change) -> &'static str {
         Change::Undo { .. } => "Undo",
         Change::SkipSet { .. } => "SkipSet",
         Change::Rest { .. } => "Rest",
+        Change::Role { .. } => "Role",
     }
 }
 
@@ -587,7 +592,7 @@ fn random_requests_never_break_the_core() {
     }
     assert_eq!(requests.len(), 38, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 22, "{changes:?}");
+    assert_eq!(changes.len(), 23, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

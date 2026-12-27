@@ -1048,6 +1048,8 @@ pub enum IgnoredWhy {
     NothingLeft,
     /// A set that is done is not skipped: it is cleared first.
     AlreadyDone,
+    /// A set of the program keeps its role.
+    Planned,
 }
 
 /// One thing a finished workout did to the program.
@@ -1174,6 +1176,12 @@ pub enum Change {
     Rest {
         entry: String,
         seconds: Option<u32>,
+    },
+    /// A set the lifter added is a warm-up, or a work set after all. A set of the program
+    /// keeps its role ([`IgnoredWhy::Planned`]).
+    Role {
+        set: String,
+        role: Role,
     },
 }
 

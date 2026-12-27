@@ -97,6 +97,17 @@ def heading(page, start):
     return page.get_by_role("heading", name=name).or_(page.get_by_role("banner", name=name)).first
 
 
+def rest_button(page):
+    return page.get_by_role("button", name=re.compile(r"^Rest\s+\d+:\d\d")).first
+
+
+def rest_seconds(page):
+    """The time since the last set, as the card shows it."""
+    name = rest_button(page).evaluate("e => e.getAttribute('aria-label') ?? e.textContent")
+    minutes, seconds = re.search(r"(\d+):(\d\d)", name).groups()
+    return 60 * int(minutes) + int(seconds)
+
+
 def current_set(page):
     """The set the card in front is for, as a screen reader says it: "Warm-up 1 of 3"."""
     card = page.get_by_label(re.compile(r"\. Swipe up to log it")).first
@@ -179,12 +190,13 @@ def main():
         shot(page, args.shots, "3-today")
         button(page, "Start workout").click()
 
-        # The first set is recorded as aimed; the next card comes and the rest runs.
+        # The first set is recorded as aimed; the next card comes and the rest is counted.
         problems.step = "first set"
         first = current_set(page)
         shot(page, args.shots, "4-session")
-        button(page, "Done").click()
-        expect(button(page, "Skip rest")).to_be_visible()
+        button(page, "Log set").click()
+        logged = time.monotonic()
+        expect(rest_button(page)).to_be_visible()
         expect(page.get_by_label(re.compile("^" + re.escape(first) + r"\. "))).to_have_count(0)
         second = current_set(page)
         assert first != second, first
@@ -205,8 +217,10 @@ def main():
         page.reload()
         button(page, re.compile(r"^Resume")).click()
         expect_set(page, second)
-        # Still running, or over by now on a slow machine.
-        expect(button(page, re.compile("^(Skip rest|Close)$"))).to_be_visible()
+        # The rest is counted from when the set was logged, not from the reload.
+        away = int(time.monotonic() - logged)
+        report["rest after a reload"] = [away, rest_seconds(page)]
+        assert abs(rest_seconds(page) - int(time.monotonic() - logged)) <= 3, report
         problems.step = "browser closed"
         context.close()
 

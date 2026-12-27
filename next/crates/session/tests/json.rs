@@ -67,6 +67,7 @@ fn every_change() -> Vec<Change> {
         Change::Undo { command: "c3".into() },
         Change::SkipSet { set: "e1s4".into(), skipped: true },
         Change::SkipSet { set: "e1s4".into(), skipped: false },
+        Change::Role { set: "a".into(), role: Role::Work },
         Change::Rest { entry: "e1".into(), seconds: Some(150) },
         Change::Rest { entry: "e1".into(), seconds: None },
     ]

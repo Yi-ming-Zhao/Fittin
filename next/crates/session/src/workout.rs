@@ -154,6 +154,8 @@ pub enum Why {
     NothingLeft,
     /// A skip of a set that is done.
     AlreadyDone,
+    /// Another role for a set of the program.
+    Planned,
 }
 
 /// A warm-up needs no longer rest than this, whatever its exercise says. In seconds.
@@ -434,6 +436,13 @@ impl Workout {
                     return Err(Why::AlreadyDone);
                 }
                 set.skipped = *skipped;
+            }
+            Change::Role { set, role } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                if set.planned.is_some() {
+                    return Err(Why::Planned);
+                }
+                set.role = *role;
             }
             Change::Rest { entry, seconds } => {
                 self.entry_mut(entry).ok_or(Why::NoSuchEntry)?.rest_seconds = *seconds;

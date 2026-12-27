@@ -24,8 +24,9 @@ import web_test  # noqa: E402
 
 TIMEOUT_MS = 60_000
 STATES = [
-    "card", "pad", "swipe", "rest", "rest-rpe", "exercises", "dumbbell", "bodyweight",
-    "finish", "classic", "summary", "summary-scrolled",
+    "card", "pad", "swipe", "offer", "rest", "rated", "over", "sheet", "rest-sheet", "done",
+    "classic", "amrap", "warmup", "exercises", "picker", "swap", "dumbbell", "bodyweight",
+    "machine", "finish", "summary", "summary-scrolled",
 ]
 # The 1.6 screenshot each state is compared with.
 REFERENCE = {
@@ -34,23 +35,26 @@ REFERENCE = {
     "rest": "08-session-card-after-log",
     "pad": "13-session-weight-dialog",
     "exercises": "10-session-exercise-switcher",
+    "picker": "11-session-replace-exercise-sheet",
     "finish": "14-session-conclude-dialog",
     "classic": "15-session-traditional",
 }
 TEXT = {
     "en": {
         "start": "^Start", "only": "Only this set", "heavier": "More weight",
-        "back": "^(Back to the workout|Continue|Resume)", "done": "Done", "undo": "Undo", "close": "Close",
-        "weight": "Type the weight", "menu": "Menu", "classic": "Classic list", "card": "Cards",
-        "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ", "add": "Add",
-        "skiprest": "Skip rest", "enter": "Enter weight", "more": "More reps", "set": "Set",
+        "back": "^(Back to the workout|Continue|Resume)", "log": "Log set", "undo": "Undo",
+        "close": "Close", "weight": "Type the weight", "menu": "Menu", "classic": "Classic list",
+        "card": "Cards", "finish": "Finish", "yes": "Finish workout", "exercises": "Exercise ",
+        "add": "Add exercise", "rest": r"^Rest\s+\d", "enter": "Enter weight",
+        "more": "More reps", "set": "Set", "shorter": "15 seconds less", "replace": "Replace", "reps": "Enter reps",
     },
     "zh": {
         "start": "^开始", "only": "只改这组", "heavier": "加重量",
-        "back": "^(回到训练|继续)", "done": "完成", "undo": "撤销", "close": "关闭",
+        "back": "^(回到训练|继续)", "log": "记录这组", "undo": "撤销", "close": "关闭",
         "weight": "输入重量", "menu": "菜单", "classic": "经典列表", "card": "卡片",
-        "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加",
-        "skiprest": "跳过休息", "enter": "输入重量", "more": "加一次", "set": "确定",
+        "finish": "结束", "yes": "结束训练", "exercises": "第 ", "add": "添加动作",
+        "rest": r"^休息\s+\d", "enter": "输入重量", "more": "加一次", "set": "确定", "shorter": "少 15 秒",
+        "replace": "替换", "reps": "输入次数",
     },
 }
 
@@ -87,9 +91,6 @@ class Run:
                 self.drag(size, -150, 0)
                 self.page.mouse.up()
                 self.page.wait_for_timeout(700)
-            for _ in range(2):
-                self.click(self.say("heavier"))
-            self.click(self.say("only"))
 
     def drag(self, size, dx, dy):
         """Presses on the card and moves; the button stays down."""
@@ -101,19 +102,24 @@ class Run:
             self.page.wait_for_timeout(16)
 
     def add_exercise(self, name):
-        self.click(re.compile("^" + self.say("exercises") + r".*\d"))
+        self.click(self.say("menu"))
         self.click(self.say("add"))
         self.page.get_by_role("textbox").first.click()
         self.page.keyboard.type(name, delay=30)
         self.page.wait_for_timeout(900)
-        # The first line is "New exercise" unless the list has the name.
-        self.click(re.compile(re.escape(name), re.I))
+        self.click(re.compile("^" + re.escape(name), re.I))
         self.page.wait_for_timeout(900)
 
-    def type_digits(self, digits):
+    def type_digits(self, digits, done="set"):
         for digit in digits:
             self.button(digit).last.click()
-        self.click(self.say("set"))
+        self.click(self.say(done), last=True)
+
+    def rate(self, stop):
+        """Taps the ruler at a stop, from 1 for RPE 6 to 9 for RPE 10."""
+        box = self.page.get_by_role("slider", name="RPE").first.bounding_box()
+        self.page.mouse.click(box["x"] + 29 + stop * (box["width"] - 58) / 9, box["y"] + 28)
+        self.page.wait_for_timeout(500)
 
     def shoot(self, palette, size, state):
         folder = self.out / palette / f"{self.lang}-{size[0]}"
@@ -127,7 +133,17 @@ class Run:
         self.lang = lang
         shoot = lambda state: self.shoot(palette, size, state)  # noqa: E731
         want = lambda *names: any(name in states for name in names)  # noqa: E731
-        if want("card", "pad", "swipe", "rest", "rest-rpe", "classic"):
+        if want("warmup"):
+            self.page.set_viewport_size({"width": size[0], "height": size[1]})
+            self.page.goto(address(self.base, {"demo": "next", "lang": lang, "palette": palette}))
+            settle(page, 1500)
+            page.get_by_role("button", name=re.compile(self.say("start"))).first.click(timeout=45_000)
+            page.wait_for_timeout(1300)
+            shoot("warmup")
+        if want(
+            "card", "pad", "swipe", "offer", "rest", "rated", "over", "sheet", "rest-sheet",
+            "done", "classic", "amrap",
+        ):
             self.open(palette, size, "next")
             page.mouse.move(2, 2)
             page.wait_for_timeout(500)
@@ -138,32 +154,78 @@ class Run:
                 page.wait_for_timeout(400)
                 shoot("pad")
                 self.click(self.say("close"))
+            for _ in range(2):
+                self.click(self.say("heavier"))
+            page.mouse.move(2, 2)
+            if want("offer"):
+                page.wait_for_timeout(400)
+                shoot("offer")
+            self.click(self.say("only"))
             if want("swipe"):
                 self.drag(size, 0, -108)
                 page.wait_for_timeout(250)
                 shoot("swipe")
                 page.mouse.up()
-                page.wait_for_timeout(1300)
             else:
-                self.click(self.say("done"))
-                page.wait_for_timeout(1300)
+                self.click(self.say("log"))
+            page.wait_for_timeout(1300)
+            page.mouse.move(2, 2)
             if want("rest"):
                 shoot("rest")
-            if want("rest-rpe") and size[1] > 700:
-                self.click("RPE 8")
+            if want("rated"):
+                self.rate(5)
+                shoot("rated")
+            if want("sheet"):
+                self.click(self.say("menu"))
                 page.wait_for_timeout(500)
-                shoot("rest-rpe")
-            if want("classic"):  # one work set done, not as planned
-                self.click(self.say("skiprest"))
+                shoot("sheet")
+                self.click(self.say("close"))
+            if want("done"):
+                self.drag(size, 150, 0)
+                page.mouse.up()
+                page.wait_for_timeout(900)
+                shoot("done")
+                self.drag(size, -150, 0)
+                page.mouse.up()
+                page.wait_for_timeout(700)
+            if want("classic"):
                 self.click(self.say("menu"))
                 self.click(self.say("classic"))
                 self.click(self.say("close"))
-                page.wait_for_timeout(3000)
+                page.wait_for_timeout(600)
                 shoot("classic")
-        if not want("exercises", "finish", "dumbbell", "bodyweight", "summary", "summary-scrolled"):
+                self.click(self.say("menu"))
+                self.click(self.say("card"))
+                self.click(self.say("close"))
+            if want("over", "rest-sheet"):
+                # Planned shorter than it is already.
+                page.wait_for_timeout(16_000)
+                self.click(re.compile(self.say("rest")))
+                if want("rest-sheet"):
+                    page.wait_for_timeout(500)
+                    shoot("rest-sheet")
+                for _ in range(11):  # from 3:00 to 0:15
+                    self.button(self.say("shorter")).first.click()
+                    page.wait_for_timeout(120)
+                self.click(self.say("close"))
+                page.wait_for_timeout(900)
+                page.mouse.move(2, 2)
+                if want("over"):
+                    shoot("over")
+            if want("amrap"):
+                for _ in range(8):
+                    if self.button(self.say("reps")).count():
+                        break
+                    self.drag(size, -150, 0)
+                    page.mouse.up()
+                    page.wait_for_timeout(700)
+                shoot("amrap")
+        if not want(
+            "exercises", "picker", "swap", "finish", "dumbbell", "bodyweight", "machine",
+            "summary", "summary-scrolled",
+        ):
             return
         self.open(palette, size, 1)
-        self.click(self.say("skiprest"))
         page.wait_for_timeout(500)
         if want("exercises"):
             self.click(re.compile("^" + self.say("exercises") + r".*\d"))
@@ -175,22 +237,28 @@ class Run:
             page.wait_for_timeout(400)
             shoot("finish")
             self.click(self.say("close"))
-        if want("dumbbell"):
-            self.add_exercise("Dumbbell row")
-            self.click(self.say("enter"))
-            self.type_digits("22.5")
-            for _ in range(8):
-                self.button(self.say("more")).first.click()
-            page.mouse.move(2, 2)
-            page.wait_for_timeout(3000)  # the toast leaves
-            shoot("dumbbell")
-        if want("bodyweight"):
-            self.add_exercise("Pull-up")
-            for _ in range(8):
-                self.button(self.say("more")).first.click()
-            page.mouse.move(2, 2)
-            page.wait_for_timeout(3000)
-            shoot("bodyweight")
+        for state, tile in (("swap", "replace"), ("picker", "add")):
+            if want(state):
+                self.click(self.say("menu"))
+                self.click(self.say(tile))
+                page.wait_for_timeout(900)
+                shoot(state)
+                self.click(self.say("close"))
+        for state, name, weight in (
+            ("dumbbell", "Dumbbell row", "22.5"),
+            ("machine", "Leg press", "120"),
+            ("bodyweight", "Pull-up", None),
+        ):
+            if want(state):
+                self.add_exercise(name)
+                if weight:
+                    self.click(self.say("enter"))
+                    self.type_digits(weight)
+                for _ in range(8):
+                    self.button(self.say("more")).first.click()
+                page.mouse.move(2, 2)
+                page.wait_for_timeout(3500)  # the toast leaves
+                shoot(state)
         if want("summary", "summary-scrolled"):
             self.click(self.say("finish"))
             self.click(self.say("yes"), last=True)

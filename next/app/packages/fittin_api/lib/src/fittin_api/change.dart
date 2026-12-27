@@ -31,6 +31,7 @@ abstract class Change {
       case 19: return ChangeUndo.load(deserializer);
       case 20: return ChangeSkipSet.load(deserializer);
       case 21: return ChangeRest.load(deserializer);
+      case 22: return ChangeRole.load(deserializer);
       default: throw Exception('Unknown variant index for Change: ' + index.toString());
     }
   }
@@ -1482,5 +1483,75 @@ class ChangeRest extends Change {
     }());
 
     return fullString ?? 'ChangeRest';
+  }
+}
+
+@immutable
+class ChangeRole extends Change {
+  const ChangeRole({
+    required this.set,
+    required this.role,
+  }) : super();
+
+  static ChangeRole load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ChangeRole(
+      set: deserializer.deserializeString(),
+      role: Role.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String set;
+  final Role role;
+
+  ChangeRole copyWith({
+    String? set,
+    Role? role,
+  }) {
+    return ChangeRole(
+      set: set ?? this.set,
+      role: role ?? this.role,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(22);
+    serializer.serializeString(set);
+    role.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ChangeRole
+      && set == other.set
+      && role == other.role;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        set,
+        role,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'set: $set, '
+        'role: $role'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ChangeRole';
   }
 }

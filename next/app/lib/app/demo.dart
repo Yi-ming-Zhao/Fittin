@@ -5,7 +5,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../bridge/core.dart';
-import '../platform/platform.dart';
 import 'preview.dart';
 
 /// `?demo=next&loading=1`: what a screen asks for itself never comes, so its loading state
@@ -40,7 +39,7 @@ class LoadingChannel implements CoreChannel {
 /// The workout the core's demo leaves open.
 const _open = 'demo-today';
 
-Future<void> fillDemo(Demo demo, Core core, Device device) async {
+Future<void> fillDemo(Demo demo, Core core) async {
   if (demo == Demo.empty) return;
   final now = DateTime.now();
   final ms = now.millisecondsSinceEpoch;
@@ -49,8 +48,5 @@ Future<void> fillDemo(Demo demo, Core core, Device device) async {
     await core.ask(
       const RequestCommand(workout: _open, id: 'demo-put-away', changes: [ChangeDiscard()]),
     );
-    return;
   }
-  // The core's last set is a minute old, so its rest is still running.
-  device.prefs['rest'] = {'workout': _open, 'end': ms + 120000, 'seconds': 180};
 }

@@ -12,6 +12,7 @@ import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
 import 'package:fittin/features/session/card_stack.dart';
+import 'package:fittin/features/session/session_screen.dart';
 import 'package:fittin/features/today/today_strings.dart';
 import 'package:fittin/platform/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,8 +54,10 @@ class TestDevice implements Device {
   @override
   void beep() => beeps++;
 
+  int vibrations = 0;
+
   @override
-  void vibrate() {}
+  void vibrate() => vibrations++;
 
   @override
   void keepAwake(bool on) => awake = on;
@@ -96,11 +99,19 @@ class Harness {
     final core = Core(wrap == null ? real : wrap(real));
     final device = TestDevice();
     final state = AppState(core: core, device: device, deviceLanguage: language);
-    final harness = Harness._(tester, folder, core, state, device);
+    final harness = Harness._(tester, folder, core, state, device)..setClock();
     addTearDown(harness._close);
     await tester.pumpWidget(FittinApp(state: state));
     await harness.settle();
     return harness;
+  }
+
+  /// The app's clock goes on with the frames that are pumped, from the real time now, which
+  /// is that of the core. Again after a long pump: the core has not lived through it.
+  void setClock() {
+    final began = DateTime.now().millisecondsSinceEpoch, first = tester.binding.clock.now();
+    state.nowMs = () =>
+        began + tester.binding.clock.now().difference(first).inMilliseconds.toDouble();
   }
 
   Future<void> _close() async {
@@ -200,8 +211,8 @@ class Harness {
     }
   }
 
-  /// Types [digits] on the number pad and confirms.
-  Future<void> pad(String digits) async {
+  /// Types [digits] on the number pad and confirms with its button [done].
+  Future<void> pad(String digits, {String? done}) async {
     for (final key in digits.split('')) {
       await tester.tap(
         find.descendant(of: find.byType(BottomSheet), matching: find.text(key)).last,
@@ -209,8 +220,42 @@ class Harness {
       await tester.pump();
     }
     await tap(
-      find.descendant(of: find.byType(BottomSheet), matching: find.text(state.s.t('set'))).last,
+      find
+          .descendant(of: find.byType(BottomSheet), matching: find.text(done ?? state.s.t('set')))
+          .last,
     );
+  }
+
+  /// A tile or a line of the sheet behind the ⋯ of the session's dock.
+  Future<void> more(String tile) async {
+    await tap(find.byKey(const Key('dock-more')));
+    await tap(find.byKey(Key('tile-$tile')));
+  }
+
+  /// Taps or, with [drag], slides to [rpe] on the ruler; below 6 it opens the picker.
+  Future<void> rate(double rpe, {bool drag = false}) async {
+    final ruler = tester.getRect(find.byKey(const Key('rpe-ruler')));
+    final to = ruler.centerLeft + Offset(RpeRuler.centerOf(rpe, ruler.width), 0);
+    if (drag) {
+      final gesture = await tester.startGesture(
+        to.dx > ruler.center.dx
+            ? ruler.centerLeft + const Offset(80, 0)
+            : ruler.centerRight - const Offset(40, 0),
+      );
+      final way =
+          to -
+          (to.dx > ruler.center.dx
+              ? ruler.centerLeft + const Offset(80, 0)
+              : ruler.centerRight - const Offset(40, 0));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(way / 10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+    } else {
+      await tester.tapAt(to);
+    }
+    await settle();
   }
 
   /// Finish, and yes to the question what will count as not done.
@@ -237,6 +282,16 @@ class Harness {
     await gesture.up();
     await settle();
   }
+
+  /// Types into the exercise picker and waits for the answer.
+  Future<void> searchExercise(String text) async {
+    await tester.enterText(find.byKey(const Key('exercise-search')), text);
+    // It asks once the typing stops for a moment.
+    await tester.pump(const Duration(milliseconds: 150));
+    await settle();
+  }
+
+  SessionState get session => tester.state(find.byType(SessionScreen));
 
   /// The menu of an exercise of the session, from the list of its exercises.
   Future<void> exerciseMenu(String name) async {

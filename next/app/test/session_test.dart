@@ -6,6 +6,7 @@ library;
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/session/card_stack.dart';
+import 'package:fittin/widgets/set_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,11 +26,6 @@ extension on Harness {
 
   Future<void> choose(EntryView entry, String item) async {
     await exerciseMenu(entry.exercise.name);
-    await tapText(t(item));
-  }
-
-  Future<void> setMenu(String item) async {
-    await tap(find.byTooltip(t('menu')));
     await tapText(t(item));
   }
 
@@ -78,14 +74,28 @@ void main() {
     view = await app.read(workout);
     expect(view.entries.first.id, first.id);
 
+    // Dragged by its handle below the next one, in the list of exercises.
+    await app.tap(find.byKey(const Key('exercise-title')));
+    final handle = tester.getCenter(find.byKey(Key('drag-${first.id}')));
+    final drag = await tester.startGesture(handle);
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, 9));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await drag.up();
+    await app.settle();
+    view = await app.read(workout);
+    expect(view.entries[1].id, first.id);
+    await app.tap(find.byTooltip(app.t('close')).last);
+    await app.choose(first, 'moveUp');
+
     // Swap for an exercise typed by name: the open sets move to it, weights cleared.
     await app.choose(first, 'swapEx');
-    await tester.enterText(find.byKey(const Key('exercise-search')), 'Backward sled drag');
-    await app.settle();
-    await app.tapText(app.t('newExercise', {'name': 'Backward sled drag'}));
+    await app.searchExercise('Tyre flip on sand');
+    await app.tapText(app.t('newExercise', {'name': 'Tyre flip on sand'}));
     view = await app.read(workout);
     final swapped = view.entries.firstWhere((entry) => entry.swappedFrom != null);
-    expect(swapped.exercise.name, 'Backward sled drag');
+    expect(swapped.exercise.name, 'Tyre flip on sand');
     expect(swapped.swappedFrom!.id, first.exercise.id);
     expect(swapped.sets.where((set) => set.done == null), isNotEmpty);
   });
@@ -96,16 +106,23 @@ void main() {
     var view = await app.read(workout);
     final sets = view.entries.first.sets.length;
 
-    await app.setMenu('addSetAfter');
+    await app.more('add');
     view = await app.read(workout);
     expect(view.entries.first.sets, hasLength(sets + 1));
 
     // The added set is the current one now, as in the design.
-    await app.setMenu('addSetNote');
+    await app.more('note');
     await app.writeNote('慢一点');
     view = await app.read(workout);
     final added = view.entries.first.sets[1];
     expect(added.note, '慢一点');
+
+    // Added after a warm-up it is one too; the lifter says what it is.
+    expect(added.role, const RoleWarmup());
+    await app.more('role');
+    expect((await app.read(workout)).entries.first.sets[1].role, const RoleWork());
+    await app.more('role');
+    expect((await app.read(workout)).entries.first.sets[1].role, const RoleWarmup());
 
     // Recorded, then picked again and marked as not done: blank again, nothing invented.
     await app.tap(find.byKey(const Key('done')));
@@ -113,11 +130,11 @@ void main() {
     expect(recorded.id, added.id);
     expect(recorded.done, isNotNull);
     await app.swipe(SwipeDirection.right);
-    await app.setMenu('markNotDone');
+    await app.more('clear');
     view = await app.read(workout);
     expect(view.entries.first.sets[1].done, isNull);
 
-    await app.setMenu('removeSet');
+    await app.more('clear');
     view = await app.read(workout);
     expect(view.entries.first.sets, hasLength(sets));
   });
@@ -135,7 +152,7 @@ void main() {
       await app.swipe(SwipeDirection.left);
     }
     await app.typeWeight('80');
-    expect(find.text(app.state.s.n('offer', work.sameAfter.length)), findsOneWidget);
+    expect(find.text(app.state.s.sn('offerShort', work.sameAfter.length)), findsOneWidget);
     await app.tapText(app.t('changeThem'));
     view = await app.read(workout);
     for (final id in [work.id, ...work.sameAfter]) {
@@ -145,42 +162,127 @@ void main() {
     }
   });
 
-  testWidgets('the rest timer goes on when the session is left, and +30 s and Skip work', (
+  testWidgets('the rest counts up from the last set, also outside the session', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    expect(app.state.rest, isNull);
+    expect(find.byKey(const Key('rest')), findsNothing);
+    await app.tap(find.byKey(const Key('done')));
+    final set = (await app.read(workout)).entries.first.sets.first;
+    final rest = app.state.rest!;
+    expect((rest.set, rest.since), (set.id, set.doneAt), reason: 'the time is that of the core');
+    expect(find.byKey(const Key('rest')), findsOneWidget);
+    expect(find.text(app.state.s.ss('restOf', {'time': '1:00'})), findsOneWidget);
+
+    // Leave the session, come back: the same rest goes on.
+    await app.tap(find.byTooltip(app.t('back')).last);
+    expect(find.byKey(const Key('continue-workout')), findsOneWidget, reason: screenText());
+    expect(app.state.rest, rest);
+    await app.tap(find.byKey(const Key('continue-workout')));
+    expect(find.byKey(const Key('rest')), findsOneWidget, reason: screenText());
+
+    // The next set starts it again; nothing has to be closed.
+    await app.tap(find.byKey(const Key('done')));
+    expect(app.state.rest!.set, isNot(rest.set));
+    // Undone, the set before it counts again.
+    await app.tap(find.byKey(const Key('dock-undo')));
+    expect(app.state.rest, rest);
+    await app.tap(find.byKey(const Key('dock-undo')));
+    expect(app.state.rest, isNull);
+  });
+
+  testWidgets('the end of the planned rest sounds once, also when Today is open', (tester) async {
+    final app = await Harness.start(tester);
+    await app.openDay();
+    await app.tap(find.byKey(const Key('done')));
+    Duration left() =>
+        Duration(milliseconds: (app.state.rest!.end! - app.state.nowMs()).ceil() + 50);
+    await app.tap(find.byTooltip(app.t('back')).last);
+    expect(find.byKey(const Key('continue-workout')), findsOneWidget);
+    expect((app.device.beeps, app.device.vibrations), (0, 0));
+    await tester.pump(left());
+    expect((app.device.beeps, app.device.vibrations), (1, 1));
+    // It goes on counting, and says it only once.
+    expect(app.state.rest, isNotNull);
+    await tester.pump(const Duration(seconds: 90));
+    expect((app.device.beeps, app.device.vibrations), (1, 1), reason: 'once');
+
+    // Without sound, the next one only vibrates.
+    app.setClock();
+    await app.tap(find.byKey(const Key('continue-workout')));
+    await app.tap(find.byKey(const Key('done')));
+    await app.tap(find.byKey(const Key('rest')));
+    await app.tap(find.byKey(const Key('rest-sound')));
+    await app.tap(find.byTooltip(app.t('close')).last);
+    await tester.pump(left());
+    expect((app.device.beeps, app.device.vibrations), (1, 2));
+  });
+
+  testWidgets('the rest sheet: longer, shorter, always, and a new start', (tester) async {
+    final app = await Harness.start(tester);
+    final workout = await app.openDay();
+    var view = await app.read(workout);
+    final entry = view.entries.first;
+    final planned = entry.restSeconds!;
+    app.session.pick(entry.sets.firstWhere((set) => set.role is RoleWork).id);
+    await app.settle();
+    await app.tap(find.byKey(const Key('done')));
+    Future<void> sheet(List<String> keys) async {
+      await app.tap(find.byKey(const Key('rest')));
+      for (final key in keys) {
+        await app.tap(find.byKey(Key(key)));
+      }
+      await app.tap(find.byTooltip(app.t('close')).last);
+      view = await app.read(workout);
+    }
+
+    final undo = (await app.read(workout)).undo;
+    await sheet([]);
+    expect(view.undo, undo, reason: 'nothing was changed');
+    await sheet(['rest-more', 'rest-more']);
+    expect(view.entries.first.restSeconds, planned + 30);
+    expect(app.state.rest!.planned, planned + 30);
+    await sheet(['rest-120', 'rest-less']);
+    expect((view.entries.first.restSeconds, view.entries.first.ownRest), (105, null));
+    await sheet(['rest-240', 'rest-always']);
+    expect((view.entries.first.restSeconds, view.entries.first.ownRest), (240, 240));
+    await sheet(['rest-always']);
+    expect((view.entries.first.restSeconds, view.entries.first.ownRest), (240, null));
+
+    // From now: only for this set.
+    await tester.pump(const Duration(seconds: 40));
+    final before = app.state.rest!;
+    await sheet(['rest-again']);
+    expect(app.state.rest!.set, before.set);
+    expect(app.state.rest!.since, greaterThan(before.since + 39000));
+    await app.tap(find.byKey(const Key('done')));
+    view = await app.read(workout);
+    expect(app.state.rest!.since, view.rest!.since);
+  });
+
+  testWidgets('a rest is in one colour until it is over, then in the other, with other words', (
     tester,
   ) async {
     final app = await Harness.start(tester);
     await app.openDay();
     await app.tap(find.byKey(const Key('done')));
-    expect(find.byKey(const Key('rest')), findsOneWidget);
-    final rest = app.state.rest!;
-
-    await app.tap(find.byKey(const Key('rest-plus')));
-    expect(app.state.rest!.end, greaterThanOrEqualTo(rest.end + 29000));
-
-    // Leave the session, come back: the same rest is still running.
-    await app.tap(find.byTooltip(app.t('back')).last);
-    expect(find.byKey(const Key('continue-workout')), findsOneWidget, reason: screenText());
-    expect(app.state.rest, isNotNull);
-    await app.tap(find.byKey(const Key('continue-workout')));
-    expect(find.byKey(const Key('rest')), findsOneWidget, reason: screenText());
-
-    await app.tap(find.byKey(const Key('rest-skip')));
-    expect(app.state.rest, isNull);
-    expect(find.byKey(const Key('rest')), findsNothing);
-  });
-
-  testWidgets('the end of a rest beeps once, also when Today is open', (tester) async {
-    final app = await Harness.start(tester);
-    await app.openDay();
-    await app.tap(find.byKey(const Key('done')));
-    final rest = app.state.rest!;
-    await app.tap(find.byTooltip(app.t('back')).last);
-    expect(find.byKey(const Key('continue-workout')), findsOneWidget);
-    expect(app.device.beeps, 0);
-    await tester.pump(Duration(seconds: rest.seconds + 1));
-    expect(app.device.beeps, 1);
+    final theme = app.state.design.theme;
+    Color ink() => tester
+        .widget<BigNum>(
+          find.descendant(of: find.byKey(const Key('rest')), matching: find.byType(BigNum)),
+        )
+        .color!;
+    expect(ink(), theme.restWithin);
+    final left = app.state.rest!.end! - app.state.nowMs();
+    await tester.pump(Duration(milliseconds: left.ceil() + 20));
     await tester.pump(const Duration(seconds: 5));
-    expect(app.device.beeps, 1, reason: 'once');
+    await tester.pump();
+    expect(ink(), theme.restOver);
+    expect(find.textContaining(RegExp(r'^\+0:0[4-6]$')), findsOneWidget, reason: screenText());
+    expect(find.text(app.state.s.ss('restOf', {'time': '1:00'})), findsNothing);
+    // A workout left open is not a rest.
+    await tester.pump(const Duration(hours: 2));
+    expect(app.state.rest, isNull);
   });
 
   testWidgets('a discarded workout can be taken back at once, or later from Discarded', (
@@ -189,7 +291,7 @@ void main() {
     final app = await Harness.start(tester);
     final workout = await app.openDay();
     await app.tap(find.byKey(const Key('done')));
-    await app.tap(find.byTooltip(app.t('menu')));
+    await app.tap(find.byKey(const Key('dock-more')));
     await app.tapText(app.t('discardWorkout'));
     await app.tapText(app.t('discardWorkout'));
     expect((await app.read(workout)).status, const StatusDiscarded());
@@ -202,7 +304,7 @@ void main() {
 
     // Discarded again; restored from Discarded it opens in the session.
     await app.tap(find.byKey(const Key('continue-workout')));
-    await app.tap(find.byTooltip(app.t('menu')));
+    await app.tap(find.byKey(const Key('dock-more')));
     await app.tapText(app.t('discardWorkout'));
     await app.tapText(app.t('discardWorkout'));
     await app.openPutAway();
@@ -217,19 +319,19 @@ void main() {
     final app = await Harness.start(tester);
     await app.tap(find.byKey(const Key('free-training')));
     final workout = (await tester.runAsync(app.core.home))!.open.single.id;
-    await app.tapText(app.t('addExercise'));
-    await tester.enterText(find.byKey(const Key('exercise-search')), 'Plank');
-    await app.settle();
-    await app.tapText(app.t('newExercise', {'name': 'Plank'}));
+    await app.tap(find.byKey(const Key('add-exercise')));
+    await app.searchExercise('Rope climb in socks');
+    await app.tapText(app.t('newExercise', {'name': 'Rope climb in socks'}));
     var view = await app.read(workout);
-    expect(view.entries.single.exercise.name, 'Plank');
+    expect(view.entries.single.exercise.name, 'Rope climb in socks');
     expect(view.entries.single.sets, hasLength(1));
 
-    // Done with no reps asks for them; no number is made up.
+    // Without reps the button asks for them; no number is made up.
+    expect(find.text(app.state.s.ss('enterReps')), findsOneWidget);
     await app.tap(find.byKey(const Key('done')));
     view = await app.read(workout);
     expect(view.entries.single.sets.single.done, isNull);
-    await app.pad('12');
+    await app.pad('12', done: app.state.s.ss('logSetShort'));
     view = await app.read(workout);
     final done = view.entries.single.sets.single.done;
     expect(done, isNotNull, reason: screenText());

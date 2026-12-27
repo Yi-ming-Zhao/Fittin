@@ -134,6 +134,14 @@ pub enum Change {
         set: String,
         skipped: bool,
     },
+    /// A set the lifter added is a warm-up or a work set. One of the program keeps its role
+    /// ([`Why::Planned`]): the program counts on it.
+    ///
+    /// [`Why::Planned`]: crate::Why::Planned
+    Role {
+        set: String,
+        role: Role,
+    },
     /// How long the rest after a set of this exercise is meant to be, today. `None`: as
     /// long as it takes.
     Rest {

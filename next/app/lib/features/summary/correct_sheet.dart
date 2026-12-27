@@ -262,7 +262,17 @@ class _CorrectSetState extends State<CorrectSet> {
             onTapValue: _typeReps,
           ),
           const SizedBox(height: Space.x4),
-          RpeChips(value: rpe, onChanged: _chooseRpe, onMore: _pickRpe),
+          Row(
+            children: [
+              const Expanded(child: Eyebrow('RPE')),
+              Text(
+                rpe == null ? s.ss('rpeAsk') : rpeMeaning(s, rpe!),
+                style: type.label.copyWith(color: rpe == null ? t.fgMuted : t.fg),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.x2),
+          RpeRuler(value: rpe, onChanged: _chooseRpe, onMore: _pickRpe),
           Align(
             alignment: Alignment.centerLeft,
             child: TextAction(
