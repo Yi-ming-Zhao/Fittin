@@ -4,9 +4,6 @@
 @TestOn('vm')
 library;
 
-import 'dart:typed_data';
-
-import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/history/history_strings.dart';
 import 'package:fittin/widgets/workout_row.dart';
@@ -16,28 +13,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake_channel.dart';
 import 'helpers.dart';
-
-/// The real core, made to fail on purpose.
-class FailingChannel implements CoreChannel {
-  FailingChannel(this.real);
-
-  final CoreChannel real;
-
-  /// How many of the next requests are answered with a storage failure.
-  int failures = 0;
-
-  @override
-  Future<Uint8List> send(Uint8List request) async {
-    if (failures > 0) {
-      failures--;
-      return const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize();
-    }
-    return real.send(request);
-  }
-
-  @override
-  Future<void> close() => real.close();
-}
 
 extension on Harness {
   Future<void> closeSheet() async {
@@ -95,9 +70,9 @@ void main() {
         expect(find.byKey(const Key('set-panel')), findsOneWidget, reason: screenText());
         final open = (await tester.runAsync(app.core.home))!.open.single;
         final view = (await tester.runAsync(() => app.core.workout(open.id)))!;
-        await app.tap(find.byTooltip(app.t('whyWeight')));
+        await app.tap(find.byKey(const Key('prescribed')));
         await app.closeSheet();
-        await app.tap(find.byTooltip(app.t('menu')));
+        await app.tap(find.byKey(const Key('dock-more')));
         await app.closeSheet();
         await app.exerciseMenu(view.entries.first.exercise.name);
         await app.closeSheet();
@@ -105,10 +80,10 @@ void main() {
         await app.closeSheet();
         await app.tap(find.byKey(const Key('done')));
         expect(find.byKey(const Key('rest')), findsOneWidget);
-        await app.tap(find.byTooltip(app.t('menu')));
+        await app.tap(find.byKey(const Key('dock-more')));
         await app.tapText(app.t('addExercise'));
         expect(find.byKey(const Key('exercise-search')), findsOneWidget);
-        await app.closeSheet();
+        await app.tap(find.byTooltip(app.t('back')).last);
 
         // The summary.
         await app.finish();
