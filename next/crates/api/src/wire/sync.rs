@@ -198,3 +198,41 @@ pub enum ConflictShows {
         name: String,
     },
 }
+
+/// A route on this device, by its record and by what it is called in the account.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct RouteHere {
+    pub record: String,
+    pub id: String,
+}
+
+/// A route the way the account keeps it. First every part goes to the server, and then what
+/// `session` says about the activity, with the hashes of the parts in this order.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct RouteToSend {
+    pub id: String,
+    /// JSON.
+    pub session: String,
+    pub parts: Vec<RoutePart>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct RoutePart {
+    /// SHA-256 of `body`, in hexadecimal.
+    pub hash: String,
+    /// JSON.
+    pub body: String,
+}
+
+/// What became of a route from the account.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub enum TakenRoute {
+    /// Its record was here without a route, and has it now.
+    Added { record: String },
+    /// There was no record of it; now there is one.
+    Made { record: String },
+    /// The record has a route already. Nothing was changed.
+    Here { record: String },
+    /// It is not whole, or not a route. Nothing was changed.
+    Damaged,
+}

@@ -102,6 +102,11 @@ impl Store {
         Ok(doc.map(|doc| serde_json::from_str::<Packed>(&doc)).transpose()?.map(Route::from))
     }
 
+    /// Gives a record that is there a route, in the place of the one it had.
+    pub fn save_cardio_route(&mut self, record: &str, route: &Route) -> Result<()> {
+        save_route(&self.conn, record, route)
+    }
+
     /// `false` when there is none.
     pub fn delete_cardio_route(&mut self, record: &str) -> Result<bool> {
         let deleted = "DELETE FROM cardio_routes WHERE record_id = ?1";

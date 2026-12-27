@@ -62,4 +62,18 @@ extension CoreSync on Core {
   }) async => (await _as<ResponseConflicts>(
     RequestSettle(conflict: conflict, keep: keep, both: both, newId: newId),
   )).value;
+
+  // ---- Routes in the account ----
+
+  /// What each route on this device is called in the account.
+  Future<List<RouteHere>> routesHere() async =>
+      (await _as<ResponseRoutesHere>(const RequestRoutesHere())).value;
+
+  /// The route of a record in the form of the account; null when it is too long for it.
+  Future<RouteToSend?> routeToSend(String record) async =>
+      (await _as<ResponseRouteToSend>(RequestRouteToSend(record: record))).value;
+
+  Future<TakenRoute> takeRoute(String id, String manifest, List<String> parts) async =>
+      (await _as<ResponseRouteTaken>(RequestTakeRoute(id: id, manifest: manifest, parts: parts)))
+          .value;
 }

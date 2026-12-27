@@ -1069,6 +1069,24 @@ pub enum Request {
         /// An id for a video that has none, or whose own is taken.
         id: String,
     },
+
+    // Routes in the account.
+    /// What each route on this device is called in the account. Answered with
+    /// [`Response::RoutesHere`].
+    RoutesHere,
+    /// The route of a record as the account takes it. Nothing is sent by this. Answered with
+    /// [`Response::RouteToSend`].
+    RouteToSend {
+        record: String,
+    },
+    /// Keeps a route from the account on this device, when it is whole. `manifest` is what
+    /// the server said about the route `id`, and `parts` are what it said its parts are, in
+    /// the same order. Answered with [`Response::RouteTaken`].
+    TakeRoute {
+        id: String,
+        manifest: String,
+        parts: Vec<String>,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1227,6 +1245,12 @@ pub enum Response {
     ClipAngle(Option<f64>),
     ClipHeads(Vec<ClipHead>),
     FoundClips(Vec<FoundClip>),
+
+    // Routes in the account.
+    RoutesHere(Vec<RouteHere>),
+    /// `None`: it is too long for the account.
+    RouteToSend(Option<RouteToSend>),
+    RouteTaken(TakenRoute),
 }
 
 /// A typed weight that is far above the last sets.

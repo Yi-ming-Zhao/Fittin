@@ -118,6 +118,9 @@ abstract class Response {
       case 106: return ResponseClipAngle.load(deserializer);
       case 107: return ResponseClipHeads.load(deserializer);
       case 108: return ResponseFoundClips.load(deserializer);
+      case 109: return ResponseRoutesHere.load(deserializer);
+      case 110: return ResponseRouteToSend.load(deserializer);
+      case 111: return ResponseRouteTaken.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -6567,5 +6570,182 @@ class ResponseFoundClips extends Response {
     }());
 
     return fullString ?? 'ResponseFoundClips';
+  }
+}
+
+@immutable
+class ResponseRoutesHere extends Response {
+  const ResponseRoutesHere({
+    required this.value,
+  }) : super();
+
+  static ResponseRoutesHere load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseRoutesHere(
+      value: TraitHelpers.deserializeVectorRouteHere(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<RouteHere> value;
+
+  ResponseRoutesHere copyWith({
+    List<RouteHere>? value,
+  }) {
+    return ResponseRoutesHere(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(109);
+    TraitHelpers.serializeVectorRouteHere(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseRoutesHere
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseRoutesHere';
+  }
+}
+
+@immutable
+class ResponseRouteToSend extends Response {
+  const ResponseRouteToSend({
+    this.value,
+  }) : super();
+
+  static ResponseRouteToSend load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseRouteToSend(
+      value: TraitHelpers.deserializeOptionRouteToSend(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final RouteToSend? value;
+
+  ResponseRouteToSend copyWith({
+    RouteToSend? Function()? value,
+  }) {
+    return ResponseRouteToSend(
+      value: value == null ? this.value : value(),
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(110);
+    TraitHelpers.serializeOptionRouteToSend(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseRouteToSend
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseRouteToSend';
+  }
+}
+
+@immutable
+class ResponseRouteTaken extends Response {
+  const ResponseRouteTaken({
+    required this.value,
+  }) : super();
+
+  static ResponseRouteTaken load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseRouteTaken(
+      value: TakenRoute.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final TakenRoute value;
+
+  ResponseRouteTaken copyWith({
+    TakenRoute? value,
+  }) {
+    return ResponseRouteTaken(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(111);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseRouteTaken
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseRouteTaken';
   }
 }

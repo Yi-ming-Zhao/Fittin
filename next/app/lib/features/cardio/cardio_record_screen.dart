@@ -19,6 +19,7 @@ import 'cardio_strings.dart';
 import 'laps_list.dart';
 import 'record_screen.dart' show confirmDiscard;
 import 'recorder.dart';
+import 'route_in_account.dart';
 import 'route_map.dart';
 
 class CardioRecordScreen extends StatefulWidget {
@@ -304,6 +305,7 @@ class _CardioRecordScreenState extends State<CardioRecordScreen> {
             ),
           ),
         ],
+        if (route != null && !widget.review) RouteInAccount(record: widget.id),
         if (record.laps.isNotEmpty) ...[
           SectionLabel(w.laps),
           LapsList(laps: record.laps, tempo: card.tempo),

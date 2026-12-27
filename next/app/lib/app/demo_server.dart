@@ -19,6 +19,11 @@ class DemoAccount {
   final devices = <String, Map<String, Object?>>{};
   final routes = <Map<String, Object?>>[];
 
+  /// The parts of each route by their hash, and what says which belong together. Of a
+  /// deleted one only the version is left.
+  final routeParts = <String, Map<String, String>>{};
+  final routeManifests = <String, Map<String, Object?>>{};
+
   /// The refresh tokens that count, with the device each was last used by.
   final sessions = <String, String?>{};
 }
@@ -72,7 +77,7 @@ class DemoServer implements Transport {
     if (hold case final hold?) await hold.future;
     if (broken case final broken?) return broken;
     final json = body == null || body.isEmpty ? const <String, Object?>{} : jsonDecode(body);
-    return _answer(method, url, headers, json as Map<String, Object?>);
+    return _answer(method, url, headers, json as Map<String, Object?>, body);
   }
 
   static ServerAnswer _say(int status, Object? json) => ServerAnswer(status, jsonEncode(json));
@@ -82,8 +87,9 @@ class DemoServer implements Transport {
     String method,
     Uri url,
     Map<String, String> headers,
-    Map<String, Object?> json,
-  ) {
+    Map<String, Object?> json, [
+    String? body,
+  ]) {
     switch (url.path) {
       case '/v1/auth/sign-up':
         final email = json['email']! as String, password = json['password']! as String;
@@ -136,13 +142,78 @@ class DemoServer implements Transport {
           'nextCursor': upto < account.routes.length ? '$upto' : null,
         });
     }
-    if (method == 'DELETE' && url.path.startsWith('/v1/private-routes/')) {
-      final id = url.pathSegments[2];
-      final before = account.routes.length;
-      account.routes.removeWhere((route) => route['id'] == id);
-      return account.routes.length < before ? const ServerAnswer(204, '') : _no(404, 'not_found');
+    if (url.path.startsWith('/v1/private-routes/')) {
+      return _route(account, method, url, body ?? '', json);
     }
     return _no(404, 'not_found');
+  }
+
+  /// One route: its parts, and its manifest.
+  ServerAnswer _route(
+    DemoAccount account,
+    String method,
+    Uri url,
+    String body,
+    Map<String, Object?> json,
+  ) {
+    final [_, _, id, what, ...rest] = url.pathSegments;
+    final manifest = account.routeManifests[id];
+    final listed = account.routes.where((route) => route['id'] == id).firstOrNull;
+    final version = (manifest?['version'] ?? listed?['version'] ?? 0) as int;
+    final parts = account.routeParts[id] ??= {};
+    void list(Map<String, Object?> summary) {
+      final at = account.routes.indexWhere((route) => route['id'] == id);
+      at < 0 ? account.routes.insert(0, summary) : account.routes[at] = summary;
+    }
+
+    switch ((method, what)) {
+      case ('GET', 'manifest'):
+        return manifest == null ? _no(404, 'route_not_found') : _say(200, manifest);
+      case ('GET', 'chunks'):
+        final part = (manifest?['chunks'] as List?)?.contains(rest.single) ?? false
+            ? parts[rest.single]
+            : null;
+        return part == null ? _no(404, 'route_not_found') : ServerAnswer(200, part);
+      case ('PUT', 'chunks'):
+        parts[rest.single] = body;
+        if (listed == null) list({'id': id, 'version': version, 'incomplete': true});
+        return const ServerAnswer(201, '');
+      case ('PUT', 'manifest'):
+        final hashes = json['chunks']! as List<Object?>;
+        if (!hashes.every(parts.containsKey)) return _no(409, 'route_chunk_missing');
+        if (json['expectedVersion'] != version) return _no(409, 'route_conflict');
+        final session = json['session']! as Map<String, Object?>;
+        parts.removeWhere((hash, _) => !hashes.contains(hash));
+        list({
+          'id': id,
+          'version': version + 1,
+          'incomplete': false,
+          for (final key in const [
+            'activityName',
+            'activityTypeId',
+            'startedAt',
+            'activeMilliseconds',
+            'distanceMeters',
+          ])
+            key: session[key],
+        });
+        return _say(
+          200,
+          account.routeManifests[id] = {
+            'version': version + 1,
+            'session': session,
+            'chunks': hashes,
+          },
+        );
+      case ('DELETE', 'manifest'):
+        if (url.queryParameters['version'] != '$version') return _no(409, 'route_conflict');
+        account.routes.removeWhere((route) => route['id'] == id);
+        account.routeParts.remove(id);
+        final gone = manifest?['deleted'] == true;
+        account.routeManifests[id] = {'version': gone ? version : version + 1, 'deleted': true};
+        return const ServerAnswer(204, '');
+    }
+    return _no(405, 'method_not_allowed');
   }
 
   ServerAnswer _signedIn(DemoAccount account, Map<String, String> headers, {String? device}) {

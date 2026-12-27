@@ -12,18 +12,6 @@ import '../../design/design.dart';
 
 const _leastPassword = 10;
 
-/// What went wrong, in the words of the lifter.
-String accountTroubleText(Strings s, AccountTrouble trouble) => s.ac(switch (trouble) {
-  AccountTrouble.offline => 'errOffline',
-  AccountTrouble.server => 'errServer',
-  AccountTrouble.signedOut => 'errOutNow',
-  AccountTrouble.wrongPassword => 'errWrong',
-  AccountTrouble.emailTaken => 'errTaken',
-  AccountTrouble.emailInvalid => 'needEmail',
-  AccountTrouble.passwordLength => 'needLonger',
-  AccountTrouble.tooOften => 'errOften',
-});
-
 class SignInForm extends StatefulWidget {
   const SignInForm({super.key, this.email = '', this.again = false});
 

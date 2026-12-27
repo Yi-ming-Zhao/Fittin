@@ -84,14 +84,19 @@ class FittinDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: Space.x3),
-                  child: Semantics(header: true, child: Text(title, style: type.title)),
-                ),
-                const SizedBox(height: Space.x3),
-                Padding(
-                  padding: const EdgeInsets.only(right: Space.x3),
-                  child: Text(body, style: type.body.copyWith(color: t.fgDim)),
+                // On a small screen with large text the words scroll; the buttons stay.
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(right: Space.x3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(header: true, child: Text(title, style: type.title)),
+                        const SizedBox(height: Space.x3),
+                        Text(body, style: type.body.copyWith(color: t.fgDim)),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: Space.x4),
                 Wrap(alignment: WrapAlignment.end, spacing: Space.x1, children: actions),

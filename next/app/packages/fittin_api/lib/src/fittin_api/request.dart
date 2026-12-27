@@ -192,6 +192,9 @@ abstract class Request {
       case 180: return RequestClipAngle.load(deserializer);
       case 181: return RequestClipHeads.load(deserializer);
       case 182: return RequestFindClips.load(deserializer);
+      case 183: return RequestRoutesHere.load(deserializer);
+      case 184: return RequestRouteToSend.load(deserializer);
+      case 185: return RequestTakeRoute.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -12017,5 +12020,187 @@ class RequestFindClips extends Request {
     }());
 
     return fullString ?? 'RequestFindClips';
+  }
+}
+
+@immutable
+class RequestRoutesHere extends Request {
+  const RequestRoutesHere(
+  ) : super();
+
+  static RequestRoutesHere load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestRoutesHere(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(183);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestRoutesHere;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestRoutesHere';
+  }
+}
+
+@immutable
+class RequestRouteToSend extends Request {
+  const RequestRouteToSend({
+    required this.record,
+  }) : super();
+
+  static RequestRouteToSend load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestRouteToSend(
+      record: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String record;
+
+  RequestRouteToSend copyWith({
+    String? record,
+  }) {
+    return RequestRouteToSend(
+      record: record ?? this.record,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(184);
+    serializer.serializeString(record);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestRouteToSend
+      && record == other.record;
+  }
+
+  @override
+  int get hashCode => record.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'record: $record'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestRouteToSend';
+  }
+}
+
+@immutable
+class RequestTakeRoute extends Request {
+  const RequestTakeRoute({
+    required this.id,
+    required this.manifest,
+    required this.parts,
+  }) : super();
+
+  static RequestTakeRoute load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestTakeRoute(
+      id: deserializer.deserializeString(),
+      manifest: deserializer.deserializeString(),
+      parts: TraitHelpers.deserializeVectorStr(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+  final String manifest;
+  final List<String> parts;
+
+  RequestTakeRoute copyWith({
+    String? id,
+    String? manifest,
+    List<String>? parts,
+  }) {
+    return RequestTakeRoute(
+      id: id ?? this.id,
+      manifest: manifest ?? this.manifest,
+      parts: parts ?? this.parts,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(185);
+    serializer.serializeString(id);
+    serializer.serializeString(manifest);
+    TraitHelpers.serializeVectorStr(parts, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestTakeRoute
+      && id == other.id
+      && manifest == other.manifest
+      && listEquals(parts, other.parts);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        manifest,
+        parts,
+      );
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id, '
+        'manifest: $manifest, '
+        'parts: $parts'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestTakeRoute';
   }
 }

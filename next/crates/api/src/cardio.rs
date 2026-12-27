@@ -70,7 +70,7 @@ impl Activities {
 
     /// The activity of a record. One that is not known, as from another device, has only
     /// the name in the record.
-    fn of(&self, record: &Record) -> Activity {
+    pub(crate) fn of(&self, record: &Record) -> Activity {
         let known = self.find(&record.activity).map(|kept| kept.doc.clone());
         let mut activity = known.unwrap_or_else(|| Activity {
             id: record.activity.clone(),
@@ -488,7 +488,7 @@ impl Core {
             .collect())
     }
 
-    fn kept_record(&self, id: &str) -> Result<Kept<Record>, Failure> {
+    pub(crate) fn kept_record(&self, id: &str) -> Result<Kept<Record>, Failure> {
         self.store.cardio_record(id)?.ok_or_else(|| bad(format!("there is no record {id}")))
     }
 
@@ -540,7 +540,7 @@ impl Core {
         self.cardio_record(id)
     }
 
-    fn route_of(&self, id: &str) -> Result<Route, Failure> {
+    pub(crate) fn route_of(&self, id: &str) -> Result<Route, Failure> {
         if let Some(route) = self.recorded_route(id)? {
             return Ok(route);
         }

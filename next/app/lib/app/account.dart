@@ -20,6 +20,7 @@ import '../bridge/core.dart';
 import '../platform/secrets.dart' as platform;
 import '../platform/secrets.dart' show Secrets;
 import '../platform/transport.dart';
+import 'account_routes.dart';
 import 'account_strings.dart';
 import 'ids.dart';
 import 'state.dart';
@@ -67,7 +68,34 @@ enum AccountTrouble {
   emailInvalid,
   passwordLength,
   tooOften,
+
+  // About one cardio route.
+  /// Another device sent or deleted it in the meantime.
+  routeChanged,
+  routeTooLong,
+
+  /// The account has no room for it.
+  routesFull,
+
+  /// It is not whole, or not a route.
+  damaged,
 }
+
+/// What went wrong, in the words of the lifter.
+String accountTroubleText(Strings s, AccountTrouble trouble) => s.ac(switch (trouble) {
+  AccountTrouble.offline => 'errOffline',
+  AccountTrouble.server => 'errServer',
+  AccountTrouble.signedOut => 'errOutNow',
+  AccountTrouble.wrongPassword => 'errWrong',
+  AccountTrouble.emailTaken => 'errTaken',
+  AccountTrouble.emailInvalid => 'needEmail',
+  AccountTrouble.passwordLength => 'needLonger',
+  AccountTrouble.tooOften => 'errOften',
+  AccountTrouble.routeChanged => 'errRouteChanged',
+  AccountTrouble.routeTooLong => 'errRouteLong',
+  AccountTrouble.routesFull => 'errRouteFull',
+  AccountTrouble.damaged => 'errRouteDamaged',
+});
 
 class AccountFailed implements Exception {
   const AccountFailed(this.what);
@@ -122,6 +150,9 @@ class AccountController extends ChangeNotifier {
 
   final AppState _app;
   final AccountLink _link;
+
+  /// One route at a time, to the account and back.
+  late final oneRoute = AccountRoutes(this, () => _app.core, _send);
 
   static const _signedIn = 'account';
   static const _ownAddress = 'server';
@@ -315,7 +346,7 @@ class AccountController extends ChangeNotifier {
         create ? '/v1/auth/sign-up' : '/v1/auth/sign-in',
         jsonEncode({'email': email.trim(), 'password': password}),
       );
-      if (answer.status >= 300) return _said(answer);
+      if (answer.status >= 300) return said(answer);
       if (!await _keep(answer)) return AccountTrouble.server;
     } on AccountFailed catch (error) {
       return error.what;
@@ -328,7 +359,7 @@ class AccountController extends ChangeNotifier {
   }
 
   /// Null when it is not JSON, as from the Wi-Fi of a gym that wants a sign-in.
-  static Object? _json(ServerAnswer answer) {
+  static Object? json(ServerAnswer answer) {
     try {
       return jsonDecode(answer.body);
     } on FormatException {
@@ -336,29 +367,31 @@ class AccountController extends ChangeNotifier {
     }
   }
 
-  static String? _code(ServerAnswer answer) => switch (_json(answer)) {
+  static String? _code(ServerAnswer answer) => switch (json(answer)) {
     {'code': final String code} => code,
     _ => null,
   };
 
-  static AccountTrouble _said(ServerAnswer answer) => switch (_code(answer)) {
+  static AccountTrouble said(ServerAnswer answer) => switch (_code(answer)) {
     'invalid_credentials' => AccountTrouble.wrongPassword,
     'email_in_use' => AccountTrouble.emailTaken,
     'invalid_email' => AccountTrouble.emailInvalid,
     'invalid_password' => AccountTrouble.passwordLength,
     'rate_limited' => AccountTrouble.tooOften,
+    'route_conflict' || 'route_chunk_missing' => AccountTrouble.routeChanged,
+    'route_storage_limit' || 'route_chunk_limit' => AccountTrouble.routesFull,
     _ => AccountTrouble.server,
   };
 
   /// Takes the tokens and the lifter from an answer. False when they are not in it.
   Future<bool> _keep(ServerAnswer answer) async {
-    final json = _json(answer);
-    if (json case {
+    final said = json(answer);
+    if (said case {
       'accessToken': final String access,
       'user': {'id': final String id, 'email': final String email},
     }) {
       _access = access;
-      final refresh = json['refreshToken'];
+      final refresh = said['refreshToken'];
       if (refresh is String) await _link.store.write(_refresh, refresh);
       _app.device.prefs[_signedIn] = {'id': id, 'email': email};
       _app.device.savePrefs();
@@ -383,6 +416,7 @@ class AccountController extends ChangeNotifier {
     _opened = false;
     other = null;
     trouble = null;
+    oneRoute.forget();
     _app.device.prefs.remove(_signedIn);
     _app.device.savePrefs();
     await _link.store.write(_refresh, null);
@@ -411,7 +445,7 @@ class AccountController extends ChangeNotifier {
   Future<AccountTrouble?> _do(String path, Map<String, Object?> body) async {
     try {
       final answer = await _send('POST', path, jsonEncode(body));
-      return answer.status < 300 ? null : _said(answer);
+      return answer.status < 300 ? null : said(answer);
     } on AccountFailed catch (error) {
       return error.what;
     }
@@ -470,9 +504,9 @@ class AccountController extends ChangeNotifier {
   Future<(List<CloudRoute>, String?)> routes({String? after}) async {
     final query = after == null ? '' : '?after=${Uri.encodeQueryComponent(after)}';
     final answer = await _send('GET', '/v1/private-routes/$query');
-    final json = answer.status == 200 ? _json(answer) : null;
-    if (json is! Map) throw const AccountFailed(AccountTrouble.server);
-    final items = json['items'], next = json['nextCursor'];
+    final page = answer.status == 200 ? json(answer) : null;
+    if (page is! Map) throw const AccountFailed(AccountTrouble.server);
+    final items = page['items'], next = page['nextCursor'];
     if (items is! List) throw const AccountFailed(AccountTrouble.server);
     return (
       [for (final item in items) ?CloudRoute.read(item)],
