@@ -9,8 +9,10 @@ import 'dart:io';
 
 import 'package:fittin/app/account.dart';
 import 'package:fittin/app/account_strings.dart';
+import 'package:fittin/app/demo_account.dart';
 import 'package:fittin/app/demo_server.dart';
 import 'package:fittin/app/ids.dart';
+import 'package:fittin/app/preview.dart';
 import 'package:fittin/bridge/channel.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
@@ -629,4 +631,98 @@ void main() {
       t.stop();
     });
   });
+
+  for (final language in ['en', 'zh']) {
+    testWidgets('every state fits 320 px at 1.3 times the text: $language', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final link = DemoLink(AccountPreview.twice);
+      final app = await Harness.start(
+        tester,
+        language: language,
+        size: phones['320x640']!,
+        demo: Demo.next,
+        link: link,
+      );
+      final account = app.state.account, server = link.server;
+      await tester.runAsync(() => link.fill(app.core, app.device, language));
+      await tester.runAsync(account.sync);
+      await app.settle();
+
+      /// The whole page, screen by screen: an overflow is an error by itself.
+      Future<void> look(String where) async {
+        final list = find.byType(Scrollable).last;
+        for (var i = 0; i < 12; i++) {
+          expectTargets(tester, where);
+          final position = tester.state<ScrollableState>(list).position;
+          if (position.pixels >= position.maxScrollExtent) break;
+          position.jumpTo((position.pixels + 420).clamp(0, position.maxScrollExtent));
+          await tester.pump();
+        }
+        tester.state<ScrollableState>(list).position.jumpTo(0);
+        await tester.pump();
+      }
+
+      Future<void> page(String key, {bool sheet = false}) async {
+        await app.show(find.byKey(Key(key)));
+        await app.tap(find.byKey(Key(key)));
+        await app.settle(frames: const Duration(milliseconds: 800));
+        if (sheet) {
+          expectTargets(tester, key);
+        } else {
+          await look(key);
+        }
+      }
+
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await app.settle(frames: const Duration(milliseconds: 800));
+      }
+
+      await app.openTab('me');
+      await page('me-account');
+      await page('conflicts');
+      final rows = find.byWidgetPredicate(
+        (widget) => switch (widget.key) {
+          ValueKey<String>(:final value) => value.startsWith('conflict-'),
+          _ => false,
+        },
+      );
+      expect(rows, findsNWidgets(3), reason: 'a set, a note and a gym');
+      for (final row in rows.evaluate().toList()) {
+        await page((row.widget.key! as ValueKey<String>).value, sheet: true);
+        await back();
+      }
+      await back();
+      await page('cloud-routes');
+      await page('route-cardio-record:0', sheet: true);
+      await back();
+      await back();
+      await page('device-demo-tablet', sheet: true);
+      await back();
+      await page('delete-account', sheet: true);
+      await back();
+      for (final (state, change) in [
+        ('offline', () => server.offline = true),
+        ('broken', () => server.broken = const ServerAnswer(500, '')),
+        ('signed out elsewhere', server.signEverybodyOut),
+      ]) {
+        change();
+        await tester.runAsync(account.sync);
+        await app.settle();
+        await look(state);
+        server
+          ..offline = false
+          ..broken = null;
+      }
+      await tester.runAsync(account.signOut);
+      await app.settle();
+      await look('signed out');
+      await page('own-server', sheet: true);
+      await back();
+      await app.tapText(app.state.s.ac('create'));
+      await look('a new account');
+      account.close();
+    });
+  }
 }

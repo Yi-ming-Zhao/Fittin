@@ -8,15 +8,15 @@ use fittin_engine::run::{
     self, Change, DayRef, Event, NoRack, Proposal, ProposalId, Replay, State, Timed, Timeline,
     max_of, next_day, plan_day,
 };
-use fittin_plan::program::{AtEnd, Day, MaxSource, Program, Week};
+use fittin_plan::program::{AtEnd, Day, Drop, MaxSource, Program, Week};
 use fittin_store::runs::Run;
 
 use crate::convert::{bad, core_day_place, day_place, reps, role, target, weight};
 use crate::last_time::{Sought, work_of};
 use crate::numbers::minutes;
 use crate::wire::{
-    DayCard, DayPlace, Failure, Home, MaxView, PlannedDay, PlannedSet, PlannedSlot, ProgramCard,
-    ProposalView, ReleasedDay, RunView,
+    DayCard, DayPlace, DropSet, Failure, Home, MaxView, PlannedDay, PlannedSet, PlannedSlot,
+    ProgramCard, ProposalView, ReleasedDay, RunView,
 };
 use crate::{Core, Shown};
 
@@ -177,7 +177,8 @@ impl Core {
             open.extend(self.workout_card(&row.id, &shown)?);
         }
         let recent = self.history_shown(None, RECENT, &shown)?;
-        let trends = self.trends(running.as_ref(), &shown)?;
+        let program = running.as_ref().map(|running| running.program.as_ref());
+        let trends = self.trends(&self.milestone_ids(program, &shown)?, &shown)?;
         Ok(Home { settings: self.settings()?, run, open, recent, trends })
     }
 
@@ -299,7 +300,20 @@ pub(crate) fn planned_set(
         rpe: set.rpe.map(fittin_core::Rpe::value),
         optional: set.optional,
         target: target(equipment, &set.target),
+        drops: drop_sets(set.target.weight(), &set.drops, equipment),
     }
+}
+
+/// What follows a set with this weight, as the program wants it.
+pub(crate) fn drop_sets(
+    set: Option<Weight>,
+    drops: &[Drop],
+    equipment: Option<&fittin_core::Equipment>,
+) -> Vec<DropSet> {
+    let equipment = equipment.map(|equipment| equipment as &dyn fittin_core::Loads);
+    let weights = run::drop_weights(set, drops, equipment);
+    let sets = weights.into_iter().zip(drops);
+    sets.map(|(made, drop)| DropSet { weight: made.map(weight), reps: drop.reps }).collect()
 }
 
 pub(crate) fn card(

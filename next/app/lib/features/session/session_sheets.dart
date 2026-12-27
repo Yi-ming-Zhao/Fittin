@@ -1,14 +1,11 @@
-/// The sheets of the session: the exercises, the menus, last time, notes, choosing an
-/// exercise, and the questions before finishing and discarding.
+/// The sheets of the session: the exercises and the menu of one, last time, notes, and the
+/// questions before finishing and discarding.
 library;
-
-import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
 import '../../app/state.dart';
-import '../../app/strings.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/set_sheets.dart';
@@ -17,55 +14,6 @@ import '../../widgets/set_words.dart';
 import 'session_screen.dart';
 
 // ---- Menus ----
-
-/// The ⋯ of the workout.
-Future<void> showWorkoutMenu(BuildContext context, SessionState state) {
-  final s = context.appRead.s;
-  final view = state.view;
-  if (view == null) return Future.value();
-  final now = state.current;
-  return showMenuSheet(
-    context,
-    title: s.t('menu'),
-    eyebrow: workoutTitle(s, view.title),
-    lines: now == null ? _workoutLines(s, state, view) : setLines(s, state, now),
-    more: [if (now != null) (s.ss('menuWorkout'), _workoutLines(s, state, view))],
-    lead: now == null ? null : '${s.ss('menuSet')} · ${setLabel(s, now.entry, now.set)}',
-    bottom: StatefulBuilder(
-      builder: (context, redraw) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Eyebrow(s.ss('menuMode')),
-          const SizedBox(height: Space.x3),
-          FittinSegmented<LogMode>(
-            value: state.mode,
-            options: [(LogMode.card, s.ss('modeCard')), (LogMode.classic, s.ss('modeClassic'))],
-            onChanged: (mode) {
-              state.setMode(mode);
-              redraw(() {});
-            },
-          ),
-          const SizedBox(height: Space.x2),
-          Text(
-            s.ss(state.mode == LogMode.card ? 'modeCardSub' : 'modeClassicSub'),
-            style: context.type.label.copyWith(color: context.tokens.fgMuted),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-List<MenuLine> _workoutLines(Strings s, SessionState state, WorkoutView view) => [
-  menuLine(Icons.add_rounded, s.t('addExercise'), state.addExercise),
-  menuLine(
-    Icons.sticky_note_2_outlined,
-    s.t('workoutNote'),
-    state.note,
-    sub: view.note.isEmpty ? null : view.note,
-  ),
-  menuLine(Icons.delete_outline_rounded, s.t('discardWorkout'), state.discard, danger: true),
-];
 
 Future<void> showExerciseMenu(BuildContext context, SessionState state, String entryId) {
   final s = context.appRead.s;
@@ -98,46 +46,6 @@ Future<void> showExerciseMenu(BuildContext context, SessionState state, String e
   );
 }
 
-/// The menu of one set, by holding its row in the classic list.
-Future<void> showSetMenu(BuildContext context, SessionState state, String setId) {
-  final s = context.appRead.s;
-  final view = state.view;
-  final found = view == null ? null : findSet(view, setId);
-  if (found == null) return Future.value();
-  return showMenuSheet(
-    context,
-    title: setLabel(s, found.entry, found.set),
-    eyebrow: found.entry.exercise.name,
-    lines: setLines(s, state, found),
-  );
-}
-
-List<MenuLine> setLines(Strings s, SessionState state, Found found) {
-  final (:entry, :set) = found;
-  return [
-    if (set.planned != null)
-      menuLine(Icons.info_outline_rounded, s.t('whyWeight'), () => state.showWhyOf(set.id)),
-    menuLine(
-      Icons.sticky_note_2_outlined,
-      s.t(set.note.isEmpty ? 'addSetNote' : 'setNote'),
-      () => state.note(set: set.id),
-      sub: set.note.isEmpty ? null : set.note,
-    ),
-    menuLine(Icons.add_rounded, s.t('addSetAfter'), () => state.addSet(entry.id, after: set.id)),
-    if (set.done != null)
-      menuLine(Icons.remove_done_rounded, s.t('markNotDone'), () => state.clearSet(set.id))
-    else if (isSkipped(set))
-      menuLine(Icons.undo_rounded, s.t('unskipEx'), () => state.unskipSet(set.id)),
-    if (set.planned == null)
-      menuLine(
-        Icons.delete_outline_rounded,
-        s.t('removeSet'),
-        () => state.removeSet(set.id),
-        danger: true,
-      ),
-  ];
-}
-
 // ---- The exercises ----
 
 /// Every exercise of the workout with how far it is: tap to go there, ⋯ for the rest.
@@ -151,74 +59,85 @@ Future<void> showExercises(BuildContext context, SessionState state) {
   );
 }
 
-class _Exercises extends StatelessWidget {
+class _Exercises extends StatefulWidget {
   const _Exercises({required this.state, required this.sheet});
 
   final SessionState state;
   final BuildContext sheet;
 
   @override
+  State<_Exercises> createState() => _ExercisesState();
+}
+
+class _ExercisesState extends State<_Exercises> {
+  /// The order as it was dragged, before the core has it.
+  late final _order = [for (final entry in widget.state.view!.entries) entry.id];
+
+  @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final view = state.view;
-    if (view == null) return const SizedBox.shrink();
+    final state = widget.state;
+    final view = state.view!;
     final now = state.shownEntry;
-    void close() => Navigator.of(sheet).pop();
+    void close() => Navigator.of(widget.sheet).pop();
+    final entries = [for (final id in _order) ?findEntry(view, id)];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
-          child: ListView.separated(
+          child: ReorderableListView.builder(
             shrinkWrap: true,
             padding: EdgeInsets.zero,
-            itemCount: view.entries.length,
-            separatorBuilder: (_, _) => const SizedBox(height: Space.x2),
+            buildDefaultDragHandles: false,
+            proxyDecorator: (child, _, _) => Material(
+              type: MaterialType.transparency,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.tokens.surfaceHi,
+                  borderRadius: BorderRadius.circular(Radii.card),
+                ),
+                child: child,
+              ),
+            ),
+            onReorderItem: (from, to) {
+              if (to == from) return;
+              final id = _order[from];
+              setState(() => _order.insert(to, _order.removeAt(from)));
+              state.moveTo(id, to);
+            },
+            itemCount: entries.length,
             itemBuilder: (context, i) {
-              final entry = view.entries[i];
-              return _ExerciseRow(
-                entry: entry,
-                group: groupLabel(view, entry),
-                current: entry.id == now?.id,
-                onTap: () {
-                  close();
-                  state.openExercise(entry.id);
-                },
-                onMenu: () {
-                  close();
-                  showExerciseMenu(state.context, state, entry.id);
-                },
+              final entry = entries[i];
+              return Padding(
+                key: ValueKey(entry.id),
+                padding: const EdgeInsets.symmetric(vertical: Space.x1),
+                child: _ExerciseRow(
+                  entry: entry,
+                  index: entries.length > 1 ? i : null,
+                  group: groupLabel(view, entry),
+                  current: entry.id == now?.id,
+                  onTap: () {
+                    close();
+                    state.openExercise(entry.id);
+                  },
+                  onMenu: () {
+                    close();
+                    showExerciseMenu(state.context, state, entry.id);
+                  },
+                ),
               );
             },
           ),
         ),
-        const SizedBox(height: Space.x4),
-        Row(
-          children: [
-            if (now != null && !now.skipped) ...[
-              Expanded(
-                child: SecondaryButton(
-                  icon: Icons.swap_horiz_rounded,
-                  label: s.ss('replaceShort'),
-                  onPressed: () {
-                    close();
-                    state.swap(now.id);
-                  },
-                ),
-              ),
-              const SizedBox(width: Space.x2),
-            ],
-            Expanded(
-              child: SecondaryButton(
-                icon: Icons.add_rounded,
-                label: s.ss('addShort'),
-                onPressed: () {
-                  close();
-                  state.addExercise();
-                },
-              ),
-            ),
-          ],
+        const SizedBox(height: Space.x3),
+        SecondaryButton(
+          icon: Icons.add_rounded,
+          label: s.t('addExercise'),
+          onPressed: () {
+            close();
+            state.addExercise();
+          },
         ),
       ],
     );
@@ -228,6 +147,7 @@ class _Exercises extends StatelessWidget {
 class _ExerciseRow extends StatelessWidget {
   const _ExerciseRow({
     required this.entry,
+    required this.index,
     required this.group,
     required this.current,
     required this.onTap,
@@ -235,6 +155,10 @@ class _ExerciseRow extends StatelessWidget {
   });
 
   final EntryView entry;
+
+  /// Its place in the list, for the handle; null when there is nothing to change places
+  /// with.
+  final int? index;
   final String? group;
   final bool current;
   final VoidCallback onTap;
@@ -262,6 +186,19 @@ class _ExerciseRow extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (index case final index?)
+            ReorderableDragStartListener(
+              index: index,
+              child: Semantics(
+                label: s.ss('dragHandle', {'name': entry.exercise.name}),
+                child: SizedBox(
+                  key: Key('drag-${entry.id}'),
+                  width: Targets.min,
+                  height: Targets.gym,
+                  child: Icon(Icons.drag_handle_rounded, size: 20, color: t.fgFaint),
+                ),
+              ),
+            ),
           Expanded(
             child: Pressable(
               key: Key('exercise-${entry.id}'),
@@ -271,7 +208,7 @@ class _ExerciseRow extends StatelessWidget {
               semanticLabel: '${s.ss('jumpTo', {'name': entry.exercise.name})}, $done/$all',
               excludeChildSemantics: true,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, 0, Space.x3),
+                padding: EdgeInsets.fromLTRB(index == null ? Space.x4 : 0, Space.x3, 0, Space.x3),
                 child: Row(
                   children: [
                     Expanded(
@@ -446,155 +383,6 @@ class _NoteState extends State<_Note> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// An exercise from the core's list, or a new one by the name typed.
-Future<ExerciseName?> pickExercise(
-  BuildContext context, {
-  required String title,
-  String? info,
-  String? leaveOut,
-}) => showFittinSheet<ExerciseName>(
-  context,
-  title: title,
-  tall: true,
-  builder: (_) => _ExercisePicker(info: info, leaveOut: leaveOut),
-);
-
-class _ExercisePicker extends StatefulWidget {
-  const _ExercisePicker({required this.info, required this.leaveOut});
-
-  final String? info;
-  final String? leaveOut;
-
-  @override
-  State<_ExercisePicker> createState() => _ExercisePickerState();
-}
-
-class _ExercisePickerState extends State<_ExercisePicker> {
-  final _search = TextEditingController();
-  List<ExerciseName>? _found;
-  Timer? _wait;
-  int _asked = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _find('');
-  }
-
-  @override
-  void dispose() {
-    _wait?.cancel();
-    _search.dispose();
-    super.dispose();
-  }
-
-  void _changed(String text) {
-    _wait?.cancel();
-    _wait = Timer(const Duration(milliseconds: 150), () => _find(text));
-  }
-
-  Future<void> _find(String text) async {
-    final app = context.appRead;
-    final asked = ++_asked;
-    final cards = await app.attempt(() => app.core.exercises(text.trim()));
-    final found = cards?.map((card) => ExerciseName(id: card.id, name: card.name)).toList();
-    if (found != null && mounted && asked == _asked) setState(() => _found = found);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final t = context.tokens;
-    final type = context.type;
-    final typed = _search.text.trim();
-    final found = (_found ?? const <ExerciseName>[]).where((e) => e.id != widget.leaveOut).toList();
-    final exact = found.any((e) => e.name.toLowerCase() == typed.toLowerCase());
-    Widget row(String label, VoidCallback onTap, {IconData? icon}) => Pressable(
-      onTap: onTap,
-      haptic: Haptic.selection,
-      pressedScale: 1,
-      semanticLabel: label,
-      excludeChildSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: Targets.gym),
-        padding: const EdgeInsets.symmetric(horizontal: Space.x1),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: t.divider, width: hairline(context)),
-          ),
-        ),
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 20, color: t.accent),
-              const SizedBox(width: Space.x3),
-            ],
-            Expanded(
-              child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: type.body),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.info != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.x3),
-            child: Text(widget.info!, style: type.label.copyWith(color: t.fgDim)),
-          ),
-        TextField(
-          key: const Key('exercise-search'),
-          controller: _search,
-          style: type.body,
-          onChanged: (text) {
-            setState(() {});
-            _changed(text);
-          },
-          decoration: InputDecoration(
-            hintText: s.t('searchEx'),
-            prefixIcon: Icon(Icons.search_rounded, color: t.fgMuted),
-          ),
-        ),
-        const SizedBox(height: Space.x2),
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              if (typed.isNotEmpty && !exact)
-                row(
-                  s.t('newExercise', {'name': typed}),
-                  () =>
-                      Navigator.of(context)
-                          .pop(ExerciseName(id: ownExerciseId(typed), name: typed)),
-                  icon: Icons.add_rounded,
-                ),
-              if (_found == null)
-                for (var i = 0; i < 6; i++)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: Space.x5),
-                    child: Skeleton(height: 14),
-                  )
-              else if (found.isEmpty && typed.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(Space.x6),
-                  child: Text(
-                    s.t('noMatch'),
-                    textAlign: TextAlign.center,
-                    style: type.body.copyWith(color: t.fgMuted),
-                  ),
-                ),
-              for (final exercise in found)
-                row(exercise.name, () => Navigator.of(context).pop(exercise)),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

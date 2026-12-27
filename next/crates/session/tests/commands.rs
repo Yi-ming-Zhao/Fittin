@@ -442,6 +442,7 @@ fn a_free_workout_starts_empty() {
                 finished_at: None,
                 discarded_at: None,
                 source: None,
+                title: String::new(),
                 entries: vec![],
                 note: String::new(),
                 undo: None,

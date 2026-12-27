@@ -52,11 +52,13 @@ abstract class Response {
       case 40: return ResponseData.load(deserializer);
       case 41: return ResponseBackupContents.load(deserializer);
       case 42: return ResponseExport.load(deserializer);
-      case 43: return ResponseAccount.load(deserializer);
-      case 44: return ResponseOtherAccount.load(deserializer);
-      case 45: return ResponseServerCall.load(deserializer);
-      case 46: return ResponseSynced.load(deserializer);
-      case 47: return ResponseConflicts.load(deserializer);
+      case 43: return ResponseProgress.load(deserializer);
+      case 44: return ResponseExerciseProgress.load(deserializer);
+      case 45: return ResponseMilestoneFeed.load(deserializer);
+      case 46: return ResponseVolume.load(deserializer);
+      case 47: return ResponseMuscleLoad.load(deserializer);
+      case 48: return ResponseWorkSets.load(deserializer);
+      case 49: return ResponseTrainingDays.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -2616,26 +2618,26 @@ class ResponseExport extends Response {
 }
 
 @immutable
-class ResponseAccount extends Response {
-  const ResponseAccount({
+class ResponseProgress extends Response {
+  const ResponseProgress({
     required this.value,
   }) : super();
 
-  static ResponseAccount load(BinaryDeserializer deserializer) {
+  static ResponseProgress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ResponseAccount(
-      value: AccountView.deserialize(deserializer),
+    final instance = ResponseProgress(
+      value: Progress.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final AccountView value;
+  final Progress value;
 
-  ResponseAccount copyWith({
-    AccountView? value,
+  ResponseProgress copyWith({
+    Progress? value,
   }) {
-    return ResponseAccount(
+    return ResponseProgress(
       value: value ?? this.value,
     );
   }
@@ -2652,7 +2654,7 @@ class ResponseAccount extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseAccount
+    return other is ResponseProgress
       && value == other.value;
   }
 
@@ -2670,31 +2672,31 @@ class ResponseAccount extends Response {
       return true;
     }());
 
-    return fullString ?? 'ResponseAccount';
+    return fullString ?? 'ResponseProgress';
   }
 }
 
 @immutable
-class ResponseOtherAccount extends Response {
-  const ResponseOtherAccount({
+class ResponseExerciseProgress extends Response {
+  const ResponseExerciseProgress({
     required this.value,
   }) : super();
 
-  static ResponseOtherAccount load(BinaryDeserializer deserializer) {
+  static ResponseExerciseProgress load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ResponseOtherAccount(
-      value: OtherAccount.deserialize(deserializer),
+    final instance = ResponseExerciseProgress(
+      value: ExerciseProgress.deserialize(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final OtherAccount value;
+  final ExerciseProgress value;
 
-  ResponseOtherAccount copyWith({
-    OtherAccount? value,
+  ResponseExerciseProgress copyWith({
+    ExerciseProgress? value,
   }) {
-    return ResponseOtherAccount(
+    return ResponseExerciseProgress(
       value: value ?? this.value,
     );
   }
@@ -2711,7 +2713,7 @@ class ResponseOtherAccount extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseOtherAccount
+    return other is ResponseExerciseProgress
       && value == other.value;
   }
 
@@ -2729,31 +2731,31 @@ class ResponseOtherAccount extends Response {
       return true;
     }());
 
-    return fullString ?? 'ResponseOtherAccount';
+    return fullString ?? 'ResponseExerciseProgress';
   }
 }
 
 @immutable
-class ResponseServerCall extends Response {
-  const ResponseServerCall({
+class ResponseMilestoneFeed extends Response {
+  const ResponseMilestoneFeed({
     required this.value,
   }) : super();
 
-  static ResponseServerCall load(BinaryDeserializer deserializer) {
+  static ResponseMilestoneFeed load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = ResponseServerCall(
-      value: ServerCall.deserialize(deserializer),
+    final instance = ResponseMilestoneFeed(
+      value: TraitHelpers.deserializeVectorMilestone(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
   }
 
-  final ServerCall value;
+  final List<Milestone> value;
 
-  ResponseServerCall copyWith({
-    ServerCall? value,
+  ResponseMilestoneFeed copyWith({
+    List<Milestone>? value,
   }) {
-    return ResponseServerCall(
+    return ResponseMilestoneFeed(
       value: value ?? this.value,
     );
   }
@@ -2761,7 +2763,7 @@ class ResponseServerCall extends Response {
   void serialize(BinarySerializer serializer) {
     serializer.increaseContainerDepth();
     serializer.serializeVariantIndex(45);
-    value.serialize(serializer);
+    TraitHelpers.serializeVectorMilestone(value, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -2770,125 +2772,7 @@ class ResponseServerCall extends Response {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ResponseServerCall
-      && value == other.value;
-  }
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() {
-    String? fullString;
-
-    assert(() {
-      fullString = '$runtimeType('
-        'value: $value'
-        ')';
-      return true;
-    }());
-
-    return fullString ?? 'ResponseServerCall';
-  }
-}
-
-@immutable
-class ResponseSynced extends Response {
-  const ResponseSynced({
-    required this.value,
-  }) : super();
-
-  static ResponseSynced load(BinaryDeserializer deserializer) {
-    deserializer.increaseContainerDepth();
-    final instance = ResponseSynced(
-      value: Synced.deserialize(deserializer),
-    );
-    deserializer.decreaseContainerDepth();
-    return instance;
-  }
-
-  final Synced value;
-
-  ResponseSynced copyWith({
-    Synced? value,
-  }) {
-    return ResponseSynced(
-      value: value ?? this.value,
-    );
-  }
-
-  void serialize(BinarySerializer serializer) {
-    serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(46);
-    value.serialize(serializer);
-    serializer.decreaseContainerDepth();
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other.runtimeType != runtimeType) return false;
-
-    return other is ResponseSynced
-      && value == other.value;
-  }
-
-  @override
-  int get hashCode => value.hashCode;
-
-  @override
-  String toString() {
-    String? fullString;
-
-    assert(() {
-      fullString = '$runtimeType('
-        'value: $value'
-        ')';
-      return true;
-    }());
-
-    return fullString ?? 'ResponseSynced';
-  }
-}
-
-@immutable
-class ResponseConflicts extends Response {
-  const ResponseConflicts({
-    required this.value,
-  }) : super();
-
-  static ResponseConflicts load(BinaryDeserializer deserializer) {
-    deserializer.increaseContainerDepth();
-    final instance = ResponseConflicts(
-      value: TraitHelpers.deserializeVectorConflict(deserializer),
-    );
-    deserializer.decreaseContainerDepth();
-    return instance;
-  }
-
-  final List<Conflict> value;
-
-  ResponseConflicts copyWith({
-    List<Conflict>? value,
-  }) {
-    return ResponseConflicts(
-      value: value ?? this.value,
-    );
-  }
-
-  void serialize(BinarySerializer serializer) {
-    serializer.increaseContainerDepth();
-    serializer.serializeVariantIndex(47);
-    TraitHelpers.serializeVectorConflict(value, serializer);
-    serializer.decreaseContainerDepth();
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other.runtimeType != runtimeType) return false;
-
-    return other is ResponseConflicts
+    return other is ResponseMilestoneFeed
       && listEquals(value, other.value);
   }
 
@@ -2906,6 +2790,242 @@ class ResponseConflicts extends Response {
       return true;
     }());
 
-    return fullString ?? 'ResponseConflicts';
+    return fullString ?? 'ResponseMilestoneFeed';
+  }
+}
+
+@immutable
+class ResponseVolume extends Response {
+  const ResponseVolume({
+    required this.value,
+  }) : super();
+
+  static ResponseVolume load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseVolume(
+      value: TraitHelpers.deserializeVectorVolumeWeek(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<VolumeWeek> value;
+
+  ResponseVolume copyWith({
+    List<VolumeWeek>? value,
+  }) {
+    return ResponseVolume(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(46);
+    TraitHelpers.serializeVectorVolumeWeek(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseVolume
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseVolume';
+  }
+}
+
+@immutable
+class ResponseMuscleLoad extends Response {
+  const ResponseMuscleLoad({
+    required this.value,
+  }) : super();
+
+  static ResponseMuscleLoad load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseMuscleLoad(
+      value: MuscleLoad.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final MuscleLoad value;
+
+  ResponseMuscleLoad copyWith({
+    MuscleLoad? value,
+  }) {
+    return ResponseMuscleLoad(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(47);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseMuscleLoad
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseMuscleLoad';
+  }
+}
+
+@immutable
+class ResponseWorkSets extends Response {
+  const ResponseWorkSets({
+    required this.value,
+  }) : super();
+
+  static ResponseWorkSets load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseWorkSets(
+      value: TraitHelpers.deserializeVectorExerciseDay(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<ExerciseDay> value;
+
+  ResponseWorkSets copyWith({
+    List<ExerciseDay>? value,
+  }) {
+    return ResponseWorkSets(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(48);
+    TraitHelpers.serializeVectorExerciseDay(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseWorkSets
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseWorkSets';
+  }
+}
+
+@immutable
+class ResponseTrainingDays extends Response {
+  const ResponseTrainingDays({
+    required this.value,
+  }) : super();
+
+  static ResponseTrainingDays load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseTrainingDays(
+      value: TrainingDays.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final TrainingDays value;
+
+  ResponseTrainingDays copyWith({
+    TrainingDays? value,
+  }) {
+    return ResponseTrainingDays(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(49);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseTrainingDays
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseTrainingDays';
   }
 }

@@ -15,6 +15,7 @@ mod exercises;
 mod first_weights;
 mod form;
 mod gyms;
+mod history_tables;
 mod home;
 mod last_time;
 mod me;
@@ -22,12 +23,15 @@ mod numbers;
 mod place;
 mod program;
 mod programs;
-mod records;
+mod progress;
+mod review;
 mod start;
 mod sync;
+mod training;
 mod warm_ups;
 pub mod wire;
 mod workout;
+mod year;
 
 use std::sync::Arc;
 
@@ -41,6 +45,7 @@ pub use wire::{
 };
 
 use convert::{bad, core_weight, plates, weight};
+use numbers::offset_ms;
 use wire::Loaded;
 
 /// Milliseconds since 1970. Passed in because a browser has no system clock for Rust.
@@ -243,6 +248,36 @@ impl Core {
             Request::StartPreview { program, maxes, weights } => {
                 Response::StartPreview(self.start_preview(&program, &maxes, &weights)?)
             }
+            Request::Progress { offset_minutes } => {
+                Response::Progress(self.progress(offset_ms(offset_minutes)?)?)
+            }
+            Request::ExerciseProgress { exercise, offset_minutes } => Response::ExerciseProgress(
+                self.exercise_progress(&exercise, offset_ms(offset_minutes)?)?,
+            ),
+            Request::MilestoneFeed { offset_minutes } => {
+                Response::MilestoneFeed(self.milestone_feed(offset_ms(offset_minutes)?)?)
+            }
+            Request::MilestonesSeen { offset_minutes } => {
+                let offset = offset_ms(offset_minutes)?;
+                self.milestones_seen()?;
+                Response::MilestoneFeed(self.milestone_feed(offset)?)
+            }
+            Request::Volume { by, offset_minutes } => {
+                Response::Volume(self.volume(by, offset_ms(offset_minutes)?)?)
+            }
+            Request::MuscleLoad { days, offset_minutes } => {
+                Response::MuscleLoad(self.muscle_load(days, offset_ms(offset_minutes)?)?)
+            }
+            Request::WorkSets { exercise, workouts } => {
+                Response::WorkSets(self.work_sets(&exercise, &workouts)?)
+            }
+            Request::TrainingDays { offset_minutes } => {
+                Response::TrainingDays(self.training_days(offset_minutes)?)
+            }
+            Request::WorkoutsBetween { first, last, offset_minutes } => {
+                let offset = offset_ms(offset_minutes)?;
+                Response::History(self.workouts_between(first, last, offset)?)
+            }
             Request::Demo { now, offset_minutes } => {
                 Response::Home(self.demo(now, offset_minutes)?)
             }
@@ -353,7 +388,37 @@ impl Core {
             Request::SetWarmUps { exercise, on } => {
                 Response::Exercise(self.set_warm_ups(&exercise, on)?)
             }
-
+            Request::PreviewHistory { tables, offset_minutes } => {
+                Response::HistoryPreview(self.preview_history(&tables, offset_minutes)?)
+            }
+            Request::ImportHistory { tables, offset_minutes } => {
+                Response::HistoryPreview(self.import_history(&tables, offset_minutes)?)
+            }
+            Request::YearPlan { offset_minutes } => {
+                Response::YearPlan(self.year_plan(offset_minutes)?)
+            }
+            Request::PreviewYear { change, offset_minutes } => {
+                self.preview_year(&change, offset_minutes)?
+            }
+            Request::ChangeYear { change, offset_minutes } => {
+                self.change_year(&change, offset_minutes)?
+            }
+            Request::ReviewPeriod { first, last, only, offset_minutes } => Response::PeriodReview(
+                self.review_period(first, last, only.as_ref(), offset_minutes)?,
+            ),
+            Request::RelativeIntensity { first, last, only, max, at_least, offset_minutes } => {
+                Response::IntensityReview(self.relative_intensity(
+                    (first, last),
+                    &only,
+                    max,
+                    at_least,
+                    offset_minutes,
+                )?)
+            }
+            Request::ReviewQueue { show } => Response::ReviewQueue(self.review_queue(show)?),
+            Request::MarkReviewed { keys, show } => {
+                Response::ReviewQueue(self.mark_reviewed(keys.as_deref(), show)?)
+            }
             // Account and sync.
             Request::Account => Response::Account(self.account()?),
             Request::OpenAccount { account, device, device_name } => {

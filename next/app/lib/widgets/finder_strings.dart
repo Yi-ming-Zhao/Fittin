@@ -29,6 +29,8 @@ const finderEn = <String, String>{
   'noneCalled': 'Nothing found for “{name}”',
   'noneBody': 'Try another word, or fewer filters.',
   'addIt': 'Add it as your own',
+  'addNamed': 'Add “{name}” as your own',
+  'similar': 'Like this one',
   'errExercises': 'The exercises did not load',
 };
 
@@ -48,5 +50,7 @@ const finderZh = <String, String>{
   'noneCalled': '没有找到“{name}”',
   'noneBody': '换一个词，或减少筛选条件。',
   'addIt': '添加为自己的动作',
+  'addNamed': '添加“{name}”为自己的动作',
+  'similar': '类似的动作',
   'errExercises': '动作没有加载出来',
 };

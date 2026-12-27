@@ -2,6 +2,8 @@
 /// it is, and deleting it.
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/account_strings.dart';
@@ -54,8 +56,8 @@ class _DataScreenState extends State<DataScreen> {
       try {
         final kept = await app.device.shareFile(
           file.name,
-          file.text,
-          type: format is ExportFormatCsv ? 'text/csv' : 'application/json',
+          utf8.encode(file.text),
+          type: format is ExportFormatCsv ? 'text/csv;charset=utf-8' : 'application/json',
         );
         if (kept) app.say(app.s.ms(app.device.isWeb ? 'downloaded' : 'exported'));
       } on Object {

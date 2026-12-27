@@ -110,10 +110,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
+name = "fittin-analytics"
+version = "0.1.0"
+dependencies = [
+ "fittin-core",
+ "fittin-library",
+]
+
+[[package]]
 name = "fittin-api"
 version = "0.1.0"
 dependencies = [
  "bincode",
+ "fittin-analytics",
  "fittin-core",
  "fittin-engine",
  "fittin-library",
@@ -123,6 +132,7 @@ dependencies = [
  "fittin-store",
  "fittin-sync",
  "fittin-sync-protocol",
+ "fittin-tables",
  "serde",
  "serde-generate",
  "serde-reflection",
@@ -233,6 +243,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "fittin-tables"
+version = "0.1.0"
+dependencies = [
+ "fittin-core",
 ]
 
 [[package]]

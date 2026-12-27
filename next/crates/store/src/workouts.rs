@@ -98,25 +98,29 @@ impl Store {
     /// Saves a new workout with the commands it has. `false` when a workout with this id
     /// is there already; nothing is changed then.
     pub fn add_workout(&mut self, record: &Record) -> Result<bool> {
-        self.known.forget(&record.id);
+        Ok(self.add_workouts(std::slice::from_ref(record))? == 1)
+    }
+
+    /// Adds workouts, all of them or none. A workout whose id is there already is left as
+    /// it is. Gives how many were added.
+    pub fn add_workouts(&mut self, records: &[Record]) -> Result<usize> {
+        for record in records {
+            self.known.forget(&record.id);
+        }
         let tx = self.conn.transaction()?;
-        let added = tx.execute(
-            "INSERT INTO workouts (id, start, started_at_ms) VALUES (?1, ?2, ?3)
-             ON CONFLICT(id) DO NOTHING",
-            params![record.id, serde_json::to_string(&record.start)?, record.start.at],
-        )? == 1;
-        if added {
-            // A record with the same command twice is saved as it is read: once.
-            let mut kept = Record::new(record.id.clone(), record.start.clone());
-            for command in &record.commands {
-                if kept.push(command.clone()) {
-                    add_command(&tx, &record.id, command)?;
-                }
-            }
-            write_summary(&tx, &kept.workout())?;
+        let mut count = 0;
+        for record in records {
+            count += usize::from(add(&tx, record)?);
         }
         tx.commit()?;
-        Ok(added)
+        Ok(count)
+    }
+
+    /// Whether there is or was a workout with this id, also one that is purged.
+    pub fn has_workout_id(&self, id: &str) -> Result<bool> {
+        Ok(self.conn.query_row("SELECT count(*) FROM workouts WHERE id = ?1", [id], |row| {
+            row.get::<_, i64>(0)
+        })? > 0)
     }
 
     /// Saves one command of a workout, in one transaction.
@@ -204,4 +208,23 @@ impl Store {
         tx.commit()?;
         Ok(purged)
     }
+}
+
+fn add(tx: &rusqlite::Transaction<'_>, record: &Record) -> Result<bool> {
+    let added = tx.execute(
+        "INSERT INTO workouts (id, start, started_at_ms) VALUES (?1, ?2, ?3)
+         ON CONFLICT(id) DO NOTHING",
+        params![record.id, serde_json::to_string(&record.start)?, record.start.at],
+    )? == 1;
+    if added {
+        // A record with the same command twice is saved as it is read: once.
+        let mut kept = Record::new(record.id.clone(), record.start.clone());
+        for command in &record.commands {
+            if kept.push(command.clone()) {
+                add_command(tx, &record.id, command)?;
+            }
+        }
+        write_summary(tx, &kept.workout())?;
+    }
+    Ok(added)
 }

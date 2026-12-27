@@ -1,10 +1,12 @@
 /// Every component of DESIGN.md §3.
 library;
 
+export 'action_tile.dart';
 export 'big_num.dart';
 export 'bodyweight_glyph.dart';
 export 'canvas.dart';
 export 'card.dart';
+export 'charts/charts.dart';
 export 'chip.dart';
 export 'delta.dart';
 export 'dialog.dart';
@@ -25,11 +27,12 @@ export 'pressable.dart';
 export 'primary_button.dart';
 export 'progress_strip.dart';
 export 'rolling_number.dart';
-export 'rpe_chips.dart';
+export 'rpe_ruler.dart';
 export 'screen_header.dart';
 export 'secondary_button.dart';
 export 'section_label.dart';
 export 'segmented.dart';
+export 'session_dock.dart';
 export 'set_rail.dart';
 export 'settings_row.dart';
 export 'sheet.dart';

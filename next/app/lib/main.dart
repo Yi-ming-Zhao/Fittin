@@ -55,7 +55,7 @@ Future<void> main() async {
         prepare: demo == null
             ? null
             : () async {
-                await fillDemo(demo, core, device);
+                await fillDemo(demo, core);
                 await link!.fill(core, device, preview.language ?? language);
               },
       ),

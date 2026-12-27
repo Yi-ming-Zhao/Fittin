@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/plan", "crates/engine", "crates/session", "crates/library", "crates/look", "crates/sync-protocol", "crates/store", "crates/sync", "crates/api", "crates/ffi", "crates/web"]
+members = ["crates/core", "crates/plan", "crates/engine", "crates/session", "crates/library", "crates/look", "crates/analytics", "crates/sync-protocol", "crates/store", "crates/sync", "crates/tables", "crates/api", "crates/ffi", "crates/web"]
 exclude = ["spikes"]            # throwaway experiments, each with its own lock file
 
 [workspace.package]
@@ -16,7 +16,9 @@ fittin-plan = { path = "crates/plan" }
 fittin-engine = { path = "crates/engine" }
 fittin-session = { path = "crates/session" }
 fittin-library = { path = "crates/library" }
+fittin-tables = { path = "crates/tables" }
 fittin-look = { path = "crates/look" }
+fittin-analytics = { path = "crates/analytics" }
 fittin-store = { path = "crates/store" }
 fittin-sync = { path = "crates/sync" }
 fittin-sync-protocol = { path = "crates/sync-protocol" }

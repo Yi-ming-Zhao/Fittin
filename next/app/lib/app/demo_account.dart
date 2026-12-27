@@ -39,6 +39,7 @@ class DemoLink extends AccountLink {
     if (show == AccountPreview.out) return;
     final owner = show == AccountPreview.other ? server.add(_other, _password) : account;
     account.sessions['cookie'] = null;
+    await store.write('account.refresh', 'cookie');
     device.prefs['account'] = {'id': account.id, 'email': account.email};
 
     await core.openAccount(

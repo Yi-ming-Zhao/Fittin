@@ -1,11 +1,9 @@
 /// The classic list (1.6 "traditional", the 2.0 alpha's list): every set of the exercise as
-/// a row, and under them, always at the same place under the thumb, the steppers, the RPE
-/// and Done of the current one. The same commands and the same speed as the cards.
+/// a row, and under them, always at the same place under the thumb, a low card with the
+/// numbers, the steppers and the RPE of the current one. The same dock, commands and speed
+/// as the cards.
 library;
 
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -16,8 +14,8 @@ import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import 'rest.dart';
 import 'session_screen.dart';
-import 'session_sheets.dart';
 import 'set_card.dart';
+import 'set_sheet.dart';
 
 class ClassicList extends StatefulWidget {
   const ClassicList({
@@ -57,15 +55,6 @@ class _ClassicListState extends State<ClassicList> {
     });
   }
 
-  void _done(Found now) {
-    if (!widget.state.readyToLog(now)) {
-      unawaited(widget.state.askThenLog(now));
-      return;
-    }
-    HapticFeedback.lightImpact();
-    unawaited(widget.state.logCurrent());
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -82,77 +71,97 @@ class _ClassicListState extends State<ClassicList> {
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FittinCard(
-                  padding: const EdgeInsets.all(Space.x1),
-                  child: Column(
-                    children: [
-                      for (final (i, set) in entry.sets.indexed) ...[
-                        if (i > 0)
-                          Container(
-                            height: hairline(context),
-                            margin: const EdgeInsets.symmetric(horizontal: Space.x3),
-                            // The tint of the current row has edges of its own.
-                            color: set.id == now.set.id || entry.sets[i - 1].id == now.set.id
-                                ? t.divider.withValues(alpha: 0)
-                                : t.divider,
+          child: _FadeOut(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(side, Space.x2, side, Space.x5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FittinCard(
+                    padding: const EdgeInsets.all(Space.x1),
+                    child: Column(
+                      children: [
+                        for (final (i, set) in entry.sets.indexed) ...[
+                          if (i > 0)
+                            Container(
+                              height: hairline(context),
+                              margin: const EdgeInsets.symmetric(horizontal: Space.x3),
+                              // The tint of the current row has edges of its own.
+                              color: set.id == now.set.id || entry.sets[i - 1].id == now.set.id
+                                  ? t.divider.withValues(alpha: 0)
+                                  : t.divider,
+                            ),
+                          KeyedSubtree(
+                            key: set.id == now.set.id ? _currentRow : ValueKey(set.id),
+                            child: _SetRow(
+                              entry: entry,
+                              set: set,
+                              current: set.id == now.set.id,
+                              onTap: () => state.pick(set.id),
+                              onMenu: () {
+                                state.pick(set.id);
+                                showSetSheet(context, state);
+                              },
+                            ),
                           ),
-                        KeyedSubtree(
-                          key: set.id == now.set.id ? _currentRow : ValueKey(set.id),
-                          child: _SetRow(
-                            entry: entry,
-                            set: set,
-                            current: set.id == now.set.id,
-                            onTap: () => state.pick(set.id),
-                            onMenu: () => showSetMenu(context, state, set.id),
-                          ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: Space.x1),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextAction(
-                    icon: Icons.add_rounded,
-                    label: s.t('addSet'),
-                    onPressed: () => state.addSet(entry.id),
+                  const SizedBox(height: Space.x1),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextAction(
+                      icon: Icons.add_rounded,
+                      label: s.t('addSet'),
+                      onPressed: () => state.addSet(entry.id),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-        RestWatch(
-          workout: view.id,
-          builder: (context, rest, over) => GlassSurface(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.setCard)),
-            child: SetCardBody(
-              key: const Key('set-panel'),
-              dock: true,
-              state: state,
-              view: view,
-              found: now,
-              rpe: state.rpeOf(now.set),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: side),
+          child: RestWatch(
+            workout: view.id,
+            builder: (context, rest, phase) => SetFrame(
               rest: rest,
-              restOver: over,
-              last: rest == null ? null : findSet(view, rest.set) ?? doneBefore(view, now.set.id),
-              onDone: () => _done(now),
-              onSkip: () {
-                HapticFeedback.selectionClick();
-                unawaited(state.skipSet());
-              },
+              child: SetCardBody(
+                key: const Key('set-panel'),
+                panel: true,
+                state: state,
+                view: view,
+                found: now,
+                rest: rest,
+                phase: phase,
+              ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+/// The list ends softly above the card, which floats over it.
+class _FadeOut extends StatelessWidget {
+  const _FadeOut({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ShaderMask(
+    blendMode: BlendMode.dstIn,
+    shaderCallback: (box) => LinearGradient(
+      begin: Alignment.bottomCenter,
+      end: Alignment.topCenter,
+      colors: const [Colors.transparent, Colors.black],
+      stops: [0, (Space.x5 / box.height).clamp(0.0, 1.0)],
+    ).createShader(box),
+    child: child,
+  );
 }
 
 /// "1" (a warm-up: "W1"), the numbers of the set, RPE and tick once it is done. What the

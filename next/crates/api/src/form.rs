@@ -5,9 +5,9 @@
 use fittin_core::{Ratio, Rpe};
 use fittin_library::Found;
 use fittin_plan::program::{
-    self as plan, AtEnd, Block, Day, Exercise, GroupProblem, Lift, Load, MaxChange, MaxSource,
-    Part, Place, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Text, Then, Track, Week, What,
-    When, check as limits, check,
+    self as plan, AtEnd, Block, Day, Drop, DropLoad, Exercise, GroupProblem, Lift, Load, MaxChange,
+    MaxSource, Part, Place, Program, Rule, SetGroup, Sets, Slot, Stage, Start, Text, Then, Track,
+    Week, What, When, check as limits, check,
 };
 
 use crate::Shown;
@@ -15,9 +15,10 @@ use crate::convert::{core_reps, core_role, core_unit, reps, role, weight};
 use crate::exercises::text;
 use crate::program::conditions;
 use crate::wire::{
-    ActionForm, BlockForm, Condition, DayForm, EditText, GroupForm, LiftForm, LiftMaxForm,
-    LoadForm, ProgramFault, ProgramForm, ProgramPart, ProgramPlace, ProgramProblem, ReviewForm,
-    RuleForm, SlotForm, StageForm, StartForm, TrackForm, WeekForm, WeekKind, Weight,
+    ActionForm, BlockForm, Condition, DayForm, DropForm, DropLoadForm, EditText, GroupForm,
+    LiftForm, LiftMaxForm, LoadForm, ProgramFault, ProgramForm, ProgramPart, ProgramPlace,
+    ProgramProblem, ReviewForm, RuleForm, SlotForm, StageForm, StartForm, TrackForm, WeekForm,
+    WeekKind, Weight,
 };
 
 // ---- Program to form ----
@@ -156,6 +157,20 @@ pub(crate) fn group_form(group: &SetGroup) -> GroupForm {
                 LoadForm::BackOff { percent: share.rest().map_or(0.0, Ratio::as_percent) }
             }
             Load::OfWorking(share) => LoadForm::OfWorking { percent: share.as_percent() },
+        },
+        drops: group.drops.iter().map(drop_form).collect(),
+    }
+}
+
+pub(crate) fn drop_form(drop: &Drop) -> DropForm {
+    DropForm {
+        reps: drop.reps,
+        load: match drop.load {
+            // As with a back-off, a share above the whole is shown as nothing less.
+            DropLoad::OfBefore(share) => {
+                DropLoadForm::Less { percent: share.rest().map_or(0.0, Ratio::as_percent) }
+            }
+            DropLoad::Fixed(fixed) => DropLoadForm::Fixed { weight: weight(fixed) },
         },
     }
 }
@@ -378,17 +393,26 @@ impl Read<'_> {
                     LoadForm::Open => Load::Open,
                     LoadForm::Fixed { weight } => Load::Fixed(self.weight(at, weight)),
                     LoadForm::OfMax { percent } => Load::OfMax(self.percent(at, percent)),
-                    LoadForm::BackOff { percent } => Load::OfTopSet(self.back_off(at, percent)),
+                    LoadForm::BackOff { percent } => Load::OfTopSet(self.rest(at, percent)),
                     LoadForm::OfWorking { percent } => Load::OfWorking(self.percent(at, percent)),
                 },
                 rpe: form.rpe.map(|rpe| self.rpe(at, rpe)),
+                drops: form.drops.iter().map(|drop| self.drop(at, drop)).collect(),
             }
         });
         groups.collect()
     }
 
-    /// What is left of the top set.
-    fn back_off(&mut self, at: Place, less: f64) -> Ratio {
+    fn drop(&mut self, at: Place, form: &DropForm) -> Drop {
+        let load = match form.load {
+            DropLoadForm::Less { percent } => DropLoad::OfBefore(self.rest(at, percent)),
+            DropLoadForm::Fixed { weight } => DropLoad::Fixed(self.weight(at, weight)),
+        };
+        Drop { reps: form.reps, load }
+    }
+
+    /// What is left when a weight is this much less.
+    fn rest(&mut self, at: Place, less: f64) -> Ratio {
         Ratio::percent(less).and_then(Ratio::rest).unwrap_or_else(|| {
             self.add(at, ProgramFault::Percent);
             Ratio::percent(90.0).expect("a share")
@@ -504,6 +528,8 @@ pub(crate) fn group_fault(problem: GroupProblem) -> ProgramFault {
         GroupProblem::ZeroShare => ProgramFault::Percent,
         GroupProblem::BackOffNotLighter => ProgramFault::BackOffNotLighter,
         GroupProblem::UpToWithoutRpe => ProgramFault::UntilNeedsRpe,
+        GroupProblem::TooManyDrops => ProgramFault::Drops { most: plan::sets::MAX_DROPS as u32 },
+        GroupProblem::DropNotLighter => ProgramFault::DropNotLighter,
     }
 }
 
@@ -869,6 +895,8 @@ mod tests {
             (GroupProblem::ZeroShare, F::Percent),
             (GroupProblem::BackOffNotLighter, F::BackOffNotLighter),
             (GroupProblem::UpToWithoutRpe, F::UntilNeedsRpe),
+            (GroupProblem::TooManyDrops, F::Drops { most: 20 }),
+            (GroupProblem::DropNotLighter, F::DropNotLighter),
         ];
         let group = group.map(|(problem, fault)| (What::Group(problem), fault));
         let parts = [

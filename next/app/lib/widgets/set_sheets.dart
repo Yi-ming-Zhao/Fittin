@@ -27,31 +27,17 @@ Future<void> showMenuSheet(
   required String title,
   String? eyebrow,
   required List<MenuLine> lines,
-  List<(String, List<MenuLine>)> more = const [],
-  String? lead,
-  Widget? bottom,
 }) => showFittinSheet<void>(
   context,
   title: title,
   eyebrow: eyebrow,
   builder: (sheet) => SingleChildScrollView(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (lead != null) ...[Eyebrow(lead), const SizedBox(height: Space.x3)],
-        _MenuLines(sheet: sheet, lines: lines),
-        for (final (title, lines) in more) ...[
-          SectionLabel(title, top: Space.x5),
-          _MenuLines(sheet: sheet, lines: lines),
-        ],
-        if (bottom != null) ...[const SizedBox(height: Space.x5), bottom],
-      ],
-    ),
+    child: MenuLines(sheet: sheet, lines: lines),
   ),
 );
 
-class _MenuLines extends StatelessWidget {
-  const _MenuLines({required this.sheet, required this.lines});
+class MenuLines extends StatelessWidget {
+  const MenuLines({super.key, required this.sheet, required this.lines});
 
   final BuildContext sheet;
   final List<MenuLine> lines;
@@ -168,6 +154,7 @@ Future<double?> showRepsPad(
   double? value,
   required String unit,
   List<QuickValue> quick = const [],
+  String? doneLabel,
 }) => showFittinSheet<double>(
   context,
   title: title,
@@ -179,7 +166,7 @@ Future<double?> showRepsPad(
       unit: unit,
       message: message,
       quick: quick,
-      doneLabel: context.appRead.s.t('set'),
+      doneLabel: doneLabel ?? context.appRead.s.t('set'),
       onDone: (text) => Navigator.of(sheet).pop(double.tryParse(text)),
       onQuick: (value) => Navigator.of(sheet).pop(value),
     ),

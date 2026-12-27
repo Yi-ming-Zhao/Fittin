@@ -89,20 +89,20 @@ class DemoServer implements Transport {
         final email = json['email']! as String, password = json['password']! as String;
         if (accounts.containsKey(email)) return _no(409, 'email_in_use');
         if (password.length < 10) return _no(400, 'invalid_password');
-        return _signedIn(add(email, password));
+        return _signedIn(add(email, password), headers);
       case '/v1/auth/sign-in':
         final account = accounts[json['email']];
         if (account == null || account.password != json['password']) {
           return _no(401, 'invalid_credentials');
         }
-        return _signedIn(account);
+        return _signedIn(account, headers);
       case '/v1/auth/refresh':
         final token = json['refreshToken'];
         for (final account in accounts.values) {
           // Without one it is a browser, whose cookie says who it is.
           final old = token ?? account.sessions.keys.lastOrNull;
           if (!account.sessions.containsKey(old)) continue;
-          return _signedIn(account, device: account.sessions.remove(old));
+          return _signedIn(account, headers, device: account.sessions.remove(old));
         }
         return _no(401, 'session_revoked');
     }
@@ -145,13 +145,14 @@ class DemoServer implements Transport {
     return _no(404, 'not_found');
   }
 
-  ServerAnswer _signedIn(DemoAccount account, {String? device}) {
+  ServerAnswer _signedIn(DemoAccount account, Map<String, String> headers, {String? device}) {
     final access = 'access-${++_tokens}', refresh = 'refresh-$_tokens';
     account.sessions[refresh] = device;
     _access[access] = refresh;
     return _say(200, {
       'accessToken': access,
-      'refreshToken': refresh,
+      // A browser gets it as a cookie.
+      if (headers['X-Fittin-Auth-Platform'] != 'web') 'refreshToken': refresh,
       'user': {'id': account.id, 'email': account.email},
     });
   }
