@@ -241,3 +241,39 @@ fn a_spreadsheet_and_columns_the_lifter_chose() {
     let far = Request::PreviewHistory { tables: vec![sheet], offset_minutes: 10_000 };
     refused(core.answer(far));
 }
+
+/// A workout of 1.x had no id in its table: of one minute there is only one.
+#[test]
+fn a_workout_of_the_same_minute_as_one_that_is_there_is_left_out() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0)]);
+    // On 18 December 2025 at 19:33:20 in UTC.
+    train(&mut core, "w1", 0);
+    let table = "date,exercise,kg,reps\n\
+        2025-12-18 19:33,Squat,60,5\n\
+        2025-12-18 19:34,Bench Press,60,5\n";
+    let found = preview(&mut core, vec![text(table)]);
+    assert_eq!(counts(&found), (1, 0, 1));
+    assert_eq!(found.kept[0].lines[0].name, "Squat");
+}
+
+#[test]
+fn a_time_zone_in_a_table_goes_before_that_of_the_lifter() {
+    let mut core = core();
+    let table = "date,exercise,kg,reps\n2025-03-01T21:00+09:00,Squat,60,5\n";
+    let tables = vec![text(table)];
+    let found = answer(&mut core, Request::PreviewHistory { tables, offset_minutes: 60 });
+    assert_eq!(found.added[0].started_at, MARCH);
+}
+
+#[test]
+fn what_was_seen_in_a_set_is_kept_and_whether_it_was_left_out() {
+    let mut core = core();
+    let table = "date,exercise,kg,reps,rir,equipment,status\n\
+        2025-03-01,Leg Press,200,10,2,Seat 4,\n\
+        2025-03-01,Leg Press,200,10,,,skipped\n";
+    let found = import(&mut core, vec![text(table)]);
+    let sets = workout(&mut core, &found.added[0].id).entries.remove(0).sets;
+    assert_eq!((sets[0].observed.left, sets[0].observed.setup.as_str()), (Some(2), "Seat 4"));
+    assert_eq!((sets[0].skipped, sets[1].skipped), (false, true));
+}

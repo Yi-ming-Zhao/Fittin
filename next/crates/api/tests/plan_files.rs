@@ -8,6 +8,7 @@ use fittin_api::wire::{
     Date, DateOrder, DayPlace, Failure, HistoryTable, LoadForm, PlanTable, Reps, Request, Response,
     Role, SlotForm, TableContent, TableField, TableProblem,
 };
+use fittin_plan::program::{AtEnd, SetGroup, Slot, Stage, Start, Text, Track, sets};
 
 fn read(core: &mut Core, text: &str) -> PlanTable {
     let table = HistoryTable {
@@ -199,4 +200,78 @@ fn an_event_needs_a_day_that_is_there_and_a_date_of_the_calendar() {
     }
     let refused = ask(FIRST, Date { day: 30, ..date });
     assert!(matches!(refused, Response::Failed(Failure::BadRequest { .. })));
+}
+
+#[test]
+fn the_next_sets_of_an_exercise_do_not_have_to_say_its_note_again() {
+    let plan = read(
+        &mut core(),
+        "exercise,sets,reps,kg,note\nSquat,1,5,100,slow\nSquat,3,5,80,\nSquat,1,5,60,slow\n",
+    );
+    let slots = &plan.days[0].slots;
+    assert_eq!((slots.len(), slots[0].groups.len()), (1, 3));
+}
+
+#[test]
+fn a_page_has_the_sets_of_a_slot_or_those_its_track_starts_with() {
+    let stage = |groups: &str| Stage {
+        id: "only".into(),
+        name: String::new(),
+        translations: Default::default(),
+        groups: sets::parse(groups).unwrap(),
+        rules: vec![],
+    };
+    let track = |id: &str, stages| Track { id: id.into(), start: Start::Ask, stages };
+    let on = |track: &str, name: &str, own: Vec<SetGroup>| Slot {
+        track: Some(track.into()),
+        sets: own,
+        ..slot(track, name, "squat", "1x1", vec![])
+    };
+    let mut program = program(
+        "p",
+        vec![block("", vec![vec![vec![slot("squat", "Squat", "squat", "1x1", vec![])]]], &[])],
+        AtEnd::Finish,
+    );
+    program.tracks = vec![
+        track("squat", vec![stage("3x5 w"), stage("6x2 w")]),
+        track("bench_press", vec![stage("4x8 w")]),
+    ];
+    let day = &mut program.blocks[0].weeks[0].days[0];
+    day.name = Text::default();
+    day.slots = vec![
+        on("squat", "Squat", vec![]),
+        on("bench_press", "Bench Press", vec![]),
+        on("squat", "Squat", sets::parse("2x10 w").unwrap()),
+    ];
+    let dir = TempDir::new("page");
+    let mut core = core_with(&dir, &program, &[]);
+    let lines = |page: &str| {
+        let lines = page.split("<li>").skip(1).map(|line| line.split("</li>").next().unwrap());
+        lines.map(str::to_string).collect::<Vec<_>>()
+    };
+    let page = text(&mut core, Request::ProgramPage { id: "p".into() });
+    assert_eq!(lines(&page), ["Squat: 3x5 w", "Bench Press: 4x8 w", "Squat: 2x10 w"]);
+    assert!(page.contains("<h2>Block 1</h2><h3>Week 1</h3><h4>Day 1</h4>"), "{page}");
+    // What has no name is numbered in the language of the app.
+    core.answer(Request::SetLanguage { language: "zh".into() });
+    let page = text(&mut core, Request::ProgramPage { id: "p".into() });
+    assert!(page.contains("<h2>第 1 阶段</h2><h3>第 1 周</h3><h4>第 1 天</h4>"), "{page}");
+}
+
+#[test]
+fn a_line_of_the_calendar_is_as_long_as_it_can_be() {
+    let mut core = core();
+    let id = "user-program:long".to_string();
+    let Response::ProgramForm(mut form) = core.answer(Request::ProgramForm { id: None }) else {
+        panic!("no form")
+    };
+    form.name.text = "Long".into();
+    form.blocks[0].weeks[0].days = read(&mut core, "exercise,sets,reps,kg\nSquat,3,5,100\n").days;
+    form.blocks[0].weeks[0].days[0].name.text = "x".repeat(80);
+    let saved = core.answer(Request::SaveProgram { form, new_id: id.clone(), as_copy: false });
+    assert!(matches!(saved, Response::SavedProgram(_)), "{saved:?}");
+    let date = Date { year: 2026, month: 12, day: 31 };
+    let event = text(&mut core, Request::DayEvent { id, at: FIRST, date });
+    let name = event.lines().find(|line| line.starts_with("SUMMARY")).unwrap();
+    assert_eq!(name.len(), 75, "{event}");
 }

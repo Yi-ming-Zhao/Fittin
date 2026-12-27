@@ -242,3 +242,13 @@ fn today_is_the_day_it_is_for_the_lifter() {
     assert_eq!(today(&mut core, -300), date(12, 17));
     refused(core.answer(Request::YearPlan { offset_minutes: 10_000 }));
 }
+
+#[test]
+fn a_phase_is_over_the_day_after_its_last_one() {
+    let mut core = core();
+    let phase = add("p", date(12, 17), PhaseContent::Days { days: 1 });
+    assert_eq!(spans(&change(&mut core, phase)), [("Phase p", date(12, 17), date(12, 17), 1)]);
+    assert!(!plan(&mut core).phases[0].over);
+    set_clock(START + DAY);
+    assert!(plan(&mut core).phases[0].over);
+}

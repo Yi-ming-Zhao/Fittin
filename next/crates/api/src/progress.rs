@@ -13,7 +13,7 @@ use fittin_analytics::{
 use fittin_core::{Mass, OneRepMaxFormula};
 use fittin_library::Found;
 use fittin_plan::program::{Exercise, Role};
-use fittin_session::Workout;
+use fittin_session::{Status, Workout};
 
 use crate::convert::{bad, formula, ms, share, weight};
 use crate::numbers::{difference, drops_volume, timed, total};
@@ -171,7 +171,7 @@ impl Core {
         workout: &Workout,
         shown: &Shown,
     ) -> Result<Vec<NewRecord>, Failure> {
-        if workout.finished_at.is_none() || workout.discarded_at.is_some() {
+        if workout.status() != Status::Finished {
             return Ok(Vec::new());
         }
         let finished = self.finished(i64::MIN)?;

@@ -192,6 +192,8 @@ class _PlanTextState<T> extends State<PlanText<T>> {
       ('code2', s.es('code2Says')),
       ('code3', s.es('code3Says')),
       ('code4', s.es('code4Says')),
+      ('code11', s.es('code11Says')),
+      ('code12', s.es('code12Says')),
       ('code5', s.es('code5Says')),
       ('code6', s.es('code6Says')),
       ('code7', s.es('code7Says')),
@@ -290,7 +292,7 @@ class TextKeys extends StatelessWidget {
 
   final CodeText controller;
 
-  static const _keys = ['x', '%', '@', '-', '+', ', ', 'wu ', 'w', 'kg', ' > '];
+  static const _keys = ['x', '%', '@', '-', '/', '+', ', ', 'wu ', 'w', 'kg', ' > '];
 
   @override
   Widget build(BuildContext context) {

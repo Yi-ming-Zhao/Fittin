@@ -283,6 +283,15 @@ fn without_such_a_set_the_one_rep_max_is_used() {
     assert_eq!(found.1, Some(kg(105.0)));
 }
 
+/// A failed attempt can have an RPE too.
+#[test]
+fn a_set_without_a_single_rep_shows_nothing() {
+    let dir = TempDir::new("review-failed");
+    let mut core = core_of(&dir, &tracks(vec![("barbell_row", ASK, "3x1 w")]));
+    lift(&mut core, "w1", "barbell_row", &[(kg(60.0), 5, None), (kg(140.0), 0, Some(5.0))]);
+    assert_eq!(suggested(&asked(&mut core)[0].2).done.weight, Some(kg(60.0)));
+}
+
 #[test]
 fn an_estimate_for_ten_reps_is_as_sure_as_one_for_five() {
     let dir = TempDir::new("review-ten");

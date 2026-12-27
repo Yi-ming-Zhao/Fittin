@@ -295,11 +295,15 @@ String whyText(Strings s, Load load) {
       'pct': percent(share),
       'max': weightText(max),
     }),
-    WhyPercentOfTopSet(:final share, :final topSet) => s.t(pick('whyTop'), {
-      ...values,
-      'pct': percent(share),
-      'base': weightText(topSet),
-    }),
+    WhyPercentOfTopSet(:final share, :final topSet, :final rpe) => s.t(
+      pick(rpe == null ? 'whyTop' : 'whyTopRated'),
+      {
+        ...values,
+        if (rpe != null) 'rpe': number(rpe),
+        'pct': percent(share),
+        'base': weightText(topSet),
+      },
+    ),
     WhyStep(:final last, :final by, :final heavier) => s.t(pick(heavier ? 'whyUp' : 'whyDown'), {
       ...values,
       'last': weightText(last),

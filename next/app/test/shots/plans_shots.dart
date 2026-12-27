@@ -1,4 +1,5 @@
 import 'package:fittin/app/preview.dart';
+import 'package:fittin/bridge/core.dart';
 import 'package:fittin/features/plans/editor/editor_api.dart';
 import 'package:fittin/features/plans/editor/editor_strings.dart';
 import 'package:fittin/features/plans/plan_editor_screen.dart';
@@ -168,6 +169,69 @@ void main() {
     await s.app.settle(frames: const Duration(milliseconds: 1000));
     await s.app.tapKey('plan-more');
     await s.picture('7-more');
+  });
+
+  shots('back-offs', demo: Demo.empty, (s) async {
+    final app = s.app;
+    await app.openTab('plans');
+    await app.tapKey('plan-new');
+    await s.tester.enterText(find.byKey(const Key('plan-name')), 'Heavy day');
+    await app.settle();
+    await app.tapKey('day-card-1');
+    await app.tap(find.text(app.state.s.es('asText')).last);
+    await s.tester.enterText(
+      find.byKey(const Key('plan-text')),
+      '${app.state.s.zh ? '深蹲' : 'Squat'}: 1x1 200kg, 4x3 -10%, 2x5 150kg',
+    );
+    await app.settle();
+    await app.tap(find.text(app.state.s.es('asList')).last);
+    await app.tapKey('slot-card-1');
+    await app.tapKey('cell-1-sets');
+    await app.tapKey('row-options');
+    await s.picture('1-options');
+    await app.tapKey('row-rated');
+    await app.tapKey('rated-switch');
+    await s.picture('2-sheet');
+    await app.closeSheet();
+    await app.tapKey('cell-2-sets');
+    await app.tapKey('row-options');
+    await app.tapKey('row-rated');
+    await app.tapKey('rated-switch');
+    await app.closeSheet();
+    await app.tapKey('keys-hide');
+    await s.picture('3-table');
+    await app.tapText(app.state.s.es('asText'));
+    await s.picture('4-text', tall: 1000);
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    await s.picture('5-day');
+    app.state.navigator.currentState!.pop();
+    await app.settle();
+    await app.tapKey('editor-save');
+    final home = await s.tester.runAsync(() async {
+      final own = (await app.core.programs()).singleWhere((program) => !program.builtin);
+      return app.core.startRun(id: 'run', program: own.id, maxes: const []);
+    });
+    app.state.navigator.currentState!.popUntil((route) => route.isFirst);
+    app.state.showHome(home!);
+    await app.settle();
+    await app.openTab('today');
+    await app.tapKey('start-day');
+    final sets = [...app.session.view!.entries.single.sets.where((set) => set.role is RoleWork)];
+    await s.tester.runAsync(
+      () => app.session.send(
+        (_) => [
+          ChangeRecord(
+            set: sets.first.id,
+            done: DoneSet(weight: sets.first.aimWeight, reps: 1, rpe: 9),
+          ),
+        ],
+      ),
+    );
+    app.session.pick(sets[1].id);
+    await app.settle();
+    await app.tapKey('prescribed');
+    await s.picture('6-why');
   });
 
   shots('plan-changes', (s) async {

@@ -55,7 +55,8 @@ pub fn map(route: &Route, zoom: Option<u32>) -> Option<Map> {
         (WIDTH / 2.0 + x * size, HEIGHT / 2.0 + (y - middle.1) * size)
     };
     let inside = |(x, y): Place| {
-        (MARGIN..=WIDTH - MARGIN).contains(&x) && (MARGIN..=HEIGHT - MARGIN).contains(&y)
+        let (right, down) = (x - WIDTH / 2.0, y - HEIGHT / 2.0);
+        right.abs() <= WIDTH / 2.0 - MARGIN && down.abs() <= HEIGHT / 2.0 - MARGIN
     };
     let shows_all = |zoom: &u32| route.points().all(|point| inside(place(point, *zoom)));
     let zoom = match zoom {

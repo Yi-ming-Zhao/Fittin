@@ -3,6 +3,7 @@
 
 mod common;
 
+use common::forms::save_sled;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
@@ -228,11 +229,12 @@ fn an_exercise_says_when_it_was_done_last_and_which_programs_have_it() {
     assert!(fresh.programs.iter().all(|program| !program.active && !program.days.is_empty()));
 
     start_run(&mut core, "r", GZCLP, Some(100.0));
-    // Days 0 and 2 have the squat; on day 0 it is the main lift.
+    // Day 0 has the squat, day 2 does not.
     train(&mut core, "w1", 0);
     train(&mut core, "w2", 2);
     skip(&mut core, "w3", 1);
     let squat = used(&mut core, "squat");
+    assert_eq!(squat.workouts, 1);
     let program = &squat.programs[0];
     assert!(program.active && program.id == GZCLP, "{squat:?}");
     assert!(program.days.contains(&"Squat Focus".to_string()), "{program:?}");
@@ -280,6 +282,8 @@ fn an_exercise_says_when_it_was_done_last_and_which_programs_have_it() {
     assert_eq!((last.workout.as_str(), last.sets), ("w4", vec![done(5)]));
     assert_eq!(last.at, clock());
     refused(core.answer(Request::ExerciseUse { id: "nobody_knows".into() }));
+    save_sled(&mut core, "user-exercise:sled");
+    assert_eq!(used(&mut core, "user-exercise:sled").programs, [], "no program has it");
 }
 
 // ---- All data ----
@@ -319,6 +323,11 @@ fn the_data_is_counted_without_what_is_open() {
     let found = data(&mut core);
     assert_eq!((found.workouts, found.sets), (2, all as u32));
     assert_eq!(found.first_at, Some(START + DAY));
+    assert_eq!(found.exercises, 0);
+    save_sled(&mut core, "user-exercise:sled");
+    assert_eq!(data(&mut core).exercises, 1);
+    core.answer(Request::DeleteExercise { id: "user-exercise:sled".into() });
+    assert_eq!(data(&mut core).exercises, 0);
 }
 
 #[test]
