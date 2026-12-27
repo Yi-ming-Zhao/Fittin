@@ -136,6 +136,7 @@ fn made(form: &GymForm, before: Option<&GymDoc>) -> Result<Made, Failure> {
         items: BTreeMap::new(),
         kinds: BTreeMap::new(),
         exercises: BTreeMap::new(),
+        setups: before.map(|before| before.setups.clone()).unwrap_or_default(),
     };
     if let Some(before) = before {
         let kept = before.items.iter().filter(|(id, item)| !in_form(id, item));
@@ -208,7 +209,7 @@ fn made(form: &GymForm, before: Option<&GymDoc>) -> Result<Made, Failure> {
                 GymProblem::TooMany
             }
             GymError::Rack { .. } => GymProblem::Plates,
-            wrong @ (GymError::Id(_) | GymError::NoSuchItem(_)) => {
+            wrong @ (GymError::Id(_) | GymError::Setup(_) | GymError::NoSuchItem(_)) => {
                 return Err(bad(wrong.to_string()));
             }
         },
@@ -330,6 +331,26 @@ impl Core {
             self.store.set_setting(ACTIVE, id, now)?;
         }
         Ok(Response::Gyms(self.gyms()?))
+    }
+
+    /// How the lifter sets up for an exercise where they train now. The usual gym is saved
+    /// with it, like any other change to it.
+    pub(crate) fn note_setup(&mut self, exercise: &str, text: &str) -> Result<(), Failure> {
+        let StoredGym { id, gym, .. } = self.active_gym()?;
+        let mut doc = gym.doc().clone();
+        if text.is_empty() {
+            doc.setups.remove(exercise);
+        } else {
+            doc.setups.insert(exercise.to_string(), text.to_string());
+        }
+        if doc == *gym.doc() {
+            return Ok(());
+        }
+        let gym = Gym::new(doc).map_err(|error| bad(error.to_string()))?;
+        let now = self.now_ms();
+        self.store.save_gym(&id, &gym, now)?;
+        self.store.set_setting(ACTIVE, &id, now)?;
+        Ok(())
     }
 
     pub(crate) fn use_gym(&mut self, id: &str) -> Result<Vec<GymView>, Failure> {

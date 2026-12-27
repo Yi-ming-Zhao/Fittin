@@ -921,6 +921,26 @@ class SessionState extends State<SessionScreen> {
     if (next != null) app.say(s.t('noteSaved'));
   }
 
+  /// How the lifter sets up for an exercise, for every workout in this gym.
+  Future<void> setup(String entryId) async {
+    final view = this.view;
+    final entry = view == null ? null : findEntry(view, entryId);
+    if (entry == null) return;
+    final text = await askSetup(context, name: entry.exercise.name, text: entry.setup);
+    if (text == null || text == entry.setup) return;
+    await _saveSetup(view!.id, entryId, text);
+  }
+
+  /// In turn with the commands, so an answer never shows an older workout.
+  Future<void> _saveSetup(String workout, String entry, String text) =>
+      _queue = _queue.then((_) async {
+        final next = await app.attempt(
+          () => app.core.saveSetup(workout: workout, entry: entry, text: text),
+          retry: again(() => unawaited(_saveSetup(workout, entry, text))),
+        );
+        if (next != null && mounted) setState(() => view = next);
+      });
+
   Future<void> swap(String entryId) async {
     final s = app.s;
     final view = this.view;

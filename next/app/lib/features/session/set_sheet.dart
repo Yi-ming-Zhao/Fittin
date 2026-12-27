@@ -166,6 +166,20 @@ class _SetSheet extends StatelessWidget {
               ),
             ],
           ),
+          if (entry != null) ...[
+            const SizedBox(height: Space.x4),
+            MenuLines(
+              sheet: sheet,
+              lines: [
+                menuLine(
+                  Icons.tune_rounded,
+                  s.ss('setup'),
+                  () => state.setup(entry.id),
+                  sub: entry.setup.isEmpty ? s.ss('setupSub') : entry.setup,
+                ),
+              ],
+            ),
+          ],
           if (told != null) ...[
             SectionLabel(
               done ? s.ss('menuSet') : s.ss('justDone', {'set': setLabel(s, told.entry, told.set)}),

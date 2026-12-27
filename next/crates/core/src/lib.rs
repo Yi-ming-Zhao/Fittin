@@ -12,6 +12,7 @@ pub mod plates;
 pub mod rack;
 pub mod rounding;
 pub mod rpe;
+pub mod sleeve;
 pub mod units;
 pub mod unusual;
 pub mod warmup;

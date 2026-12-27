@@ -221,6 +221,7 @@ Plates _plates(Weight bar, List<(double, int)> perSide, {bool bothSides = true})
         count: count,
       ),
   ],
+  overSleeve: false,
 );
 
 // ---- Type and colour ----

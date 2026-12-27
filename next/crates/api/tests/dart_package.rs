@@ -287,6 +287,7 @@ fn plates() -> wire::Plates {
             PlateCount { plate: kg(20.0), count: 2 },
             PlateCount { plate: kg(1.25), count: 1 },
         ],
+        over_sleeve: false,
     }
 }
 
@@ -653,6 +654,7 @@ fn workout_view() -> wire::WorkoutView {
         last_time_other_day: false,
         own_rest: Some(150),
         sets_next: Some(0.85),
+        setup: "Rack 14, seat 4".into(),
     };
     wire::WorkoutView {
         id: "w1".into(),

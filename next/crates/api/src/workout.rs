@@ -265,6 +265,27 @@ impl Core {
         Ok(())
     }
 
+    pub(crate) fn save_setup(
+        &mut self,
+        workout: &str,
+        entry: &str,
+        text: &str,
+    ) -> Result<(), Failure> {
+        let Some(record) = self.store.workout(workout)? else {
+            return Err(bad(format!("there is no workout {workout}")));
+        };
+        let workout = record.workout();
+        // A finished one shows the gym it was done in.
+        if workout.status() != session::Status::Open {
+            return Err(bad("the workout is not open"));
+        }
+        let Some(entry) = workout.entries.iter().find(|known| known.id == entry) else {
+            return Err(bad(format!("the workout has no entry {entry}")));
+        };
+        let exercise = self.shown()?.known_id(&entry.exercise);
+        self.note_setup(&exercise, text.trim())
+    }
+
     /// The lifter's own rests for the exercises that come into the workout with these
     /// changes, as changes to go with them.
     fn own_rests(&self, changes: &[session::Change]) -> Result<Vec<session::Change>, Failure> {
@@ -582,6 +603,10 @@ impl Core {
                         sets_next(&running.program, source.day, slot, stages.get(&slot)?.as_deref())
                     })
                     .map(share),
+                setup: place
+                    .setup(&shown.known_id(&entry.exercise))
+                    .unwrap_or_default()
+                    .to_string(),
             }
         });
         let ignored =

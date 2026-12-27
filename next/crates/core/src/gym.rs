@@ -22,6 +22,8 @@ pub const MAX_NAME: usize = 80;
 pub const MAX_ID: usize = 64;
 pub const MAX_ITEMS: usize = 60;
 pub const MAX_EXERCISES: usize = 2000;
+/// Characters of a setup: "Rack 14, safeties 6, seat 4".
+pub const MAX_SETUP: usize = 80;
 
 /// The id of the bar in a gym made by [`Gym::standard`].
 pub const STANDARD_BAR: &str = "bar";
@@ -88,6 +90,9 @@ pub struct GymDoc {
     /// weights are not rounded here.
     #[serde(default)]
     pub exercises: BTreeMap<String, Option<String>>,
+    /// How the lifter sets a machine or rack up here, by the exercise's id: "Seat 4".
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub setups: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -102,6 +107,8 @@ pub enum GymError {
     ItemName(String),
     #[error("item `{item}`: {error}")]
     Rack { item: String, error: RackError },
+    #[error("the setup of `{0}` needs 1 to {MAX_SETUP} characters")]
+    Setup(String),
     #[error("there is no item `{0}`")]
     NoSuchItem(String),
 }
@@ -125,7 +132,10 @@ impl Gym {
         if !is_name(&doc.name) {
             return Err(GymError::Name);
         }
-        if doc.items.len() > MAX_ITEMS || doc.exercises.len() > MAX_EXERCISES {
+        if doc.items.len() > MAX_ITEMS
+            || doc.exercises.len() > MAX_EXERCISES
+            || doc.setups.len() > MAX_EXERCISES
+        {
             return Err(GymError::TooMany);
         }
         let mut equipment = BTreeMap::new();
@@ -148,8 +158,13 @@ impl Gym {
             };
             equipment.insert(id.clone(), made);
         }
-        if let Some(exercise) = doc.exercises.keys().find(|id| !is_id(id)) {
+        if let Some(exercise) = doc.exercises.keys().chain(doc.setups.keys()).find(|id| !is_id(id))
+        {
             return Err(GymError::Id(exercise.clone()));
+        }
+        let is_setup = |text: &str| !text.trim().is_empty() && text.chars().count() <= MAX_SETUP;
+        if let Some((exercise, _)) = doc.setups.iter().find(|(_, text)| !is_setup(text)) {
+            return Err(GymError::Setup(exercise.clone()));
         }
         let used = doc.kinds.values().chain(doc.exercises.values().flatten());
         if let Some(missing) = used.into_iter().find(|id| !doc.items.contains_key(*id)) {
@@ -174,6 +189,7 @@ impl Gym {
             items: BTreeMap::from([(STANDARD_BAR.to_string(), bar)]),
             kinds: BTreeMap::from([(Kind::Barbell, STANDARD_BAR.to_string())]),
             exercises: BTreeMap::new(),
+            setups: BTreeMap::new(),
         })
     }
 
@@ -203,6 +219,11 @@ impl Gym {
             Some(chosen) => chosen.as_deref(),
             None => self.doc.kinds.get(&kind?).map(String::as_str),
         }
+    }
+
+    /// How the lifter sets up for `exercise` here.
+    pub fn setup(&self, exercise: &str) -> Option<&str> {
+        self.doc.setups.get(exercise).map(String::as_str)
     }
 
     /// What `exercise` is loaded with here. See [`Gym::item_for`].

@@ -81,6 +81,7 @@ class ExerciseHeader extends StatelessWidget {
             onSelect: entry.skipped ? null : (i) => state.pick(entry.sets[i].id),
             sets: [for (final one in entry.sets) _rail(s, one, one.id == set?.id)],
           ),
+        if (entry.setup.isNotEmpty) _Line(entry.setup, icon: Icons.tune_rounded),
         if (entry.hint.isNotEmpty) _Line(entry.hint),
         if (entry.setsNext case final share?)
           _Line(

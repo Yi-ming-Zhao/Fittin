@@ -22,6 +22,7 @@ class EntryView {
     required this.lastTimeOtherDay,
     this.ownRest,
     this.setsNext,
+    required this.setup,
   });
 
   static EntryView deserialize(BinaryDeserializer deserializer) {
@@ -45,6 +46,7 @@ class EntryView {
       lastTimeOtherDay: deserializer.deserializeBool(),
       ownRest: TraitHelpers.deserializeOptionU32(deserializer),
       setsNext: TraitHelpers.deserializeOptionF64(deserializer),
+      setup: deserializer.deserializeString(),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -77,6 +79,7 @@ class EntryView {
   final bool lastTimeOtherDay;
   final int? ownRest;
   final double? setsNext;
+  final String setup;
 
   EntryView copyWith({
     String? id,
@@ -97,6 +100,7 @@ class EntryView {
     bool? lastTimeOtherDay,
     int? Function()? ownRest,
     double? Function()? setsNext,
+    String? setup,
   }) {
     return EntryView(
       id: id ?? this.id,
@@ -117,6 +121,7 @@ class EntryView {
       lastTimeOtherDay: lastTimeOtherDay ?? this.lastTimeOtherDay,
       ownRest: ownRest == null ? this.ownRest : ownRest(),
       setsNext: setsNext == null ? this.setsNext : setsNext(),
+      setup: setup ?? this.setup,
     );
   }
 
@@ -140,6 +145,7 @@ class EntryView {
     serializer.serializeBool(lastTimeOtherDay);
     TraitHelpers.serializeOptionU32(ownRest, serializer);
     TraitHelpers.serializeOptionF64(setsNext, serializer);
+    serializer.serializeString(setup);
     serializer.decreaseContainerDepth();
   }
 
@@ -172,7 +178,8 @@ class EntryView {
       && lastTimeAt == other.lastTimeAt
       && lastTimeOtherDay == other.lastTimeOtherDay
       && ownRest == other.ownRest
-      && setsNext == other.setsNext;
+      && setsNext == other.setsNext
+      && setup == other.setup;
   }
 
   @override
@@ -195,6 +202,7 @@ class EntryView {
         lastTimeOtherDay,
         ownRest,
         setsNext,
+        setup,
       );
 
   @override
@@ -220,7 +228,8 @@ class EntryView {
         'lastTimeAt: $lastTimeAt, '
         'lastTimeOtherDay: $lastTimeOtherDay, '
         'ownRest: $ownRest, '
-        'setsNext: $setsNext'
+        'setsNext: $setsNext, '
+        'setup: $setup'
         ')';
       return true;
     }());

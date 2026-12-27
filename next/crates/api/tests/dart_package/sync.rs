@@ -50,6 +50,14 @@ pub fn requests() -> Vec<(&'static str, Request)> {
             "check-weight",
             Request::CheckWeight { workout: "w1".into(), set: "e1s1".into(), typed: kg(250.0) },
         ),
+        (
+            "save-setup",
+            Request::SaveSetup {
+                workout: "w1".into(),
+                entry: "e1".into(),
+                text: "Rack 14, seat 4".into(),
+            },
+        ),
     ]
 }
 

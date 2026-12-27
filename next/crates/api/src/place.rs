@@ -46,6 +46,11 @@ impl Place {
         }
     }
 
+    /// How the lifter sets up here for an exercise, by its id in the library.
+    pub(crate) fn setup(&self, exercise: &str) -> Option<&str> {
+        self.gym.setup(exercise)
+    }
+
     /// What the exercise is loaded with here. `None`: its weights are not rounded.
     pub(crate) fn equipment_for(&self, exercise: &Exercise) -> Option<&Equipment> {
         let loading = self.loading(exercise);

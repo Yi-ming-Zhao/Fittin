@@ -583,6 +583,11 @@ impl Core {
                 Response::WeightCheck(self.check_weight(&workout, &set, typed)?)
             }
 
+            Request::SaveSetup { workout, entry, text } => {
+                self.save_setup(&workout, &entry, &text)?;
+                Response::Workout(self.workout_view(&workout, None)?)
+            }
+
             // The private check-in.
             Request::CheckIn { day, offset_minutes } => {
                 Response::CheckIn(self.check_in(day, offset_minutes)?)

@@ -192,6 +192,7 @@ class SetCardBody extends StatelessWidget {
               child: _Stage(
                 drawing: (room) => _drawing(context, room)!,
                 onTap: shownPlates(set) == null ? null : () => showPlates(context, set),
+                tooMany: shownPlates(set)?.overSleeve ?? false,
               ),
             ),
           // Without a drawing the numbers have the room to themselves.
@@ -280,17 +281,20 @@ class SetCardBody extends StatelessWidget {
 
 /// The equipment in the middle of the room it has.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.drawing, required this.onTap});
+  const _Stage({required this.drawing, required this.onTap, required this.tooMany});
 
   final Widget Function(double room) drawing;
 
   /// For plates: which ones, and what changes since the last set.
   final VoidCallback? onTap;
 
+  /// The plates may not fit on the bar; the sheet behind the tap says more.
+  final bool tooMany;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => box.maxHeight < 50
-        ? const SizedBox.shrink()
+        ? (tooMany ? _said(context) : const SizedBox.shrink())
         : Pressable(
             key: const Key('drawing'),
             onTap: onTap,
@@ -298,16 +302,49 @@ class _Stage extends StatelessWidget {
             overlay: false,
             pressedScale: 0.99,
             tooltip: onTap == null ? null : context.s.ss('platesTitle'),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: box.maxWidth,
-                  child: Center(child: drawing(box.maxHeight)),
+            child: Stack(
+              children: [
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Center(child: drawing(box.maxHeight)),
+                    ),
+                  ),
                 ),
-              ),
+                if (tooMany)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      key: const Key('too-many-plates'),
+                      size: 20,
+                      color: context.tokens.warning,
+                      semanticLabel: context.s.ss('platesTooManyShort'),
+                    ),
+                  ),
+              ],
             ),
           ),
+  );
+
+  /// Without the bar the warning is said in words; the plates are behind the plan.
+  Widget _said(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      key: const Key('too-many-plates'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.warning_amber_rounded, size: 18, color: context.tokens.warning),
+        const SizedBox(width: Space.x1),
+        Text(
+          context.s.ss('platesTooManyShort'),
+          style: context.type.label.copyWith(color: context.tokens.fgMuted),
+        ),
+      ],
+    ),
   );
 }
 
