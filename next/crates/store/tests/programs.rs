@@ -81,3 +81,69 @@ fn a_small_change_deep_in_a_program_is_a_new_version() {
     assert_eq!(store.program("p", 1).unwrap().as_deref(), Some(&first));
     assert_eq!(store.program("p", 2).unwrap().as_deref(), Some(&second));
 }
+
+#[test]
+fn the_lifters_own_programs_are_listed_without_the_versions_that_runs_save() {
+    let dir = TempDir::new("own-programs");
+    let mut store = Store::open(dir.file("app.db")).unwrap();
+    let templates = fittin_plan::builtin::all().unwrap();
+    store.save_template(&templates[0], true, 1).unwrap();
+    // One that 1.x made and that was saved again since.
+    store.save_template(&templates[1], false, 1).unwrap();
+    assert_eq!(store.built_in_templates().unwrap(), [templates[0].id.clone()].into());
+    assert_eq!(store.own_programs().unwrap(), []);
+    store.save_program(&program(&templates[0].id), 5).unwrap();
+    assert_eq!(store.own_programs().unwrap(), []);
+    store.save_program(&program(&templates[1].id), 1).unwrap();
+    store.save_program(&program("b"), 2).unwrap();
+    store.save_program(&program("a"), 2).unwrap();
+    let old = templates[1].id.as_str();
+    let own = |store: &Store| store.own_programs().unwrap();
+    let list = |of: &[(&str, i64)]| -> Vec<(String, i64)> {
+        of.iter().map(|(id, version)| (id.to_string(), *version)).collect()
+    };
+    assert_eq!(own(&store), list(&[("a", 1), ("b", 1), (old, 1)]));
+    let mut changed = program("b");
+    changed.name = Text::plain("B");
+    store.save_program(&changed, 3).unwrap();
+    assert_eq!(own(&store), list(&[("b", 2), ("a", 1), (old, 1)]));
+}
+
+#[test]
+fn a_deleted_program_can_still_be_read_by_its_runs_and_comes_back_when_it_is_saved() {
+    let dir = TempDir::new("delete-program");
+    let mut store = Store::open(dir.file("app.db")).unwrap();
+    let first = program("p");
+    store.save_program(&first, 1).unwrap();
+    assert!(store.delete_program("p", 2).unwrap());
+    assert!(!store.delete_program("p", 3).unwrap());
+    assert!(!store.delete_program("q", 3).unwrap());
+    assert_eq!(store.own_programs().unwrap(), []);
+    assert_eq!(store.newest_program_version("p").unwrap(), None);
+    assert_eq!(store.program("p", 1).unwrap().as_deref(), Some(&first));
+    // Read from the file as well, not only from what is kept in memory.
+    let store_again = Store::open(dir.file("app.db")).unwrap();
+    assert_eq!(store_again.program("p", 1).unwrap().as_deref(), Some(&first));
+    drop(store_again);
+
+    assert_eq!(store.save_program(&first, 4).unwrap(), 1);
+    assert_eq!(store.own_programs().unwrap(), [("p".to_string(), 1)]);
+    store.delete_program("p", 5).unwrap();
+    let mut second = first.clone();
+    second.name = Text::plain("Second");
+    assert_eq!(store.save_program(&second, 6).unwrap(), 2);
+    assert_eq!(store.own_programs().unwrap(), [("p".to_string(), 2)]);
+}
+
+#[test]
+fn a_plan_of_1x_is_deleted_and_a_built_in_one_never() {
+    let dir = TempDir::new("delete-template");
+    let mut store = Store::open(dir.file("app.db")).unwrap();
+    let templates = fittin_plan::builtin::all().unwrap();
+    store.save_template(&templates[0], true, 1).unwrap();
+    store.save_template(&templates[1], false, 1).unwrap();
+    assert!(!store.delete_program(&templates[0].id, 2).unwrap());
+    assert!(store.delete_program(&templates[1].id, 2).unwrap());
+    let left: Vec<String> = store.template_names().unwrap().into_iter().map(|one| one.0).collect();
+    assert_eq!(left, [templates[0].id.as_str()]);
+}

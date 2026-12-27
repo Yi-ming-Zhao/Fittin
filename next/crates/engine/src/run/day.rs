@@ -42,6 +42,9 @@ pub struct PlannedSlot {
     pub slot: u32,
     /// The stage its track is in, when it has a track.
     pub stage: Option<String>,
+    /// Sets before those of the program. Always empty here: whoever knows the lifter's gym
+    /// adds them ([`fittin_core::warm_ups`]).
+    pub warm_ups: Vec<PlannedSet>,
     pub sets: Vec<PlannedSet>,
 }
 
@@ -188,7 +191,7 @@ fn plan_slot(
             });
         }
     }
-    PlannedSlot { slot: index, stage: stage.map(str::to_string), sets }
+    PlannedSlot { slot: index, stage: stage.map(str::to_string), warm_ups: Vec::new(), sets }
 }
 
 /// The load of `group` before rounding. `Ok(None)` when the lifter chooses.

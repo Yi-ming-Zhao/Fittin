@@ -718,6 +718,9 @@ abstract final class OlympicEquipmentPalette {
   static const Color plateNeutral = Color(0xFFA7ADB2);
   static const Color changePlate = Color(0xFF858B90);
 
+  /// Shade between the parts of a loaded bar.
+  static const Color shade = Color(0xFF000000);
+
   static const Color labelLight = Color(0xFFFFFFFF);
   static const Color labelDark = Color(0xFF17191B);
 

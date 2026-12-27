@@ -285,3 +285,28 @@ fn the_events_replay_to_the_state_of_the_run() {
     let weight = state.tracks["squat"].weight.map(|weight| weight.value());
     assert_eq!(weight, Some(155.0));
 }
+
+#[test]
+fn a_run_that_was_ended_goes_on_where_it_was() {
+    let dir = TempDir::new("resume-run");
+    let mut store = store(&dir);
+    store.save_program(&program("q"), 1).unwrap();
+    for (id, program_id, at) in [("a", "p", 10), ("b", "p", 30), ("c", "p", 30), ("d", "q", 40)] {
+        let run = Run { program_id: program_id.into(), started_at_ms: at, ..new_run(id) };
+        assert!(store.add_run(&run).unwrap());
+    }
+    // The one started last comes first.
+    assert_eq!(store.runs_of("p").unwrap(), ["c", "b", "a"]);
+    assert_eq!(store.runs_of("nothing").unwrap(), Vec::<String>::new());
+
+    assert!(!store.resume_run("a").unwrap(), "it was not ended");
+    store.push_run_change("a", "c1", 15, &working(100.0)).unwrap();
+    store.end_run("a", 20).unwrap();
+    assert!(store.resume_run("a").unwrap());
+    assert!(!store.resume_run("nothing").unwrap());
+    let run = store.run("a").unwrap().unwrap();
+    assert_eq!((run.ended_at_ms, run.active), (None, false));
+    assert_eq!(store.run_timeline("a").unwrap().events().len(), 1);
+    store.set_active_run(Some("a")).unwrap();
+    assert_eq!(store.active_run_id().unwrap().as_deref(), Some("a"));
+}

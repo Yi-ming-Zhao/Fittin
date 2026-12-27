@@ -10,6 +10,7 @@ import 'app/preview.dart';
 import 'app/state.dart';
 import 'bridge/channel.dart';
 import 'bridge/core.dart';
+import 'design/components/equipment_images.dart';
 import 'design/gallery.dart';
 import 'platform/platform.dart';
 
@@ -51,6 +52,8 @@ Future<void> main() async {
       ),
     ),
   );
+  // The bar and the dumbbells are ready before the first set is opened.
+  WidgetsBinding.instance.addPostFrameCallback((_) => EquipmentImages.instance.warm());
 }
 
 /// Where the database and the prefs live on this device. Unused in a browser.

@@ -20,6 +20,7 @@ import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
 import 'package:fittin/features/me/backups_screen.dart';
 import 'package:fittin/features/me/me_strings.dart';
+import 'package:fittin/features/me/palette_editor_screen.dart';
 import 'package:fittin/features/me/updates.dart';
 import 'package:fittin/widgets/exercise_finder.dart';
 import 'package:fittin/widgets/exercise_words.dart';
@@ -348,7 +349,7 @@ void main() {
       expect(form.primary, const [MuscleQuadriceps()]);
       expect(form.secondary, const [MuscleGlutes()], reason: 'the second tap');
       expect(form.techniques, const [TechniquePaused()]);
-      expect(form.tags, ['pit', 'legs']);
+      expect(form.tags, unorderedEquals(['pit', 'legs']));
       // Its page is open.
       await app.tapKey('exercise-edit');
       await app.type('name-en', 'Hip Pit Squat');
@@ -433,6 +434,15 @@ void main() {
       await app.tapKey('dot-porcelainInk');
       expect(app.state.design.theme.paletteId, FittinPaletteId.porcelainInk);
       expect((await app.ask(app.core.settings)).palette, 'porcelainInk');
+    });
+
+    testWidgets('a copy of each palette of the app passes the checks', (tester) async {
+      final app = await Harness.start(tester);
+      for (final theme in FittinPaletteRegistry.entries.values) {
+        final copy = await app.ask(() => startFrom(app.core, app.state.s, theme, 'x'));
+        final checks = await app.ask(() => app.core.checkPalette(copy));
+        expect(checks.where((check) => !check.passes), isEmpty, reason: '${theme.paletteId}');
+      }
     });
 
     testWidgets('the glass is kept when the slider is let go', (tester) async {
@@ -535,6 +545,7 @@ void main() {
       await app.tapKey('export-json');
       final [csv, json] = app.device.files.values.toList();
       expect(app.device.files.keys.first, endsWith('.csv'));
+      expect(csv, startsWith('\u{feff}date,time,'), reason: 'spreadsheets need the mark');
       expect(const LineSplitter().convert(csv), hasLength(greaterThan(5)));
       expect((jsonDecode(json) as Map)['data'], isA<Map<String, Object?>>());
     });
@@ -652,6 +663,13 @@ void main() {
         () async => app.core.saveExercise(
           'user-exercise:${newId()}',
           (await app.core.exercise('squat')).form.copyWith(nameEn: 'Pit Squat'),
+        ),
+      );
+      final gym = (await app.ask(app.core.gyms)).first;
+      await app.ask(
+        () => app.core.saveGym(
+          'gym:${newId()}',
+          gym.form.copyWith(name: 'Kraftraum der Universität Heidelberg, 2. Stock'),
         ),
       );
       await app.settle();

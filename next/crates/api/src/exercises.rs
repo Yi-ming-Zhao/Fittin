@@ -259,7 +259,7 @@ impl Core {
             }
         }
         found.sort_by_cached_key(|(fit, last_at, card)| {
-            (*fit, Reverse(*last_at), card.name.to_lowercase(), card.id.clone())
+            (*fit, Reverse(*last_at), card.full_name.to_lowercase(), card.id.clone())
         });
         Ok(found.into_iter().map(|(_, _, card)| card).collect())
     }
@@ -282,6 +282,7 @@ impl Core {
             form: form(&shown, exercise),
             copied_from: source,
             deleted: exercise.origin == Origin::Deleted,
+            warm_ups: self.has_warm_ups(&exercise.id)?,
         })
     }
 

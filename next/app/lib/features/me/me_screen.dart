@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
-import '../../app/preview.dart';
 import '../../app/state.dart';
 import '../../app/version.dart';
 import '../../bridge/core.dart';
@@ -192,7 +191,7 @@ class _MeScreenState extends State<MeScreen> {
               value: appVersion,
               onTap: () => _open(const AboutScreen()),
             ),
-            if (kDebugMode || showGalleryLink)
+            if (kDebugMode)
               SettingsRow(
                 icon: Icons.palette_outlined,
                 label: s.t('designGallery'),
@@ -222,7 +221,7 @@ class _MeScreenState extends State<MeScreen> {
     if (chosen == null) return const SkeletonCard(lines: [0.6, 0.4, 0.8], height: 124);
     return StatCard(
       key: const Key('me-milestones'),
-      label: s.ms('milestones'),
+      label: s.ms('milestonesCard'),
       value: '${chosen.exercises.length}',
       caption: s.zh
           ? chosen.exercises.map((lift) => lift.name).join('、')

@@ -874,36 +874,91 @@ class _StepperDemoState extends State<_StepperDemo> {
 // ---- Equipment ----
 
 List<Widget> _equipment(BuildContext context, _G g) {
-  Widget bar(String name, Plates plates, {bool compact = false}) => _Sample(
+  Widget bar(
+    String name,
+    double bar,
+    List<(double, int)> plates, {
+    bool lb = false,
+    bool compact = false,
+    bool stage = false,
+    bool bothSides = true,
+  }) => _Sample(
     name,
     FittinCard(
-      child: PlateBar(plates: plates, compact: compact),
+      child: PlateBar(
+        plates: _plates(lb ? _lb(bar) : _kg(bar), plates, bothSides: bothSides),
+        compact: compact,
+        stage: stage,
+      ),
     ),
   );
   return [
-    SectionLabel(g('Barbell, kg', '杠铃（公斤）')),
-    bar('PlateBar · 20 kg, empty bar', _plates(_kg(20), const [])),
-    bar('PlateBar · 60 kg', _plates(_kg(20), const [(20, 1)])),
-    bar('PlateBar · 102.5 kg', _plates(_kg(20), const [(25, 1), (15, 1), (1.25, 1)])),
-    bar('PlateBar · 142.5 kg', _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)])),
-    bar('PlateBar · 227.5 kg', _plates(_kg(20), const [(25, 4), (2.5, 1), (1.25, 1)])),
-    bar('PlateBar · 47.5 kg, small plates', _plates(_kg(20), const [(10, 1), (2.5, 1), (1.25, 1)])),
-    bar(
-      'PlateBar · compact (lists), 142.5 kg',
-      _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)]),
-      compact: true,
-    ),
+    SectionLabel(g('The stage, kg', '大图（公斤）')),
+    bar('PlateBar.stage · 20 kg, empty bar', 20, const [], stage: true),
+    bar('PlateBar.stage · 102.5 kg', 20, const [(25, 1), (15, 1), (1.25, 1)], stage: true),
+    bar('PlateBar.stage · 60 kg', 20, const [(20, 1)], stage: true),
+    bar('PlateBar.stage · 40 kg', 20, const [(10, 1)], stage: true),
+    bar('PlateBar.stage · one of each, 147.5 kg', 20, const [
+      (25, 1),
+      (20, 1),
+      (10, 1),
+      (5, 1),
+      (2.5, 1),
+      (1.25, 1),
+    ], stage: true),
+    bar('PlateBar.stage · 365 kg', 20, const [(25, 6), (20, 1), (2.5, 1)], stage: true),
+    bar('PlateBar.stage · fractional plates, 63.5 kg', 20, const [
+      (20, 1),
+      (1, 1),
+      (0.5, 1),
+      (0.25, 1),
+    ], stage: true),
+    bar('PlateBar.stage · plates nobody renders', 20, const [(12.5, 1), (2, 1)], stage: true),
     const _PlateDemo(),
-    SectionLabel(g('Barbell, lb', '杠铃（磅）')),
-    bar('PlateBar · 45 lb, empty bar', _plates(_lb(45), const [])),
-    bar('PlateBar · 135 lb', _plates(_lb(45), const [(45, 1)])),
-    bar('PlateBar · 315 lb', _plates(_lb(45), const [(45, 3)])),
-    bar('PlateBar · 185 lb', _plates(_lb(45), const [(45, 1), (25, 1)])),
+    SectionLabel(g('The stage, lb', '大图（磅）')),
+    bar('PlateBar.stage · 135 lb', 45, const [(45, 1)], lb: true, stage: true),
     bar(
-      'PlateBar · one side (landmine), 25 kg',
-      _plates(_kg(0), const [(25, 1)], bothSides: false),
+      'PlateBar.stage · 320 lb',
+      45,
+      const [(45, 2), (35, 1), (10, 1), (2.5, 1)],
+      lb: true,
+      stage: true,
     ),
-    SectionLabel(g('Other equipment', '其他器械')),
+    SectionLabel(g('In cards', '卡片里')),
+    bar('PlateBar · 142.5 kg', 20, const [(25, 2), (10, 1), (1.25, 1)]),
+    bar('PlateBar · 47.5 kg, small plates', 20, const [(10, 1), (2.5, 1), (1.25, 1)]),
+    bar('PlateBar · one side (landmine), 25 kg', 0, const [(25, 1)], bothSides: false),
+    bar('PlateBar · 185 lb', 45, const [(45, 1), (25, 1)], lb: true),
+    SectionLabel(g('In lists', '列表里')),
+    bar('PlateBar.compact · empty bar', 20, const [], compact: true),
+    bar('PlateBar.compact · 142.5 kg', 20, const [(25, 2), (10, 1), (1.25, 1)], compact: true),
+    bar('PlateBar.compact · 365 kg', 20, const [(25, 6), (20, 1), (2.5, 1)], compact: true),
+    bar('PlateBar.compact · one side', 0, const [(20, 2)], bothSides: false, compact: true),
+    bar('PlateBar.compact · 315 lb', 45, const [(45, 3)], lb: true, compact: true),
+    SectionLabel(g('Dumbbells', '哑铃')),
+    for (final (name, weight, unit, pair) in const [
+      ('per hand, 22.5 kg', '22.5', 'kg', true),
+      ('per hand, 6 kg', '6', 'kg', true),
+      ('one, 40 kg', '40', 'kg', false),
+      ('per hand, 100 lb', '100', 'lb', true),
+    ])
+      _Sample(
+        'DumbbellGlyph.stage · $name',
+        FittinCard(
+          child: Center(
+            child: DumbbellGlyph(weight: weight, unit: unit, perHand: pair, stage: true),
+          ),
+        ),
+      ),
+    _Sample(
+      'DumbbellGlyph.large · 32 kg',
+      const FittinCard(
+        child: Center(
+          child: DumbbellGlyph(weight: '32', unit: 'kg', large: true),
+        ),
+      ),
+    ),
+    SectionLabel(g('Small, and body weight', '小图和自重')),
     _row([
       FittinCard(
         child: DumbbellGlyph(weight: '22.5', unit: 'kg'),
@@ -934,6 +989,8 @@ class _PlateDemoState extends State<_PlateDemo> {
     <(double, int)>[(20, 1), (2.5, 1)],
     <(double, int)>[(25, 1), (5, 1)],
     <(double, int)>[(25, 1), (10, 1), (1.25, 1)],
+    <(double, int)>[(25, 2), (20, 1), (5, 1)],
+    <(double, int)>[],
   ];
   int _step = 0;
 
@@ -942,7 +999,7 @@ class _PlateDemoState extends State<_PlateDemo> {
     'PlateBar · tap to change (plates slide on)',
     FittinCard(
       onTap: () => setState(() => _step = (_step + 1) % _steps.length),
-      child: PlateBar(plates: _plates(_kg(20), _steps[_step])),
+      child: PlateBar(plates: _plates(_kg(20), _steps[_step]), stage: true),
     ),
   );
 }

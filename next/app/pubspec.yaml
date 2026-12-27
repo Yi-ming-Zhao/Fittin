@@ -32,6 +32,8 @@ flutter:
   uses-material-design: true
 
   assets:
+    # The bar, plates and dumbbells, rendered by tool/models.
+    - assets/equipment/
     - assets/fonts/OFL-Fraunces.txt
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-InstrumentSans.txt

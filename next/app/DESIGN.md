@@ -227,22 +227,24 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   "102.5 × 5 @8". Warm-up segments are narrower (6 : 10); upcoming sets are `setUpcoming`
   at 34% (warm-ups 22%). The rail is one 48 px tall touch target; screen readers hear
   "set 4 of 6" and can step through it.
-- `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
-  `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
-  green, 5 white, 2.5 black, 1.25 chrome), grey for lb; plates sized by weight with a soft
-  vertical bevel gradient; collar, sleeve, shaft, knurl marks; caption "per side 20 · 15 ·
-  2.5". Draws what the core's `Plates` says, never computes its own. Geometry (1.6's): the
-  drawing is 96 px tall in the set card (`compact` 64 px for lists, no plate labels); the
-  bar spans the width, sleeve ends and collars stay near the ends (≈ 13% in) and the plates
-  fill inward to the shoulders. Plate heights 25/20 kg 72 px, 15 → 62, 10 → 52, 5 → 40,
-  2.5 → 32, 1.25 → 26 (lb by the kg plate they stand in for: 45 → 72, 35 → 62, 25 → 52, 10
-  → 40, 5 → 32, 2.5 → 26); thickness 25 → 12, 20 → 11, 15 → 10, 10 → 8, 5 → 6, 2.5 → 5,
-  1.25 → 4. Plates of 10 kg (25 lb) and up carry their weight, turned, 9 px semibold, white
-  on dark plates, ink on yellow and white. A load too wide for the screen (227.5 kg at
-  320 px) first shortens the sleeve ends, then thins the plates (never shorter plates); the
-  middle keeps at least a quarter of the bar. New plates slide on from the collar while the
-  shoulders move to make room.
-- `DumbbellGlyph` (1.6 `dumbbell_weight_preview.dart`), `BodyweightGlyph`.
+- `PlateBar` — the loaded bar, put together from parts rendered in Blender (`tool/models`,
+  measured after the bar, the calibrated plates and the 2.5 kg collars of IPF meets; no maker's
+  name). It draws what the core's `Plates` says, never computes its own. Colours for kg are the
+  rule book's (25 red, 20 blue, 15 yellow, 10 green, 5 white, 2.5 black, 1.25 and less chrome);
+  lb plates are grey iron. White letters, black ones on yellow and white. Sizes:
+  - `stage` 170 px (session card): one sleeve close up, 40° from the end of the bar and 11° from
+    above; the shaft fades out on the left. The plate faces show their weight.
+  - default 96 px (cards, sheets): the same view, smaller.
+  - `compact` 64 px (lists): the whole 2.2 m bar from the front in its true proportions.
+  Plates keep their true thickness, so they can be counted; a load that does not fit the sleeve is
+  squeezed, never cut off. A weight nobody makes gets a blank iron plate with its number. When the
+  load changes, plates that stay do not move, the others slide off, the new ones on (320 ms, or
+  450 ms for both; none with reduced motion). Caption "Per side 20 · 15 · 2.5".
+- `DumbbellGlyph` — rendered the same way: rubber heads with twelve flats, a knurled steel handle
+  and the weight engraved on a steel plate. 13 sizes from 1 to 100 kg; two of them side by side when
+  the weight is per hand, one when it is the total. 150 px on the `stage`, 90 `large`, 64 in lists.
+  Letters on equipment are Inter 700 in every palette, like the rendered ones.
+- `BodyweightGlyph`.
 - `TabBar` — 1.6 `glass_bottom_nav.dart`: floating glass pill, 64 px tall here (52 in 1.6
   was too small for gym hands), max width 398, 12 px above the safe area; six tabs Today,
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
@@ -259,11 +261,16 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 - `Toast` — glass pill above the tab bar, 3 s, optional action (replaces Material snackbars:
   `AppState.say` shows a toast).
 - `SettingsRow` / `RowGroup` — 56 px rows (icon, label, optional sub line, value, chevron) in
-  a card with hairlines inset to the label; `danger` rows in `danger`.
-- `PalettePicker` — Me → Appearance: a row of 124 px tiles, each a small canvas of its
-  palette with "Aa" in its display font, "142.5" in its number font and four swatches; the
-  chosen one has an `accent` border and a check. Under it the glass-opacity slider
-  (0.35–1.0, default 0.72; 1.6's default 0.3 made text over content hard to read).
+  a card with hairlines inset to the label (12 px above and below a row with a sub line);
+  `danger` rows in `danger`. A value too long for the line goes
+  under its label.
+- `PaletteTile` (`PalettePicker` in the gallery, a grid of two on Me → Appearance) — a small
+  canvas of its palette with "Aa" in its display font, "142.5" in its number font and four
+  swatches; the chosen one has an `accent` border and a check. The glass goes from 0.35 to
+  1.0, default 0.72 (1.6's default 0.3 made text over content hard to read).
+- `PlateDisc` — a plate from the front, in the colours of `PlateBar`, sized by its weight; a
+  size the gym does not have is a hairline ring. `EquipmentGlyph` — one line drawing for each
+  kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
 - `EmptyState` — a fine-line illustration (32 px stroke icon in a 72 px hairline circle),
@@ -272,12 +279,12 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
 
 ### Shell and app-wide decisions (made while building the design system)
 - Six tabs over an `IndexedStack`, so each tab keeps its scroll and state. Tabs not built yet
-  show an `EmptyState` with a "Coming in 2.0" tag. Me is the old Settings screen (palette
-  picker and glass slider under Appearance); the alpha's settings button and link are gone.
+  show an `EmptyState` with a "Coming in 2.0" tag.
 - Content clears the tab bar through `ShellInsets` (bar 64 + 12 gap + the safe area); toasts
   sit above it.
-- Prefs: `palette` (a storage key or a custom palette's id), `glassOpacity`,
-  `customPalettes`. An alpha user with the light theme starts on Porcelain Ink. The web page
+- The core keeps the palette, the glass and the lifter's palettes (they are part of a backup).
+  The prefs `palette`, `glassOpacity` and `customPalettes` are a copy for the first frame. An
+  alpha user with the light theme starts on Porcelain Ink. The web page
   paints the palette's `bg` before the first frame (`web/index.html`) and uses
   `viewport-fit=cover` as 1.6 did.
 - Screens whose body does not scroll (the session) get a compact 56 px bar: round glass
@@ -517,6 +524,34 @@ reached from the ⋯ menu ("Put away"), with days left and Restore.
 **Record detail** = the summary screen (4.4) for that workout, plus: Edit (opens the session
 in correction mode: change a set → "This would change" preview → Apply / Keep current
 loads, as 2.0), Delete / Delete and release (1.6), Continue (if not finished).
+
+### 4.6 Me (tab 6)
+**Hub.** A hub says what is set, so most rows never have to be opened. Four groups, not one
+long list: *you* (monogram, name, "33 workouts since 25 Oct", and the two settings everything
+is written in, unit and language, as switches on the card), *Training* (the gym as its loaded
+bar, two number cards for the exercise library and the milestone lifts, then logging, rest,
+converter and guide), *Look* (the palettes as dots, one tap each) and *Your data*. Every row
+has its current value at the right. "Account and sync" has no chevron until it can be opened.
+**Gyms and plates.** The first card tries a weight: the bar as it is loaded, the weight with
+− and + to the next one that can be loaded, "next step +2.5 kg · heaviest 775 kg". It changes
+with every plate that is changed below, so the page explains itself. Bars are rows (one of
+them can be for some lifts), plates hang on a wall of `PlateDisc`s, dumbbells and kettlebells
+are rows "from, to, every". Of two ways with as many plates the heavier plates go on: 25 + 25 +
+10, not 20 + 20 + 20.
+**Exercise library.** Search and three filter chips stay on top; the groups are "Done lately"
+and "All by name", a search has one list. An exercise's page starts with what it trains, then
+two facts in a row, the last time, and the plans that use it. Any exercise can be copied; the
+editor asks for the name, the equipment, the movement and the muscles (one tap: trains it, two
+taps: also works it), and keeps the rest behind "More details".
+**Appearance.** Every palette side by side, the lifter's own under them, the glass over a piece
+of the app with real glass on it. The palette editor wears the palette that is being made. What
+cannot be read is named in a sentence with the nearest colour that can and a Fix button; Save
+waits until nothing is wrong.
+**Data.** A restore says first which workouts would be gone, and is itself undone with one tap.
+"Delete everything" asks twice, in numbers.
+**The start.** The web page draws the bare bar, the app draws the same bar in the same place and
+slides the plates on. The app never waits for the drawing; "Opening your training" is there only
+after 1.2 seconds.
 
 ### 4.10 The assistant (AI tab, `lib/features/agent/`)
 Four states of one tab, with one primary action each:

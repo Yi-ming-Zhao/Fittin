@@ -25,6 +25,7 @@ mod program;
 mod programs;
 mod records;
 mod start;
+mod warm_ups;
 pub mod wire;
 mod workout;
 
@@ -352,6 +353,9 @@ impl Core {
                 self.delete_everything()?;
                 self.assistant = agent::Assistant::default();
                 Response::Home(self.home()?)
+            }
+            Request::SetWarmUps { exercise, on } => {
+                Response::Exercise(self.set_warm_ups(&exercise, on)?)
             }
             Request::Agent => Response::Agent(self.agent()?),
             Request::SaveAgentSetup { base_url, model, context_tokens } => {

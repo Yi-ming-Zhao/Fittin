@@ -226,8 +226,11 @@ impl Rack {
                 ((sides * side - missing).abs(), side, plates, counts_a, counts_b)
             })
         });
-        // Closest first, then the lighter load, then fewer plates.
-        let best = candidates.min_by_key(|&(off, side, plates, ..)| (off, side, plates));
+        // Closest first, then the lighter load, then fewer plates, then the heavier ones:
+        // 25 + 25 + 10, as a lifter loads it, not 20 + 20 + 20.
+        let best = candidates.min_by_key(|&(off, side, plates, counts_a, counts_b)| {
+            (off, side, plates, Reverse(sum(counts_a, counts_b)))
+        });
         let (_, side, _, counts_a, counts_b) = best?;
         let per_side = (0..self.plates.len())
             .map(|index| (self.plates[index].plate, u32::from(counts_a[index] + counts_b[index])))
@@ -243,12 +246,19 @@ impl Rack {
     }
 }
 
+/// Both halves together. Plates are kept heaviest first, so of two such lists with as many
+/// plates the greater one starts with the heavier plates.
+fn sum(a: &Counts, b: &Counts) -> Counts {
+    std::array::from_fn(|index| a[index] + b[index])
+}
+
 fn plate_count(counts: &Counts) -> u32 {
     counts.iter().map(|&count| u32::from(count)).sum()
 }
 
 /// Every per-side total the given plate sizes can make, sorted, once each. Of two ways to
-/// make a total, the one with fewer plates is kept. `None` when there are too many.
+/// make a total, the one with fewer plates is kept, then the one with the heavier plates.
+/// `None` when there are too many.
 fn totals_of(
     plates: &[PlateStock],
     sides: Sides,
@@ -270,7 +280,7 @@ fn totals_of(
                 next.push((total + each * used as i64, counts));
             }
         }
-        next.sort_by_key(|(total, counts)| (*total, plate_count(counts)));
+        next.sort_by_key(|(total, counts)| (*total, plate_count(counts), Reverse(*counts)));
         next.dedup_by_key(|(total, _)| *total);
         totals = next;
     }
