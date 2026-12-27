@@ -288,7 +288,7 @@ pub struct RecordingView {
     /// Since the last lap.
     pub lap: LapView,
     /// When it is over: the record it makes, for a look before it is saved.
-    pub record: Option<CardioRecordView>,
+    pub record: Option<Box<CardioRecordView>>,
 }
 
 /// Something that happens while an activity is recorded.

@@ -427,7 +427,7 @@ pub fn responses() -> Vec<(&'static str, Response)> {
                 accuracy: Some(4.5),
                 laps: vec![lap(1)],
                 lap: lap(2),
-                record: Some(record()),
+                record: Some(Box::new(record())),
             }),
         ),
         (

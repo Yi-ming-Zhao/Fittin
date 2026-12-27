@@ -96,6 +96,9 @@ fn state(record: &Record, known: &[Kept<Record>]) -> ImportState {
     }
 }
 
+/// What was found in a file, or why nothing.
+type InFile = Result<(Format, Read), ImportError>;
+
 impl Core {
     /// One part of a file. `Ok` with a view after the last one.
     pub(crate) fn import_file(
@@ -140,7 +143,7 @@ impl Core {
     }
 
     /// Reads the file that is here.
-    fn read_upload(&self) -> Result<(&Upload, Result<(Format, Read), ImportError>), Failure> {
+    fn read_upload(&self) -> Result<(&Upload, InFile), Failure> {
         let upload = self.upload.as_ref().filter(|upload| upload.next == upload.parts);
         let upload = upload.ok_or_else(|| bad("there is no file"))?;
         let found = format(&upload.name, &upload.bytes).and_then(|format| {

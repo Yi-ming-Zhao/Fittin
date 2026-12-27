@@ -132,7 +132,8 @@ impl Live {
             lap,
             record: self
                 .is_over()
-                .then(|| activities.record_view(&self.record(activities), Some(route), false)),
+                .then(|| activities.record_view(&self.record(activities), Some(route), false))
+                .map(Box::new),
         }
     }
 }
