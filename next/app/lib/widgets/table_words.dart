@@ -1,6 +1,8 @@
 /// The words of workouts and plans from a table, in English and Simplified Chinese.
 library;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import '../app/strings.dart';
 import '../bridge/core.dart';
 import 'table_files.dart';
@@ -108,6 +110,28 @@ class TableWords {
     TableFieldRest() => _of('Rest', '休息'),
     _ => _of('Something else', '其他'),
   };
+
+  /// What is wrong in [issue], with what stands in the cell when [columns] say which it is.
+  String issue(TableIssue issue, List<TableColumn> columns) {
+    final problem = issue.problem;
+    if (problem is! TableProblemValue) return this.problem(problem);
+    final column = columns.where((one) => one.field == problem.field).firstOrNull?.column;
+    final cell = column == null ? null : issue.cells.elementAtOrNull(column)?.trim();
+    if (cell == null) return this.problem(problem);
+    if (cell.isEmpty) return _of('Empty: ${field(problem.field)}', '未填写：${field(problem.field)}');
+    final short = cell.characters.length > 24 ? '${cell.characters.take(24)}…' : cell;
+    return switch (problem.field) {
+      TableFieldReps() => _of('“$short” is not a number of reps', '“$short”不是有效的次数'),
+      TableFieldSets() => _of('“$short” is not a number of sets', '“$short”不是有效的组数'),
+      TableFieldWeight() => _of('“$short” is not a weight', '“$short”不是有效的重量'),
+      TableFieldRpe() => _of('“$short” is not an RPE', '“$short”不是有效的 RPE'),
+      TableFieldDate() => _of('“$short” is not a date', '“$short”不是有效的日期'),
+      TableFieldRest() => _of('“$short” is not a rest time', '“$short”不是有效的休息时间'),
+      TableFieldSeconds() => _of('“$short” is not a time in seconds', '“$short”不是有效的秒数'),
+      TableFieldUnit() => _of('“$short” is not kg or lb', '“$short”不是 kg 或 lb'),
+      final of => _of('${field(of)}: “$short” cannot be read', '${field(of)}：无法读取“$short”'),
+    };
+  }
 
   String problem(TableProblem problem) => switch (problem) {
     TableProblemColumn(field: final of) => _of(

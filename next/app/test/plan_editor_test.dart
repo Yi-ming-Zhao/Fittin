@@ -33,6 +33,12 @@ extension on Harness {
     await settle();
   }
 
+  /// The draft as it is kept on the phone.
+  Future<ProgramForm> draftForm(String? id) async {
+    await settle(frames: const Duration(seconds: 2));
+    return (await tester.runAsync(() => core.draft(id)))!.form!;
+  }
+
   Future<void> type(String text) async {
     for (final digit in text.split('')) {
       await tester.tap(
@@ -271,6 +277,8 @@ void main() {
     await app.tapKey('editor-history');
     expect(find.byKey(const Key('step-2')), findsOneWidget, reason: screenText());
     expect(find.textContaining('→  Mine'), findsOneWidget, reason: screenText());
+    // One day more is one day more, and no change of those behind it.
+    expect(find.textContaining('${app.e('diffNone')}  →  '), findsOneWidget, reason: screenText());
     await app.tapKey('step-0');
     app.state.navigator.currentState!.pop();
     await app.settle();
@@ -348,6 +356,11 @@ void main() {
     await app.openEditor(gzclp);
     await app.tapKey('day-grip-1');
     await app.tapKey('day-copy');
+    final names = [
+      for (final day in (await app.draftForm(gzclp)).blocks.first.weeks.first.days) day.name.text,
+    ];
+    expect(names.toSet(), hasLength(5), reason: 'the copy has a name of its own: $names');
+    expect(names.any((name) => name.trim().isEmpty), isFalse);
     await app.tapKey('day-card-2');
     await tester.enterText(find.byKey(const Key('day-name')), 'Short day');
     await app.settle();

@@ -443,8 +443,8 @@ or the one that is running). Every change is kept on the device at once; coming 
 
 **From outside** (Plans › the arrow): scan, paste, or **a table**. The table is on one page: a
 file, pasted cells or an empty one; then the cells, and below them what they become. A tap on a
-cell opens its line at the bottom; "Choose to here" takes a range, which gets one value, is
-filled down or pasted over. What cannot be read is marked in the cell and listed; a tap goes
+cell opens its line at the bottom; "Range" and a second tap take more cells, which get one
+value, are filled down or pasted over. The numbers of the rows stay when it goes sideways. What cannot be read is marked in the cell and listed; a tap goes
 there. Nothing is saved before "Make the plan". In a day the same page adds its exercises.
 **To outside**: "Print or save as a page" in ⋯ of a plan; the calendar button of a day asks for
 the date and gives the event to the phone.

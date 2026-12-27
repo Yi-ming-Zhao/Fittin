@@ -208,10 +208,21 @@ class TableGridView extends StatefulWidget {
 
 class _TableGridViewState extends State<TableGridView> {
   int _first = 1;
+  final _corner = GlobalKey();
+  (int, int)? _shown;
 
   @override
   void didUpdateWidget(TableGridView old) {
     super.didUpdateWidget(old);
+    _show();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The keys took their place: the cell moves above them.
+    MediaQuery.viewInsetsOf(context);
+    _shown = null;
     _show();
   }
 
@@ -222,6 +233,22 @@ class _TableGridViewState extends State<TableGridView> {
       _first = (row - 1) ~/ _page * _page + 1;
     }
     if (_first >= widget.grid.rows) _first = 1;
+    final range = widget.grid.range;
+    final at = range == null ? null : (range.toRow, range.toColumn);
+    if (at == _shown) return;
+    _shown = at;
+    if (at == null) return;
+    // Once the line for the value stands at the bottom, the cell is brought above it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cell = _corner.currentContext;
+      if (!mounted || cell == null) return;
+      for (final edge in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(cell, alignmentPolicy: edge);
+      }
+    });
   }
 
   @override
@@ -231,7 +258,8 @@ class _TableGridViewState extends State<TableGridView> {
     final grid = widget.grid;
     final last = math.min(grid.rows, _first + _page);
     final scaler = MediaQuery.textScalerOf(context);
-    final style = type.label.copyWith(fontWeight: FontWeight.w400, fontFeatures: tabular);
+    final style = DefaultTextStyle.of(context).style
+        .merge(type.label.copyWith(fontWeight: FontWeight.w400, fontFeatures: tabular));
     final named = style.copyWith(fontWeight: FontWeight.w600);
     double width(int column) {
       var most = 0.0;
@@ -245,7 +273,8 @@ class _TableGridViewState extends State<TableGridView> {
         most = math.max(most, painter.width);
         painter.dispose();
       }
-      return (most + Space.x3 * 2).clamp(56.0, 200.0);
+      // And the lines at its sides.
+      return (most.ceilToDouble() + Space.x3 * 2 + 4).clamp(56.0, 200.0);
     }
 
     final widths = [for (var i = 0; i < grid.columns; i++) width(i)];
@@ -266,6 +295,7 @@ class _TableGridViewState extends State<TableGridView> {
             '${wrong ? ', ${widget.words.cannotRead}' : ''}',
         excludeChildSemantics: true,
         child: Container(
+          key: row == grid.range?.toRow && column == grid.range?.toColumn ? _corner : null,
           width: widths[column],
           height: Targets.min,
           padding: const EdgeInsets.symmetric(horizontal: Space.x3),
@@ -286,6 +316,7 @@ class _TableGridViewState extends State<TableGridView> {
             ),
           ),
           child: Text(
+            key: Key('cell-$row-$column'),
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -301,18 +332,17 @@ class _TableGridViewState extends State<TableGridView> {
       );
     }
 
-    Widget line(int row) => Row(
-      children: [
-        SizedBox(
-          width: numbers,
-          child: ExcludeSemantics(
-            child: Center(
-              child: Text('${row + 1}', style: style.copyWith(color: t.fgMuted, fontSize: 12)),
-            ),
-          ),
+    final shown = [0, for (var row = _first; row < last; row++) row];
+    Widget number(int row) => Container(
+      width: numbers,
+      height: Targets.min,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: t.divider, width: hairline(context)),
         ),
-        for (var column = 0; column < grid.columns; column++) cell(row, column),
-      ],
+      ),
+      child: Text('${row + 1}', style: style.copyWith(color: t.fgMuted, fontSize: 12)),
     );
 
     return Column(
@@ -323,12 +353,29 @@ class _TableGridViewState extends State<TableGridView> {
           padding: EdgeInsets.zero,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Radii.card),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [line(0), for (var row = _first; row < last; row++) line(row)],
-              ),
+            // The numbers of the rows stay while the cells go sideways.
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(child: Column(children: [for (final row in shown) number(row)])),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final row in shown)
+                          Row(
+                            children: [
+                              for (var column = 0; column < grid.columns; column++)
+                                cell(row, column),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
