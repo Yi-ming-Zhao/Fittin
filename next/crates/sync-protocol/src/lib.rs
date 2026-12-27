@@ -58,6 +58,7 @@ pub enum Kind {
     Gym,
     Palette,
     Measurement,
+    /// Nobody sends these yet: the picture itself has no way into the account.
     Photo,
     CardioRecord,
     CardioActivity,

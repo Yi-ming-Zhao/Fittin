@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::DoneSet;
+use super::{CardioCard, DoneSet, LengthUnit, WeightUnit};
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct AccountView {
@@ -113,6 +113,17 @@ pub enum ConflictAbout {
     Palette {
         name: String,
     },
+    Measurement {
+        at: f64,
+    },
+    Cardio {
+        name: String,
+        at: f64,
+    },
+    /// An activity of the lifter.
+    Activity {
+        name: String,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -167,5 +178,23 @@ pub enum ConflictShows {
     Palette {
         name: String,
         colors: Vec<String>,
+    },
+    /// In the units of the body page.
+    Measurement {
+        at: f64,
+        weight: Option<f64>,
+        weight_unit: WeightUnit,
+        /// In percent.
+        body_fat: Option<f64>,
+        waist: Option<f64>,
+        waist_unit: LengthUnit,
+        note: String,
+    },
+    Cardio {
+        card: CardioCard,
+        note: String,
+    },
+    Activity {
+        name: String,
     },
 }

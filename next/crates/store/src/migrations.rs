@@ -29,12 +29,17 @@ pub const MIGRATIONS: &[Migration] = &[
 pub const LATEST: i64 = MIGRATIONS.len() as i64;
 
 pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
+    migrate_to(conn, LATEST)
+}
+
+/// Brings a database to an older schema than today's, to read data that was written with it.
+pub(crate) fn migrate_to(conn: &mut Connection, version: i64) -> Result<()> {
     let tx = conn.transaction()?;
     let found: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if found > LATEST {
         return Err(StoreError::NewerSchema { found, supported: LATEST });
     }
-    for m in MIGRATIONS.iter().filter(|m| m.version > found) {
+    for m in MIGRATIONS.iter().filter(|m| m.version > found && m.version <= version) {
         (m.apply)(&tx)?;
         tx.pragma_update(None, "user_version", m.version)?;
     }
@@ -216,9 +221,68 @@ fn v5(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     )
 }
 
-// Comes with wip/body.
-fn v6(_: &Transaction<'_>) -> rusqlite::Result<()> {
-    Ok(())
+fn v6(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- What the lifter keeps about body and cardio. All of these have the same shape:
+        -- a document, and when it is about, for lists. A deleted one stays as a tombstone.
+        CREATE TABLE measurements (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_body::Measurement
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        -- The pictures are files of the app.
+        CREATE TABLE photos (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_body::Photo
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE TABLE cardio_records (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,
+            doc           TEXT NOT NULL,            -- fittin_cardio::Record
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+        CREATE TABLE cardio_activities (
+            id            TEXT PRIMARY KEY,
+            at_ms         INTEGER NOT NULL,         -- when it was made
+            doc           TEXT NOT NULL,            -- fittin_cardio::Activity
+            updated_at_ms INTEGER NOT NULL,
+            rev           INTEGER,
+            deleted       INTEGER NOT NULL DEFAULT 0
+        ) STRICT;
+
+        -- Where the lifter was. Stays on this device: no `rev`, and nothing that syncs
+        -- records looks here.
+        CREATE TABLE cardio_routes (
+            record_id TEXT PRIMARY KEY,
+            doc       TEXT NOT NULL                 -- fittin_cardio::Packed
+        ) STRICT;
+
+        -- An activity that is being recorded, or waits to be saved: its start and all that
+        -- happened. Rows are only added, so a kill loses a few seconds at most. All of it
+        -- goes when the record is saved.
+        CREATE TABLE cardio_recordings (
+            id            TEXT PRIMARY KEY,
+            started_at_ms INTEGER NOT NULL,
+            doc           TEXT NOT NULL             -- the start
+        ) STRICT;
+        CREATE TABLE cardio_recording_parts (
+            recording_id TEXT NOT NULL REFERENCES cardio_recordings(id) ON DELETE CASCADE,
+            position     INTEGER NOT NULL,
+            events       TEXT NOT NULL,             -- [fittin_cardio::Event]
+            PRIMARY KEY (recording_id, position)
+        ) STRICT;
+        ",
+    )
 }
 
 // Comes with wip/agent.
@@ -293,7 +357,7 @@ fn v8(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 
         -- Sets and notes another device wrote in a workout and that do not show in it, until
         -- the lifter chose.
-        CREATE TABLE workout_beside (
+        CREATE TABLE sync_beside (
             workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
             name       TEXT NOT NULL,               -- fittin_session::merge::Beside::name
             device     TEXT NOT NULL,

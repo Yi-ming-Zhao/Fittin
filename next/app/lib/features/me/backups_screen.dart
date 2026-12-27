@@ -197,26 +197,7 @@ class _RestoreSheet extends StatelessWidget {
           ),
           if (contents.missing > 0) ...[
             const SizedBox(height: Space.x3),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Radii.inner + 2),
-                border: Border.all(color: t.warning.withValues(alpha: 0.6)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.warning_amber_rounded, size: 20, color: t.warning),
-                  const SizedBox(width: Space.x3),
-                  Expanded(
-                    child: Text(
-                      s.mn('notInIt', contents.missing),
-                      style: type.label.copyWith(color: t.fg, height: 1.4),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            WarningBox(s.mn('notInIt', contents.missing)),
           ],
           const SizedBox(height: Space.x3),
           Text(

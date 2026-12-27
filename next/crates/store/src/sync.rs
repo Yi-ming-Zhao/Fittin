@@ -20,15 +20,21 @@ use crate::{Result, Store, StoreError, known};
 
 /// Tables of documents: an id, the document, when it was saved, whether it is deleted, and
 /// for some a time that puts them in order.
-const TABLES: [(Kind, &str, Option<&str>); 3] = [
+///
+/// Photos are not among them: the pictures stay on the device, and a photo without its picture
+/// is of no use to the others.
+const TABLES: [(Kind, &str, Option<&str>); 6] = [
     (Kind::Exercise, "exercises", None),
     (Kind::Gym, "gyms", None),
     (Kind::Palette, "palettes", Some("created_at_ms")),
+    (Kind::Measurement, "measurements", Some("at_ms")),
+    (Kind::CardioActivity, "cardio_activities", Some("at_ms")),
+    (Kind::CardioRecord, "cardio_records", Some("at_ms")),
 ];
 
 /// The kinds of documents, in the order they are sent: a run needs its program, and which run
 /// is trained now needs the run.
-pub const DOCUMENTS: [Kind; 7] = [
+pub const DOCUMENTS: [Kind; 10] = [
     Kind::Program,
     Kind::Run,
     Kind::ActiveRun,
@@ -36,6 +42,9 @@ pub const DOCUMENTS: [Kind; 7] = [
     TABLES[0].0,
     TABLES[1].0,
     TABLES[2].0,
+    TABLES[3].0,
+    TABLES[4].0,
+    TABLES[5].0,
 ];
 
 /// Something new that is only added: the start of a workout, a command, a change of a run.
@@ -107,6 +116,9 @@ fn readable(kind: Kind, doc: &str) -> Result<()> {
         Kind::Exercise => drop(serde_json::from_str::<fittin_library::Exercise>(doc)?),
         Kind::Gym => drop(serde_json::from_str::<fittin_core::Gym>(doc)?),
         Kind::Palette => drop(serde_json::from_str::<fittin_look::Palette>(doc)?),
+        Kind::Measurement => drop(serde_json::from_str::<fittin_body::Measurement>(doc)?),
+        Kind::CardioRecord => drop(serde_json::from_str::<fittin_cardio::Record>(doc)?),
+        Kind::CardioActivity => drop(serde_json::from_str::<fittin_cardio::Activity>(doc)?),
         _ => {}
     }
     Ok(())
@@ -192,7 +204,7 @@ fn beside_where<P: rusqlite::Params>(
     values: P,
 ) -> Result<Vec<(String, Beside)>> {
     let mut select = conn.prepare_cached(&format!(
-        "SELECT workout_id, device, seq, at_ms, on_what, wrote FROM workout_beside
+        "SELECT workout_id, device, seq, at_ms, on_what, wrote FROM sync_beside
          WHERE {condition} ORDER BY workout_id, seq, name"
     ))?;
     let rows = select.query_map(values, |r| {
@@ -866,7 +878,7 @@ impl Syncing<'_> {
             .prepare_cached(
                 "SELECT EXISTS (SELECT 1 FROM workout_commands
                                 WHERE workout_id = ?1 AND rev > ?2 AND rev < ?3 AND device != ?4)
-                     OR EXISTS (SELECT 1 FROM workout_beside WHERE workout_id = ?1)",
+                     OR EXISTS (SELECT 1 FROM sync_beside WHERE workout_id = ?1)",
             )?
             .query_row(params![event.key, event.base as i64, seq, event.device], |r| r.get(0))?;
         if look {
@@ -911,10 +923,10 @@ impl Syncing<'_> {
         let kept = beside_where(&self.tx, "workout_id = ?1", [workout])?;
         let mut kept: Vec<Beside> = kept.into_iter().map(|(_, beside)| beside).collect();
         keep_beside(workout, &start, &commands, &mut kept);
-        self.tx.execute("DELETE FROM workout_beside WHERE workout_id = ?1", [workout])?;
+        self.tx.execute("DELETE FROM sync_beside WHERE workout_id = ?1", [workout])?;
         for beside in kept {
             self.tx.execute(
-                "INSERT INTO workout_beside (workout_id, name, device, seq, at_ms, on_what, wrote)
+                "INSERT INTO sync_beside (workout_id, name, device, seq, at_ms, on_what, wrote)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![
                     workout,
@@ -940,7 +952,7 @@ impl Syncing<'_> {
     /// all there is.
     pub fn settle_workout(&self, workout: &str, name: &str, base: Option<u64>) -> Result<()> {
         self.tx.execute(
-            "DELETE FROM workout_beside
+            "DELETE FROM sync_beside
              WHERE workout_id = ?1 AND name = ?2 AND seq <= coalesce(?3, seq)",
             params![workout, name, base.map(|base| base as i64)],
         )?;

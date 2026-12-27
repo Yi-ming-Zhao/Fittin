@@ -6,13 +6,15 @@ mod common;
 use std::collections::BTreeSet;
 
 use common::{Device, Random, Server, exercise, kg, named, program, started};
+use fittin_body::Measurement;
+use fittin_cardio::{Activity, Icon, Metric, Metrics, Names, Record, Source};
 use fittin_core::{Gym, WeightUnit};
 use fittin_engine::run::{self, Checkpoint, Performed};
 use fittin_plan::program::Role;
 use fittin_session::{Change, Command, On};
 use fittin_store::Store;
 use fittin_store::runs::Run;
-use fittin_sync::{Choice, SyncError, answer, conflicts, next, settle};
+use fittin_sync::{Choice, SyncError, answer, conflicts, next, replaced, settle};
 use serde_json::{Value, json};
 
 /// Does one random thing the app can do.
@@ -21,7 +23,7 @@ fn act(random: &mut Random, device: &mut Device, new: &str) {
     let now = device.now;
     let store = &mut device.store;
     let programs = ["p1".to_string(), "p2".to_string()];
-    match random.below(20) {
+    match random.below(24) {
         0 => {
             let gym = Gym::standard(&format!("gym {}", random.below(4)), WeightUnit::Kg).unwrap();
             store.save_gym(&format!("gym:{}", random.below(3)), &gym, now).unwrap();
@@ -71,7 +73,55 @@ fn act(random: &mut Random, device: &mut Device, new: &str) {
             assert!(store.add_workout(&record).unwrap());
         }
         9 => choose(random, store, now),
+        10 => body_and_cardio(random, store, now),
+        11 => device.file = Some(store.everything().unwrap()),
+        12 | 13 => {
+            let Some(file) = &device.file else { return };
+            let file = Store::of_everything(store.schema_version().unwrap(), file).unwrap();
+            if random.one_in(2) {
+                store.replace_with(&file).unwrap();
+                replaced(store).unwrap();
+            } else {
+                store.add_from(&file).unwrap();
+            }
+        }
         _ => train(random, store, new, now),
+    }
+}
+
+fn body_and_cardio(random: &mut Random, store: &mut Store, now: i64) {
+    let id = format!("one:{}", random.below(3));
+    let deleted = random.one_in(2);
+    match random.below(5) {
+        0 => {
+            let weight = Some(kg(80.0 + 0.5 * random.below(4) as f64));
+            let note = String::new();
+            let one = Measurement { id, at: now, weight, body_fat: None, waist: None, note };
+            store.save_measurement(&one, now).unwrap();
+        }
+        1 => drop(store.delete_measurement(&id, deleted, now).unwrap()),
+        2 => {
+            let one = Record {
+                id,
+                activity: "running".into(),
+                name: "Running".into(),
+                at: now,
+                metrics: Metrics::from([(Metric::Duration, 600.0 + random.below(3) as f64)]),
+                elapsed: None,
+                note: String::new(),
+                source: Source::Manual,
+                file: None,
+            };
+            store.save_cardio_record(&one, now).unwrap();
+        }
+        3 => drop(store.delete_cardio_record(&id, deleted, now).unwrap()),
+        _ => {
+            let names = Names::new(&format!("Rucking {}", random.below(3)), "");
+            let (required, optional) = (vec![Metric::Duration], Vec::new());
+            let icon = Icon::Generic;
+            let one = Activity { id, names, icon, sport: None, required, optional };
+            store.save_cardio_activity(&one, now).unwrap();
+        }
     }
 }
 

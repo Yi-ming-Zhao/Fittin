@@ -1,5 +1,6 @@
 //! All of the lifter's data at once: written out for another program, or deleted.
 
+use rusqlite::Connection;
 use rusqlite::types::ValueRef;
 use serde_json::{Map, Value};
 
@@ -9,24 +10,36 @@ use crate::{Result, Store};
 /// the lifter's data.
 const BUILT_IN: &str = "plan_templates";
 
-impl Store {
-    fn tables(&self) -> Result<Vec<String>> {
-        let mut select = self.conn.prepare(
-            "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
-             ORDER BY name",
-        )?;
-        let names = select.query_map([], |r| r.get(0))?;
-        Ok(names.collect::<rusqlite::Result<_>>()?)
-    }
+/// Every table there is.
+pub(crate) fn tables(conn: &Connection) -> Result<Vec<String>> {
+    let mut select = conn.prepare(
+        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+         ORDER BY name",
+    )?;
+    let names = select.query_map([], |r| r.get(0))?;
+    Ok(names.collect::<rusqlite::Result<_>>()?)
+}
 
+/// Whether a table is about this device and its account, not about the lifter's training:
+/// such a table is in no file, and no file changes it.
+pub(crate) fn of_this_device(table: &str) -> bool {
+    table.starts_with("sync_")
+}
+
+/// Whether a table has what the lifter chose, by a name: `settings`, and what is like it.
+pub(crate) fn is_settings(conn: &Connection, table: &str) -> Result<bool> {
+    let sql = "SELECT EXISTS (SELECT 1 FROM pragma_table_info(?1) WHERE name = 'key')";
+    Ok(conn.query_row(sql, [table], |r| r.get(0))?)
+}
+
+impl Store {
     /// Every row of every table by the name of the table, whatever tables there are: what
     /// is added to the app later is never forgotten here. Stored documents are part of the
-    /// answer, not text inside it. The plans that come with the app are left out, and so is
-    /// how far the account is read (tables that start with `sync_`): it has nothing of the
-    /// lifter that is not in the other tables.
+    /// answer, not text inside it. The plans that come with the app are left out, and what is
+    /// about this device only.
     pub fn everything(&self) -> Result<Map<String, Value>> {
         let mut all = Map::new();
-        for table in self.tables()?.into_iter().filter(|table| !table.starts_with("sync_")) {
+        for table in tables(&self.conn)?.into_iter().filter(|table| !of_this_device(table)) {
             let own = if table == BUILT_IN { " WHERE built_in = 0" } else { "" };
             let mut select =
                 self.conn.prepare(&format!("SELECT * FROM \"{table}\"{own} ORDER BY rowid"))?;
@@ -45,10 +58,25 @@ impl Store {
         Ok(all)
     }
 
+    /// Whether there is nothing yet but settings and the plans of the app.
+    pub fn is_empty(&self) -> Result<bool> {
+        for table in tables(&self.conn)?.into_iter().filter(|table| !of_this_device(table)) {
+            if is_settings(&self.conn, &table)? {
+                continue;
+            }
+            let own = if table == BUILT_IN { " WHERE built_in = 0" } else { "" };
+            let sql = format!("SELECT EXISTS (SELECT 1 FROM \"{table}\"{own})");
+            if self.conn.query_row(&sql, [], |r| r.get(0))? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// Deletes every row of every table. The file is written again without them, so that
     /// nothing of them is left in it.
     pub fn erase(&mut self) -> Result<()> {
-        let tables = self.tables()?;
+        let tables = tables(&self.conn)?;
         self.known.forget_all();
         let tx = self.conn.transaction()?;
         // The tables refer to each other; at the end all are empty.

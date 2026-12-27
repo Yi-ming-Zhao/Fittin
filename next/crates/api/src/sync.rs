@@ -74,10 +74,11 @@ fn copy(kind: Kind, body: &Value, new_id: &str) -> Option<(String, Value)> {
         Kind::Exercise => format!("user-exercise:{new_id}"),
         Kind::Palette => format!("user-palette:{new_id}"),
         Kind::Program => format!("user-program:{new_id}"),
+        Kind::CardioActivity => format!("user-cardio:{new_id}"),
         _ => return None,
     };
     match kind {
-        Kind::Exercise => {
+        Kind::Exercise | Kind::CardioActivity => {
             for name in doc.get_mut("names")?.as_object_mut()?.values_mut() {
                 if name.as_str().is_some_and(|name| !name.is_empty()) {
                     *name = renamed(name)?;
@@ -325,19 +326,32 @@ impl Core {
             ConflictShows::Program { name, .. }
             | ConflictShows::Exercise { name }
             | ConflictShows::Gym { name, .. }
-            | ConflictShows::Palette { name, .. } => Some(name.clone()),
+            | ConflictShows::Palette { name, .. }
+            | ConflictShows::Activity { name } => Some(name.clone()),
+            ConflictShows::Cardio { card, .. } => Some(card.name.clone()),
             _ => None,
         });
         let name = name.unwrap_or_default();
+        let at = versions.iter().find_map(|version| match &version.shows {
+            ConflictShows::Measurement { at, .. } => Some(*at),
+            ConflictShows::Cardio { card, .. } => Some(card.at),
+            _ => None,
+        });
+        let at = at.unwrap_or_default();
         let about = match kind {
             Kind::ActiveRun => ConflictAbout::ActiveProgram,
             Kind::Program => ConflictAbout::Program { name },
             Kind::Exercise => ConflictAbout::Exercise { name },
             Kind::Gym => ConflictAbout::Gym { name },
             Kind::Palette => ConflictAbout::Palette { name },
+            Kind::Measurement => ConflictAbout::Measurement { at },
+            Kind::CardioRecord => ConflictAbout::Cardio { name, at },
+            Kind::CardioActivity => ConflictAbout::Activity { name },
             _ => return Ok(None),
         };
-        let both = kind != Kind::ActiveRun
+        // One is trained with, and the lifter weighed or ran once.
+        let one = matches!(kind, Kind::ActiveRun | Kind::Measurement | Kind::CardioRecord);
+        let both = !one
             && versions.iter().all(|version| version.shows != ConflictShows::Nothing);
         let mut means = vec![Means::Stay];
         means.extend(beside.into_iter().map(|version| Means::Document(version.body)));
@@ -396,6 +410,25 @@ impl Core {
                 ConflictShows::Palette {
                     name: palette.name,
                     colors: palette.colors.values().map(ToString::to_string).collect(),
+                }
+            }
+            Kind::Measurement => {
+                let doc = serde_json::from_value(doc()).map_err(unreadable)?;
+                self.measurement_beside(&doc)?
+            }
+            Kind::CardioRecord => {
+                let record: fittin_cardio::Record =
+                    serde_json::from_value(doc()).map_err(unreadable)?;
+                ConflictShows::Cardio {
+                    card: self.activities()?.card(&record),
+                    note: record.note.clone(),
+                }
+            }
+            Kind::CardioActivity => {
+                let activity: fittin_cardio::Activity =
+                    serde_json::from_value(doc()).map_err(unreadable)?;
+                ConflictShows::Activity {
+                    name: activity.names.in_language(&shown.language).to_string(),
                 }
             }
             _ => ConflictShows::Nothing,

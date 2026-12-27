@@ -4,14 +4,14 @@
 #[path = "../../../store/tests/common/mod.rs"]
 mod store;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use fittin_store::Store;
 use fittin_sync::{Account, Call, Step, SyncError, answer, conflicts, next, open};
 use fittin_sync_protocol::{
-    Answer, BEHIND, Device as Name, News, Placed, Push, Refused, SeenDevice, Trouble,
+    Answer, BEHIND, Device as Name, Event, News, Placed, Push, Refused, SeenDevice, Trouble,
 };
-use serde_json::Value;
+use serde_json::{Map, Value};
 pub use store::*;
 
 /// The list of events of one account, as `backend/` keeps it in PostgreSQL.
@@ -32,7 +32,8 @@ impl Server {
         if after > self.events.len() {
             return (409, serde_json::to_vec(&Trouble { code: BEHIND.into() }).unwrap());
         }
-        let own: BTreeSet<String> = push.events.iter().map(|event| event.id.clone()).collect();
+        let sent: BTreeMap<String, Event> =
+            push.events.iter().map(|event| (event.id.clone(), event.clone())).collect();
         let mut refused = Vec::new();
         for event in push.events {
             assert!(event.base <= self.events.len() as u64);
@@ -48,9 +49,11 @@ impl Server {
             .iter()
             .skip(after)
             .take(page)
-            .map(|placed| match own.contains(&placed.event.id) {
-                true => News::Own { seq: placed.seq, id: placed.event.id.clone() },
-                false => News::Event(placed.clone()),
+            .map(|placed| match sent.get(&placed.event.id) {
+                Some(sent) if *sent == placed.event => {
+                    News::Own { seq: placed.seq, id: placed.event.id.clone() }
+                }
+                _ => News::Event(placed.clone()),
             })
             .collect();
         let upto = (after + news.len()) as u64;
@@ -77,6 +80,8 @@ pub fn named(id: &str) -> Name {
 pub struct Device {
     pub store: Store,
     pub now: i64,
+    /// A file with everything, written some time ago.
+    pub file: Option<Map<String, Value>>,
 }
 
 impl Device {
@@ -88,7 +93,7 @@ impl Device {
     }
 
     pub fn signed_out() -> Self {
-        Self { store: Store::open_in_memory().unwrap(), now: 1_000 }
+        Self { store: Store::open_in_memory().unwrap(), now: 1_000, file: None }
     }
 
     /// One question and its answer.
@@ -127,15 +132,19 @@ impl Device {
             "exercises",
             "gyms",
             "palettes",
+            "measurements",
+            "cardio_records",
+            "cardio_activities",
             "programs",
             "runs",
             "run_changes",
             "workouts",
             "workout_commands",
-            "workout_beside",
         ] {
             let Some(Value::Array(rows)) = all.get_mut(table) else { panic!("no table {table}") };
-            if ["exercises", "gyms", "palettes"].contains(&table) {
+            let documents = !["programs", "run_changes", "workouts", "workout_commands", "runs"]
+                .contains(&table);
+            if documents {
                 // Made and deleted before the account heard of it: nobody else needs to know.
                 rows.retain(|row| row["deleted"] == 0);
                 // Saved again without a change is not told either.
@@ -149,6 +158,8 @@ impl Device {
             }
             rows.sort_by_key(Value::to_string);
         }
+        let sets = self.store.workouts_beside().unwrap();
+        all.insert("beside in workouts".into(), format!("{sets:?}").into());
         let beside = self.store.documents_beside().unwrap();
         let beside = beside.iter().map(|(kind, key, doc)| (kind.word(), key, doc));
         all.insert("beside".into(), serde_json::json!(beside.collect::<Vec<_>>()));

@@ -20,8 +20,19 @@ use fittin_sync_protocol::{
 use serde_json::{Value, json};
 
 /// Settings that belong to the lifter and go with them to every device.
-const OF_THE_LIFTER: [&str; 7] =
-    ["unit", "formula", "display_name", "milestones", "gym", "palette", "without_warm_ups"];
+const OF_THE_LIFTER: [&str; 11] = [
+    "unit",
+    "body_unit",
+    "formula",
+    "display_name",
+    "milestones",
+    "milestones_seen",
+    "reviewed_sets",
+    "year_plan",
+    "gym",
+    "palette",
+    "without_warm_ups",
+];
 /// The rest after sets of an exercise.
 const RESTS: &str = "rest:";
 /// Settings that stay on the device: how it looks, sounds and is held in the gym.
@@ -168,6 +179,22 @@ pub fn restored(store: &mut Store) -> Result<()> {
     let s = store.syncing()?;
     s.clear_state(DEVICE)?;
     Ok(s.commit(false)?)
+}
+
+/// Something else took the place of all data here. It is new to the account, which is read
+/// from its beginning again: what is there comes back beside it.
+pub fn replaced(store: &mut Store) -> Result<()> {
+    let s = store.syncing()?;
+    start_over(&s)?;
+    Ok(s.commit(false)?)
+}
+
+fn start_over(s: &Syncing<'_>) -> Result<()> {
+    s.forget_account()?;
+    for key in [CURSOR, PUSHED, SYNCED_AT] {
+        s.clear_state(key)?;
+    }
+    Ok(())
 }
 
 /// What to send now: everything that was done here since the last time, and the question
@@ -377,10 +404,7 @@ pub fn answer(store: &mut Store, status: u32, body: &[u8], now_ms: i64) -> Resul
     let s = store.syncing()?;
     match trouble.code.as_str() {
         BEHIND => {
-            s.forget_account()?;
-            for key in [CURSOR, PUSHED, SYNCED_AT] {
-                s.clear_state(key)?;
-            }
+            start_over(&s)?;
             s.commit(false)?;
             Ok(Step { more: true, changed: false })
         }

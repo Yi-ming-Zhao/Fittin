@@ -167,10 +167,10 @@ class DemoServer implements Transport {
       'seen_at': DateTime.now().millisecondsSinceEpoch,
     };
     final known = {for (final event in account.events) event['id']};
-    final sent = <Object?>{};
+    final sent = <Object?, String>{};
     for (final event in push['events']! as List<Object?>) {
       event as Map<String, Object?>;
-      sent.add(event['id']);
+      sent[event['id']] = jsonEncode(event);
       if (known.add(event['id'])) account.events.add(event);
     }
     final upto = after + page < account.events.length ? after + page : account.events.length;
@@ -178,7 +178,7 @@ class DemoServer implements Transport {
       'after': after,
       'events': [
         for (var i = after; i < upto; i++)
-          if (sent.contains(account.events[i]['id']))
+          if (sent[account.events[i]['id']] == jsonEncode(account.events[i]))
             {'seq': i + 1, 'id': account.events[i]['id']}
           else
             {'seq': i + 1, ...account.events[i]},

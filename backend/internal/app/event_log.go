@@ -194,12 +194,12 @@ func (s *Server) syncEvents(ctx context.Context, userID, sessionID string, push 
 	return answer, tx.Commit(ctx)
 }
 
-// addEvents puts new events at the end of the account. It gives the ids of all it was sent,
-// also of those that were there already: the device has these and needs only their numbers.
+// addEvents puts new events at the end of the account. It gives all it was sent by their ids,
+// also those that were there already: the device has these and needs only their numbers.
 func addEvents(
 	ctx context.Context, tx pgx.Tx, userID string, events []json.RawMessage, lastSeq, bytesUsed int64,
-) (map[string]bool, []refusedEvent, error) {
-	own := map[string]bool{}
+) (map[string]string, []refusedEvent, error) {
+	own := map[string]string{}
 	refused := []refusedEvent{}
 	var ids, bodies []string
 	for _, raw := range events {
@@ -209,7 +209,7 @@ func addEvents(
 			refused = append(refused, refusedEvent{ID: head.ID, Why: "invalid"})
 			continue
 		}
-		if own[head.ID] {
+		if _, twice := own[head.ID]; twice {
 			continue
 		}
 		var compact bytes.Buffer
@@ -224,7 +224,7 @@ func addEvents(
 			refused = append(refused, refusedEvent{ID: head.ID, Why: why})
 			continue
 		}
-		own[head.ID] = true
+		own[head.ID] = compact.String()
 		ids = append(ids, head.ID)
 		bodies = append(bodies, compact.String())
 	}
@@ -254,8 +254,9 @@ func addEvents(
 	return own, refused, err
 }
 
-// readEvents fills in the events after answer.After, as many as fit in one answer.
-func readEvents(ctx context.Context, tx pgx.Tx, userID string, own map[string]bool, answer *syncAnswer) error {
+// readEvents fills in the events after answer.After, as many as fit in one answer. An event that
+// was sent with the same id but is not the same, because another device was first, is told whole.
+func readEvents(ctx context.Context, tx pgx.Tx, userID string, own map[string]string, answer *syncAnswer) error {
 	rows, err := tx.Query(ctx, `
 		select seq, id, event::text from sync_events
 		 where user_id = $1 and seq > $2 order by seq limit $3`, userID, answer.After, answerEvents+1)
@@ -271,14 +272,15 @@ func readEvents(ctx context.Context, tx pgx.Tx, userID string, own map[string]bo
 			return err
 		}
 		head := map[string]any{"seq": seq}
-		if own[id] {
+		isOwn := own[id] == event
+		if isOwn {
 			head["id"] = id
 		}
 		encoded, err := json.Marshal(head)
 		if err != nil {
 			return err
 		}
-		if !own[id] {
+		if !isOwn {
 			// {"seq":7} and {"id":…} become {"seq":7,"id":…}: the event is not read again.
 			encoded = append(append(encoded[:len(encoded)-1], ','), event[1:]...)
 		}
