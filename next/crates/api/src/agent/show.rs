@@ -122,3 +122,52 @@ fn spans(spans: Vec<markdown::Span>) -> Vec<ChatSpan> {
     };
     spans.into_iter().map(one).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::wire::{ExerciseName, Weight, WeightUnit};
+
+    #[test]
+    fn a_tool_is_known_by_its_name() {
+        assert_eq!(tool("show_chart"), AgentTool::Chart);
+        assert_eq!(tool("propose_max"), AgentTool::Proposal);
+        assert_eq!(tool("max_propose_"), AgentTool::Unknown);
+    }
+
+    /// A chart is kept before its call has a place in the conversation.
+    #[test]
+    fn a_chart_has_the_id_of_its_place() {
+        let kg = |value| Weight { value, unit: WeightUnit::Kg };
+        let chart = ChatChart {
+            id: String::new(),
+            exercise: ExerciseName { id: "squat".into(), name: "Squat".into() },
+            weeks: 8,
+            unit: WeightUnit::Kg,
+            points: vec![],
+            lines: vec![100.0, 105.0],
+            now: kg(104.0),
+            change: kg(4.0),
+        };
+        let kept = Outcome {
+            call: "c".into(),
+            tool: "show_chart".into(),
+            result: String::new(),
+            shown: json!({ "chart": chart }),
+        };
+        let shown = ChatChart { id: "m1-0".into(), ..chart };
+        assert_eq!(outcome("m1-0".into(), &kept), ChatItem::Chart(shown));
+    }
+
+    #[test]
+    fn an_answer_keeps_how_its_words_are_written() {
+        let said =
+            Answer { text: "Rest **two** minutes".into(), end: End::Done, ..Answer::default() };
+        let ChatItem::Answer { blocks, .. } = answer("m1", &said, false, None) else { panic!() };
+        let words: Vec<_> =
+            blocks[0].spans.iter().map(|span| (span.text.as_str(), span.bold)).collect();
+        assert_eq!(words, [("Rest ", false), ("two", true), (" minutes", false)]);
+    }
+}

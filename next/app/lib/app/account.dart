@@ -59,6 +59,10 @@ enum AccountTrouble {
   /// The server has a problem, or something else answered (the Wi-Fi of a gym).
   server,
 
+  /// The core could not make a backup of what is here before it opened the account. Nothing
+  /// was changed.
+  noBackup,
+
   /// This device was signed out somewhere else, or a year has passed.
   signedOut,
 
@@ -85,6 +89,7 @@ enum AccountTrouble {
 String accountTroubleText(Strings s, AccountTrouble trouble) => s.ac(switch (trouble) {
   AccountTrouble.offline => 'errOffline',
   AccountTrouble.server => 'errServer',
+  AccountTrouble.noBackup => 'noBackupBody',
   AccountTrouble.signedOut => 'errOutNow',
   AccountTrouble.wrongPassword => 'errWrong',
   AccountTrouble.emailTaken => 'errTaken',
@@ -324,9 +329,17 @@ class AccountController extends ChangeNotifier {
 
   Future<void> _open() async {
     if (_opened) return;
-    await _app.core.openAccount(user!, device: newId(), deviceName: _deviceName);
+    try {
+      await _app.core.openAccount(user!, device: newId(), deviceName: _deviceName);
+    } on CoreFailed catch (error) {
+      if (error.failure is! FailureStorage) rethrow;
+      debugPrint('sync: ${error.failure}');
+      throw const AccountFailed(AccountTrouble.noBackup);
+    }
     _opened = true;
     other = null;
+    // What was here may have belonged to nobody, and this account's own came back.
+    await _app.refreshAll();
   }
 
   String get _deviceName => _app.s.ac(switch (_app.device.system) {

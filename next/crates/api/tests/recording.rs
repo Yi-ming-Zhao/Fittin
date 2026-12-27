@@ -5,8 +5,9 @@ mod common;
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    CardioForm, CardioHub, CardioMetric, CardioProblem, CardioRecordView, CardioSource,
-    MetricValue, RecordingEvent, RecordingPhase, RecordingView, Request, Response, RouteView,
+    CardioActivityForm, CardioForm, CardioHub, CardioIcon, CardioMetric, CardioProblem,
+    CardioRecordView, CardioSource, MetricValue, RecordingEvent, RecordingPhase, RecordingView,
+    Request, Response, RouteView,
 };
 
 /// Metres to the east of a point on the equator, in degrees.
@@ -246,6 +247,60 @@ fn a_run_stops_where_the_app_was_killed_and_makes_nothing_up() {
     drop(app);
     let mut app = App { core: Core::open(path, clock).unwrap(), booted: clock() };
     close(app.look("run").card.km, 0.088);
+}
+
+#[test]
+fn a_lap_that_took_no_time_has_no_pace() {
+    let mut app = App::new();
+    app.start("run", "cardio:running", false);
+    // Two positions that came at once, as after the phone woke up.
+    let at = clock();
+    let fix = |metres: f64, at| {
+        let lon = east(metres);
+        RecordingEvent::Fix { lat: 0.0, lon, at, accuracy: 4.0, altitude: None }
+    };
+    let lap = app.send("run", vec![fix(0.0, at - 1000.0), fix(4.0, at)]).lap;
+    close(lap.km, 0.004);
+    assert_eq!((lap.seconds, lap.pace, lap.speed, lap.share), (0.0, None, None, 0.0));
+}
+
+#[test]
+fn a_lap_says_how_fast_it_was() {
+    let mut app = App::new();
+    app.start("run", "cardio:running", false);
+    app.run(0.0, 400.0);
+    let done = app.send("run", vec![RecordingEvent::Lap]);
+    let lap = &done.laps[0];
+    close(lap.km, 0.4);
+    close(lap.pace, 250.0);
+    close(lap.speed, 14.4);
+}
+
+/// A jump faster than anybody goes is a mistake of the receiver.
+#[test]
+fn the_picture_of_an_own_activity_says_how_fast_it_can_be() {
+    let counted = |icon: CardioIcon, speed: f64| {
+        let mut app = App::new();
+        let form = CardioActivityForm {
+            name_en: "Mine".into(),
+            name_zh: String::new(),
+            icon,
+            gps: true,
+            required: vec![],
+            optional: vec![CardioMetric::Distance],
+        };
+        let id = "user-cardio:1";
+        app.core.answer(Request::SaveCardioActivity { id: id.into(), form });
+        app.start("run", id, false);
+        app.fix(0.0);
+        wait(1000.0);
+        app.fix(speed).card.km.unwrap() > 0.0
+    };
+    for (icon, fastest) in
+        [(CardioIcon::Bike, 35.0), (CardioIcon::Incline, 7.0), (CardioIcon::Run, 12.0)]
+    {
+        assert!(counted(icon, fastest - 0.5) && !counted(icon, fastest + 0.5), "{icon:?}");
+    }
 }
 
 #[test]

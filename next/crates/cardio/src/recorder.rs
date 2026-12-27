@@ -227,7 +227,7 @@ impl Recorder {
         // who stood still for a minute did not lose the signal, and did not walk slowly.
         let ms = point.at - last.at;
         let near = last.metres_to(&point);
-        if ms > GAP_MS || near * 1000.0 > sport.fastest() * ms as f64 {
+        if ms > GAP_MS || !(0.0..=sport.fastest() * ms as f64).contains(&(near * 1000.0)) {
             self.break_off();
             self.begin(point);
             return;
@@ -438,6 +438,22 @@ mod tests {
         let laps: Vec<f64> = run.0.route().laps.iter().map(|lap| lap.metres).collect();
         assert_eq!(laps.len(), 3);
         laps.iter().for_each(|metres| close(*metres, 1000.0));
+    }
+
+    #[test]
+    fn a_kilometre_after_a_stop_does_not_get_the_minutes_of_the_stop() {
+        let mut run = Run::new();
+        for step in 0..=99 {
+            run.fix(step * 5, step as f64 * 10.0);
+        }
+        // A minute at the traffic lights, and 20 metres in five seconds: the mark is halfway.
+        for step in 1..=12 {
+            run.fix(495 + step * 5, 990.0);
+        }
+        run.fix(560, 1010.0);
+        let lap = &run.0.route().laps[0];
+        close(lap.metres, 1000.0);
+        assert!((lap.ms - 557_500).abs() < 10, "{lap:?}");
     }
 
     #[test]

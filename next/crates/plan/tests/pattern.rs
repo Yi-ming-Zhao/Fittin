@@ -177,7 +177,7 @@ fn steps_have_fewer_reps_each() {
     assert_eq!(ladder("3x10"), ["3x10 w", "3x8 w", "3x6 w"]);
     assert_eq!(ladder("3x8-12"), ["3x8-12 w", "3x6-10 w", "3x4-8 w"]);
     // A step that would be the same as the one before is left out.
-    for sets in ["5x1", "3x30s"] {
+    for sets in ["5x1", "3x30s", "3x4-5"] {
         let (_, track) = steps.apply(&slot(sets), None, "new");
         assert_eq!(track.unwrap().stages.len(), 1, "{sets}");
     }
@@ -231,6 +231,11 @@ fn the_sets_of_a_track_stay_with_the_track() {
     let on = Slot { track: Some("t1".into()), ..slot("") };
     assert_eq!(Pattern::of(&on, Some(&ladder)), None, "rules of the lifter's own");
 
+    // The exercise has sets of its own this week: they stay with it.
+    let (own, track) =
+        made(Pattern::Stay, &Slot { sets: parse("5x3 w").unwrap(), ..on.clone() }, Some(&ladder));
+    assert_eq!((print(&own.sets).as_str(), track.unwrap().stages[0].groups.len()), ("5x3 w", 0));
+
     // Its steps are kept as they are written.
     let steps = Pattern::Steps { add: kg(5.0), less: pct(15.0) };
     let (same, track) = made(steps, &on, Some(&ladder));
@@ -246,6 +251,28 @@ fn the_sets_of_a_track_stay_with_the_track() {
     let groups: Vec<_> = track.stages.iter().map(|stage| print(&stage.groups)).collect();
     assert_eq!((same.sets.len(), groups), (0, vec!["3x5 w".to_string(), "3x5 w".to_string()]));
     assert_eq!(track.start, Start::Weight(kg(100.0)));
+}
+
+#[test]
+fn a_track_that_only_adds_weight_gets_steps() {
+    let steps = Pattern::Steps { add: kg(5.0), less: pct(15.0) };
+    let back = Some(StepBack { misses: 3, less: pct(10.0) });
+    for pattern in [Pattern::Stay, Pattern::AddWeight { add: kg(2.5), back }] {
+        let (on, track) = made(pattern, &slot("3x5 100kg"), NONE);
+        let (_, track) = made(steps, &on, track.as_ref());
+        let track = track.unwrap();
+        let groups: Vec<_> = track.stages.iter().map(|stage| print(&stage.groups)).collect();
+        assert_eq!(groups, ["3x5 w", "4x3 w", "5x2 w"], "{pattern:?}");
+        assert_eq!(track.start, Start::Weight(kg(100.0)), "the weight goes on from where it was");
+    }
+}
+
+#[test]
+fn an_exercise_with_a_working_weight_raises_no_max_any_more() {
+    let (raises, _) = made(Pattern::OfMax { raise: Some(kg(2.5)) }, &slot("3x5 80%"), NONE);
+    assert_eq!(raises.rules.len(), 1);
+    let (on, _) = made(Pattern::AddWeight { add: kg(2.5), back: None }, &raises, NONE);
+    assert_eq!(on.rules, []);
 }
 
 #[test]
@@ -281,6 +308,9 @@ fn sets_the_lifter_chooses_become_shares_of_a_max() {
     assert_eq!(sets("wu 1x5, 1x1 @8, 4x3 -10%"), "wu 1x5, 1x1 75% @8, 4x3 -10%");
     // Some are already: the others stay the lifter's choice.
     assert_eq!(sets("3x5 85%, 1x5 @9"), "3x5 85%, 1x5 @9");
+    // A share of no weight at all is no share.
+    let choose = |text: &str| print(&made(Pattern::Choose, &slot(text), NONE).0.sets);
+    assert_eq!(choose("1x5 0kg, 2x5 20kg, 1x5 0kg"), "1x5, 2x5, 1x5");
 }
 
 #[test]

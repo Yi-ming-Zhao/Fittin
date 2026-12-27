@@ -11,13 +11,14 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use fittin_core::Kind;
+use fittin_core::{Kind, Ratio};
 use serde_json::{Value, json};
 
 use fittin_plan::program::from_v1::{Converted, convert};
 use fittin_plan::program::sets::print;
 use fittin_plan::program::{
-    AtEnd, MaxKind, MaxSource, Program, Rule, Slot, Start, Then, Week, WeekKind, When, check,
+    AtEnd, Exercise, MaxKind, MaxSource, Program, Rule, Slot, Start, Then, Week, WeekKind, When,
+    check,
 };
 use fittin_plan::{DropSegment, PlanTemplate, builtin, decode};
 
@@ -806,6 +807,37 @@ fn a_periodized_plan_becomes_weeks_of_shares_of_a_max() {
     );
     let converted = converts_cleanly("custom-periodized", &template);
     assert_eq!(converted.program.at_end, AtEnd::Finish);
+}
+
+#[test]
+fn an_exercise_called_like_the_lift_it_follows_has_a_max_beside_it() {
+    let light = exercise(
+        "squat",
+        json!({ "trainingMaxLift": "squat", "trainingMaxMultiplier": 0.8 }),
+        json!([stage("w1", json!({ "basePercent": 1.0 }), sets(3, 5, 0.7), json!([]))]),
+    );
+    let days = json!([workout("a", json!([light]))]);
+    let program = convert(&plan("light", json!({ "engineFamily": "periodized_tm" }), days)).program;
+    assert_eq!(check(&program), []);
+    let lifts: Vec<_> = program.lifts.iter().map(|lift| (lift.id.as_str(), &lift.max)).collect();
+    let share = Ratio::percent(80.0).unwrap();
+    assert_eq!(
+        lifts,
+        [
+            ("squat", &MaxSource::Own(MaxKind::TrainingMax)),
+            ("squat-2", &MaxSource::OfLift { lift: "squat".into(), share }),
+        ]
+    );
+    let slot = &program.blocks[0].weeks[0].days[0].slots[0];
+    assert_eq!(slot.lift.as_deref(), Some("squat-2"));
+}
+
+#[test]
+fn an_exercise_is_known_by_its_name_and_its_translations() {
+    let mut squat = Exercise::named("squat", "Squat");
+    assert_eq!(squat.names().collect::<Vec<_>>(), ["Squat"]);
+    squat.name.translations.insert("zh".into(), "深蹲".into());
+    assert_eq!(squat.names().collect::<Vec<_>>(), ["Squat", "深蹲"]);
 }
 
 #[test]

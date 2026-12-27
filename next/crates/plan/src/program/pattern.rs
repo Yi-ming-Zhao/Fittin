@@ -208,17 +208,15 @@ impl Pattern {
                 raise.into_iter().collect()
             }
             _ => {
-                let mut first = true;
                 for group in &mut sets {
                     let lighter = top.and_then(|top| part(group.load, top));
                     group.load = match (group.load, lighter) {
                         (Load::OfTopSet(share), _) => Load::OfTopSet(share),
-                        (_, Some(share)) if group.role == Role::Work && !first => {
-                            if share < Ratio::ONE { Load::OfTopSet(share) } else { Load::Open }
+                        (_, Some(share)) if group.role == Role::Work && share < Ratio::ONE => {
+                            Load::OfTopSet(share)
                         }
                         _ => Load::Open,
                     };
-                    first &= group.role != Role::Work;
                 }
                 Vec::new()
             }
@@ -267,9 +265,8 @@ fn on_track(sets: &[SetGroup], lift: Option<&str>) -> (Start, Vec<SetGroup>) {
 
 /// `load` as a share of `top`, to the half percent, when both are of the same kind.
 fn part(load: Load, top: Load) -> Option<Ratio> {
-    let share = |part: f64, whole: f64| {
-        (whole > 0.0).then(|| Ratio::percent((part / whole * 200.0).round() / 2.0)).flatten()
-    };
+    // Of nothing there is no share: a division by 0 is no ratio.
+    let share = |part: f64, whole: f64| Ratio::percent((part / whole * 200.0).round() / 2.0);
     match (load, top) {
         (Load::OfMax(part), Load::OfMax(whole))
         | (Load::OfWorking(part), Load::OfWorking(whole)) => {

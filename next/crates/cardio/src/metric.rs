@@ -114,10 +114,10 @@ pub fn calculated(metrics: &Metrics) -> Metrics {
     let time = metrics.get(&Metric::Duration).copied().unwrap_or(0.0);
     let distance = metrics.get(&Metric::Distance).copied().unwrap_or(0.0);
     let mut found = Metrics::new();
-    if time > 0.0 && distance > 0.0 {
+    if distance > 0.0 {
         found.insert(Metric::Speed, distance / time);
         found.insert(Metric::Pace, time * 1000.0 / distance);
-        // A few steps in an hour have no pace worth the name.
+        // A few steps in an hour have no pace worth the name, and no time has none at all.
         found.retain(|metric, value| metric.allows(*value));
     }
     found
@@ -126,6 +126,17 @@ pub fn calculated(metrics: &Metrics) -> Metrics {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn without_a_time_or_a_distance_nothing_follows() {
+        let of = |time, distance| {
+            calculated(&Metrics::from([(Metric::Duration, time), (Metric::Distance, distance)]))
+        };
+        assert_eq!(of(100.0, 400.0), [(Metric::Speed, 4.0), (Metric::Pace, 250.0)].into());
+        for (time, distance) in [(0.0, 400.0), (100.0, 0.0), (0.0, 0.0)] {
+            assert_eq!(of(time, distance), Metrics::new());
+        }
+    }
 
     #[test]
     fn the_limits_are_inside() {

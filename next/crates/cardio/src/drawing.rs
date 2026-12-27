@@ -33,10 +33,7 @@ pub fn drawing(route: &Route) -> Option<Drawing> {
     };
     // Small enough to be flat. Longitudes are counted from the first point, so that a route
     // over the date line stays in one piece.
-    let flat = |point: &Point| {
-        let east = (point.lon - first.lon + 540.0).rem_euclid(360.0) - 180.0;
-        (east * middle, -point.lat)
-    };
+    let flat = |point: &Point| (turn(point.lon - first.lon) * middle, -point.lat);
     let (left, right) = spread(route.points().map(|point| flat(point).0));
     let (top, bottom) = spread(route.points().map(|point| flat(point).1));
     let longer = (right - left).max(bottom - top);
@@ -57,6 +54,11 @@ pub fn drawing(route: &Route) -> Option<Drawing> {
         finish: place(route.points().last()?),
         kilometres: kilometres(route).iter().map(|(km, point)| (*km, place(point))).collect(),
     })
+}
+
+/// A longitude the short way round the earth: from -180 to 180.
+pub(crate) fn turn(lon: f64) -> f64 {
+    lon - 360.0 * (lon / 360.0).round()
 }
 
 fn spread(values: impl Iterator<Item = f64>) -> (f64, f64) {
@@ -95,7 +97,8 @@ pub(crate) fn simpler(line: &[Place], detail: f64) -> Vec<Place> {
         stretches.push((0, last));
     }
     while let Some((from, to)) = stretches.pop() {
-        let far = (from + 1..to)
+        let far = (from..to)
+            .skip(1)
             .map(|at| (at, off(line[at], line[from], line[to])))
             .max_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((at, away)) = far
@@ -148,6 +151,21 @@ mod tests {
         near(drawing.lines[0][1], (0.0, 0.0));
         near(drawing.finish, (drawing.width, 1.0));
         assert_eq!(drawing.lines[0].len(), 4);
+    }
+
+    #[test]
+    fn a_route_that_begins_in_its_middle_fills_the_drawing() {
+        // Half a degree to all sides at the most, wherever on the earth it is.
+        for lon in [0.0, 90.0, -90.0, 120.0] {
+            let places = [(0.0, 0.0), (0.25, 0.1), (-0.25, 0.5), (0.0, -0.5)];
+            let points = places.map(|(lat, east)| point(lat, lon + east)).to_vec();
+            let drawing = drawing(&route(vec![points])).unwrap();
+            near((drawing.width, drawing.height), (1.0, 0.5));
+            near(drawing.start, (0.5, 0.25));
+            near(drawing.lines[0][1], (0.6, 0.0));
+            near(drawing.lines[0][2], (1.0, 0.5));
+            near(drawing.finish, (0.0, 0.25));
+        }
     }
 
     #[test]
@@ -213,5 +231,11 @@ mod tests {
         assert_eq!(simpler(&[], 0.001), []);
         assert_eq!(simpler(&[(0.3, 0.3)], 0.001), [(0.3, 0.3)]);
         assert_eq!(off((1.0, 2.0), (0.0, 0.0), (4.0, 0.0)), 2.0);
+        // Beside a slope, and past both of its ends.
+        let slope = |place| (off(place, (1.0, 2.0), (4.0, 6.0)) * 1000.0).round() / 1000.0;
+        assert_eq!(slope((-1.5, 7.0)), 5.0);
+        assert_eq!((slope((1.0, 1.0)), slope((7.0, 10.0))), (1.0, 5.0));
+        // What lies on the line is left out, however fine the detail.
+        assert_eq!(simpler(&[(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)], 0.0).len(), 2);
     }
 }

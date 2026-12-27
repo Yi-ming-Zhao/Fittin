@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fittin/app/account.dart';
 import 'package:fittin/app/account_strings.dart';
@@ -40,6 +41,7 @@ class _App {
     String language = 'en',
     Size size = const Size(390, 844),
     String address = _address,
+    CoreChannel Function(CoreChannel real)? wrap,
   }) async {
     final server = DemoServer(), secrets = MemorySecrets(safe: true);
     server.add(_email, _password);
@@ -47,6 +49,7 @@ class _App {
       tester,
       language: language,
       size: size,
+      wrap: wrap,
       link: AccountLink(transport: server, secrets: secrets, address: address),
     );
     return _App._(app, server, secrets);
@@ -120,6 +123,22 @@ class _App {
 
   /// Everything that runs on its own stops, so that no timer is left.
   void stop() => account.close();
+}
+
+/// The real core on a full disk: it cannot open an account.
+class _FullDisk implements CoreChannel {
+  _FullDisk(this.real);
+  final CoreChannel real;
+  bool full = true;
+
+  @override
+  Future<Uint8List> send(Uint8List request) async =>
+      full && Request.bincodeDeserialize(request) is RequestOpenAccount
+      ? const ResponseFailed(value: FailureStorage(detail: 'disk full')).bincodeSerialize()
+      : await real.send(request);
+
+  @override
+  Future<void> close() => real.close();
 }
 
 /// Another device of the account. There is one core in a process, so this one only says what
@@ -256,6 +275,55 @@ void main() {
   });
 
   group('signing in', () {
+    testWidgets('data of this account that comes back is on the screen at once', (tester) async {
+      final t = await _App.start(tester);
+      await t.signedIn();
+      await t.app.startProgram();
+      await t.sync();
+      await t.ask(() => t.account.signOut().then((_) => true));
+      // Somebody else, who then deletes their account: what is here belongs to nobody.
+      t.server.add('other@example.com', _password);
+      await t.ask(
+        () => t.account.signIn('other@example.com', _password, create: false).then((_) => true),
+      );
+      await t.settle();
+      expect(t.account.other, isNotNull);
+      await t.ask(() => t.account.switchHere().then((_) => true));
+      await t.settle();
+      expect(t.app.state.home!.run, null);
+      expect(
+        await t.ask(() => t.account.deleteAccount(_password).then((left) => left == null)),
+        true,
+      );
+      await t.settle();
+      await t.signedIn();
+      expect(t.app.state.home!.run, isNotNull, reason: screenText());
+      t.stop();
+    });
+
+    for (final language in ['en', 'zh']) {
+      testWidgets('without a backup nothing changes, and the page says why: $language', (
+        tester,
+      ) async {
+        late _FullDisk disk;
+        final t = await _App.start(
+          tester,
+          language: language,
+          wrap: (real) => disk = _FullDisk(real),
+        );
+        await t.signedIn();
+        await t.open();
+        expect(find.text(t.ac('noBackupTitle')), findsOneWidget, reason: screenText());
+        expect(find.text(t.ac('noBackupBody')), findsOneWidget);
+        expect(find.text(t.ac('serverTitle')), findsNothing);
+        disk.full = false;
+        await t.app.tapText(t.ac('retry'));
+        await t.settle();
+        expect(find.text(t.ac('okTitle')), findsOneWidget, reason: screenText());
+        t.stop();
+      });
+    }
+
     testWidgets('what is missing or wrong is said under its field', (tester) async {
       final t = await _App.start(tester);
       await t.open();

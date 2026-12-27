@@ -297,6 +297,12 @@ class _StatusCard extends StatelessWidget {
         'offlineTitle',
         s.ac('offlineBody'),
       ),
+      AccountTrouble.noBackup => (
+        Icons.save_outlined,
+        t.warning,
+        'noBackupTitle',
+        s.ac('noBackupBody'),
+      ),
       null when view.needsUpdate => (
         Icons.system_update_rounded,
         t.warning,

@@ -834,6 +834,7 @@ fn rule(rule: &RuleView) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::wire::{Load, Why};
 
     #[test]
     fn a_chart_has_a_few_round_lines_around_all_points() {
@@ -867,5 +868,58 @@ mod tests {
         for (small, word) in [("chest", "Chest"), ("anterior_deltoids", "AnteriorDeltoids")] {
             assert_eq!((camel(small), snake(word)), (word.to_string(), small.to_string()));
         }
+    }
+
+    fn set(role: Role, reps: Reps, weight: f64) -> PlannedSet {
+        let weight = Weight { value: weight, unit: WeightUnit::Kg };
+        let load = Load { weight, exact: weight, why: Why::Fixed, plates: None };
+        let target = Target::Load(load);
+        PlannedSet { role, reps, rpe: None, optional: false, target, drops: Vec::new() }
+    }
+
+    #[test]
+    fn equal_sets_in_a_row_are_written_once() {
+        let five = Reps::Fixed { reps: 5 };
+        let warm_up = set(Role::Warmup, five, 60.0);
+        let work = set(Role::Work, five, 100.0);
+        let last = set(Role::Work, Reps::Amrap { min: 5, cap: None }, 100.0);
+        assert_eq!(
+            planned_sets(&[warm_up, work.clone(), work.clone(), work, last]),
+            "wu 5 at 60 kg; 3 sets of 5 at 100 kg; 5+ at 100 kg"
+        );
+    }
+
+    #[test]
+    fn a_rule_says_its_shares_in_percent() {
+        let read = |then| rule(&RuleView { when: vec![Condition::AnySetMissed], then });
+        let less = vec![Action::Scale { share: 0.925 }, Action::GoToStage { stage: "b".into() }];
+        assert_eq!(read(less), "a set missed: go to 92.5% of the weight, go to stage b");
+        assert_eq!(
+            read(vec![Action::TakeLifted { share: 0.85 }]),
+            "a set missed: take 85% of the heaviest set"
+        );
+    }
+
+    #[test]
+    fn a_question_about_a_max_names_it() {
+        let kg = |value| Weight { value, unit: WeightUnit::Kg };
+        let mut asked = ProposalView {
+            key: "k".into(),
+            lift: "Bench Press".into(),
+            kind: MaxKind::TrainingMax,
+            add: kg(2.5),
+            from: Some(kg(100.0)),
+            to: Some(kg(102.5)),
+        };
+        let words = "Change the Bench Press training max by 2.5 kg";
+        assert_eq!(question(&asked), format!("{words} to 102.5 kg?"));
+        asked.to = None;
+        assert_eq!(question(&asked), format!("{words}?"));
+    }
+
+    #[test]
+    fn each_kind_of_week_has_its_word() {
+        let kinds = [WeekKind::Normal, WeekKind::Deload, WeekKind::Taper, WeekKind::Test];
+        assert_eq!(kinds.map(week_kind), ["normal", "deload", "taper", "test"]);
     }
 }
