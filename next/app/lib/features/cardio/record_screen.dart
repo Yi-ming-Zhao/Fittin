@@ -717,6 +717,11 @@ class _UnlockState extends State<_Unlock> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  /// The finger leaves; after unlocking the button may be gone before that.
+  void _let(PointerEvent _) {
+    if (mounted) _held.reverse();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -729,8 +734,8 @@ class _UnlockState extends State<_Unlock> with SingleTickerProviderStateMixin {
         key: const Key('record-unlock'),
         behavior: HitTestBehavior.opaque,
         onPointerDown: (_) => _held.forward(from: 0),
-        onPointerUp: (_) => _held.reverse(),
-        onPointerCancel: (_) => _held.reverse(),
+        onPointerUp: _let,
+        onPointerCancel: _let,
         child: AnimatedBuilder(
           animation: _held,
           builder: (context, child) => Container(
