@@ -1442,9 +1442,11 @@ const NEVER: [&str; 5] = ["MakeBackup", "RestoreBackup", "BackupContents", "Demo
 
 type Counts = BTreeMap<&'static str, (u32, u32)>;
 
-/// Nothing can be deleted before it was saved: one is asked for as long as the other was not
+/// Nothing can be deleted or shared before it was saved: one is asked for as long as the other was not
 /// answered.
-const NEEDED: [(&str, &str); 7] = [
+const NEEDED: [(&str, &str); 9] = [
+    ("ImportFile", "ExportRoute"),
+    ("ImportRecords", "ExportRoute"),
     ("SaveMeasurement", "DeleteMeasurement"),
     ("SavePhoto", "DeletePhoto"),
     ("SaveCardioActivity", "DeleteCardioActivity"),
