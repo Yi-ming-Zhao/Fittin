@@ -9,12 +9,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bridge/core.dart';
 import '../design/design.dart';
+import '../platform/phone.dart';
 import '../platform/platform.dart';
 import 'format.dart';
 import 'look.dart';
 import 'strings.dart';
 
 enum Phase { starting, ready, unavailable }
+
+/// The two pages of the Body tab.
+enum BodyTabPage { body, cardio }
 
 /// The rest since the set done last in an open workout, counted up until the next one is
 /// done. The core says since when, so it is right after the app was away or closed.
@@ -68,12 +72,17 @@ class AppState extends ChangeNotifier implements LookStore {
     this.forcedLanguage,
     this.prepare,
     String? forcedPalette,
-  }) : design = DesignController(device, forcedPalette: forcedPalette) {
+    Phone? phone,
+  }) : design = DesignController(device, forcedPalette: forcedPalette),
+       phone = phone ?? openPhone() {
     design.store = this;
   }
 
   final Core core;
   final Device device;
+
+  /// Photos, positions and files.
+  final Phone phone;
 
   /// `en` or `zh`: what the device prefers, used until the lifter chooses.
   final String deviceLanguage;
@@ -267,6 +276,35 @@ class AppState extends ChangeNotifier implements LookStore {
   void showHome(Home home) {
     _setHome(home);
     notifyListeners();
+  }
+
+  /// The page of the Body tab that is open.
+  BodyTabPage get bodyPage =>
+      device.prefs['bodyPage'] == 'cardio' ? BodyTabPage.cardio : BodyTabPage.body;
+
+  void openBodyPage(BodyTabPage page) {
+    device.prefs['bodyPage'] = page.name;
+    device.savePrefs();
+    notifyListeners();
+  }
+
+  /// Grows when something about the body or cardio changed behind the screen that shows it:
+  /// an undo from a message, an activity that was saved.
+  int bodyVersion = 0;
+
+  void bodyChanged() {
+    bodyVersion++;
+    notifyListeners();
+  }
+
+  /// Lets go of what the recorder holds.
+  VoidCallback? onErased;
+
+  /// The core has deleted everything: what is kept beside it goes too.
+  Future<void> erased() async {
+    onErased?.call();
+    await phone.photos.deleteAll();
+    bodyChanged();
   }
 
   /// Switches the shell to a tab from anywhere ("Go to today's workout").

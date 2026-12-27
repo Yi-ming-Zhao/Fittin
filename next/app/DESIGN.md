@@ -281,6 +281,10 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   weight in numbers under it; a size the gym does not have is there as a shade (20%). Small
   plates are drawn larger than they are, so a 0.25 can still be seen. `EquipmentGlyph` — one line drawing for each
   kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
+- `TrendChart` — values over days: every value a muted dot of 5 px (3 px for a year), and one smooth `accent` line
+  (their average) with a soft fall-off below, that never swings past a day; three or four
+  hairlines with round values; first, middle and last day under them. A finger on it shows a
+  day, its value and its average beside the point. `TrendLegend` names dot and line.
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
 - `LineChart`, `BarChart`, `Sparkline` (`charts/`) — values over time on hairlines, the unit
@@ -636,6 +640,45 @@ first. In an empty app there is one button only.
 **The start.** The web page draws the bare bar, the app draws the same bar in the same place and
 slides the plates on. The app never waits for the drawing; "Opening your training" is there only
 after 1.2 seconds.
+
+### 4.6 Body and cardio (tab 5)
+One tab, two pages behind a `FittinSegmented` "Body | Cardio" under the title; the app opens
+on the page that was open last. "Record cardio" on Today opens the cardio page. No coach, no
+meet, no weight-class advice: these pages say what was measured and leave the rest to the
+lifter. Changes of body weight are never green or red, because the app does not know which
+way is good.
+
+**Body.** One highlighted card: the last weigh-in as the hero number with its day, the change
+since the one before, then the 7-day average and the change against the week before, the chart
+(`TrendChart`: raw weigh-ins as muted dots, the 7-day average as the one accent line, axis
+labels and units, a finger on it reads a day), the range chips and the one primary button
+"Weigh in". kg or lb here is its own setting (someone may train in pounds and weigh in
+kilograms); the waist follows it (cm or in). Under it body fat and waist as two equal cards
+that open their chart, then progress photos, then the last five entries of the log.
+- **Weigh in** is a sheet with the number pad and, as quick keys, the weights around the last
+  one: a normal morning is two taps. Body fat, waist, note and date are one tap further, in a
+  sheet of rows over one number pad (`FormNumberRow`).
+- **Deleting** an entry shows Undo. A photo has no undo (its file goes), so it asks first.
+- **Photos** are files of the app on this device and nowhere else, which the empty state
+  says. Two photos make a comparison with a handle to drag; any two days can be picked.
+
+**Cardio.** Order: what is unfinished (it can be lost, so it comes first), start (the four
+last used activities as tiles, "All activities"), this week in three numbers, recent
+records, then import and the routes on this device as rows.
+- **Before the start** the screen says what it is waiting for. The location is asked for only
+  after a tap on the button, with one sentence on what it is for; Start waits until the
+  position is good to 50 m. Entering by hand is always one tap away.
+- **While recording** the moving time is the hero (88 px), distance and pace under it, then the
+  route as a line drawing and the laps. The controls are one dock at the bottom: Lap, Pause
+  (large, the only accent), Lock. Paused: Resume and Finish. Locked: one button to hold; back
+  does nothing. Auto-pause and Discard are in the ⋯ menu.
+- **Pace belongs to the sport**: min/km on foot, km/h on a bike, /500 m on a rower, /100 m in
+  water. What was not measured is not shown, never 0.
+- **Routes** are drawn by the app itself, start as a ring and end as a dot, with kilometre
+  marks; gaps in the track stay gaps. An online map is a second step that says what it sends (one
+  point, the middle) and is loaded only after a yes.
+- **Import** shows what is in the file before anything is saved; what is already here is
+  marked and not ticked.
 
 ## 5. Everything else
 

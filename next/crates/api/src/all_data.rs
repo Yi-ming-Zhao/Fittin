@@ -149,6 +149,8 @@ impl Core {
 
     pub(crate) fn delete_everything(&mut self) -> Result<(), Failure> {
         self.store.erase()?;
+        // What is being recorded, or was about to be imported, is in memory too.
+        (self.live, self.upload) = (None, None);
         // The data first: when something fails after it, a backup is still there.
         self.delete_backups()?;
         self.add_built_in_plans()

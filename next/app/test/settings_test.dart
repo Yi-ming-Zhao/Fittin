@@ -28,6 +28,7 @@ import 'package:fittin/widgets/finder_strings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_phone.dart' show onePixel;
 import 'helpers.dart';
 
 extension on Harness {
@@ -659,11 +660,13 @@ void main() {
       expect(find.text(app.m('deleteReallyQ')), findsOneWidget, reason: screenText());
       await app.tapText(app.m('keepAll'));
       expect((await app.ask(app.core.data)).workouts, 1);
+      app.phone.photos.files['photo'] = onePixel;
       await first();
       await tester.tap(find.text(app.m('deleteAll')).last);
       await app.settle();
       expect((await app.ask(app.core.data)).workouts, 0);
       expect(await app.ask(app.core.backups), isEmpty);
+      expect(app.phone.photos.files, isEmpty);
       expect(find.byKey(const Key('browse-plans')), findsOneWidget, reason: screenText());
     });
   });

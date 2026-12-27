@@ -2,6 +2,8 @@
 /// between adding it and putting it in the place of what is here.
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/format.dart';
@@ -105,7 +107,11 @@ class _ImportSheetState extends State<ImportSheet> {
     final file = await app.attempt(() => app.core.export(const ExportFormatJson()));
     if (file == null) return;
     try {
-      final kept = await app.device.shareFile(file.name, file.text, type: 'application/json');
+      final kept = await app.device.shareFile(
+        file.name,
+        utf8.encode(file.text),
+        type: 'application/json',
+      );
       if (kept && mounted) setState(() => _saved = true);
     } on Object {
       app.say(app.s.ms('errFile'));

@@ -20,6 +20,8 @@ use serde_reflection::{
     ContainerFormat, Format, Named, Registry, Tracer, TracerConfig, VariantFormat,
 };
 
+#[path = "dart_package/body_cardio.rs"]
+mod body_cardio;
 #[path = "dart_package/me.rs"]
 mod me;
 #[path = "dart_package/owned.rs"]
@@ -80,6 +82,7 @@ fn registry() -> Registry {
     tracer.trace_simple_type::<wire::ChoiceGroup>().unwrap();
     me::trace(&mut tracer);
     progress::trace(&mut tracer);
+    body_cardio::trace(&mut tracer);
     tracer.trace_simple_type::<Request>().unwrap();
     tracer.trace_simple_type::<Response>().unwrap();
     tracer.registry().unwrap()
@@ -1134,6 +1137,8 @@ fn vectors_and_values() -> (Vectors<Request>, Vectors<Response>) {
     responses.extend(review::responses());
     responses.extend(me::responses());
     responses.extend(progress::responses());
+    requests.extend(body_cardio::requests());
+    responses.extend(body_cardio::responses());
     (requests, responses)
 }
 

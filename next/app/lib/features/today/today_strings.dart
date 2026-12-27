@@ -59,8 +59,6 @@ class TodayStrings {
   String get browse => _('Browse plans', '浏览计划');
   String get freeTraining => WorkoutStrings(s).freeTraining;
   String get cardio => _('Record cardio', '记录有氧');
-  String get coming => _('Coming in 2.0', '2.0 即将推出');
-  String get cardioComing => _('Cardio recording is still being built for 2.0.', '有氧记录正在为 2.0 开发。');
 
   String get dayFailed => _('The weights could not be read.', '无法读取这天的重量。');
 
