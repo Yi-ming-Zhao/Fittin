@@ -18,6 +18,7 @@ class WorkoutView {
     required this.totals,
     required this.records,
     this.rest,
+    this.program,
   });
 
   static WorkoutView deserialize(BinaryDeserializer deserializer) {
@@ -37,6 +38,7 @@ class WorkoutView {
       totals: Totals.deserialize(deserializer),
       records: TraitHelpers.deserializeVectorNewRecord(deserializer),
       rest: TraitHelpers.deserializeOptionRestView(deserializer),
+      program: TraitHelpers.deserializeOptionWorkoutProgram(deserializer),
     );
     deserializer.decreaseContainerDepth();
     return instance;
@@ -65,6 +67,7 @@ class WorkoutView {
   final Totals totals;
   final List<NewRecord> records;
   final RestView? rest;
+  final WorkoutProgram? program;
 
   WorkoutView copyWith({
     String? id,
@@ -81,6 +84,7 @@ class WorkoutView {
     Totals? totals,
     List<NewRecord>? records,
     RestView? Function()? rest,
+    WorkoutProgram? Function()? program,
   }) {
     return WorkoutView(
       id: id ?? this.id,
@@ -97,6 +101,7 @@ class WorkoutView {
       totals: totals ?? this.totals,
       records: records ?? this.records,
       rest: rest == null ? this.rest : rest(),
+      program: program == null ? this.program : program(),
     );
   }
 
@@ -116,6 +121,7 @@ class WorkoutView {
     totals.serialize(serializer);
     TraitHelpers.serializeVectorNewRecord(records, serializer);
     TraitHelpers.serializeOptionRestView(rest, serializer);
+    TraitHelpers.serializeOptionWorkoutProgram(program, serializer);
     serializer.decreaseContainerDepth();
   }
 
@@ -144,7 +150,8 @@ class WorkoutView {
       && listEquals(effects, other.effects)
       && totals == other.totals
       && listEquals(records, other.records)
-      && rest == other.rest;
+      && rest == other.rest
+      && program == other.program;
   }
 
   @override
@@ -163,6 +170,7 @@ class WorkoutView {
         totals,
         records,
         rest,
+        program,
       );
 
   @override
@@ -184,7 +192,8 @@ class WorkoutView {
         'effects: $effects, '
         'totals: $totals, '
         'records: $records, '
-        'rest: $rest'
+        'rest: $rest, '
+        'program: $program'
         ')';
       return true;
     }());

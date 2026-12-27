@@ -52,6 +52,12 @@ void main() {
     final corrected = after.entries.expand((entry) => entry.sets).firstWhere((s) => s.id == set.id);
     expect(corrected.done!.reps, 1);
     expect(corrected.done!.weight, set.done!.weight, reason: 'only the reps were changed');
+    // The record has what was asked next to what was done, and the plan as it was then.
+    expect(find.textContaining('Planned '), findsWidgets, reason: screenText());
+    final program = after.program!;
+    final version = find.textContaining('${program.name}, version 1');
+    await app.show(version);
+    expect(version, findsOneWidget, reason: screenText());
     expect(after.status, const StatusFinished(), reason: 'the workout is not opened again');
     final dayAfter = (await tester.runAsync(() => app.core.day(0)))!;
     expect(loads(dayAfter), loads(dayBefore!), reason: 'the program keeps its loads');

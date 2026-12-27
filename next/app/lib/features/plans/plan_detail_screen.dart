@@ -15,6 +15,8 @@ import 'plan_day_screen.dart';
 import 'plan_editor_screen.dart';
 import 'plan_share_sheet.dart';
 import 'plan_start.dart';
+import 'plan_files.dart';
+import 'plan_table_strings.dart';
 import 'plan_words.dart';
 import 'plans_api.dart';
 import 'plans_strings.dart';
@@ -162,6 +164,13 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
           s.ys('planYear'),
           () => openYear(context, program: card),
           more: true,
+        ),
+        RowOf(
+          key: const Key('plan-print'),
+          Icons.print_outlined,
+          PlanTableWords(s).print,
+          () => givePage(context, id: card.id, name: card.name),
+          sub: PlanTableWords(s).printSub,
         ),
         RowOf(
           key: const Key('plan-copy'),

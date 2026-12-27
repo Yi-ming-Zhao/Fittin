@@ -8,8 +8,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:fittin/bridge/core.dart';
-import 'package:fittin/features/me/table_files.dart';
-import 'package:fittin/features/me/table_strings.dart';
+import 'package:fittin/widgets/table_files.dart';
+import 'package:fittin/widgets/table_words.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

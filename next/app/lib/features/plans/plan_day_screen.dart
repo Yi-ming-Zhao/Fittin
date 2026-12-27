@@ -8,6 +8,8 @@ import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
+import 'plan_files.dart';
+import 'plan_table_strings.dart';
 import 'plan_words.dart';
 import 'plans_strings.dart';
 import 'plans_widgets.dart';
@@ -37,6 +39,19 @@ class PlanDayScreen extends StatelessWidget {
           title: view.name,
           subtitle:
               '${s.pn('exCount', view.slots.length)} · ${s.ps('minutes', {'n': view.minutes})}',
+          trailing: [
+            GlassIconButton(
+              key: const Key('day-calendar'),
+              icon: Icons.edit_calendar_rounded,
+              tooltip: PlanTableWords(s).toCalendar,
+              onPressed: () => giveDay(
+                context,
+                program: program.program.id,
+                at: placeOf(program, span, day),
+                name: view.name,
+              ),
+            ),
+          ],
         ),
         for (final (i, slot) in view.slots.indexed) ...[
           if (i > 0) const SizedBox(height: Space.cardGap),
