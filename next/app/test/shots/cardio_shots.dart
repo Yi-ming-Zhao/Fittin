@@ -40,6 +40,29 @@ Future<void> _running(Core core) async {
   }
 }
 
+/// Rides and walks of the weeks before.
+Future<void> _older(Core core) async {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  for (var i = 0; i < 24; i++) {
+    final ride = i.isEven;
+    await core.saveCardioRecord(
+      'older-$i',
+      CardioForm(
+        activity: ride ? 'cardio:cycling' : 'cardio:incline-walking',
+        at: now - (11 + i * 2.5) * 86400000,
+        metrics: [
+          MetricValue(metric: const CardioMetricDuration(), value: ride ? 2700.0 + i * 60 : 1800),
+          ride
+              ? MetricValue(metric: const CardioMetricDistance(), value: 18 + i * 0.4)
+              : const MetricValue(metric: CardioMetricSpeed(), value: 5.5),
+          if (!ride) const MetricValue(metric: CardioMetricIncline(), value: 12),
+        ],
+        note: '',
+      ),
+    );
+  }
+}
+
 String _gpx() {
   final points = StringBuffer();
   for (var i = 0; i <= 200; i++) {
@@ -82,7 +105,11 @@ void main() {
     await s.leave();
     await s.leave();
 
-    await app.tapText(w.all);
+    // More than the hub shows.
+    await s.tester.runAsync(() => _older(app.core));
+    app.state.bodyChanged();
+    await app.settle();
+    await app.tap(find.byKey(const Key('records-all')));
     await s.picture('records');
     await s.leave();
     await app.tap(find.byKey(const Key('cardio-routes')));

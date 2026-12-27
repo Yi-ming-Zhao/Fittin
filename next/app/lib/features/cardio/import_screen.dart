@@ -146,12 +146,14 @@ class _ImportScreenState extends State<ImportScreen> {
       layout: PageLayout.detail,
       bottomBar: file == null || file.activities.isEmpty
           ? null
-          : PrimaryButton(
-              key: const Key('import-save'),
-              label: w.importN(_chosen.length),
-              icon: Icons.file_download_outlined,
-              loading: _saving,
-              onPressed: _chosen.isEmpty || _saving ? null : _save,
+          : PageBottom(
+              child: PrimaryButton(
+                key: const Key('import-save'),
+                label: w.importN(_chosen.length),
+                icon: Icons.file_download_outlined,
+                loading: _saving,
+                onPressed: _chosen.isEmpty || _saving ? null : _save,
+              ),
             ),
       children: [
         ScreenHeader(

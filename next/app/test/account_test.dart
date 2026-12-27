@@ -452,16 +452,17 @@ void main() {
       await t.tapKey('conflicts');
       await t.app.settle(frames: const Duration(milliseconds: 800));
       expect(find.byType(ConflictsScreen), findsOneWidget);
-      expect(find.text('5 × 100 kg or 4 × 100 kg'), findsOneWidget, reason: screenText());
-      await t.tap(find.text('5 × 100 kg or 4 × 100 kg'));
-      expect(find.textContaining('Tablet, '), findsOneWidget, reason: screenText());
-      await t.tap(find.text('4 × 100 kg'));
+      // The one the account got last counts until the lifter chose.
+      expect(find.text('4 × 100\u00a0kg or 5 × 100\u00a0kg'), findsOneWidget, reason: screenText());
+      await t.tap(find.text('4 × 100\u00a0kg or 5 × 100\u00a0kg'));
+      expect(find.textContaining('This device, today'), findsOneWidget, reason: screenText());
+      await t.tap(find.text('5 × 100\u00a0kg'));
       await t.tapKey('keep-this');
       expect(find.text(t.ac('twiceNone')), findsOneWidget, reason: screenText());
       await t.sync();
       final view = await t.ask(() => t.app.core.workout(workout));
       final done = view.entries.first.sets.firstWhere((one) => one.id == set).done!;
-      expect(done.reps, 4);
+      expect(done.reps, 5);
       expect(await t.ask(t.app.core.conflicts), isEmpty);
       expect(t.mine.events.map((event) => event['kind']), contains('settled'));
       t.stop();
@@ -472,8 +473,9 @@ void main() {
       await t.open();
       await t.tapKey('conflicts');
       await t.app.settle(frames: const Duration(milliseconds: 800));
-      await t.tap(find.textContaining('4 × 100 kg'));
-      await t.tap(find.text('4 × 100 kg'));
+      expect(find.text('4 × 100\u00a0kg 或 5 × 100\u00a0kg'), findsOneWidget, reason: screenText());
+      await t.tap(find.text('4 × 100\u00a0kg 或 5 × 100\u00a0kg'));
+      await t.tap(find.text('5 × 100\u00a0kg'));
       await t.tapKey('keep-both');
       expect(find.text(t.ac('twiceNone')), findsOneWidget, reason: screenText());
       final view = await t.ask(() => t.app.core.workout(workout));
@@ -583,6 +585,8 @@ void main() {
       expect(find.text(t.ac('pAccount')), findsOneWidget, reason: screenText());
       await t.tapKey('delete-all');
       await t.tapKey('delete-all-yes');
+      await tester.tap(find.text('Delete everything').last);
+      await t.settle();
       expect(t.account.user, null);
       expect(t.mine.events, hasLength(sent));
       expect((await t.ask(() => t.app.core.history())), isEmpty);

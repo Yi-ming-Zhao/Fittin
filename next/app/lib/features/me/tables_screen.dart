@@ -6,11 +6,13 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/format.dart';
 import '../../app/state.dart';
 import '../../bridge/core.dart';
 import '../../design/design.dart';
 import '../../widgets/workout_row.dart';
 import 'backups_screen.dart';
+import 'me_strings.dart';
 import 'me_widgets.dart';
 import 'table_files.dart';
 import 'table_strings.dart';
@@ -353,11 +355,14 @@ class _TablesScreenState extends State<TablesScreen> {
                 _look();
               },
             ),
-            const SizedBox(height: Space.x2),
-            Text(
-              w.dateExample(day: source.order is! DateOrderMonthFirst),
-              style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400),
-            ),
+            // Only for an answer: before it, it would read as one.
+            if (source.order is! DateOrderClear) ...[
+              const SizedBox(height: Space.x2),
+              Text(
+                w.dateExample(day: source.order is DateOrderDayFirst),
+                style: type.label.copyWith(color: t.fgDim, fontWeight: FontWeight.w400),
+              ),
+            ],
           ],
           if (source.asksUnit) ...[
             _Question(w.unit),
@@ -416,7 +421,12 @@ class _TablesScreenState extends State<TablesScreen> {
             child: Text(
               [
                 if (source.sheets.length > 1) check.name.split(' · ').last,
-                check.issueCount == 0 ? w.ready : w.count(check.issueCount),
+                check.issueCount == 0
+                    ? w.ready
+                    // What an answer settles is no fault of the file.
+                    : waiting || missing.isNotEmpty
+                    ? w.answerFirst
+                    : w.count(check.issueCount),
               ].join(' · '),
               style: quiet,
             ),
@@ -499,6 +509,11 @@ class _TablesScreenState extends State<TablesScreen> {
                 if (preview.kept.isNotEmpty) cell(w.kept, preview.kept.length),
               ],
             ),
+            // The rows below have no year; a wrong order of the dates shows here.
+            if (fresh.isNotEmpty) ...[
+              const SizedBox(height: Space.x2),
+              Text(_span(context.s, fresh.first, fresh.last), style: quiet),
+            ],
             if (preview.kept.isNotEmpty) ...[
               const SizedBox(height: Space.x3),
               Text(w.keptNote, style: quiet),
@@ -545,6 +560,13 @@ class _TablesScreenState extends State<TablesScreen> {
       ],
     ];
   }
+}
+
+/// "January 2023 – March 2023".
+String _span(Strings s, WorkoutCard first, WorkoutCard last) {
+  String month(WorkoutCard card) => monthText(s, at(card.startedAt).year, at(card.startedAt).month);
+  final from = month(first), to = month(last);
+  return from == to ? from : s.ms('fromTo', {'from': from, 'to': to});
 }
 
 class _Question extends StatelessWidget {

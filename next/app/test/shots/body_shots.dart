@@ -38,7 +38,7 @@ void main() {
     await app.show(find.byType(PhotoCompare));
     await s.tester.ensureVisible(find.byType(PhotoCompare));
     await s.picture('photos');
-    await app.tapText(w.all);
+    await app.tap(find.byKey(const Key('photos-all')));
     await s.picture('photos-all');
     final photos = (await s.tester.runAsync(app.core.photos))!;
     await app.tap(find.byKey(Key('photo-${photos.last.id}')));
@@ -46,7 +46,7 @@ void main() {
     await s.leave();
     await s.leave();
     await app.show(find.text(w.logTitle));
-    await app.tap(find.text(w.all).last);
+    await app.tap(find.byKey(const Key('log-all')));
     await s.picture('log');
   });
 

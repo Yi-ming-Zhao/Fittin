@@ -260,20 +260,22 @@ class _CardioEditorScreenState extends State<CardioEditorScreen> {
       // The keys of the phone take the place of ours while the note is written.
       bottomBar: typing
           ? null
-          : NumberKeys(
-              onKey: (key) => setState(() {
-                _numbers[_active].type(key, fresh: _fresh);
-                _fresh = false;
-                _problems = const [];
-              }),
-              action: next ? w.next : w.save,
-              actionIcon: next ? Icons.arrow_downward_rounded : Icons.check_rounded,
-              actionKey: const Key('cardio-editor-save'),
-              onAction: _saving
-                  ? null
-                  : next
-                  ? () => missing >= 0 ? _choose(missing) : _save()
-                  : _save,
+          : PageBottom(
+              child: NumberKeys(
+                onKey: (key) => setState(() {
+                  _numbers[_active].type(key, fresh: _fresh);
+                  _fresh = false;
+                  _problems = const [];
+                }),
+                action: next ? w.next : w.save,
+                actionIcon: next ? Icons.arrow_downward_rounded : Icons.check_rounded,
+                actionKey: const Key('cardio-editor-save'),
+                onAction: _saving
+                    ? null
+                    : next
+                    ? () => missing >= 0 ? _choose(missing) : _save()
+                    : _save,
+              ),
             ),
       children: [
         ScreenHeader(

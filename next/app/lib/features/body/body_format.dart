@@ -24,9 +24,9 @@ Widget? changeDelta(double? change, String unit, {String? over, String? overShor
   );
 }
 
-/// "−0.3", "+0.6", "0".
+/// "−0.3", "+0.6", "±0".
 String signed(double change) =>
-    change == 0 ? '0' : '${change > 0 ? '+' : '−'}${number(change.abs())}';
+    change == 0 ? '±0' : '${change > 0 ? '+' : '−'}${number(change.abs())}';
 
 List<TrendPoint> trendPoints(BodyValue value) => [
   for (final point in value.points)
