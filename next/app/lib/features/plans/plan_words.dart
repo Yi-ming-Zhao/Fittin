@@ -167,6 +167,24 @@ String loadText(
   GroupView group, {
   bool first = false,
 }) {
+  final load = _loadText(s, program, slot, group, first: first);
+  final rated = group.rated;
+  if (rated == null) return load;
+  final shares = {'a': planPercent(rated.share), 'b': planPercent(rated.hard)};
+  // A back-off that is the same without a rating.
+  if (group.load case PlanLoadOfTopSet(:final share) when (share - rated.share).abs() < 0.0005) {
+    return s.ps('loadRated', shares);
+  }
+  return '$load · ${s.ps('loadOnceRated', shares)}';
+}
+
+String _loadText(
+  Strings s,
+  ProgramView program,
+  SlotView slot,
+  GroupView group, {
+  required bool first,
+}) {
   String ofMax(String own, String other, double share, String lift, MaxKind kind) {
     final values = {'pct': planPercent(share), 'kind': shortKind(s, kind), 'lift': liftName(lift)};
     // Its own max needs no name; the max of another lift does.
@@ -283,6 +301,7 @@ List<SetLine> setLines(Strings s, ProgramView program, SlotView slot) {
           last.min == reps.reps &&
           next.sets == 1 &&
           next.load == group.load &&
+          next.rated == group.rated &&
           next.rpe == group.rpe &&
           group.drops.isEmpty &&
           next.drops.isEmpty) {
@@ -300,7 +319,7 @@ List<SetLine> setLines(Strings s, ProgramView program, SlotView slot) {
       final shown = {'rpe': number(rpe)};
       if (group.untilRpe) {
         notes.insert(0, s.ps('untilRpe', shown));
-      } else if (group.load is PlanLoadOpen) {
+      } else if (group.load is PlanLoadOpen && group.rated == null) {
         load = s.ps('loadOpenRpe', shown);
       } else {
         notes.insert(0, s.ps('rpe', shown));

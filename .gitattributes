@@ -1,0 +1,2 @@
+# Written by a test and compared with it byte by byte, on Windows too.
+/backend/internal/app/testdata/core_route.json text eol=lf

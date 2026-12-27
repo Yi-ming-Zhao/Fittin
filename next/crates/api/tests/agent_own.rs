@@ -5,11 +5,12 @@ mod common;
 mod model;
 
 use common::*;
+use fittin_agent::proposal::State;
 use fittin_api::Core;
 use fittin_api::wire::{
     AgentChange, AgentProposal, ChangeLabel, ChangeValue, EquipmentKind, ExerciseCard,
-    ExerciseView, MeasurementView, Muscle, Palette, PalettePart, ProposalState, Request, Response,
-    Settings,
+    ExerciseView, MeasurementForm, MeasurementView, Muscle, Palette, PalettePart, ProposalState,
+    Request, Response, Settings, WeightUnit,
 };
 use model::*;
 use serde_json::{Value, json};
@@ -295,4 +296,148 @@ fn a_measurement_that_cannot_be_is_explained_to_the_model() {
     assert!(say(json!({ "date": "2025-12-18", "weight": 90, "why": "" })).contains("to come"));
     let gone = json!({ "measurement": "none", "why": "" });
     assert!(refused(&mut core, "propose_delete_measurement", gone).contains("get_body"));
+}
+
+/// All the lifter has, as the app shows it.
+fn everything(core: &mut Core) -> Vec<Response> {
+    [
+        Request::Home,
+        Request::Day { day: 0 },
+        Request::History { before: None, limit: 100 },
+        Request::Programs,
+        Request::Exercises { query: String::new(), equipment: None, muscle: None },
+        Request::Settings,
+        Request::Body { offset_minutes: OFFSET, days: None },
+    ]
+    .into_iter()
+    .map(|request| core.answer(request))
+    .collect()
+}
+
+#[test]
+fn a_change_that_was_saved_just_before_the_app_was_closed_is_not_made_again() {
+    let dir = TempDir::new("closed");
+    let path = dir.file("fittin.db");
+    let reopen = || Core::open(path.clone(), clock).unwrap();
+    set_clock(START);
+    let mut core = reopen();
+    connect(&mut core);
+    core.answer(Request::SetPalette { id: fittin_look::DEFAULT.into() });
+    start_with(&mut core, "r1", GZCLP, &[("squat", 140.0), ("bench", 100.0), ("deadlift", 180.0)]);
+    train(&mut core, "w1", 0);
+    let last = train(&mut core, "w2", 1).entries[0].sets.last().unwrap().id.clone();
+    let (training, _) = read(&mut core, "get_training", json!({}));
+    let track = &training["working_weights"][0]["track"];
+    let sets = json!([{ "weight": 100, "reps": 5 }]);
+    let week = json!([{ "days": [{ "name": "A", "text": "Squat: 3x5 w" }] }]);
+    let working = json!([{ "exercise": "Squat", "start": 100, "add": 2.5 }]);
+
+    for (at, (tool, arguments)) in [
+        ("propose_working_weight", json!({ "track": track, "weight": 115, "why": "" })),
+        ("propose_max", json!({ "lift": "squat", "weight": 150, "why": "" })),
+        ("propose_skip_day", json!({ "day": 3, "why": "" })),
+        (
+            "propose_correction",
+            json!({ "workout": "w2", "sets": [{ "set": last, "reps": 2 }], "why": "" }),
+        ),
+        ("propose_delete_workout", json!({ "workout": "w1", "why": "" })),
+        (
+            "propose_workout",
+            json!({ "date": "2025-12-10", "why": "",
+                    "exercises": [{ "exercise": "squat", "sets": sets }] }),
+        ),
+        (
+            "propose_new_program",
+            json!({ "name": "Mine", "weeks": week, "working": working, "why": "" }),
+        ),
+        ("propose_exercise", belt_squat()),
+        ("propose_palette", night()),
+        ("propose_measurement", json!({ "date": "2025-12-10", "weight": 90, "why": "" })),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        // The lifter comes back and changes the unit first.
+        let unit = |core: &mut Core, unit| drop(core.answer(Request::SetUnit { unit }));
+        unit(&mut core, WeightUnit::Lbs);
+        let before = everything(&mut core);
+        unit(&mut core, WeightUnit::Kg);
+        let id = propose(&mut core, &format!("q{at}"), tool, arguments).id;
+        decide(&mut core, &id, true);
+        drop(core);
+        let mut store = fittin_store::Store::open(&path).unwrap();
+        let mut proposal = store.agent_proposal(&id).unwrap().unwrap();
+        proposal.state = State::Waiting;
+        proposal.decided_at = None;
+        proposal.doc.as_object_mut().unwrap().remove("undo");
+        store.save_agent_proposal(&proposal).unwrap();
+        drop(store);
+
+        core = reopen();
+        unit(&mut core, WeightUnit::Lbs);
+        let saved = everything(&mut core);
+        assert!(saved != before, "{tool}: made");
+        decide(&mut core, &id, true);
+        let known = changes(&mut core).into_iter().find(|one| one.id == id);
+        assert_eq!(known.map(|one| one.state), Some(ProposalState::Confirmed), "{tool}");
+        assert!(everything(&mut core) == saved, "{tool}: made once");
+        undo(&mut core, &id);
+        assert!(everything(&mut core) == before, "{tool}: taken back");
+        unit(&mut core, WeightUnit::Kg);
+    }
+}
+
+fn measured(core: &mut Core, id: &str, at: f64, note: &str) {
+    let form = MeasurementForm {
+        at,
+        weight: Some(kg(90.0)),
+        body_fat: None,
+        waist: None,
+        note: note.into(),
+    };
+    let saved = core.answer(Request::SaveMeasurement { id: id.into(), form });
+    assert!(matches!(saved, Response::Measurement(_)), "{saved:?}");
+}
+
+#[test]
+fn the_measurements_of_the_last_days_are_read() {
+    let mut core = ready();
+    // Yesterday, just after midnight in Tokyo, and the evening before.
+    let midnight = 1_765_983_600_000.0 - DAY;
+    measured(&mut core, "in", midnight, "After a run");
+    measured(&mut core, "out", midnight - 1.0, "");
+    let ids = |read: &Value| -> Vec<Value> {
+        read["measurements"].as_array().unwrap().iter().map(|one| one["id"].clone()).collect()
+    };
+    let (two, _) = read(&mut core, "get_body", json!({ "days": 2 }));
+    assert_eq!(ids(&two), ["in"]);
+    let (all, _) = read(&mut core, "get_body", json!({}));
+    assert_eq!(ids(&all), ["in", "out"]);
+    let note = |at: usize| all["measurements"][at].get("note");
+    assert_eq!((note(0), note(1)), (Some(&json!("After a run")), None));
+}
+
+#[test]
+fn a_long_list_of_measurements_says_how_many_are_missing() {
+    let mut core = ready();
+    for (count, more) in [(30, None), (31, Some("1 older")), (32, Some("2 older"))] {
+        for one in 0..count {
+            measured(&mut core, &format!("m{one}"), START - f64::from(one) * HOUR, "");
+        }
+        let (read, _) = read(&mut core, "get_body", json!({}));
+        assert_eq!(read["measurements"].as_array().unwrap().len(), 30);
+        let told = read.get("more").map(|more| more.as_str().unwrap());
+        assert_eq!(told, more.map(|more| format!("{more} ones are not listed")).as_deref());
+    }
+}
+
+#[test]
+fn a_measurement_is_corrected_only_while_it_is_there_and_with_a_day() {
+    let mut core = ready();
+    measured(&mut core, "m", START - DAY, "");
+    let time = json!({ "measurement": "m", "time": "07:30", "why": "" });
+    assert_eq!(refused(&mut core, "propose_measurement", time), "give the date");
+    core.answer(Request::DeleteMeasurement { id: "m".into(), deleted: true });
+    let lighter = json!({ "measurement": "m", "weight": 80, "why": "" });
+    assert!(refused(&mut core, "propose_measurement", lighter).contains("no measurement m"));
 }

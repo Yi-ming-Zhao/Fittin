@@ -33,6 +33,7 @@ class SetsTable extends StatelessWidget {
     required this.wrong,
     required this.onCell,
     required this.onDrops,
+    required this.onRated,
     required this.onMore,
     required this.onWarmup,
     required this.activeRow,
@@ -49,6 +50,9 @@ class SetsTable extends StatelessWidget {
 
   /// Opens what follows the sets of a row without a rest.
   final ValueChanged<int> onDrops;
+
+  /// Opens how the sets of a row depend on the rating of the top set.
+  final ValueChanged<int> onRated;
   final VoidCallback onMore;
   final VoidCallback onWarmup;
 
@@ -103,6 +107,7 @@ class SetsTable extends StatelessWidget {
               wrong: wrong.contains(i),
               onCell: onCell,
               onDrops: () => onDrops(i),
+              onRated: () => onRated(i),
             ),
           if (groups.isEmpty)
             Padding(
@@ -149,6 +154,7 @@ class _Row extends StatelessWidget {
     required this.wrong,
     required this.onCell,
     required this.onDrops,
+    required this.onRated,
   });
 
   final int index;
@@ -160,6 +166,7 @@ class _Row extends StatelessWidget {
   final bool wrong;
   final ValueChanged<SetCursor> onCell;
   final VoidCallback onDrops;
+  final VoidCallback onRated;
 
   @override
   Widget build(BuildContext context) {
@@ -295,31 +302,34 @@ class _Row extends StatelessWidget {
       ),
     );
     final drops = dropsText(s, group.drops);
-    if (drops == null) return row;
+    final rated = group.rated;
+    if (drops == null && rated == null) return row;
+    Widget under(String key, IconData icon, String text, VoidCallback onTap) => Pressable(
+      key: Key('$key-$index'),
+      onTap: onTap,
+      haptic: Haptic.selection,
+      borderRadius: BorderRadius.circular(Radii.inner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Targets.min),
+        padding: const EdgeInsets.only(left: _tag + Space.x2, right: Space.x2, bottom: 6),
+        alignment: Alignment.centerLeft,
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: t.fgMuted),
+            const SizedBox(width: Space.x2),
+            Expanded(
+              child: Text(text, style: type.label.copyWith(color: t.fgDim)),
+            ),
+          ],
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         row,
-        Pressable(
-          key: Key('drops-$index'),
-          onTap: onDrops,
-          haptic: Haptic.selection,
-          borderRadius: BorderRadius.circular(Radii.inner),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: Targets.min),
-            padding: const EdgeInsets.only(left: _tag + Space.x2, right: Space.x2, bottom: 6),
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Icon(Icons.south_east_rounded, size: 16, color: t.fgMuted),
-                const SizedBox(width: Space.x2),
-                Expanded(
-                  child: Text(drops, style: type.label.copyWith(color: t.fgDim)),
-                ),
-              ],
-            ),
-          ),
-        ),
+        if (rated != null) under('rated', Icons.speed_rounded, ratedRule(s, rated), onRated),
+        if (drops != null) under('drops', Icons.south_east_rounded, drops, onDrops),
       ],
     );
   }

@@ -23,6 +23,7 @@ import 'pattern_sheet.dart';
 import 'plan_draft.dart';
 import 'plan_editor.dart';
 import 'plan_text.dart';
+import 'rated_sheet.dart';
 import 'rules_page.dart';
 import 'sets_table.dart';
 import 'slot_changes.dart';
@@ -122,6 +123,20 @@ class _ExercisePageState extends State<ExercisePage> {
     },
   );
 
+  void _ratedOf(int at) {
+    final draft = _editor.draft!;
+    final group = _groups[at];
+    showRatedSheet(
+      context,
+      group: group,
+      load: loadLine(_editor.s, draft, draft.slot(_at)!, group.copyWith(rated: () => null)),
+      onChanged: (rated) {
+        final groups = _groups;
+        _setGroups(replaced(groups, at, groups[at].copyWith(rated: () => rated)));
+      },
+    );
+  }
+
   void _rowOptions(List<GroupForm> groups) {
     final s = _editor.s;
     final at = _cursor!.group;
@@ -140,12 +155,24 @@ class _ExercisePageState extends State<ExercisePage> {
             replaced(
               groups,
               at,
-              group.copyWith(role: isWork(group) ? const RoleWarmup() : const RoleWork()),
+              // A warm-up follows no top set.
+              isWork(group)
+                  ? group.copyWith(role: const RoleWarmup(), rated: () => null)
+                  : group.copyWith(role: const RoleWork()),
             ),
           ),
           key: const Key('row-role'),
           sub: s.es(isWork(group) ? 'toWarmupSub' : 'toWorkSub'),
         ),
+        if (canBeRated(groups, at))
+          RowOf(
+            Icons.speed_rounded,
+            s.es('rated'),
+            () => _ratedOf(at),
+            key: const Key('row-rated'),
+            sub: ratedRule(s, group.rated ?? usualRated),
+            more: true,
+          ),
         RowOf(
           Icons.south_east_rounded,
           s.es('drops'),
@@ -343,6 +370,7 @@ class _ExercisePageState extends State<ExercisePage> {
               activeRow: _activeRow,
               onCell: _moveTo,
               onDrops: _dropsOf,
+              onRated: _ratedOf,
               onMore: () {
                 _setGroups(withMoreSets(groups));
                 _moveTo(SetCursor(groups.length, SetField.sets));

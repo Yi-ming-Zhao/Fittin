@@ -373,6 +373,36 @@ fn sets_that_went_another_way_wait_to_be_looked_at() {
 }
 
 #[test]
+fn as_many_as_go_is_at_least_what_was_asked_for() {
+    let mut core = core();
+    start_with(&mut core, "r", GZCLP, &[("squat", 100.0), ("bench", 80.0)]);
+    let view = start_workout(&mut core, "w", Some(0));
+    let last = view.entries[0].sets.last().unwrap();
+    let Reps::Amrap { min, .. } = last.planned.as_ref().unwrap().reps else { panic!("{last:?}") };
+    let weight = Some(weight_for(last.planned.as_ref().unwrap()));
+    let mut changes = as_planned(&view);
+    changes.push(Change::Finish);
+    said(&mut core, "w", "all", changes);
+    let mut waiting = |id: &str, reps: u32| {
+        let done = DoneSet { weight, reps, rpe: None };
+        said(&mut core, "w", id, vec![Change::Record { set: last.id.clone(), done }]);
+        queue(&mut core, QueueFilter::Deviations).all
+    };
+    assert_eq!((waiting("least", min), waiting("fewer", min - 1)), (0, 1));
+}
+
+#[test]
+fn a_set_that_was_looked_at_stays_so_in_the_next_version_of_the_app() {
+    let mut core = core();
+    start_workout(&mut core, "w", None);
+    lift(&mut core, "w", "a", "squat", &[did(100.0, 5, Some(8.0))]);
+    let note = Change::NoteSet { set: "as1".into(), text: "fast".into() };
+    said(&mut core, "w", "note", vec![note, Change::Finish]);
+    // Another key would bring back every set the lifter has looked at.
+    assert_eq!(queue(&mut core, QueueFilter::All).sets[0].key, "w/as1/affd29b90b28dfb5");
+}
+
+#[test]
 fn a_long_queue_shows_the_newest_and_counts_all() {
     let mut core = core();
     for (workout, sets) in [("old", 30), ("new", 30)] {

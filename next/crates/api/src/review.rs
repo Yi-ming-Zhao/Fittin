@@ -384,3 +384,17 @@ fn key(workout: &Workout, set: &Set) -> String {
     });
     format!("{}/{}/{hash:016x}", workout.id, set.id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn days_begin_at_midnight_where_the_lifter_is() {
+        let tokyo = 9 * 3_600_000;
+        let day = Date { year: 2025, month: 12, day: 17 };
+        let days = Days::of(day, day).unwrap();
+        let begin = days.begin(tokyo);
+        assert!(days.has(begin, tokyo) && !days.has(begin - 1, tokyo));
+    }
+}
