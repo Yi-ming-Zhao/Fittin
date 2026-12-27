@@ -69,6 +69,23 @@ class TestDevice implements Device {
   @override
   void keepAwake(bool on) => awake = on;
 
+  @override
+  bool canShowRest = true;
+  bool allowsRest = true;
+  int restAsked = 0;
+
+  @override
+  Future<bool> allowRest() async {
+    restAsked++;
+    return allowsRest;
+  }
+
+  /// What stands on the lock screen.
+  RestNotice? notice;
+
+  @override
+  void showRest(RestNotice? notice) => this.notice = notice;
+
   /// The files the app gave the lifter, and the pages it opened.
   final files = <String, String>{};
   final pictures = <String, Uint8List>{};
@@ -426,16 +443,19 @@ class Harness {
 
 Weight kg(double value) => Weight(value: value, unit: const WeightUnitKg());
 
-/// Every button on screen is at least 48 px each way.
+/// Every button on screen is at least 48 px each way; the days of a month are as wide as a
+/// seventh of the phone allows.
 void expectTargets(WidgetTester tester, String where) {
   for (final element in find.byType(Pressable).hitTestable().evaluate()) {
     final pressable = element.widget as Pressable;
     if (!pressable.enabled) continue;
     final size = element.size!;
+    final page = element.findAncestorWidgetOfExactType<PageScaffold>()?.key;
+    final least = page == const Key('calendar-page') ? 36.0 : 47.9;
     expect(
-      size.width >= 47.9 && size.height >= 47.9,
+      size.width >= least && size.height >= 47.9,
       isTrue,
-      reason: '$where: ${pressable.semanticLabel} is $size',
+      reason: '$where: ${pressable.semanticLabel ?? pressable.child} is $size',
     );
   }
 }

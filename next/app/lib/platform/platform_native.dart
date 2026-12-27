@@ -48,8 +48,45 @@ class _NativeDevice implements Device {
   @override
   void vibrate() => HapticFeedback.heavyImpact();
 
+  static const _session = MethodChannel('fittin/session');
+
   @override
-  void keepAwake(bool on) {}
+  void keepAwake(bool on) => _tell('awake', on);
+
+  @override
+  bool get canShowRest => Platform.isAndroid || Platform.isIOS;
+
+  @override
+  Future<bool> allowRest() async {
+    try {
+      return await _session.invokeMethod<bool>('allowRest') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  void showRest(RestNotice? notice) => _tell(
+    'rest',
+    notice == null
+        ? null
+        : {
+            'title': notice.title,
+            'overTitle': notice.overTitle,
+            'text': notice.text,
+            'channel': notice.channel,
+            'since': notice.since,
+            'end': notice.end,
+            'color': notice.color,
+            'overColor': notice.overColor,
+          },
+  );
+
+  /// Training goes on without it: a desktop has no such channel.
+  void _tell(String method, Object? value) =>
+      _session.invokeMethod<void>(method, value).then((_) {}, onError: (Object _) {}).ignore();
 
   @override
   Future<bool> shareFile(String name, Uint8List bytes, {required String type}) async {

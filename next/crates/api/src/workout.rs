@@ -3,17 +3,17 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use fittin_core::{Loads, Weight};
-use fittin_engine::run::{self, Correction, DayRef, State, Timeline, correction};
+use fittin_core::{Loads, Ratio, Unusual, Weight, unusual};
+use fittin_engine::run::{self, Correction, DayRef, State, correction};
 use fittin_library::Library;
-use fittin_plan::program::{Exercise, Program, Role as PlanRole};
+use fittin_plan::program::{Exercise, Load, Program, Role as PlanRole, Then};
 use fittin_session::{self as session, Command, On, Record, Start, Workout, from_day};
 use fittin_store::workouts::Pushed;
 
 use crate::convert::{
-    bad, core_day_place, core_dropped, core_ms, core_observed, core_role, core_weight_or_none,
-    done, dropped, ms, observed, performed, plates_for, reps, role, share, step_at, target,
-    target_of_copy, weight,
+    bad, core_day_place, core_dropped, core_ms, core_observed, core_role, core_weight,
+    core_weight_or_none, done, dropped, ms, observed, performed, plate_changes, plates_for, reps,
+    role, share, step_at, target, target_of_copy, weight,
 };
 use crate::exercises::chosen;
 use crate::home::{Running, day_of, drop_sets, proposal_view, waits};
@@ -24,7 +24,8 @@ use crate::program::lift_named;
 use crate::warm_ups::Planner;
 use crate::wire::{
     CardLine, Change, DayPlace, Difference, Effect, EntryView, Failure, IgnoredChange, IgnoredWhy,
-    PlaceView, PlannedSet, RestView, SetView, Status, Target, WorkoutCard, WorkoutView,
+    PlaceView, PlannedSet, RestView, Role, SetView, Status, Target, UnusualWeight, WorkoutCard,
+    WorkoutView,
 };
 use crate::{Core, Shown};
 
@@ -424,6 +425,39 @@ impl Core {
         }
     }
 
+    /// The typed weight against the sets of last time and of today. What the program asks for,
+    /// or less, is never a slip.
+    pub(crate) fn check_weight(
+        &self,
+        workout: &str,
+        set: &str,
+        typed: crate::wire::Weight,
+    ) -> Result<Option<UnusualWeight>, Failure> {
+        let typed = core_weight(typed)?;
+        let view = self.workout_view(workout, None)?;
+        let entry = view.entries.iter().find(|entry| entry.sets.iter().any(|its| its.id == set));
+        let entry = entry.ok_or_else(|| bad(format!("there is no set {set}")))?;
+        let wanted = entry.sets.iter().filter(|its| its.id == set).filter_map(|its| its.aim_weight);
+        for wanted in wanted {
+            if typed.mass() <= core_weight(wanted)?.mass() {
+                return Ok(None);
+            }
+        }
+        let today = entry.sets.iter().filter(|its| its.role != Role::Warmup && its.id != set);
+        let done = entry.last_time.iter().chain(today.filter_map(|its| its.done.as_ref()));
+        let mut last: Option<Weight> = None;
+        for done in done.filter_map(|done| done.weight) {
+            let done = core_weight(done)?;
+            if last.is_none_or(|last| done.mass() > last.mass()) {
+                last = Some(done);
+            }
+        }
+        Ok(last.and_then(|last| {
+            let Unusual { times, instead } = unusual(typed, last)?;
+            Some(UnusualWeight { last: weight(last), times, instead: instead.map(weight) })
+        }))
+    }
+
     pub(crate) fn preview_release(&self, workout: &str) -> Result<Vec<Difference>, Failure> {
         let record = self.record(workout)?;
         let Some(running) = self.source_of(&record.workout())? else { return Ok(Vec::new()) };
@@ -461,7 +495,8 @@ impl Core {
         // The suggestions were made in the gym it was started in. An open workout goes on
         // where the lifter is now.
         let started_in = self.place_of(record.start.gym.as_deref())?;
-        let suggested = suggested(workout, running.as_ref(), &self.planner(&started_in, &shown)?);
+        let (suggested, stages) =
+            suggested(workout, running.as_ref(), &self.planner(&started_in, &shown)?);
         let open = workout.status() == session::Status::Open;
         let place = if open { self.place()? } else { started_in };
         let from = running.as_ref().zip(workout.source.as_ref());
@@ -515,6 +550,9 @@ impl Core {
                     .done
                     .map_or(set.aim.weight, |done| done.weight)
                     .and_then(|shown| step_at(equipment, shown)),
+                plate_changes: before_it(entry, set).and_then(|before| {
+                    plate_changes(equipment, on_the_bar(before)?, weight_of(set)?)
+                }),
             });
             let loading = place.loading(&entry.exercise);
             EntryView {
@@ -538,6 +576,12 @@ impl Core {
                 last_time_at: last.at,
                 last_time_other_day: last.other_day,
                 own_rest,
+                sets_next: from
+                    .zip(entry.slot)
+                    .and_then(|((running, source), slot)| {
+                        sets_next(&running.program, source.day, slot, stages.get(&slot)?.as_deref())
+                    })
+                    .map(share),
             }
         });
         let ignored =
@@ -638,6 +682,20 @@ impl Core {
             }
         }
         Ok(Exercise::named(id, ""))
+    }
+}
+
+/// The set before this one that was, or will be, done.
+fn before_it<'e>(entry: &'e session::Entry, set: &session::Set) -> Option<&'e session::Set> {
+    let before = entry.sets.iter().take_while(|other| other.id != set.id);
+    before.filter(|other| !other.skipped).last()
+}
+
+/// What a set leaves on the bar: the last of its drops, or else its own weight.
+fn on_the_bar(set: &session::Set) -> Option<Weight> {
+    match set.dropped.last() {
+        Some(last) => last.weight,
+        None => weight_of(set),
     }
 }
 
@@ -743,31 +801,35 @@ pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str
     day.map_or_else(|| workout.title.clone(), |day| day.name.in_language(language).to_string())
 }
 
-/// The run as it was just before this workout: every event that stands before it. For a
-/// workout that is not finished, that is every event.
-fn before(running: &Running, workout: &str) -> Timeline {
+/// The state of the run just before this workout: after every event that stands before it.
+/// For a workout that is not finished, that is every event.
+fn state_before<'r>(running: &'r Running, workout: &str) -> Cow<'r, State> {
     let events = running.timeline.events();
     let is_it =
         |timed: &run::Timed| matches!(timed.event, run::Event::Workout(_)) && timed.id == workout;
     let until = events.iter().position(is_it).unwrap_or(events.len());
-    Timeline::new(events[..until].to_vec())
+    state_after(running, until)
 }
 
 /// The suggestions the workout was started from, with their explanations, by set id.
 ///
 /// They are calculated again from the run as it was before the workout. A set whose
 /// suggestion no longer has the weight the workout kept is left out: the workout shows
-/// what the lifter was really given.
+/// what the lifter was really given. With them the stage each slot was in.
 fn suggested<'a>(
     workout: &'a Workout,
     running: Option<&Running>,
     planner: &Planner,
-) -> BTreeMap<&'a str, Target> {
-    let mut found = BTreeMap::new();
-    let Some((running, source)) = running.zip(workout.source.as_ref()) else { return found };
-    let state =
-        before(running, &workout.id).replay(&running.program, &running.run.checkpoint).state;
-    let Some(plan) = planner.plan(&running.program, &state, source.day) else { return found };
+) -> (BTreeMap<&'a str, Target>, BTreeMap<u32, Option<String>>) {
+    let (mut found, mut stages) = Default::default();
+    let Some((running, source)) = running.zip(workout.source.as_ref()) else {
+        return (found, stages);
+    };
+    let state = state_before(running, &workout.id);
+    let Some(plan) = planner.plan(&running.program, &state, source.day) else {
+        return (found, stages);
+    };
+    stages.extend(plan.slots.iter().map(|slot| (slot.slot, slot.stage.clone())));
     for entry in &workout.entries {
         let Some(slot) = entry.slot.and_then(|slot| plan.slots.get(slot as usize)) else {
             continue;
@@ -789,7 +851,26 @@ fn suggested<'a>(
             }
         }
     }
-    found
+    (found, stages)
+}
+
+/// The share of what is lifted in this slot that its rules go on with, when the program
+/// itself gives no weight for its work sets.
+fn sets_next(program: &Program, day: DayRef, slot: u32, stage: Option<&str>) -> Option<Ratio> {
+    let slot = day_of(program, day)?.slots.get(slot as usize)?;
+    let track = program.tracks.iter().find(|track| Some(&track.id) == slot.track.as_ref())?;
+    let stage = track.stages.iter().find(|its| Some(its.id.as_str()) == stage)?;
+    let own = |own: bool| own.then_some(());
+    let groups = own(!slot.sets.is_empty()).map_or(&stage.groups, |()| &slot.sets);
+    let rules = own(!slot.rules.is_empty()).map_or(&stage.rules, |()| &slot.rules);
+    let mut work = groups.iter().filter(|group| group.role == PlanRole::Work);
+    if !work.all(|group| group.load == Load::Open) {
+        return None;
+    }
+    rules.iter().flat_map(|rule| &rule.then).find_map(|then| match then {
+        Then::TakeLifted(share) => Some(*share),
+        _ => None,
+    })
 }
 
 /// The weight of the heaviest work set of `track` in a finished workout: as planned, or as
@@ -833,14 +914,14 @@ fn release_changes(running: &Running, workout: &str) -> Vec<run::Change> {
     vec![run::Change::Place(running.state().place()), run::Change::Release(day)]
 }
 
-/// The state of the run right after the event `index`.
-fn state_after(running: &Running, index: usize) -> Cow<'_, State> {
+/// The state of the run after so many of its events.
+fn state_after(running: &Running, count: usize) -> Cow<'_, State> {
     let events = running.timeline.events();
-    if events[index..].len() == 1 {
+    if events.len() == count {
         return Cow::Borrowed(running.state());
     }
     let mut state = run::start(&running.program, &running.run.checkpoint);
-    for timed in &events[..=index] {
+    for timed in &events[..count] {
         run::apply(&running.program, &mut state, &timed.event);
     }
     Cow::Owned(state)
@@ -855,7 +936,7 @@ fn effects(running: &Running, workout: &str, place: &Place, shown: &Shown) -> Ve
     let Some(index) = events.iter().position(is_it) else { return Vec::new() };
     let program = &running.program;
     let log = running.replay.log.get(index).map_or(&[][..], Vec::as_slice);
-    let state = state_after(running, index);
+    let state = state_after(running, index + 1);
     let run::Event::Workout(today) = &events[index].event else { return Vec::new() };
     let moves = |effect: &run::Effect, of: &str| matches!(effect, run::Effect::Working { track, .. } if track == of);
     log.iter()

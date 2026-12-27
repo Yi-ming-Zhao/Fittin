@@ -56,7 +56,29 @@ extension on Harness {
     phone.files.choose('run.gpx', _run);
     await tap(find.byKey(const Key('cardio-import')));
     await tapText(w.choose);
+    expect(margins(), 1);
     await tap(find.byKey(const Key('import-save')));
+  }
+
+  /// The buttons at the bottom keep the margins of the page. How many there are.
+  int margins() {
+    const buttons = [
+      ...['use-location', 'record-start', 'by-hand', 'record-lap', 'record-pause', 'record-lock'],
+      ...['record-finish', 'record-resume', 'record-unlock', 'cardio-save', 'import-save'],
+      ...['activity-save', 'cardio-editor-save'],
+    ];
+    final screen = tester.view.physicalSize, side = Space.side(screen.width);
+    var count = 0;
+    for (final button in buttons) {
+      for (final at in find.byKey(Key(button)).evaluate()) {
+        final box = tester.getRect(find.byElementPredicate((element) => element == at));
+        expect(box.left, greaterThanOrEqualTo(side - 0.1), reason: button);
+        expect(box.right, lessThanOrEqualTo(screen.width - side + 0.1), reason: button);
+        expect(box.bottom, lessThanOrEqualTo(screen.height - Space.x3 + 0.1), reason: button);
+        count++;
+      }
+    }
+    return count;
   }
 
   /// Positions so many metres apart, half a second or so of real time between them.
@@ -424,8 +446,16 @@ void main() {
         final app = await Harness.start(tester, language: language, size: size);
         tester.platformDispatcher.textScaleFactorTestValue = size.width < 360 ? 1.3 : 1;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        Future<void> check() =>
-            expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: screenText());
+        // [buttons]: so many at the bottom.
+        Future<void> check([int buttons = 0]) async {
+          await expectLater(
+            tester,
+            meetsGuideline(androidTapTargetGuideline),
+            reason: screenText(),
+          );
+          expect(app.margins(), buttons);
+        }
+
         Future<void> back() async {
           await app.state.navigator.currentState!.maybePop();
           await app.settle();
@@ -451,14 +481,14 @@ void main() {
         await check();
 
         // The record with a route, and the others.
-        await app.tapText(app.w.all);
+        await app.tap(find.byKey(const Key('records-all')));
         await check();
         await app.tapText(app.state.s.zh ? '跑步' : 'Running');
         await check();
         await app.tap(find.byKey(const Key('cardio-menu')));
         await check();
         await app.tapText(app.w.edit);
-        await check();
+        await check(1);
         await back();
         await back();
         await back();
@@ -468,7 +498,7 @@ void main() {
         await app.tapText(app.w.allActivities);
         await check();
         await app.tap(find.byKey(const Key('new-activity')));
-        await check();
+        await check(1);
         await back();
         await back();
 
@@ -480,18 +510,18 @@ void main() {
           powerSaver: false,
         );
         await app.tap(find.byKey(const Key('start-cardio:running')));
-        await check();
+        await check(2);
         await app.tap(find.byKey(const Key('use-location')));
         app.phone.location.send(0);
         await app.settle();
-        await check();
+        await check(2);
         await app.tap(find.byKey(const Key('record-start')));
         await app.move([0, 5, 10]);
         await app.tap(find.byKey(const Key('record-lap')));
         await app.move([15]);
-        await check();
+        await check(3);
         await app.tap(find.byKey(const Key('record-lock')));
-        await check();
+        await check(1);
         final hold = await tester.startGesture(
           tester.getCenter(find.byKey(const Key('record-unlock'))),
         );
@@ -500,10 +530,11 @@ void main() {
         await hold.up();
         await app.settle();
         await app.tap(find.byKey(const Key('record-pause')));
-        await check();
+        await check(2);
         await app.tap(find.byKey(const Key('record-finish')));
-        await check();
+        await check(1);
         await app.tap(find.byKey(const Key('cardio-save')));
+        // The saved record has no button at its bottom.
         await check();
       });
     }

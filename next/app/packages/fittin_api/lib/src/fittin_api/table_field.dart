@@ -27,6 +27,7 @@ abstract class TableField {
       case 15: return TableFieldStatus.load(deserializer);
       case 16: return TableFieldRole.load(deserializer);
       case 17: return TableFieldSetup.load(deserializer);
+      case 18: return TableFieldRest.load(deserializer);
       default: throw Exception('Unknown variant index for TableField: ' + index.toString());
     }
   }
@@ -837,5 +838,49 @@ class TableFieldSetup extends TableField {
     }());
 
     return fullString ?? 'TableFieldSetup';
+  }
+}
+
+@immutable
+class TableFieldRest extends TableField {
+  const TableFieldRest(
+  ) : super();
+
+  static TableFieldRest load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = TableFieldRest(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(18);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is TableFieldRest;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'TableFieldRest';
   }
 }

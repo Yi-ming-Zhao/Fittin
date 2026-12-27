@@ -214,12 +214,14 @@ class _CardioRecordScreenState extends State<CardioRecordScreen> {
     return PageScaffold(
       layout: PageLayout.detail,
       bottomBar: widget.review
-          ? PrimaryButton(
-              key: const Key('cardio-save'),
-              label: w.saveActivity,
-              icon: Icons.check_rounded,
-              loading: _saving,
-              onPressed: _saving ? null : _save,
+          ? PageBottom(
+              child: PrimaryButton(
+                key: const Key('cardio-save'),
+                label: w.saveActivity,
+                icon: Icons.check_rounded,
+                loading: _saving,
+                onPressed: _saving ? null : _save,
+              ),
             )
           : null,
       children: [

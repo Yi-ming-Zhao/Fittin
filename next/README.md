@@ -11,7 +11,7 @@ The 1.x app outside this folder keeps working until the switch (milestone M7).
 | `crates/core` | Units, load rounding, RPE table, e1RM formulas, plate solver. No IO. |
 | `crates/plan` | Typed plan templates: lenient 1.x decoding, strict validation, lookups, built-in catalog. |
 | `crates/engine` | Program engines (linear, periodized), progression rules, retest weeks, top-set back-off, schedule token. |
-| `crates/tables` | Old workouts from CSV and spreadsheet cells: columns, dates, units. No IO. |
+| `crates/tables` | Old workouts and plans from CSV and spreadsheet cells: columns, dates, units. No IO. |
 | `crates/library` | Exercises: the built-in ones and the rules for the lifter's own, search, what each is loaded with. No IO. |
 | `crates/analytics` | What the finished workouts say: estimates, records, plateaus, volume, muscles, days. No IO. |
 | `crates/store` | SQLite schema, numbered migrations, one repository per aggregate. The only crate with SQL. |
@@ -58,7 +58,9 @@ tests really test something:
   Fix one by adding the missing test, or by deleting code that cannot matter. Only a bug
   that behaves exactly like the real code may be skipped, in `.cargo/mutants.toml`, with
   the reason next to it. Each crate's own tests must catch its bugs: a mutant in `plan`
-  runs only the `plan` tests.
+  runs only the `plan` tests. A whole run takes hours, so it has its own workflow
+  (`next-mutants.yml`): it starts on `main`, and on a branch when the commit message
+  contains `[mutants]`. Run it before a merge.
 
 ## Where to look
 

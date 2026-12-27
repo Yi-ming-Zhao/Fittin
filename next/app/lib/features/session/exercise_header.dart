@@ -82,6 +82,12 @@ class ExerciseHeader extends StatelessWidget {
             sets: [for (final one in entry.sets) _rail(s, s.ss('bw'), one, one.id == set?.id)],
           ),
         if (entry.hint.isNotEmpty) _Line(entry.hint),
+        if (entry.setsNext case final share?)
+          _Line(
+            s.ss(share < 1 ? 'testNext' : 'startNext', {'pct': percent(share)}),
+            icon: Icons.flag_outlined,
+            lines: 3,
+          ),
         if (entry.swappedFrom != null) _Line(s.t('swappedFrom', {'name': entry.swappedFrom!.name})),
         if (entry.note.isNotEmpty) _Line(entry.note, icon: Icons.sticky_note_2_outlined),
       ],
@@ -107,10 +113,11 @@ class ExerciseHeader extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.text, {this.icon});
+  const _Line(this.text, {this.icon, this.lines = 1});
 
   final String text;
   final IconData? icon;
+  final int lines;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +133,7 @@ class _Line extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              maxLines: 1,
+              maxLines: lines,
               overflow: TextOverflow.ellipsis,
               style: context.type.label.copyWith(color: t.fgMuted),
             ),

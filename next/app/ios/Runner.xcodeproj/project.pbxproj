@@ -16,6 +16,11 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		2E149E4EC1FE39136FBA838E /* RestAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2385DB3EC21B521D6C91374 /* RestAttributes.swift */; };
+		7293472BB75EEAC19CBDDA6F /* RestAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2385DB3EC21B521D6C91374 /* RestAttributes.swift */; };
+		EAE13891AD9F62E983D90AFC /* StrengthRest.appex in Embed StrengthRest */ = {isa = PBXBuildFile; fileRef = F7DBCBDCD70B5D52152EEB9D /* StrengthRest.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F15E1AD718953E2FB33F523C /* StrengthRestWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D8D5DB49B821F754688D4BD /* StrengthRestWidget.swift */; };
+		A1C5E0D27B3F4E6688901C12 /* SessionChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C5E0D27B3F4E6688901C11 /* SessionChannel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +30,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		637FEF2D7065F1EF80C3BE77 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 68C1F3BA11C1A1B50A5A50C8;
+			remoteInfo = StrengthRest;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -37,6 +49,17 @@
 			files = (
 			);
 			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F46274292B055CC58528613D /* Embed StrengthRest */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				EAE13891AD9F62E983D90AFC /* StrengthRest.appex in Embed StrengthRest */,
+			);
+			name = "Embed StrengthRest";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -59,6 +82,11 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B2385DB3EC21B521D6C91374 /* RestAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestAttributes.swift; sourceTree = "<group>"; };
+		4D8D5DB49B821F754688D4BD /* StrengthRestWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthRestWidget.swift; sourceTree = "<group>"; };
+		560DCBBD593CDE1813F09959 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F7DBCBDCD70B5D52152EEB9D /* StrengthRest.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StrengthRest.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1C5E0D27B3F4E6688901C11 /* SessionChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionChannel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,6 +128,7 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
+				58351122A2FE48DC9B53BD5E /* StrengthRest */,
 			);
 			sourceTree = "<group>";
 		};
@@ -108,6 +137,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				F7DBCBDCD70B5D52152EEB9D /* StrengthRest.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -123,9 +153,21 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				A1C5E0D27B3F4E6688901C11 /* SessionChannel.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		58351122A2FE48DC9B53BD5E /* StrengthRest */ = {
+			isa = PBXGroup;
+			children = (
+				B2385DB3EC21B521D6C91374 /* RestAttributes.swift */,
+				4D8D5DB49B821F754688D4BD /* StrengthRestWidget.swift */,
+				560DCBBD593CDE1813F09959 /* Info.plist */,
+			);
+			name = StrengthRest;
+			path = StrengthRest;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -152,6 +194,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
+				F46274292B055CC58528613D /* Embed StrengthRest */,
 				9740EEB61CF901F6004384FC /* Run Script */,
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
@@ -162,6 +205,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				57C6652EB16A53224508A9E2 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -170,6 +214,21 @@
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		68C1F3BA11C1A1B50A5A50C8 /* StrengthRest */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 51AE299DA08D53F24BA59775 /* Build configuration list for PBXNativeTarget "StrengthRest" */;
+			buildPhases = (
+				11C57CE0DF0BC81340D658F2 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = StrengthRest;
+			productName = StrengthRest;
+			productReference = F7DBCBDCD70B5D52152EEB9D /* StrengthRest.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -209,6 +268,7 @@
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				68C1F3BA11C1A1B50A5A50C8 /* StrengthRest */,
 			);
 		};
 /* End PBXProject section */
@@ -284,6 +344,17 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				7293472BB75EEAC19CBDDA6F /* RestAttributes.swift in Sources */,
+				A1C5E0D27B3F4E6688901C12 /* SessionChannel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		11C57CE0DF0BC81340D658F2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E149E4EC1FE39136FBA838E /* RestAttributes.swift in Sources */,
+				F15E1AD718953E2FB33F523C /* StrengthRestWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -294,6 +365,12 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		57C6652EB16A53224508A9E2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = StrengthRest;
+			target = 68C1F3BA11C1A1B50A5A50C8 /* StrengthRest */;
+			targetProxy = 637FEF2D7065F1EF80C3BE77 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -594,6 +671,74 @@
 			};
 			name = Release;
 		};
+		44159A34AD149A5081C8BA50 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				INFOPLIST_FILE = StrengthRest/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.fittin.StrengthRest;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		79AA34888ACD7AC248A721DF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				INFOPLIST_FILE = StrengthRest/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.fittin.StrengthRest;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7BF05A71C8DD7DA3098E38C3 /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				INFOPLIST_FILE = StrengthRest/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.fittin.StrengthRest;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -623,6 +768,16 @@
 				97C147061CF9000F007C117D /* Debug */,
 				97C147071CF9000F007C117D /* Release */,
 				249021D4217E4FDB00AE95B9 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		51AE299DA08D53F24BA59775 /* Build configuration list for PBXNativeTarget "StrengthRest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				44159A34AD149A5081C8BA50 /* Release */,
+				79AA34888ACD7AC248A721DF /* Debug */,
+				7BF05A71C8DD7DA3098E38C3 /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

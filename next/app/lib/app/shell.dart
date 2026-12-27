@@ -40,7 +40,7 @@ class _AppShellState extends State<AppShell> {
     final index = math.max(0, shellTabs.indexOf(app.tab ?? widget.initialTab ?? 'today'));
     _opened.add(index);
     final media = MediaQuery.of(context);
-    final inset = FittinTabBar.height + math.max(media.padding.bottom, FittinTabBar.gap) + Space.x3;
+    final inset = media.padding.bottom + FittinTabBar.reserved;
     final items = [
       TabItem(id: 'today', label: s.t('tabToday'), icon: Icons.play_arrow_rounded),
       TabItem(id: 'plans', label: s.t('tabPlans'), icon: Icons.layers_rounded),
