@@ -36,7 +36,7 @@ ALLOWED: dict[str, set[str]] = {
     "engine": {"core", "plan"},
     "session": {"core", "plan", "engine"},
     "history": {"core", "plan", "engine"},
-    "analytics": {"core", "plan"},
+    "analytics": {"core", "library"},
     "library": {"core"},
     "look": set(),
     "tables": {"core"},

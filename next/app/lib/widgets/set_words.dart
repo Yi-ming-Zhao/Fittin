@@ -137,19 +137,6 @@ Found? neighbour(WorkoutView view, String setId, int by) {
   return all[to];
 }
 
-/// Seconds of rest after [set] of [entry]. None when the partner of a superset is next:
-/// the lifter goes straight on.
-int restAfter(WorkoutView view, EntryView entry, SetView set) {
-  if (entry.superset != null) {
-    final group = members(view, entry);
-    final i = group.indexWhere((other) => other.id == entry.id);
-    if (group.skip(i + 1).any((other) => firstOpen(other) != null)) return 0;
-  }
-  final planned = entry.restSeconds;
-  if (set.role is RoleWarmup) return planned == null ? 60 : (planned < 60 ? planned : 60);
-  return planned ?? 120;
-}
-
 /// The program, or the lifter's past, expects a weight for this set.
 bool needsWeight(EntryView entry, SetView set) {
   final target = set.planned?.target;
@@ -189,11 +176,14 @@ List<SetView> sameAfter(WorkoutView view, SetView set, Weight weight) {
   ];
 }
 
-/// The set done last, as far as the order tells: the one before [current].
-Found? doneBefore(WorkoutView view, String? current) {
-  final all = orderedSets(view);
-  final at = all.indexWhere((found) => found.set.id == current);
-  return all.take(at < 0 ? all.length : at).where((found) => found.set.done != null).lastOrNull;
+/// The set done last, by the time it was done.
+Found? doneLast(WorkoutView view) {
+  Found? last;
+  for (final found in orderedSets(view)) {
+    final at = found.set.doneAt;
+    if (at != null && at >= (last?.set.doneAt ?? 0)) last = found;
+  }
+  return last;
 }
 
 /// The work sets of [entry]: how many are done, of how many. "0 / 3" everywhere.

@@ -60,9 +60,9 @@ class BarLoad {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class BarLoad {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BarLoad
-      && wanted == other.wanted
-      && total == other.total
-      && bar == other.bar
-      && listEquals(perSide, other.perSide);
+    return other is BarLoad &&
+        wanted == other.wanted &&
+        total == other.total &&
+        bar == other.bar &&
+        listEquals(perSide, other.perSide);
   }
 
   @override
@@ -91,11 +91,11 @@ class BarLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        'wanted: $wanted, '
-        'total: $total, '
-        'bar: $bar, '
-        'perSide: $perSide'
-        ')';
+          'wanted: $wanted, '
+          'total: $total, '
+          'bar: $bar, '
+          'perSide: $perSide'
+          ')';
       return true;
     }());
 

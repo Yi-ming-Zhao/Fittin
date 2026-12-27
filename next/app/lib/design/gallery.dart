@@ -1,6 +1,6 @@
 /// Every component in every state, in the chosen palette and language: for design review
 /// and screenshots. Reached with `?screen=gallery` on the web (one section with
-/// `&section=type|surfaces|actions|numbers|logging|equipment|overlays|states`) and from
+/// `&section=type|surfaces|actions|numbers|charts|logging|equipment|overlays|states`) and from
 /// Me in debug builds. Preview only: it needs no core.
 library;
 
@@ -73,6 +73,7 @@ const gallerySections = [
   'surfaces',
   'actions',
   'numbers',
+  'charts',
   'logging',
   'equipment',
   'overlays',
@@ -113,6 +114,7 @@ class GalleryScreen extends StatelessWidget {
             'surfaces' => _surfaces(context, g),
             'actions' => _actions(context, g),
             'numbers' => _numbers(context, g),
+            'charts' => _charts(context, g),
             'logging' => _logging(context, g),
             'equipment' => _equipment(context, g),
             'overlays' => _overlays(context, g),
@@ -729,6 +731,80 @@ class _RollingDemoState extends State<_RollingDemo> {
   );
 }
 
+// ---- Charts ----
+
+List<Widget> _charts(BuildContext context, _G g) {
+  final days = [
+    for (final day in const [1, 5, 9, 12, 19, 24, 30]) DateTime(2026, 11, day),
+  ];
+  const best = [150.0, 152.5, 151.0, 155.0, 154.0, 158.5, 160.0];
+  String date(DateTime day) => g('${day.day} Nov', '11月${day.day}日');
+  LineChart line(List<ChartLine> lines, {int points = 7}) => LineChart(
+    dates: days.sublist(7 - points),
+    lines: lines,
+    marks: points > 5 ? const {1, 3, 5} : const {},
+    unit: 'kg',
+    height: 180,
+    dateText: date,
+    semanticsLabel: g('A line of $points points', '$points 个点的折线'),
+    note: (i) => ChartNote(
+      value: '${best[7 - points + i]}',
+      unit: 'kg',
+      lines: [date(days[7 - points + i])],
+      others: [for (final line in lines.skip(1)) '${line.values[i]}'],
+    ),
+  );
+  return [
+    SectionLabel(g('Charts', '图表')),
+    _Sample('LineChart', FittinCard(child: line(const [ChartLine(values: best)])), top: 0),
+    _Sample(
+      'LineChart · three lines',
+      FittinCard(
+        child: line([
+          const ChartLine(values: best, label: '1RM'),
+          ChartLine(values: [for (final value in best) value - 12], label: '3RM'),
+          ChartLine(values: [for (final value in best) value - 22], label: '5RM'),
+        ]),
+      ),
+    ),
+    _Sample(
+      'LineChart · one point',
+      FittinCard(
+        child: line(const [
+          ChartLine(values: [160.0]),
+        ], points: 1),
+      ),
+    ),
+    _Sample(
+      'EmptyChart',
+      FittinCard(child: EmptyChart(height: 120, text: g('Nothing yet.', '还没有数据。'))),
+    ),
+    _Sample('Sparkline', const Sparkline(values: best)),
+    _Sample('BarChart', const FittinCard(child: _BarsDemo())),
+  ];
+}
+
+class _BarsDemo extends StatefulWidget {
+  const _BarsDemo();
+
+  @override
+  State<_BarsDemo> createState() => _BarsDemoState();
+}
+
+class _BarsDemoState extends State<_BarsDemo> {
+  int _chosen = 5;
+
+  @override
+  Widget build(BuildContext context) => BarChart(
+    chosen: _chosen,
+    onChosen: (week) => setState(() => _chosen = week),
+    bars: [
+      for (final (i, sets) in const [38.0, 41.0, 44.0, 0.0, 46.0, 31.0].indexed)
+        ChartBar(value: sets, label: 'W${i + 1}', semanticsLabel: 'W${i + 1}: ${sets.round()}'),
+    ],
+  );
+}
+
 // ---- Logging ----
 
 List<Widget> _logging(BuildContext context, _G g) {
@@ -763,10 +839,76 @@ List<Widget> _logging(BuildContext context, _G g) {
         ],
       ),
     ),
+    _Sample(
+      'StepPill · weight and reps, nothing lighter',
+      Row(
+        children: [
+          Expanded(
+            child: StepPill(
+              label: '± 2.5 kg',
+              onPlus: () {},
+              minusLabel: g('2.5 kg less', '减 2.5 kg'),
+              plusLabel: g('2.5 kg more', '加 2.5 kg'),
+            ),
+          ),
+          const SizedBox(width: Space.x2),
+          Expanded(
+            child: StepPill(
+              label: g('reps', '次'),
+              onMinus: () {},
+              onPlus: () {},
+              minusLabel: g('One rep fewer', '少一次'),
+              plusLabel: g('One rep more', '多一次'),
+            ),
+          ),
+        ],
+      ),
+    ),
     SectionLabel('RPE'),
-    _Sample('RpeChips · none', RpeChips(value: null, onChanged: (_) {}, onHelp: () {}), top: 0),
-    _Sample('RpeChips · 8 selected', RpeChips(value: 8, onChanged: (_) {}, onHelp: () {})),
-    _Sample('RpeChips · 9.5 selected · disabled', RpeChips(value: 9.5, onChanged: null)),
+    const _RulerDemo(),
+    _Sample('RpeRuler · below 6', RpeRuler(value: 4.5, onChanged: (_) {}, onMore: () {})),
+    const _Sample('RpeRuler · 9.5, disabled', RpeRuler(value: 9.5)),
+    SectionLabel(g('Dock', '底栏')),
+    _Sample(
+      'SessionDock · a set to log',
+      SessionDock(
+        label: g('Log set', '记录这组'),
+        icon: Icons.check_rounded,
+        onPressed: () {},
+        undoLabel: s.t('undo'),
+        onUndo: () {},
+        moreLabel: s.t('menu'),
+        onMore: () {},
+      ),
+      top: 0,
+    ),
+    _Sample(
+      'SessionDock · everything done, nothing to undo',
+      SessionDock(
+        label: g('Finish workout', '结束训练'),
+        icon: Icons.done_all_rounded,
+        onPressed: () {},
+        undoLabel: s.t('undo'),
+        moreLabel: s.t('menu'),
+        onMore: () {},
+      ),
+    ),
+    _Sample(
+      'ActionGrid · one tile with something in it, one that cannot be used',
+      ActionGrid(
+        tiles: [
+          ActionTile(icon: Icons.redo_rounded, label: g('Skip set', '跳过'), onTap: () {}),
+          ActionTile(icon: Icons.add_rounded, label: g('Add set', '加一组'), onTap: () {}),
+          ActionTile(
+            icon: Icons.sticky_note_2_outlined,
+            label: g('Note', '备注'),
+            active: true,
+            onTap: () {},
+          ),
+          ActionTile(icon: Icons.remove_done_rounded, label: g('Not done', '标为未做')),
+        ],
+      ),
+    ),
     SectionLabel(g('Set rail', '组进度')),
     _Sample(
       'SetRail · warm-up ×2, done, failed, skipped, current, upcoming ×2',
@@ -822,6 +964,24 @@ List<Widget> _logging(BuildContext context, _G g) {
   ];
 }
 
+class _RulerDemo extends StatefulWidget {
+  const _RulerDemo();
+
+  @override
+  State<_RulerDemo> createState() => _RulerDemoState();
+}
+
+class _RulerDemoState extends State<_RulerDemo> {
+  double? _rpe = 8;
+
+  @override
+  Widget build(BuildContext context) => _Sample(
+    'RpeRuler · tap, drag, tap again to clear',
+    RpeRuler(value: _rpe, onChanged: (value) => setState(() => _rpe = value), onMore: () {}),
+    top: 0,
+  );
+}
+
 class _StepperDemo extends StatefulWidget {
   const _StepperDemo();
 
@@ -874,36 +1034,91 @@ class _StepperDemoState extends State<_StepperDemo> {
 // ---- Equipment ----
 
 List<Widget> _equipment(BuildContext context, _G g) {
-  Widget bar(String name, Plates plates, {bool compact = false}) => _Sample(
+  Widget bar(
+    String name,
+    double bar,
+    List<(double, int)> plates, {
+    bool lb = false,
+    bool compact = false,
+    bool stage = false,
+    bool bothSides = true,
+  }) => _Sample(
     name,
     FittinCard(
-      child: PlateBar(plates: plates, compact: compact),
+      child: PlateBar(
+        plates: _plates(lb ? _lb(bar) : _kg(bar), plates, bothSides: bothSides),
+        compact: compact,
+        stage: stage,
+      ),
     ),
   );
   return [
-    SectionLabel(g('Barbell, kg', '杠铃（公斤）')),
-    bar('PlateBar · 20 kg, empty bar', _plates(_kg(20), const [])),
-    bar('PlateBar · 60 kg', _plates(_kg(20), const [(20, 1)])),
-    bar('PlateBar · 102.5 kg', _plates(_kg(20), const [(25, 1), (15, 1), (1.25, 1)])),
-    bar('PlateBar · 142.5 kg', _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)])),
-    bar('PlateBar · 227.5 kg', _plates(_kg(20), const [(25, 4), (2.5, 1), (1.25, 1)])),
-    bar('PlateBar · 47.5 kg, small plates', _plates(_kg(20), const [(10, 1), (2.5, 1), (1.25, 1)])),
-    bar(
-      'PlateBar · compact (lists), 142.5 kg',
-      _plates(_kg(20), const [(25, 2), (10, 1), (1.25, 1)]),
-      compact: true,
-    ),
+    SectionLabel(g('The stage, kg', '大图（公斤）')),
+    bar('PlateBar.stage · 20 kg, empty bar', 20, const [], stage: true),
+    bar('PlateBar.stage · 102.5 kg', 20, const [(25, 1), (15, 1), (1.25, 1)], stage: true),
+    bar('PlateBar.stage · 60 kg', 20, const [(20, 1)], stage: true),
+    bar('PlateBar.stage · 40 kg', 20, const [(10, 1)], stage: true),
+    bar('PlateBar.stage · one of each, 147.5 kg', 20, const [
+      (25, 1),
+      (20, 1),
+      (10, 1),
+      (5, 1),
+      (2.5, 1),
+      (1.25, 1),
+    ], stage: true),
+    bar('PlateBar.stage · 365 kg', 20, const [(25, 6), (20, 1), (2.5, 1)], stage: true),
+    bar('PlateBar.stage · fractional plates, 63.5 kg', 20, const [
+      (20, 1),
+      (1, 1),
+      (0.5, 1),
+      (0.25, 1),
+    ], stage: true),
+    bar('PlateBar.stage · plates nobody renders', 20, const [(12.5, 1), (2, 1)], stage: true),
     const _PlateDemo(),
-    SectionLabel(g('Barbell, lb', '杠铃（磅）')),
-    bar('PlateBar · 45 lb, empty bar', _plates(_lb(45), const [])),
-    bar('PlateBar · 135 lb', _plates(_lb(45), const [(45, 1)])),
-    bar('PlateBar · 315 lb', _plates(_lb(45), const [(45, 3)])),
-    bar('PlateBar · 185 lb', _plates(_lb(45), const [(45, 1), (25, 1)])),
+    SectionLabel(g('The stage, lb', '大图（磅）')),
+    bar('PlateBar.stage · 135 lb', 45, const [(45, 1)], lb: true, stage: true),
     bar(
-      'PlateBar · one side (landmine), 25 kg',
-      _plates(_kg(0), const [(25, 1)], bothSides: false),
+      'PlateBar.stage · 320 lb',
+      45,
+      const [(45, 2), (35, 1), (10, 1), (2.5, 1)],
+      lb: true,
+      stage: true,
     ),
-    SectionLabel(g('Other equipment', '其他器械')),
+    SectionLabel(g('In cards', '卡片里')),
+    bar('PlateBar · 142.5 kg', 20, const [(25, 2), (10, 1), (1.25, 1)]),
+    bar('PlateBar · 47.5 kg, small plates', 20, const [(10, 1), (2.5, 1), (1.25, 1)]),
+    bar('PlateBar · one side (landmine), 25 kg', 0, const [(25, 1)], bothSides: false),
+    bar('PlateBar · 185 lb', 45, const [(45, 1), (25, 1)], lb: true),
+    SectionLabel(g('In lists', '列表里')),
+    bar('PlateBar.compact · empty bar', 20, const [], compact: true),
+    bar('PlateBar.compact · 142.5 kg', 20, const [(25, 2), (10, 1), (1.25, 1)], compact: true),
+    bar('PlateBar.compact · 365 kg', 20, const [(25, 6), (20, 1), (2.5, 1)], compact: true),
+    bar('PlateBar.compact · one side', 0, const [(20, 2)], bothSides: false, compact: true),
+    bar('PlateBar.compact · 315 lb', 45, const [(45, 3)], lb: true, compact: true),
+    SectionLabel(g('Dumbbells', '哑铃')),
+    for (final (name, weight, unit, pair) in const [
+      ('per hand, 22.5 kg', '22.5', 'kg', true),
+      ('per hand, 6 kg', '6', 'kg', true),
+      ('one, 40 kg', '40', 'kg', false),
+      ('per hand, 100 lb', '100', 'lb', true),
+    ])
+      _Sample(
+        'DumbbellGlyph.stage · $name',
+        FittinCard(
+          child: Center(
+            child: DumbbellGlyph(weight: weight, unit: unit, perHand: pair, stage: true),
+          ),
+        ),
+      ),
+    _Sample(
+      'DumbbellGlyph.large · 32 kg',
+      const FittinCard(
+        child: Center(
+          child: DumbbellGlyph(weight: '32', unit: 'kg', large: true),
+        ),
+      ),
+    ),
+    SectionLabel(g('Small, and body weight', '小图和自重')),
     _row([
       FittinCard(
         child: DumbbellGlyph(weight: '22.5', unit: 'kg'),
@@ -934,6 +1149,8 @@ class _PlateDemoState extends State<_PlateDemo> {
     <(double, int)>[(20, 1), (2.5, 1)],
     <(double, int)>[(25, 1), (5, 1)],
     <(double, int)>[(25, 1), (10, 1), (1.25, 1)],
+    <(double, int)>[(25, 2), (20, 1), (5, 1)],
+    <(double, int)>[],
   ];
   int _step = 0;
 
@@ -942,7 +1159,7 @@ class _PlateDemoState extends State<_PlateDemo> {
     'PlateBar · tap to change (plates slide on)',
     FittinCard(
       onTap: () => setState(() => _step = (_step + 1) % _steps.length),
-      child: PlateBar(plates: _plates(_kg(20), _steps[_step])),
+      child: PlateBar(plates: _plates(_kg(20), _steps[_step]), stage: true),
     ),
   );
 }

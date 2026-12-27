@@ -177,7 +177,8 @@ impl Core {
             open.extend(self.workout_card(&row.id, &shown)?);
         }
         let recent = self.history_shown(None, RECENT, &shown)?;
-        let trends = self.trends(running.as_ref(), &shown)?;
+        let program = running.as_ref().map(|running| running.program.as_ref());
+        let trends = self.trends(&self.milestone_ids(program, &shown)?, &shown)?;
         Ok(Home { settings: self.settings()?, run, open, recent, trends })
     }
 

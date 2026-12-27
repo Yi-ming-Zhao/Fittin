@@ -9,19 +9,25 @@ abstract class PlanLoad {
   static PlanLoad deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return PlanLoadOpen.load(deserializer);
-      case 1: return PlanLoadFixed.load(deserializer);
-      case 2: return PlanLoadOfMax.load(deserializer);
-      case 3: return PlanLoadOfTopSet.load(deserializer);
-      case 4: return PlanLoadOfWorking.load(deserializer);
-      default: throw Exception('Unknown variant index for PlanLoad: ' + index.toString());
+      case 0:
+        return PlanLoadOpen.load(deserializer);
+      case 1:
+        return PlanLoadFixed.load(deserializer);
+      case 2:
+        return PlanLoadOfMax.load(deserializer);
+      case 3:
+        return PlanLoadOfTopSet.load(deserializer);
+      case 4:
+        return PlanLoadOfWorking.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for PlanLoad: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static PlanLoad bincodeDeserialize(Uint8List input) {
@@ -34,16 +40,13 @@ abstract class PlanLoad {
   }
 }
 
-
 @immutable
 class PlanLoadOpen extends PlanLoad {
-  const PlanLoadOpen(
-  ) : super();
+  const PlanLoadOpen() : super();
 
   static PlanLoadOpen load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = PlanLoadOpen(
-    );
+    final instance = PlanLoadOpen();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -71,7 +74,7 @@ class PlanLoadOpen extends PlanLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -116,8 +119,7 @@ class PlanLoadFixed extends PlanLoad {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlanLoadFixed
-      && weight == other.weight;
+    return other is PlanLoadFixed && weight == other.weight;
   }
 
   @override
@@ -129,8 +131,8 @@ class PlanLoadFixed extends PlanLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight'
-        ')';
+          'weight: $weight'
+          ')';
       return true;
     }());
 
@@ -187,10 +189,10 @@ class PlanLoadOfMax extends PlanLoad {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlanLoadOfMax
-      && share == other.share
-      && lift == other.lift
-      && kind == other.kind;
+    return other is PlanLoadOfMax &&
+        share == other.share &&
+        lift == other.lift &&
+        kind == other.kind;
   }
 
   @override
@@ -206,10 +208,10 @@ class PlanLoadOfMax extends PlanLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        'share: $share, '
-        'lift: $lift, '
-        'kind: $kind'
-        ')';
+          'share: $share, '
+          'lift: $lift, '
+          'kind: $kind'
+          ')';
       return true;
     }());
 
@@ -254,8 +256,7 @@ class PlanLoadOfTopSet extends PlanLoad {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlanLoadOfTopSet
-      && share == other.share;
+    return other is PlanLoadOfTopSet && share == other.share;
   }
 
   @override
@@ -267,8 +268,8 @@ class PlanLoadOfTopSet extends PlanLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        'share: $share'
-        ')';
+          'share: $share'
+          ')';
       return true;
     }());
 
@@ -313,8 +314,7 @@ class PlanLoadOfWorking extends PlanLoad {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is PlanLoadOfWorking
-      && share == other.share;
+    return other is PlanLoadOfWorking && share == other.share;
   }
 
   @override
@@ -326,8 +326,8 @@ class PlanLoadOfWorking extends PlanLoad {
 
     assert(() {
       fullString = '$runtimeType('
-        'share: $share'
-        ')';
+          'share: $share'
+          ')';
       return true;
     }());
 

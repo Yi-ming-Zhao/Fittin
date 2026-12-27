@@ -48,9 +48,9 @@ class ProgramProblem {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class ProgramProblem {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ProgramProblem
-      && place == other.place
-      && problem == other.problem;
+    return other is ProgramProblem && place == other.place && problem == other.problem;
   }
 
   @override
@@ -75,9 +73,9 @@ class ProgramProblem {
 
     assert(() {
       fullString = '$runtimeType('
-        'place: $place, '
-        'problem: $problem'
-        ')';
+          'place: $place, '
+          'problem: $problem'
+          ')';
       return true;
     }());
 

@@ -48,9 +48,9 @@ class Milestones {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -58,9 +58,7 @@ class Milestones {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Milestones
-      && chosen == other.chosen
-      && listEquals(exercises, other.exercises);
+    return other is Milestones && chosen == other.chosen && listEquals(exercises, other.exercises);
   }
 
   @override
@@ -75,9 +73,9 @@ class Milestones {
 
     assert(() {
       fullString = '$runtimeType('
-        'chosen: $chosen, '
-        'exercises: $exercises'
-        ')';
+          'chosen: $chosen, '
+          'exercises: $exercises'
+          ')';
       return true;
     }());
 

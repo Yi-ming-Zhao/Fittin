@@ -217,6 +217,8 @@ pub enum Why {
     NothingLeft,
     /// A skip of a set that is done.
     AlreadyDone,
+    /// Another role for a set of the program.
+    Planned,
     /// Drops after a set that is not done.
     NotDone,
 }
@@ -507,6 +509,13 @@ impl Workout {
                 }
                 set.skipped = *skipped;
             }
+            Change::Role { set, role } => {
+                let set = self.set_mut(set).ok_or(Why::NoSuchSet)?;
+                if set.planned.is_some() {
+                    return Err(Why::Planned);
+                }
+                set.role = *role;
+            }
             Change::Rest { entry, seconds } => {
                 self.entry_mut(entry).ok_or(Why::NoSuchEntry)?.rest_seconds = *seconds;
             }
@@ -538,7 +547,12 @@ impl Workout {
                 }
                 set.observed.clone_from(observed);
             }
-            Change::StartedAt { at } => self.started_at = *at,
+            // A finished workout is moved as a whole: it took as long as it took.
+            Change::StartedAt { at } => {
+                let moved = at.saturating_sub(self.started_at);
+                self.finished_at = self.finished_at.map(|end| end.saturating_add(moved));
+                self.started_at = *at;
+            }
             Change::Finish => {
                 if self.finished_at.is_some() {
                     return Err(Why::AlreadyFinished);

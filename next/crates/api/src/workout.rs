@@ -50,6 +50,7 @@ fn ignored_why(why: session::Why) -> IgnoredWhy {
         session::Why::AlreadyFinished => IgnoredWhy::AlreadyFinished,
         session::Why::NothingLeft => IgnoredWhy::NothingLeft,
         session::Why::AlreadyDone => IgnoredWhy::AlreadyDone,
+        session::Why::Planned => IgnoredWhy::Planned,
         session::Why::NotDone => IgnoredWhy::NotDone,
     }
 }
@@ -105,6 +106,7 @@ fn change(change: &Change, library: &Library) -> Result<session::Change, Failure
         Change::Restore => To::Restore,
         Change::Undo { command } => To::Undo { command: command.clone() },
         Change::SkipSet { set, skipped } => To::SkipSet { set: set.clone(), skipped: *skipped },
+        Change::Role { set, role } => To::Role { set: set.clone(), role: core_role(*role) },
         Change::Drops { set, done } => To::Drops {
             set: set.clone(),
             done: done.iter().map(core_dropped).collect::<Result<_, _>>()?,
@@ -732,7 +734,7 @@ pub(crate) fn card_of(workout: &Workout, program: Option<&Program>, shown: &Show
     }
 }
 
-fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
+pub(crate) fn title(workout: &Workout, program: Option<&Program>, language: &str) -> String {
     let day = workout
         .source
         .as_ref()

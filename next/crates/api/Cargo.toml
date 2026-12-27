@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+fittin-analytics.workspace = true
 fittin-core.workspace = true
 fittin-engine.workspace = true
 fittin-library.workspace = true

@@ -262,7 +262,17 @@ class _CorrectSetState extends State<CorrectSet> {
             onTapValue: _typeReps,
           ),
           const SizedBox(height: Space.x4),
-          RpeChips(value: rpe, onChanged: _chooseRpe, onMore: _pickRpe),
+          Row(
+            children: [
+              const Expanded(child: Eyebrow('RPE')),
+              Text(
+                rpe == null ? s.ss('rpeAsk') : rpeMeaning(s, rpe!),
+                style: type.label.copyWith(color: rpe == null ? t.fgMuted : t.fg),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.x2),
+          RpeRuler(value: rpe, onChanged: _chooseRpe, onMore: _pickRpe),
           Align(
             alignment: Alignment.centerLeft,
             child: TextAction(
@@ -278,7 +288,7 @@ class _CorrectSetState extends State<CorrectSet> {
         else if (differences == null)
           Text(s.t('checking'), style: quiet)
         else ...[
-          _Preview(
+          WouldChange(
             key: differences.isEmpty ? null : const Key('would-change'),
             text: differences.isEmpty ? s.t('changesNoLoads') : '${s.t('wouldChange')}:',
             lines: [for (final difference in differences) differenceText(s, difference)],
@@ -305,9 +315,9 @@ class _CorrectSetState extends State<CorrectSet> {
   }
 }
 
-/// What the correction would change in the program.
-class _Preview extends StatelessWidget {
-  const _Preview({super.key, required this.text, this.lines = const []});
+/// What a correction would change in the program.
+class WouldChange extends StatelessWidget {
+  const WouldChange({super.key, required this.text, this.lines = const []});
 
   final String text;
   final List<String> lines;

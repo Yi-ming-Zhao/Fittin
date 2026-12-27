@@ -52,6 +52,7 @@ Role use:
   current-set glow; `borderHi` for card hairlines.
 - set states: `setCompleted`, `setSkipped`, `setCurrent`, `setUpcoming`; gestures:
   `gestureLog`, `gestureSkip`, `gestureNavigate` (as 1.6).
+- `restWithin` and `restOver`: the rest before and after its planned end, nothing else.
 - `success` for PRs and "done"; `warning` for "needs your attention"; `danger` only for
   destructive actions and failed sets.
 
@@ -99,9 +100,11 @@ Six text sizes plus three number sizes, nothing else:
 | `label` | 13 / 18 | UI | 500 | secondary lines, buttons, chips |
 | `eyebrow` | 11 / 14 | UI | 500 | eyebrows (1.6 `eyebrowStyle()`, one size up): written in sentence case, no case change; letter-spacing 1.8 EN, 0.4 ZH (12 / 16) |
 | `numHero` | 64 / 64 | number | palette | the weight on the set card, the max in a deep dive |
-| `numStat` | 30 / 32 | number | palette | stat cards, summary stats, the rest countdown |
+| `numStat` | 30 / 32 | number | palette | stat cards, summary stats, the rest |
 | `numInline` | 17 / 22 | number | 500 | weights and reps in rows and lists |
 
+- One size stands between them: the reps on the set card are 44 (`numberAt`), next to the weight
+  at 64. At 30 they looked like a footnote of it, at 64 the line did not fit a phone.
 - Display letter-spacing −1 (−0.5 for mono), as 1.6; numbers −1.5 (−0.5 mono) at hero size,
   0 at inline size.
 - All numbers use tabular figures (`FontFeature.tabularFigures()`). Fraunces and Instrument
@@ -128,7 +131,7 @@ Six text sizes plus three number sizes, nothing else:
 - Eyebrows are sentence case as 1.6 wrote them ("Next session", "Cycle", "Squat e1RM",
   "Built-in"); no style upper-cases them. Short all-caps stay only where 1.6 had them on
   purpose and are written so in the strings: the tab labels (TODAY, PLANS, PR…), the
-  session's "PRESCRIBED" and "SET 1 / 4" pills.
+  session's "SET 1 / 4" pill.
 - Weights: no trailing ".0" (100 kg, 102.5 kg); lb the same.
 - Estimated maxes and their changes are shown to the nearest 0.5 kg or 1 lb everywhere
   (`estimateText`, `estimateNumber`, `roundEstimate` in `app/format.dart`): the estimate is
@@ -213,36 +216,44 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   on Porcelain Ink and looked live) + `fgFaint`, no glow; skeletons use the same ink;
   loading = a spinner before the label.
 - `Stepper` — round 56 px −/+ buttons around a `BigNum`; long press repeats (every 90 ms
-  after 400 ms).
+  after 400 ms). `StepPill` — the same buttons at the ends of one 56 px pill with what they
+  change between them ("± 2.5 kg", "reps"); the number itself stands elsewhere.
 - `NumberPad` sheet — 3×4 keys 64 px, decimal key, backspace, a unit toggle and a row of
   quick values (last time, aim, ±2.5); the value shows in `numHero` at the top.
 - `NumberKeys` — the keys without a sheet, docked under a form and typing into its active
   field: 1–9, point and 0 on the left; delete and one tall accent key (Next) on the right.
-- `RpeChips` — 6, 6.5 … 10 as a 5 × 2 grid of pills (48 px cells, the tenth cell is the
-  "?" that opens a short RPE explainer), none selected by default, tap again to clear; an
-  "RPE" eyebrow row above says what the chosen value means ("2 reps left").
+- `RpeRuler` — one 56 px pill with ticks from 6 to 10 in halves and the whole numbers over
+  theirs; the thumb is a 46 px ring in `accent`. Tap, drag, or tap the thumb to clear; the first
+  stop "<6" opens the picker. Nothing is chosen at first. What a value means ("2 reps left",
+  `rpeMeaning`) stands over it, written by the screen.
+- `SessionDock` — undo, one `PrimaryButton` of 64 px (`shrink`: its words get smaller before they
+  are cut) and more, at the bottom of a screen that is used with one hand.
+- `ActionTile` / `ActionGrid` — an icon over a word or two, four in a row; `active` when there is
+  something behind it already (a note), dimmed when it cannot be used now.
 - `ProgressStrip` — 2–3 px rounded bar (`accent` on `borderSubtle`).
 - `SetRail` — one segment per set, 6 px tall, 3 px gaps, states coloured by role; the current
   set has a 2 px `setCurrent` ring and is 10 px tall; tap selects; long press shows
   "102.5 × 5 @8". Warm-up segments are narrower (6 : 10); upcoming sets are `setUpcoming`
   at 34% (warm-ups 22%). The rail is one 48 px tall touch target; screen readers hear
   "set 4 of 6" and can step through it.
-- `PlateBar` — the 1.6 barbell drawing (`barbell_plate_preview.dart` and the inline one in
-  `active_session_screen.dart`): Olympic colours for kg (25 red, 20 blue, 15 yellow, 10
-  green, 5 white, 2.5 black, 1.25 chrome), grey for lb; plates sized by weight with a soft
-  vertical bevel gradient; collar, sleeve, shaft, knurl marks; caption "per side 20 · 15 ·
-  2.5". Draws what the core's `Plates` says, never computes its own. Geometry (1.6's): the
-  drawing is 96 px tall in the set card (`compact` 64 px for lists, no plate labels); the
-  bar spans the width, sleeve ends and collars stay near the ends (≈ 13% in) and the plates
-  fill inward to the shoulders. Plate heights 25/20 kg 72 px, 15 → 62, 10 → 52, 5 → 40,
-  2.5 → 32, 1.25 → 26 (lb by the kg plate they stand in for: 45 → 72, 35 → 62, 25 → 52, 10
-  → 40, 5 → 32, 2.5 → 26); thickness 25 → 12, 20 → 11, 15 → 10, 10 → 8, 5 → 6, 2.5 → 5,
-  1.25 → 4. Plates of 10 kg (25 lb) and up carry their weight, turned, 9 px semibold, white
-  on dark plates, ink on yellow and white. A load too wide for the screen (227.5 kg at
-  320 px) first shortens the sleeve ends, then thins the plates (never shorter plates); the
-  middle keeps at least a quarter of the bar. New plates slide on from the collar while the
-  shoulders move to make room.
-- `DumbbellGlyph` (1.6 `dumbbell_weight_preview.dart`), `BodyweightGlyph`.
+- `PlateBar` — the loaded bar, put together from parts rendered in Blender (`tool/models`,
+  measured after the bar, the calibrated plates and the 2.5 kg collars of IPF meets; no maker's
+  name). It draws what the core's `Plates` says, never computes its own. Colours for kg are the
+  rule book's (25 red, 20 blue, 15 yellow, 10 green, 5 white, 2.5 black, 1.25 and less chrome);
+  lb plates are grey iron. White letters, black ones on yellow and white. Sizes:
+  - `stage` 170 px (session card): one sleeve close up, 40° from the end of the bar and 11° from
+    above; the shaft fades out on the left. The plate faces show their weight.
+  - default 96 px (cards, sheets): the same view, smaller.
+  - `compact` 64 px (lists): the whole 2.2 m bar from the front in its true proportions.
+  Plates keep their true thickness, so they can be counted; a load that does not fit the sleeve is
+  squeezed, never cut off. A weight nobody makes gets a blank iron plate with its number. When the
+  load changes, plates that stay do not move, the others slide off, the new ones on (320 ms, or
+  450 ms for both; none with reduced motion). Caption "Per side 20 · 15 · 2.5".
+- `DumbbellGlyph` — rendered the same way: rubber heads with twelve flats, a knurled steel handle
+  and the weight engraved on a steel plate. 13 sizes from 1 to 100 kg; two of them side by side when
+  the weight is per hand, one when it is the total. 150 px on the `stage`, 90 `large`, 64 in lists.
+  Letters on equipment are Inter 700 in every palette, like the rendered ones.
+- `BodyweightGlyph`.
 - `TabBar` — 1.6 `glass_bottom_nav.dart`: floating glass pill, 64 px tall here (52 in 1.6
   was too small for gym hands), max width 398, 12 px above the safe area; six tabs Today,
   Plans, AI, PR, Body, Me with the 1.6 icons; the active tab is an `accent` capsule with
@@ -271,6 +282,13 @@ debug builds; it needs no core. Web builds also take `lang=en|zh`, `palette=<id>
   kind of equipment (barbell, dumbbell, kettlebell, cable, machine, bodyweight, band, other).
 - `Skeleton` — hairline cards with a slow shimmer of `surfaceHi` (1.2 s); same size as the
   loaded content so nothing jumps.
+- `LineChart`, `BarChart`, `Sparkline` (`charts/`) — values over time on hairlines, the unit
+  over the axis, dates in words under it. A line is 2 px, smooth, and never swings past its
+  points; more than one line is named at its end. A tap or a drag chooses a point: a
+  hairline, a ring, and a glass card with the number, its set and its day, which opens the
+  workout. Bars are thin, from zero, the chosen one in the `accent`. One point stands alone
+  with its value; without any, `EmptyChart` says what is missing. For a screen reader the
+  chart is one value that goes up and down through its points.
 - `EmptyState` — a fine-line illustration (32 px stroke icon in a 72 px hairline circle),
   `heading`, one `body` line, one action.
 - `ErrorState` — same shape with `warning` icon, what failed in plain words, Try again.
@@ -380,112 +398,130 @@ line when no exercise has a weight). A lift whose max was left out says "5RM not
 that says what comes.
 
 ### 4.3 Session
-Full screen, no tab bar, on the canvas. Layout from top:
-1. **Top bar** (56 px, becomes glass when content scrolls under): back chevron (keeps the
-   workout open), centre: workout name in `label` + elapsed time in `numInline` tabular;
-   right: Undo (disabled when nothing to undo), ⋯ menu ("This set": why, note, add after, not
-   done, remove; then "Workout": add exercise, note, discard; then the logging mode), and
-   "Finish" as a hairline pill (becomes the accent `PrimaryButton` when every planned set is
-   done or skipped).
+Full screen, no tab bar, on the canvas. In the gym it is touched a hundred times: one tap logs a
+set, the next one is there at once, and nothing on the screen moves that does not have to. Layout
+from the top (4.3b says how the bottom, the ruler and the rest work and why):
+1. **Top bar**: back chevron (keeps the workout open), the workout's name in `label` over the
+   elapsed time in tabular figures, and "Finish" as a hairline pill. Nothing else.
 2. **Exercise header**: eyebrow "Exercise 1 of 4" (in a superset "A1 · Exercise 1 of 4"; "T1"
-   first once the core sends a tier); exercise name in
-   `title` with a ▾ that opens the exercise sheet (all exercises with done/total badges,
-   jump, replace, add, reorder, skip — 1.6 exercise switcher + 2.0 menus); the `SetRail`
-   below it.
+   first once the core sends a tier); the exercise name in `title` with a ▾ that opens the
+   exercise list (all exercises with done/total; a tap jumps, the handle at the right end moves an
+   exercise, ⋯ has the rest: add a set, note, last time, replace, skip); the `SetRail` below it.
 3. **The set card** (1.6 card logger, the heart of the app): glass with 1.6's slope of light,
-   a full `borderHi` hairline, radius 28; it fills the rest of the screen. Behind it the edges
+   a full `borderHi` hairline, radius 28; it fills the room down to the dock. Behind it the edges
    of the next two set cards peek out 8 and 16 px below (1.6 stack). Inside, top to bottom:
-   - **head** (48 px): the pill in caps "SET 1 / 4" or "WARM-UP 2 / 3"; beside it in sentence
-     case only what the pill does not say ("Back-off −10%", "Top set", "AMRAP", "Done"); in
-     the corner "Last 100 × 5 @8" (tap → last time), or the gesture hint, or nothing.
+   - **the head** (48 px): on the left always the pill in caps "SET 1 / 4" or "WARM-UP 2 / 3",
+     with a tick when the set is done; on the right the rest, once there is one. Beside the pill in
+     sentence case only what it does not say ("Back-off −10%", "Top set", "AMRAP"), where it fits.
+     Before the first set the swipe hint may stand on the right.
      **A set is counted one way everywhere** (card, pad, sheets, classic, summary): work sets
      among the work sets, whatever their kind, warm-ups among the warm-ups.
-   - **the stage**, straight on the card without a frame of its own: one muted line
-     "Prescribed 102.5 × 5 @8 ⓘ" (tap → "Why this weight"), in `accent` only when the numbers
-     below differ from it; under it the equipment: `PlateBar` with "Per side 25 · 15 · 1.25",
-     the dumbbell, the bodyweight glyph. A machine has no drawing: the numbers get the room.
-   - the weight: `Stepper` with `numHero`; tap the number → `NumberPad` with Last, Aim and
-     ± 2.5 kg (5 lb). A weight nobody knows is an accent pill "Enter weight", never a 0;
-     bodyweight is "BW", and + adds load ("+10 kg").
-   - reps: `Stepper` with `numStat` "× 5"; "5+" and "8–12" stand there dimmed until a number is
-     chosen. Done without a number it needs asks for it, then logs.
-   - `RpeChips` with 56 px cells; the tenth cell "…" opens the picker from 1 to 10. Warm-ups
-     have none.
-   - **Done** (64 px, accent) and Skip (64 px hairline pill), 7 : 3. On a done set: "Next set".
-   - **A low card** (under 560 px, e.g. 320 × 640): the ten RPE cells become one 56 px pill that
-     opens the picker, and the bar is drawn small. Under 390 px the card scrolls.
-   - **Changing the weight** offers "Also change the 3 remaining sets like this one?" where the
-     RPE chips are, so nothing moves.
+   - **plan and last time** on one line of 48 px: "Plan 97.5 × 3 ⓘ" (tap → "Why this weight"; in
+     `accent` only when the numbers below differ from it) and at the right end "Last 95 × 3 @7"
+     (tap → last time; "Last, other day" when it was not the same day of the plan).
+   - **the stage**: the equipment in all the room that is left. A machine has no drawing: the
+     numbers get the room.
+   - **the numbers** on one line, "102.5 kg × 3": the weight in `numHero`, the reps at 44 px, on
+     one baseline; a tap on either opens its `NumberPad`. A weight nobody knows is "—" and the
+     button says "Enter weight", never a 0; bodyweight is "BW", and + adds load ("+10 kg"). "5+"
+     and "8–12" stand there dimmed until a number is chosen.
+   - **the steppers**: one row with two `StepPill`s of 56 px, "− ± 2.5 kg +" and "− reps +". The
+     step is the way to the next weight the gym can load. The sign belongs there: without it
+     a new lifter reads the step as the weight.
+   - **the RPE ruler** with a line over it: which set it is about, and what the answer means.
+     Warm-ups have none.
+   - **A low card** (e.g. 320 × 640) draws the whole bar small; under 330 px of height there is no
+     drawing and the card scrolls.
+   - **Changing the weight** offers "Also change the 3 sets left?" where the ruler is, which keeps
+     its room, so nothing moves.
    - **Gestures** (1.6, same thresholds: lock after 18 px, axis 1.15×, commit at 56 px or
-     700 px/s, fly-out 140 ms): up = log (same as Done), down = skip, left = next set,
+     700 px/s, fly-out 140 ms): up = log (same as the button), down = skip, left = next set,
      right = previous. While dragging, the stamp LOG / SKIP / NEXT / PREVIOUS fades in ON the
      card a third down from the top (1.6 had it under the card, where the next
      cards hid it), and the hairline tints toward the gesture colour. A swipe that is not
      possible springs back. "↑ log · ↓ skip · ← → sets" shows for the first three workouts.
+     A swipe may begin anywhere on the card; on the ruler only a sideways one is the ruler's.
      Screen readers get the same four as custom actions.
-   - after Done the card flies up as it was, the rail segment fills, and the next card, already
-     current, rises into place (320 ms) — never wait on screen for the core.
-4. **Rest**: when a set is logged and the exercise has rest, the head of the next card becomes
-   "Rest 2:45" (`numStat`) and a 2 px ring around the whole card runs down toward the middle
-   of its top edge; it moves once a second, and nothing else on the screen is drawn again.
-   Where the RPE chips are, the chips now ask about the set just done ("How hard was that?",
-   "120 × 5", then "RPE 8 · 2 reps left"; not after a warm-up), and under them stand "+30 s"
-   and "Skip rest" (56 px). The equipment is drawn small meanwhile. At 0 it beeps once,
-   haptics, the ring and the head turn `success` and count up; "Close" puts it away.
-   Leaving the session keeps a small glass rest pill above the tab bar; tap → back.
-5. **Classic mode** (1.6 traditional logger, chosen in Me or the ⋯ menu): a list of the
-   exercise's sets as 56 px rows (1, 2 … and W1, W2 for warm-ups | aim | done "102.5 × 5 @8" | ✓), the current one tinted.
-   The steppers, RPE and Done of the current set stand in a glass dock under the list, always
-   at the same place under the thumb (as in the 2.0 alpha, whose speed was liked), not
-   expanded inside the list, where they would move with every set.
-6. **Discard / finish**: Finish opens a confirm sheet showing what is not done ("3 sets are
-   still open. They will count as missed.", per exercise "2 / 5"), then the summary. Discard is in the ⋯
-   menu with Undo in a toast. Warm-ups never count as "not done".
-7. **Toasts** in the session stand under the top bar, never over the lower half.
+   - after a set is logged the card flies up as it was, the rail segment fills, and the next card,
+     already current, rises into place (320 ms) — never wait on screen for the core.
+   - with nothing left to do the card says so, still asks about the last set, and the button of
+     the dock is "Finish workout".
+4. **Classic mode** (1.6 traditional logger, chosen in Me or the set sheet): a list of the
+   exercise's sets as 56 px rows (1, 2 … and W1, W2 for warm-ups | aim | done "102.5 × 5 @8" | ✓),
+   the current one tinted; its lower end fades out under a low set card with the head, the numbers,
+   the steppers and the ruler of the current set. The same dock is under it. The numbers stand
+   always at the same place under the thumb (as in the 2.0 alpha, whose speed was liked), not
+   inside the list, where they would move with every set. A long press on a row opens its sheet.
+5. **Discard / finish**: Finish opens a confirm sheet showing what is not done ("3 sets are
+   still open. They will count as missed.", per exercise "2 / 5"), then the summary. Discard is
+   the last thing of the set sheet, on a card of its own; it asks first, and a toast has Undo.
+   Warm-ups never count as "not done".
+6. **Toasts** in the session stand under the top bar, never over the lower half.
 
-### 4.3b Session, second round (the user's review of 2026-12-27; replaces 4.3 where they differ)
+### 4.3b Session: the dock, the ruler and the rest (the user's review of 2026-12-27)
 The user liked the recording speed and asked for three things: a real 3D barbell and dumbbells, a
 rest timer that counts **up**, and a bottom of the screen that is not cluttered. In the first round
 the resting card had sixteen buttons under the numbers. Now it has a ruler, two steppers and a dock.
 
-**The dock** (card and classic list alike) stands at the bottom, always at the same place: three
-things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
+**The dock** (`SessionDock`; card and classic list alike) stands at the bottom, always at the same
+place: three things, nothing else. `[ ⟲ ]  [ ✓ Log set ]  [ ⋯ ]`
 - Undo: a 56 px round button, dimmed when there is nothing to undo.
 - The one primary button, 64 px high, takes the rest of the width and says what it does now:
-  "Log set", "Enter reps" (an open rep count), "Next set" (on a done set), "Finish workout" (all sets
-  done or skipped). One tap still logs; the promise of the alpha stays.
-- More (⋯), a 56 px round button, opens the **set sheet**: a grid of 4 × 2 tiles (icon over label,
-  72 px): Skip set, Add set, Note, Not done / Remove, Last time, Why this weight, Replace exercise,
-  Exercises. Under it a short list for the workout: Add exercise, Workout note, Card or list,
-  Discard. A tile that cannot be used is dimmed, not hidden, so that every tile keeps its place.
+  "Log set", "Enter reps" (an open rep count; it opens the pad, whose key logs the set), "Enter
+  weight" (nobody knows it yet; it only fills in the weight, so that it can be looked at), "Next
+  set" (on a done set), "Finish workout" (all sets done or skipped).
+- More (⋯), a 56 px round button, opens the **set sheet**: a grid of 4 × 2 `ActionTile`s (icon over
+  label, 76 px): Skip set, Add set, Note, Not done / Remove set, Last time, Why this weight, Replace,
+  Exercises. A tile that cannot be used is dimmed, not hidden, so that every tile keeps its place.
+  A set the lifter added has no plan to explain: its sixth tile is "Make it a warm-up" / "Make it
+  a work set". Under the grid: Add exercise, Workout note and
+  Kilograms and pounds (Me's converter, whose answer the set can take over), then Card or List, and
+  apart from them, last, Discard workout.
 - "Skip" is no button of its own any more: swipe down, or the first tile.
-- The top bar keeps only back, name + elapsed time, and Finish.
 
-**The numbers** are one line: "102.5 kg × 3" (`numHero`, reps in `numStat`), each number tappable for
-its pad. Under it one row with two stepper pills of 56 px: weight (− 2.5 kg +) and reps (− rep +).
+**RPE** is one 56 px ruler (`RpeRuler`) instead of ten chips: ticks from 6 to 10 in halves, whole
+numbers written; tap or drag; the thumb shows the value, a tap on it clears it. The first stop,
+"<6", opens the picker from 1 to 10 ("≤5.5" was wider and ran into the 6).
+- It asks about the set just done, whose card has flown away: "Set 1 · 102.5 × 3" and "How hard was
+  it?". It can be changed until the planned rest is over; then it belongs to the set on the card.
+- For a set that is not logged yet it says "Rate it after the set"; a value chosen before is logged
+  with the set.
+- A chosen value is explained in words: "2 reps left".
 
-**RPE** is one 56 px ruler instead of ten chips: ticks from 6 to 10 in halves, whole numbers written,
-tap or drag; the thumb shows the value, a second tap on it clears it. Left of 6 it reads "≤ 5.5"
-and opens the picker. While resting it asks about the set just done ("102.5 × 3 — how hard?").
-
-**Rest counts up.** From the moment a set is logged, until the next one is logged.
-- The head of the card: "Rest" and the time since the last set ("1:32", `numStat`), beside it dimmed
-  the planned rest ("of 3:00"). The ring around the card fills toward the planned rest.
-- **Two colours, two states:** `restWithin` (from `success`) until the planned rest is over, then
-  `restOver` (from `warning`): the time, the ring (now full) and the pill outside the session all
-  change, and "+0:25" stands beside the time. Never colour alone: the words differ too. In every
-  palette the two differ from each other and from the accent; a palette test proves it.
+**Rest counts up.** From the moment a set is logged, until the next one is logged. The core keeps
+its start with the set (`WorkoutView.rest`), so it is right after the app was closed.
+- It stands at the right end of the card's head, beside the pill and not instead of it: "Rest", the
+  time since the last set (`numStat`, the largest thing up there; it is read from the bar) and, dimmed,
+  the planned rest ("of 3:00"). The ring around the card grows from the middle of its top edge down
+  both sides. Both move once a second, in layers of their own: nothing else is drawn again.
+- **Two colours, two states:** `restWithin` until the planned rest is over, then `restOver`: the
+  time, the ring (now closed, and a pixel wider) and the pill outside the session all change, and "+0:25"
+  stands beside the time. Never colour alone: the words differ too. In every palette the two differ
+  from each other and from the accent by at least 0.095 in OKLab, and both can be read as
+  small text; `design_palettes_test.dart` proves it. A custom palette gets its `success` and
+  `warning`, or the next colour that is far enough from its accent.
 - At the planned rest: one haptic and one sound (both can be turned off), nothing blocks, nothing
-  must be closed. There is no "Skip rest" and no "+30 s": logging the next set ends the rest.
+  must be closed. There is no "Skip rest" and no "+30 s": logging the next set ends the rest. An app
+  that comes back late does not make up for a sound it has missed.
 - Tap the time → the **rest sheet**: the planned rest of this exercise (± 15 s, and 1:00 1:30 2:00
-  3:00 4:00 5:00), sound, vibration, "Start again from now".
-- An exercise without a planned rest just counts, in `fgDim`, without a ring.
+  3:00 4:00 5:00) for this workout, "Always for this exercise", sound, vibration, "Start again from
+  now".
+- An exercise without a planned rest just counts, in `fgDim`, without a ring. After a warm-up of a
+  planned exercise the rest is a minute at most.
+- Outside the session it goes on in a small glass pill above the tab bar, in the same colours; a tap
+  goes back. After an hour it is put away.
 
 **The stage** shows the bar as a loader sees it: one sleeve, close, from the front and a little from
 the side, rendered in Blender after the calibrated plates and the bar of IPF meets; the caption says
 "Per side 25 · 15 · 1.25". A change of weight slides plates on and off. Dumbbells are rendered the
-same way, two of them when the weight is per hand. In lists and on low cards the whole bar is drawn
-from the front, small.
+same way, two of them when the weight is per hand. Card and stage share the room: the drawing is as
+high as the card allows (102 to 190 px, a pair of dumbbells to 160). In lists and on cards with
+less room than that the whole bar is drawn from the front, small.
+
+**Choosing an exercise** is a page with the finder of the exercise library (`ExerciseFinder`): the
+search in both languages, equipment and muscle. Before a search, for a swap the exercises like the
+one replaced stand first ("Like this one"), then those done lately, then all by name. A name no
+exercise has can be added as the lifter's own.
 
 ### 4.4 Workout summary (after Finish, and from any history record)
 Detail screen on the canvas, entering with a gentle rise:
@@ -495,8 +531,9 @@ Detail screen on the canvas, entering with a gentle rise:
   side by side, and the best set named under them ("Best set · Squat 120 × 5 @8"). Three
   separate cards were too narrow for the numbers at 320 px. What was left out is one quiet
   line below.
-- **Highlights** (only when real): PRs from the core — gold-accented rows "New 5-rep best ·
-  Squat 120 × 5"; stage changes "Bench moves to 3 × 10".
+- **New records** (only when there are any): a card with a line for each, a cup in `success`, the
+  exercise, the set, and what it beats: "Highest e1RM: 118.5 kg, before 116 kg", "Most weight for 3
+  reps, before 100 kg". The set has the same cup in its table instead of the dot.
 - **What the program does with this** (2.0, the part the user likes): per lift a row
   "Squat — next time 105 kg (+2.5)" with an arrow glyph; questions about maxes as cards with
   Yes / Not now.
@@ -504,8 +541,14 @@ Detail screen on the canvas, entering with a gentle rise:
   RPE | e1RM; work sets are 1, 2 …, warm-ups W1, W2 …; warm-ups in `fgMuted`; skipped sets struck through `setSkipped`; the best set
   marked with a small accent dot.
 - Tapping a set corrects it in a sheet ("This would change" → Apply / Keep current loads).
-- Bottom: `PrimaryButton` "Done" (to Today), secondary "Share" (image, later). Undo in the
+- Bottom: `PrimaryButton` "Done" (to Today). Undo in the
   header takes the finish back. The record from History has ⋯ (continue, delete) instead.
+
+- **Share** (header, after Finish and from History): a sheet with the picture as it will be sent,
+  "Share the picture" ("Save the picture" on the web) and "Copy as text". The picture (`ShareCard`)
+  is 1080 × 1440 in the lifter's palette, always the same whatever phone it is made on: day and
+  length, volume, sets and top e1RM, and the best set of up to seven exercises, records with a
+  cup. Nothing about the lifter is on it.
 
 ### 4.5 History and record detail
 **History** (from Today "History ›" and the PR tab "Training log"): `ScreenHeader` eyebrow
@@ -519,9 +562,48 @@ line and a set never breaks inside (non-breaking spaces): when both do not fit o
 first is shown. Infinite scroll with skeleton rows inside the last month's card; while the
 first page is read, a skeleton of a month; empty state "Your finished workouts appear here". Discarded workouts are
 reached from the ⋯ menu ("Put away"), with days left and Restore.
-**Record detail** = the summary screen (4.4) for that workout, plus: Edit (opens the session
-in correction mode: change a set → "This would change" preview → Apply / Keep current
-loads, as 2.0), Delete / Delete and release (1.6), Continue (if not finished).
+**Record detail** = the summary screen (4.4) for that workout, plus: a tap on a set corrects it
+("This would change" preview → Apply / Keep current loads). The ⋯ menu has Continue, Change
+date and time (a month and two steppers; the workout keeps its length), and Delete. Delete
+asks in a sheet with two cards that say what each does to the program: "Delete and train it
+again" (with what would change) and "Delete only". A free workout has one button there.
+
+### 4.6 Progress (tab 4) and its pages
+Everything here answers one of four questions: how strong am I, how did it get there, what
+was new, how much work is it. **Every number opens what it is made of**: an estimate its set
+and the sum made with it, a week its exercises and those their sets, a day its workouts.
+
+**Records** (the tab): eyebrow "Progress", title "Records", the calendar button right. Then
+- `Segmented` "Estimated 1RM | Lifted 1RM", and under it the total of squat, bench and
+  deadlift in `numHero` without a card: the number of the page. It is left out when one of
+  the three has no number; nothing is guessed.
+- three cards for the first three milestone lifts (short name, number, change in 30 days);
+  the chosen one has the `accent` hairline and its line stands in the chart card below. A
+  swipe on that card shows the next lift, dots under it, so a drag does not scrub here: a
+  tap on the line chooses a point. "From 150 × 3 @9 on 23 Dec ⓘ" opens the sum.
+- a note for each lift that is stuck or was left alone, always with its reason.
+- the newest three milestones (day, what, what it beat, by how much), new ones with an
+  `accent` dot, and "View all".
+- the other lifts: five rows with a sparkline, "All n lifts".
+- "Your training": Volume, Muscles, Calendar, Training log, each row with its number of now.
+
+**One lift**: the estimate in `numHero` with its change and its source line; best single, best
+set and workouts in one card; the chart with 1RM, 3RM and 5RM named at the line ends, rings
+on workouts with a milestone, 3 months / 1 year / all when they differ; rep records 1–10
+(heaviest, day, and what would go now; a record is grey when as much was lifted for more
+reps); the workouts with it; the formula.
+
+**Volume**: weeks or weeks of the program; chips for all, squat, bench, deadlift, other; one
+card with hard sets and tonnage of the chosen week, and the one that is chosen as thin bars
+over the weeks; below, the exercises it is made of. **Muscles**: 7 or 28 days; the 1.6 body from the
+front, the back and the side (a tap on a name shows one large), the load as one hue from
+pale to full with its legend, then all muscles with bars, since a colour alone is no
+number. **Calendar**: a month (colour by tonnage, today outlined, the chosen day ringed),
+8 weeks, or the weeks of the program; the workouts of the chosen day or week below. A day
+is 48 px high and a seventh of the card wide, so on a 320 px phone it is 40 px wide: the one
+exception to the 48 px rule. **Milestones**: by kind, lift and time, under their months.
+
+A change of the last 30 days is always the difference of the numbers as they are shown.
 
 ### 4.6 Me (tab 6)
 **Hub.** A hub says what is set, so most rows never have to be opened. Four groups, not one
@@ -558,8 +640,7 @@ structure in `~/fittin-ref-shots/` and the inventory in `next/PARITY.md`. Rules:
 - root screens: `PageScaffold.root` + `ScreenHeader` (eyebrow, display title);
 - detail screens: back button + `ScreenHeader`;
 - settings lists: grouped `Card`s with 56 px rows (icon, label, value, chevron);
-- charts: 1.6 `interactive_line_chart` style (smooth, hairline grid, accent series,
-  tap for a glass tooltip), always with axis labels and units;
+- charts: the components of `charts/` (§3), always with axis labels and units;
 - forms: labels above fields, fields are hairline-boxed `surface` 52 px, errors in
   `danger` under the field.
 

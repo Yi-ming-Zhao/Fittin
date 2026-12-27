@@ -126,9 +126,9 @@ class ExerciseForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -136,22 +136,22 @@ class ExerciseForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is ExerciseForm
-      && nameEn == other.nameEn
-      && nameZh == other.nameZh
-      && movement == other.movement
-      && equipment == other.equipment
-      && load == other.load
-      && step == other.step
-      && listEquals(primary, other.primary)
-      && listEquals(secondary, other.secondary)
-      && laterality == other.laterality
-      && grip == other.grip
-      && position == other.position
-      && measurement == other.measurement
-      && listEquals(techniques, other.techniques)
-      && variation == other.variation
-      && listEquals(tags, other.tags);
+    return other is ExerciseForm &&
+        nameEn == other.nameEn &&
+        nameZh == other.nameZh &&
+        movement == other.movement &&
+        equipment == other.equipment &&
+        load == other.load &&
+        step == other.step &&
+        listEquals(primary, other.primary) &&
+        listEquals(secondary, other.secondary) &&
+        laterality == other.laterality &&
+        grip == other.grip &&
+        position == other.position &&
+        measurement == other.measurement &&
+        listEquals(techniques, other.techniques) &&
+        variation == other.variation &&
+        listEquals(tags, other.tags);
   }
 
   @override
@@ -179,22 +179,22 @@ class ExerciseForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'nameEn: $nameEn, '
-        'nameZh: $nameZh, '
-        'movement: $movement, '
-        'equipment: $equipment, '
-        'load: $load, '
-        'step: $step, '
-        'primary: $primary, '
-        'secondary: $secondary, '
-        'laterality: $laterality, '
-        'grip: $grip, '
-        'position: $position, '
-        'measurement: $measurement, '
-        'techniques: $techniques, '
-        'variation: $variation, '
-        'tags: $tags'
-        ')';
+          'nameEn: $nameEn, '
+          'nameZh: $nameZh, '
+          'movement: $movement, '
+          'equipment: $equipment, '
+          'load: $load, '
+          'step: $step, '
+          'primary: $primary, '
+          'secondary: $secondary, '
+          'laterality: $laterality, '
+          'grip: $grip, '
+          'position: $position, '
+          'measurement: $measurement, '
+          'techniques: $techniques, '
+          'variation: $variation, '
+          'tags: $tags'
+          ')';
       return true;
     }());
 

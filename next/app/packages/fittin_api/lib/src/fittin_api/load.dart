@@ -60,9 +60,9 @@ class Load {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class Load {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is Load
-      && weight == other.weight
-      && exact == other.exact
-      && why == other.why
-      && plates == other.plates;
+    return other is Load &&
+        weight == other.weight &&
+        exact == other.exact &&
+        why == other.why &&
+        plates == other.plates;
   }
 
   @override
@@ -91,11 +91,11 @@ class Load {
 
     assert(() {
       fullString = '$runtimeType('
-        'weight: $weight, '
-        'exact: $exact, '
-        'why: $why, '
-        'plates: $plates'
-        ')';
+          'weight: $weight, '
+          'exact: $exact, '
+          'why: $why, '
+          'plates: $plates'
+          ')';
       return true;
     }());
 

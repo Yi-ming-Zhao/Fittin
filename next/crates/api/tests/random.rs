@@ -9,12 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use common::*;
 use fittin_api::Core;
 use fittin_api::wire::{
-    BarForm, Change, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind, ExerciseForm,
-    ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, HistoryTable, Laterality, LiftMax,
-    LoadForm, LoadMeaning, LoggingMode, Measurement, Movement, Muscle, Observed, Outcome, Palette,
-    PaletteColor, PalettePart, Pick, PlatePairs, Position, ProgramForm, Request, Response, Role,
-    StartForm, Status, TableContent, TrackWeight, Weight, WeightRow, WeightUnit, WorkoutView,
-    decode, encode,
+    BarForm, Change, Date, DateOrder, DayPlace, DoneSet, DropSet, EditText, EquipmentKind,
+    ExerciseForm, ExerciseName, ExportFormat, Failure, Formula, Grip, GymForm, HistoryTable,
+    Laterality, LiftMax, LoadForm, LoadMeaning, LoggingMode, Measurement, Movement, Muscle,
+    Observed, Outcome, Palette, PaletteColor, PalettePart, Pick, PlatePairs, Position, ProgramForm,
+    Request, Response, Role, StartForm, Status, TableContent, TrackWeight, VolumeBy, Weight,
+    WeightRow, WeightUnit, WorkoutView, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -230,6 +230,10 @@ fn change(random: &mut Random, world: &mut World, workout: &str) -> Change {
             Change::Skip { entry: one_of(random, &entries), skipped: random.one_in(2) }
         }
         21 => Change::SkipSet { set: one_of(random, &sets), skipped: !random.one_in(3) },
+        22 if random.one_in(3) => Change::Role {
+            set: one_of(random, &sets),
+            role: random.pick(&[Role::Warmup, Role::Work]),
+        },
         22 if random.one_in(2) => Change::Rest {
             entry: one_of(random, &entries),
             seconds: random.pick(&[None, Some(0), Some(90), Some(3600), Some(3601)]),
@@ -267,6 +271,29 @@ fn command_id(random: &mut Random, world: &mut World, workout: &str) -> String {
     }
 }
 
+fn of_progress(random: &mut Random, world: &World) -> Request {
+    let offset_minutes = random.pick(&[0, 0, 540, -300, i32::MIN]);
+    let exercise = random.pick(&["squat", "bench_press", "nope"]).to_string();
+    match random.below(9) {
+        0 => Request::Progress { offset_minutes },
+        1 => Request::ExerciseProgress { exercise, offset_minutes },
+        2 => Request::MilestoneFeed { offset_minutes },
+        3 => Request::MilestonesSeen { offset_minutes },
+        4 => Request::Volume {
+            by: random.pick(&[VolumeBy::Week, VolumeBy::PlanWeek]),
+            offset_minutes,
+        },
+        5 => Request::MuscleLoad { days: random.pick(&[0, 1, 30, 366, 367]), offset_minutes },
+        6 => Request::WorkSets { exercise, workouts: vec![world.workout(random)] },
+        7 => Request::TrainingDays { offset_minutes },
+        _ => Request::WorkoutsBetween {
+            first: Date { year: 2025, month: 12, day: random.pick(&[1, 20, 32]) },
+            last: Date { year: 2026, month: random.pick(&[1, 5]), day: 9 },
+            offset_minutes,
+        },
+    }
+}
+
 fn request(random: &mut Random, world: &mut World) -> Request {
     // Open workouts are put away now and then, as lifters do.
     if world.open.len() > 3 && random.one_in(3) {
@@ -276,6 +303,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     }
     if random.one_in(10) {
         return of_me(random);
+    }
+    if random.one_in(20) {
+        return of_progress(random, world);
     }
     // Days given back are rare, so one that waits is often used.
     if !world.released.is_empty() && random.one_in(8) {
@@ -799,6 +829,15 @@ fn name(request: &Request) -> &'static str {
         Request::StartReleased { .. } => "StartReleased",
         Request::SkipReleased { .. } => "SkipReleased",
         Request::SetWarmUps { .. } => "SetWarmUps",
+        Request::Progress { .. } => "Progress",
+        Request::ExerciseProgress { .. } => "ExerciseProgress",
+        Request::MilestoneFeed { .. } => "MilestoneFeed",
+        Request::MilestonesSeen { .. } => "MilestonesSeen",
+        Request::Volume { .. } => "Volume",
+        Request::MuscleLoad { .. } => "MuscleLoad",
+        Request::WorkSets { .. } => "WorkSets",
+        Request::TrainingDays { .. } => "TrainingDays",
+        Request::WorkoutsBetween { .. } => "WorkoutsBetween",
         Request::PreviewHistory { .. } => "PreviewHistory",
         Request::ImportHistory { .. } => "ImportHistory",
     }
@@ -830,6 +869,7 @@ fn change_name(change: &Change) -> &'static str {
         Change::Drops { .. } => "Drops",
         Change::Observe { .. } => "Observe",
         Change::Rest { .. } => "Rest",
+        Change::Role { .. } => "Role",
     }
 }
 
@@ -923,6 +963,7 @@ fn random_requests_never_break_the_core() {
                 | Request::SkipReleased { .. }
                 | Request::SetWarmUps { .. }
                 | Request::ImportHistory { .. }
+                | Request::MilestonesSeen { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -985,9 +1026,9 @@ fn random_requests_never_break_the_core() {
         };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 81, "{requests:?}");
+    assert_eq!(requests.len(), 90, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
-    assert_eq!(changes.len(), 24, "{changes:?}");
+    assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {
         assert!(*done > 0, "{name} was never done");
     }

@@ -54,9 +54,9 @@ class BlockForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,10 @@ class BlockForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is BlockForm
-      && name == other.name
-      && listEquals(weeks, other.weeks)
-      && listEquals(review, other.review);
+    return other is BlockForm &&
+        name == other.name &&
+        listEquals(weeks, other.weeks) &&
+        listEquals(review, other.review);
   }
 
   @override
@@ -83,10 +83,10 @@ class BlockForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'name: $name, '
-        'weeks: $weeks, '
-        'review: $review'
-        ')';
+          'name: $name, '
+          'weeks: $weeks, '
+          'review: $review'
+          ')';
       return true;
     }());
 

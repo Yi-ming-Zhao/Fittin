@@ -106,6 +106,67 @@ class FittinStepper extends StatelessWidget {
   }
 }
 
+/// One pill with − and + at its ends and what they change between them ("± 2.5 kg", "reps"):
+/// two of these fit beside each other. The number itself stands elsewhere.
+class StepPill extends StatelessWidget {
+  const StepPill({
+    super.key,
+    required this.label,
+    this.onMinus,
+    this.onPlus,
+    required this.minusLabel,
+    required this.plusLabel,
+  });
+
+  final String label;
+
+  /// Null when the value cannot go lower (or higher): that end is then disabled.
+  final VoidCallback? onMinus;
+  final VoidCallback? onPlus;
+  final String minusLabel;
+  final String plusLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final type = context.type;
+    return Container(
+      height: Targets.gym,
+      // Over the buttons, so that their touch areas are as high as the pill.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: t.border, width: hairline(context)),
+      ),
+      child: Row(
+        children: [
+          StepButton(
+            icon: Icons.remove_rounded,
+            label: minusLabel,
+            onStep: onMinus,
+            outlined: false,
+          ),
+          Expanded(
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: type.label.copyWith(
+                    color: t.fgMuted,
+                    fontFeatures: type.numInline.fontFeatures,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          StepButton(icon: Icons.add_rounded, label: plusLabel, onStep: onPlus, outlined: false),
+        ],
+      ),
+    );
+  }
+}
+
 /// A round 56 px button that repeats while held.
 class StepButton extends StatefulWidget {
   const StepButton({
@@ -114,12 +175,16 @@ class StepButton extends StatefulWidget {
     required this.label,
     this.onStep,
     this.size = Targets.gym,
+    this.outlined = true,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onStep;
   final double size;
+
+  /// The ring around it; off inside a [StepPill], which has a line of its own.
+  final bool outlined;
 
   @override
   State<StepButton> createState() => _StepButtonState();
@@ -200,9 +265,15 @@ class _StepButtonState extends State<StepButton> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: down ? t.pressedOverlay : t.pressedOverlay.withValues(alpha: 0),
-                  border: Border.all(color: enabled ? t.border : t.borderSubtle, width: 1),
+                  border: widget.outlined
+                      ? Border.all(color: enabled ? t.border : t.borderSubtle, width: 1)
+                      : null,
                 ),
-                child: Icon(widget.icon, size: 26, color: enabled ? t.fg : t.fgFaint),
+                child: Icon(
+                  widget.icon,
+                  size: widget.outlined ? 26 : 24,
+                  color: enabled ? t.fg : t.fgFaint,
+                ),
               ),
             ),
           ),

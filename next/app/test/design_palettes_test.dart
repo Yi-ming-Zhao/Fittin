@@ -104,6 +104,95 @@ void main() {
     }
   });
 
+  group('The two colours of a rest', () {
+    void check(FittinTheme theme, String name) {
+      final pairs = {
+        'within and over': (theme.restWithin, theme.restOver),
+        'within and the accent': (theme.restWithin, theme.accent),
+        'over and the accent': (theme.restOver, theme.accent),
+      };
+      for (final MapEntry(key: pair, value: (a, b)) in pairs.entries) {
+        expect(looksApart(a, b), isTrue, reason: '$name: $pair');
+      }
+      for (final color in [theme.restWithin, theme.restOver]) {
+        // Small numbers are written in them.
+        for (final ground in [theme.surfaceSolid, theme.bg]) {
+          expect(_contrast(color, ground), greaterThanOrEqualTo(4.5), reason: name);
+        }
+      }
+    }
+
+    test('differ from each other and from the accent in every palette', () {
+      for (final theme in FittinPaletteRegistry.entries.values) {
+        check(theme, theme.key);
+      }
+    });
+
+    test('and in one a lifter made with a green accent and one colour for two things', () {
+      CustomThemePalette made(String id, Brightness brightness, Map<String, String> colors) =>
+          CustomThemePalette(
+            id: 'user-palette:$id',
+            name: id,
+            brightness: brightness,
+            colors: {
+              'cardio': '#294873',
+              'strength': '#B94A48',
+              'danger': '#A33335',
+              'success': '#376B37',
+              'warning': '#80510C',
+              ...colors,
+            },
+          );
+      check(
+        themeFromCustomPalette(
+          made('light', Brightness.light, {
+            'background': '#F3EEE5',
+            'surface': '#FBF8F2',
+            'foreground': '#211D19',
+            'mutedForeground': '#746A61',
+            'accent': '#376B37',
+            'accentInk': '#FFFFFF',
+          }),
+        ),
+        'green on paper',
+      );
+      check(
+        themeFromCustomPalette(
+          made('dark', Brightness.dark, {
+            'background': '#090806',
+            'surface': '#171512',
+            'foreground': '#F7F1E5',
+            'mutedForeground': '#9A9082',
+            'accent': '#E0B45E',
+            'accentInk': '#181108',
+            'success': '#91C979',
+            'warning': '#E0B45E',
+            'danger': '#E07B72',
+            'cardio': '#7396CE',
+          }),
+        ),
+        'amber on black',
+      );
+      check(
+        themeFromCustomPalette(
+          made('dark green', Brightness.dark, {
+            'background': '#090806',
+            'surface': '#171512',
+            'foreground': '#F7F1E5',
+            'mutedForeground': '#9A9082',
+            'accent': '#8CC47A',
+            'accentInk': '#181108',
+            'success': '#91C979',
+            'warning': '#E0B45E',
+            'danger': '#E07B72',
+            'cardio': '#7396CE',
+          }),
+        ),
+        'green on black',
+      );
+    });
+  });
+
   test('fixed domain palettes remain explicit and theme-independent', () {
     expect(OlympicEquipmentPalette.plate25, const Color(0xFFB94A48));
     expect(OlympicEquipmentPalette.plate20, const Color(0xFF416F9F));

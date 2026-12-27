@@ -54,9 +54,9 @@ class LiftForm {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -64,10 +64,7 @@ class LiftForm {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is LiftForm
-      && id == other.id
-      && name == other.name
-      && max == other.max;
+    return other is LiftForm && id == other.id && name == other.name && max == other.max;
   }
 
   @override
@@ -83,10 +80,10 @@ class LiftForm {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'name: $name, '
-        'max: $max'
-        ')';
+          'id: $id, '
+          'name: $name, '
+          'max: $max'
+          ')';
       return true;
     }());
 

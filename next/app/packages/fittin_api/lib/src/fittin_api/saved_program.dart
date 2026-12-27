@@ -60,9 +60,9 @@ class SavedProgram {
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   @override
@@ -70,11 +70,11 @@ class SavedProgram {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is SavedProgram
-      && id == other.id
-      && version == other.version
-      && name == other.name
-      && copied == other.copied;
+    return other is SavedProgram &&
+        id == other.id &&
+        version == other.version &&
+        name == other.name &&
+        copied == other.copied;
   }
 
   @override
@@ -91,11 +91,11 @@ class SavedProgram {
 
     assert(() {
       fullString = '$runtimeType('
-        'id: $id, '
-        'version: $version, '
-        'name: $name, '
-        'copied: $copied'
-        ')';
+          'id: $id, '
+          'version: $version, '
+          'name: $name, '
+          'copied: $copied'
+          ')';
       return true;
     }());
 

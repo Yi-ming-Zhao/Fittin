@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../design/design.dart';
 import '../features/me/me_screen.dart';
 import '../features/plans/plans_screen.dart';
+import '../features/progress/progress_screen.dart';
 import '../features/session/rest.dart';
 import '../features/today/today_screen.dart';
 import 'open_workout.dart';
@@ -59,7 +60,7 @@ class _AppShellState extends State<AppShell> {
                   const TodayScreen(),
                   const PlansScreen(),
                   const ComingTab(tab: 'ai', icon: Icons.auto_awesome_rounded),
-                  const ComingTab(tab: 'pr', icon: Icons.trending_up_rounded),
+                  const ProgressScreen(),
                   const ComingTab(tab: 'body', icon: Icons.accessibility_new_rounded),
                   const MeScreen(),
                 ].indexed)

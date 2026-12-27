@@ -9,16 +9,19 @@ abstract class RecordKind {
   static RecordKind deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return RecordKindEstimatedMax.load(deserializer);
-      case 1: return RecordKindWeight.load(deserializer);
-      default: throw Exception('Unknown variant index for RecordKind: ' + index.toString());
+      case 0:
+        return RecordKindEstimatedMax.load(deserializer);
+      case 1:
+        return RecordKindWeight.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for RecordKind: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static RecordKind bincodeDeserialize(Uint8List input) {
@@ -30,7 +33,6 @@ abstract class RecordKind {
     return value;
   }
 }
-
 
 @immutable
 class RecordKindEstimatedMax extends RecordKind {
@@ -75,9 +77,7 @@ class RecordKindEstimatedMax extends RecordKind {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RecordKindEstimatedMax
-      && e1rm == other.e1rm
-      && before == other.before;
+    return other is RecordKindEstimatedMax && e1rm == other.e1rm && before == other.before;
   }
 
   @override
@@ -92,9 +92,9 @@ class RecordKindEstimatedMax extends RecordKind {
 
     assert(() {
       fullString = '$runtimeType('
-        'e1rm: $e1rm, '
-        'before: $before'
-        ')';
+          'e1rm: $e1rm, '
+          'before: $before'
+          ')';
       return true;
     }());
 
@@ -139,8 +139,7 @@ class RecordKindWeight extends RecordKind {
     if (identical(this, other)) return true;
     if (other.runtimeType != runtimeType) return false;
 
-    return other is RecordKindWeight
-      && before == other.before;
+    return other is RecordKindWeight && before == other.before;
   }
 
   @override
@@ -152,8 +151,8 @@ class RecordKindWeight extends RecordKind {
 
     assert(() {
       fullString = '$runtimeType('
-        'before: $before'
-        ')';
+          'before: $before'
+          ')';
       return true;
     }());
 

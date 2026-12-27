@@ -9,20 +9,27 @@ abstract class NoSuggestion {
   static NoSuggestion deserialize(BinaryDeserializer deserializer) {
     int index = deserializer.deserializeVariantIndex();
     switch (index) {
-      case 0: return NoSuggestionNothingDone.load(deserializer);
-      case 1: return NoSuggestionMachine.load(deserializer);
-      case 2: return NoSuggestionNoWeight.load(deserializer);
-      case 3: return NoSuggestionChoice.load(deserializer);
-      case 4: return NoSuggestionTooManyReps.load(deserializer);
-      case 5: return NoSuggestionTooLight.load(deserializer);
-      default: throw Exception('Unknown variant index for NoSuggestion: ' + index.toString());
+      case 0:
+        return NoSuggestionNothingDone.load(deserializer);
+      case 1:
+        return NoSuggestionMachine.load(deserializer);
+      case 2:
+        return NoSuggestionNoWeight.load(deserializer);
+      case 3:
+        return NoSuggestionChoice.load(deserializer);
+      case 4:
+        return NoSuggestionTooManyReps.load(deserializer);
+      case 5:
+        return NoSuggestionTooLight.load(deserializer);
+      default:
+        throw Exception('Unknown variant index for NoSuggestion: ' + index.toString());
     }
   }
 
   Uint8List bincodeSerialize() {
-      final serializer = BincodeSerializer();
-      serialize(serializer);
-      return serializer.bytes;
+    final serializer = BincodeSerializer();
+    serialize(serializer);
+    return serializer.bytes;
   }
 
   static NoSuggestion bincodeDeserialize(Uint8List input) {
@@ -35,16 +42,13 @@ abstract class NoSuggestion {
   }
 }
 
-
 @immutable
 class NoSuggestionNothingDone extends NoSuggestion {
-  const NoSuggestionNothingDone(
-  ) : super();
+  const NoSuggestionNothingDone() : super();
 
   static NoSuggestionNothingDone load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionNothingDone(
-    );
+    final instance = NoSuggestionNothingDone();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -72,7 +76,7 @@ class NoSuggestionNothingDone extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -82,13 +86,11 @@ class NoSuggestionNothingDone extends NoSuggestion {
 
 @immutable
 class NoSuggestionMachine extends NoSuggestion {
-  const NoSuggestionMachine(
-  ) : super();
+  const NoSuggestionMachine() : super();
 
   static NoSuggestionMachine load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionMachine(
-    );
+    final instance = NoSuggestionMachine();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -116,7 +118,7 @@ class NoSuggestionMachine extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -126,13 +128,11 @@ class NoSuggestionMachine extends NoSuggestion {
 
 @immutable
 class NoSuggestionNoWeight extends NoSuggestion {
-  const NoSuggestionNoWeight(
-  ) : super();
+  const NoSuggestionNoWeight() : super();
 
   static NoSuggestionNoWeight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionNoWeight(
-    );
+    final instance = NoSuggestionNoWeight();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -160,7 +160,7 @@ class NoSuggestionNoWeight extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -170,13 +170,11 @@ class NoSuggestionNoWeight extends NoSuggestion {
 
 @immutable
 class NoSuggestionChoice extends NoSuggestion {
-  const NoSuggestionChoice(
-  ) : super();
+  const NoSuggestionChoice() : super();
 
   static NoSuggestionChoice load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionChoice(
-    );
+    final instance = NoSuggestionChoice();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -204,7 +202,7 @@ class NoSuggestionChoice extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -214,13 +212,11 @@ class NoSuggestionChoice extends NoSuggestion {
 
 @immutable
 class NoSuggestionTooManyReps extends NoSuggestion {
-  const NoSuggestionTooManyReps(
-  ) : super();
+  const NoSuggestionTooManyReps() : super();
 
   static NoSuggestionTooManyReps load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionTooManyReps(
-    );
+    final instance = NoSuggestionTooManyReps();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -248,7 +244,7 @@ class NoSuggestionTooManyReps extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
@@ -258,13 +254,11 @@ class NoSuggestionTooManyReps extends NoSuggestion {
 
 @immutable
 class NoSuggestionTooLight extends NoSuggestion {
-  const NoSuggestionTooLight(
-  ) : super();
+  const NoSuggestionTooLight() : super();
 
   static NoSuggestionTooLight load(BinaryDeserializer deserializer) {
     deserializer.increaseContainerDepth();
-    final instance = NoSuggestionTooLight(
-    );
+    final instance = NoSuggestionTooLight();
     deserializer.decreaseContainerDepth();
     return instance;
   }
@@ -292,7 +286,7 @@ class NoSuggestionTooLight extends NoSuggestion {
 
     assert(() {
       fullString = '$runtimeType('
-        ')';
+          ')';
       return true;
     }());
 
