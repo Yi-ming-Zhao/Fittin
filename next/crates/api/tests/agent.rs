@@ -430,6 +430,19 @@ fn a_busy_service_is_asked_again() {
 }
 
 #[test]
+fn a_service_that_gave_up_waiting_is_told_as_time_run_out() {
+    for status in [408, 504] {
+        let mut core = core();
+        connect(&mut core);
+        let mut state = ask(&mut core, "q1", "Hello");
+        for _ in 0..3 {
+            state = end(&mut core, &call(&state), refused_with(status, "{}"));
+        }
+        assert_eq!(failed(&state), AgentFaultKind::TimedOut, "{status}");
+    }
+}
+
+#[test]
 fn every_fault_is_told_and_can_be_resumed() {
     let mut core = core();
     connect(&mut core);

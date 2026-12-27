@@ -71,12 +71,17 @@ fn distance_goes_from_nothing_to_one() {
 
 #[test]
 fn cyan_and_teal_are_hues_from_130_to_200_that_are_not_nearly_grey() {
-    for refused in ["#00FFFF", "#008080", "#00FF80", "#00AAFF", "#00FF2B", "#7FAFAF"] {
+    for refused in
+        ["#00FFFF", "#008080", "#00FF80", "#00AAFF", "#00FF2B", "#7FAFAF", "#002008", "#001820"]
+    {
         assert!(color(refused).is_cyan_or_teal(), "{refused}");
     }
     let fine = [
         "#00FF00", "#00FF20", "#0095FF", "#0000FF", "#FF0000", "#FF00FF", "#FF0080", "#808080",
         "#828A8A", "#FFFFFF", "#000000", "#FFFF00",
+        // Nearly black and nearly grey.
+        "#1A1E1E", // A saturation of 0.12 is still grey.
+        "#587070",
     ];
     for fine in fine {
         assert!(!color(fine).is_cyan_or_teal(), "{fine}");
@@ -207,6 +212,7 @@ fn what_the_app_fills_in_must_be_right() {
     let mut palette = forest();
     palette.colors.remove(&Part::Cardio);
     assert_eq!(palette.whole(), Err(NotAPalette::Missing(Part::Cardio)));
+    assert_eq!(palette.whole().unwrap_err().to_string(), "the palette has no colour for Cardio");
     // The checks do not fall over it.
     assert!(palette.checks().iter().all(|check| check.rule != Rule::Apart));
 }
