@@ -257,6 +257,7 @@ part 'rule_view.dart';
 part 'run_view.dart';
 part 'saved_program.dart';
 part 'server_call.dart';
+part 'set_clip.dart';
 part 'set_ref.dart';
 part 'set_view.dart';
 part 'settings.dart';

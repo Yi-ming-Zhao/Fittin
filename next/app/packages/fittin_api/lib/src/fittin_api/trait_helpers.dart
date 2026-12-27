@@ -2177,6 +2177,18 @@ class TraitHelpers {
     return List.generate(length, (_) => RuleView.deserialize(deserializer));
   }
 
+  static void serializeVectorSetClip(List<SetClip> value, BinarySerializer serializer) {
+    serializer.serializeLength(value.length);
+    for (final item in value) {
+        item.serialize(serializer);
+    }
+  }
+
+  static List<SetClip> deserializeVectorSetClip(BinaryDeserializer deserializer) {
+    final length = deserializer.deserializeLength();
+    return List.generate(length, (_) => SetClip.deserialize(deserializer));
+  }
+
   static void serializeVectorSetRef(List<SetRef> value, BinarySerializer serializer) {
     serializer.serializeLength(value.length);
     for (final item in value) {

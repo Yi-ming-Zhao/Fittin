@@ -316,6 +316,7 @@ class AppState extends ChangeNotifier implements LookStore {
   Future<void> erased() async {
     onErased?.call();
     await phone.photos.deleteAll();
+    await phone.clips.deleteAll();
     bodyChanged();
   }
 

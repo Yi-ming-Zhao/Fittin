@@ -958,6 +958,24 @@ pub enum Request {
         both: bool,
         new_id: String,
     },
+
+    // Videos of sets.
+    /// The videos of a workout, oldest first. Answered with [`Response::SetClips`].
+    SetClips {
+        workout: String,
+    },
+    /// Adds the video of a set, or changes the one with the same id. A set has one at most,
+    /// and must be there. The app has written the file before.
+    SaveSetClip {
+        clip: SetClip,
+    },
+    /// The app deletes the file after the answer.
+    DeleteSetClip {
+        id: String,
+    },
+    /// Forgets the videos of sets and workouts that were deleted for good. Answered with
+    /// [`Response::LooseClips`].
+    LooseClips,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1096,6 +1114,11 @@ pub enum Response {
     ServerCall(ServerCall),
     Synced(Synced),
     Conflicts(Vec<Conflict>),
+
+    // Videos of sets.
+    SetClips(Vec<SetClip>),
+    /// The files the app can delete now.
+    LooseClips(Vec<String>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -2454,4 +2477,22 @@ pub enum Technique {
     Deficit,
     Elevated,
     ConstantTension,
+}
+
+/// The video of a set, a file of the app that stays on this device.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct SetClip {
+    /// New and unique.
+    pub id: String,
+    pub workout: String,
+    pub set: String,
+    /// When it was added, in milliseconds since 1970.
+    pub at: f64,
+    /// The name of the file: letters, digits, `-`, `_` and `.`.
+    pub file: String,
+    pub bytes: f64,
+    pub seconds: f64,
+    /// The part to play, in seconds from the start. Both or neither.
+    pub from: Option<f64>,
+    pub to: Option<f64>,
 }

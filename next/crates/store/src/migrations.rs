@@ -25,6 +25,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { version: 6, name: "body and cardio", apply: v6 },
     Migration { version: 7, name: "the assistant", apply: v7 },
     Migration { version: 8, name: "sync", apply: v8 },
+    Migration { version: 9, name: "videos of sets", apply: v9 },
 ];
 
 pub const LATEST: i64 = MIGRATIONS[MIGRATIONS.len() - 1].version;
@@ -414,6 +415,27 @@ fn v8(tx: &Transaction<'_>) -> rusqlite::Result<()> {
             on_what    TEXT NOT NULL,               -- fittin_session::On
             wrote      TEXT NOT NULL,               -- fittin_session::merge::Wrote
             PRIMARY KEY (workout_id, name, device)
+        ) STRICT;
+        ",
+    )
+}
+
+fn v9(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "
+        -- The videos are files of the app. No reference to the workouts: those change with
+        -- the account, the files stay on this device.
+        CREATE TABLE set_clips (
+            id         TEXT PRIMARY KEY,
+            workout_id TEXT NOT NULL,
+            set_id     TEXT NOT NULL,
+            at_ms      INTEGER NOT NULL,
+            file       TEXT NOT NULL,
+            bytes      INTEGER NOT NULL,
+            seconds    REAL NOT NULL,
+            from_s     REAL,                        -- the part to play; NULL: all of it
+            to_s       REAL,
+            UNIQUE (workout_id, set_id)
         ) STRICT;
         ",
     )

@@ -174,6 +174,10 @@ abstract class Request {
       case 162: return RequestSyncAnswer.load(deserializer);
       case 163: return RequestConflicts.load(deserializer);
       case 164: return RequestSettle.load(deserializer);
+      case 165: return RequestSetClips.load(deserializer);
+      case 166: return RequestSaveSetClip.load(deserializer);
+      case 167: return RequestDeleteSetClip.load(deserializer);
+      case 168: return RequestLooseClips.load(deserializer);
       default: throw Exception('Unknown variant index for Request: ' + index.toString());
     }
   }
@@ -10770,5 +10774,226 @@ class RequestSettle extends Request {
     }());
 
     return fullString ?? 'RequestSettle';
+  }
+}
+
+@immutable
+class RequestSetClips extends Request {
+  const RequestSetClips({
+    required this.workout,
+  }) : super();
+
+  static RequestSetClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSetClips(
+      workout: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String workout;
+
+  RequestSetClips copyWith({
+    String? workout,
+  }) {
+    return RequestSetClips(
+      workout: workout ?? this.workout,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(165);
+    serializer.serializeString(workout);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSetClips
+      && workout == other.workout;
+  }
+
+  @override
+  int get hashCode => workout.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'workout: $workout'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSetClips';
+  }
+}
+
+@immutable
+class RequestSaveSetClip extends Request {
+  const RequestSaveSetClip({
+    required this.clip,
+  }) : super();
+
+  static RequestSaveSetClip load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestSaveSetClip(
+      clip: SetClip.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final SetClip clip;
+
+  RequestSaveSetClip copyWith({
+    SetClip? clip,
+  }) {
+    return RequestSaveSetClip(
+      clip: clip ?? this.clip,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(166);
+    clip.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestSaveSetClip
+      && clip == other.clip;
+  }
+
+  @override
+  int get hashCode => clip.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'clip: $clip'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestSaveSetClip';
+  }
+}
+
+@immutable
+class RequestDeleteSetClip extends Request {
+  const RequestDeleteSetClip({
+    required this.id,
+  }) : super();
+
+  static RequestDeleteSetClip load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestDeleteSetClip(
+      id: deserializer.deserializeString(),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final String id;
+
+  RequestDeleteSetClip copyWith({
+    String? id,
+  }) {
+    return RequestDeleteSetClip(
+      id: id ?? this.id,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(167);
+    serializer.serializeString(id);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestDeleteSetClip
+      && id == other.id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'id: $id'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestDeleteSetClip';
+  }
+}
+
+@immutable
+class RequestLooseClips extends Request {
+  const RequestLooseClips(
+  ) : super();
+
+  static RequestLooseClips load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = RequestLooseClips(
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(168);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is RequestLooseClips;
+  }
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'RequestLooseClips';
   }
 }

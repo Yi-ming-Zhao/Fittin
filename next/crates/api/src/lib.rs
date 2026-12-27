@@ -10,6 +10,7 @@ mod backups;
 mod body;
 mod cardio;
 mod choices;
+mod clips;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
 mod demo;
@@ -572,6 +573,10 @@ impl Core {
                 self.settle(&conflict, &keep, both, &new_id)?;
                 Response::Conflicts(self.conflicts()?)
             }
+            Request::SetClips { workout } => Response::SetClips(self.set_clips(&workout)?),
+            Request::SaveSetClip { clip } => Response::SetClips(self.save_set_clip(clip)?),
+            Request::DeleteSetClip { id } => Response::SetClips(self.delete_set_clip(&id)?),
+            Request::LooseClips => Response::LooseClips(self.loose_clips()?),
         })
     }
 

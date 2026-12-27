@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:video_player/video_player.dart';
 
+import 'clips.dart';
 import 'phone.dart';
 import 'phone_shared.dart';
 
@@ -14,6 +17,8 @@ Phone openPhone() => Phone(
   location: PluginLocation(),
   background: _AndroidBackground(),
   files: PluginFiles(),
+  clips: _FileClips(),
+  newPlayer: () => PluginPlayer((uri) => VideoPlayerController.file(File.fromUri(uri))),
 );
 
 class _FilePhotos with PluginPhotos implements PhotoFiles {
@@ -53,6 +58,58 @@ class _FilePhotos with PluginPhotos implements PhotoFiles {
   Future<void> deleteAll() async {
     final folder = await _folder;
     if (await folder.exists()) await folder.delete(recursive: true);
+  }
+}
+
+class _FileClips with PluginClips implements ClipFiles {
+  Future<Directory> get _folder async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/clips');
+
+  Future<File> _file(String name) async => File('${(await _folder).path}/$name');
+
+  @override
+  bool get hasCamera => Platform.isAndroid || Platform.isIOS;
+
+  @override
+  Future<void> save(String file, PickedClip clip) async {
+    final to = await _file(file);
+    await to.parent.create(recursive: true);
+    // Under another name first, so a kill in the middle leaves no half video.
+    final next = await File(clip.path).copy('${to.path}.new');
+    await next.rename(to.path);
+    // The picker's copy; a video of the gallery is never at this place.
+    if (hasCamera) await File(clip.path).delete().catchError((Object _) => File(clip.path));
+  }
+
+  @override
+  Future<Uri?> find(String file) async {
+    final found = await _file(file);
+    return await found.exists() ? found.uri : null;
+  }
+
+  @override
+  Future<void> delete(String file) async {
+    final gone = await _file(file);
+    if (await gone.exists()) await gone.delete();
+  }
+
+  @override
+  Future<void> deleteAll() async {
+    final folder = await _folder;
+    if (await folder.exists()) await folder.delete(recursive: true);
+  }
+
+  @override
+  Future<void> give(String file, {required String name, required Rect origin}) async {
+    final path = (await _file(file)).path;
+    if (!hasShareSheet) {
+      final place = await getSaveLocation(suggestedName: name);
+      if (place != null) await File(path).copy(place.path);
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(path)], fileNameOverrides: [name], sharePositionOrigin: origin),
+    );
   }
 }
 

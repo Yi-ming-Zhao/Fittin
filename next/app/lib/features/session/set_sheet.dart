@@ -13,6 +13,7 @@ import '../../widgets/set_sheets.dart';
 import '../../widgets/set_strings.dart';
 import '../../widgets/set_words.dart';
 import '../../widgets/warm_up_switch.dart';
+import '../video/set_video_sheet.dart';
 import 'session_screen.dart';
 import 'session_sheets.dart';
 
@@ -182,6 +183,11 @@ class _SetSheet extends StatelessWidget {
                 Navigator.of(sheet).pop();
                 state.observe(told.set.id);
               },
+              more: SetVideoRow(
+                workout: view.id,
+                set: told.set.id,
+                title: '${told.entry.exercise.name} · ${setLabel(s, told.entry, told.set)}',
+              ),
             ),
           ],
           if (set != null && set.role is RoleWarmup) ...[

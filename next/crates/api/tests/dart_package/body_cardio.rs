@@ -111,6 +111,20 @@ fn body_value(some: bool) -> BodyValue {
     }
 }
 
+fn clip() -> SetClip {
+    SetClip {
+        id: "c1".into(),
+        workout: "w1".into(),
+        set: "e1s4".into(),
+        at: AT,
+        file: "c1.mp4".into(),
+        bytes: 4_210_000.0,
+        seconds: 21.5,
+        from: Some(2.0),
+        to: Some(17.25),
+    }
+}
+
 fn photo() -> PhotoCard {
     PhotoCard {
         id: "p1".into(),
@@ -270,6 +284,10 @@ pub fn requests() -> Vec<(&'static str, Request)> {
         ("weigh-in", Request::SaveMeasurement { id: "m2".into(), form: measurement_form(false) }),
         ("delete-measurement", Request::DeleteMeasurement { id: "m1".into(), deleted: true }),
         ("photos", Request::Photos),
+        ("set-clips", Request::SetClips { workout: "w1".into() }),
+        ("save-set-clip", Request::SaveSetClip { clip: clip() }),
+        ("delete-set-clip", Request::DeleteSetClip { id: "c1".into() }),
+        ("loose-clips", Request::LooseClips),
         ("save-photo", Request::SavePhoto { photo: photo() }),
         ("delete-photo", Request::DeletePhoto { id: "p1".into() }),
         ("cardio", Request::Cardio { offset_minutes: 540 }),
@@ -380,6 +398,8 @@ pub fn responses() -> Vec<(&'static str, Response)> {
             ]),
         ),
         ("photos", Response::Photos(vec![photo()])),
+        ("set-clips", Response::SetClips(vec![clip()])),
+        ("loose-clips", Response::LooseClips(vec!["c1.mp4".into()])),
         (
             "cardio",
             Response::Cardio(CardioHub {

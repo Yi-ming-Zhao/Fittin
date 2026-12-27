@@ -18,8 +18,8 @@ use fittin_api::wire::{
     LoggingMode, Measurement, MeasurementForm, MetricValue, Movement, Muscle, Observed, Outcome,
     Palette, PaletteColor, PalettePart, PatternForm, PhaseContent, PhotoCard, Pick, PlatePairs,
     Position, ProgramForm, QueueFilter, RecordingEvent, Request, Response, ReviewedOnly, Role,
-    StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight, WeightRow,
-    WeightUnit, WorkoutView, YearChange, decode, encode,
+    SetClip, StartForm, Status, StepBackForm, TableContent, TrackWeight, VolumeBy, Weight,
+    WeightRow, WeightUnit, WorkoutView, YearChange, decode, encode,
 };
 
 /// Small, fast and repeatable; quality does not matter here.
@@ -403,6 +403,35 @@ fn import_file(random: &mut Random) -> Request {
     }
 }
 
+/// A request about the videos of sets.
+fn of_clips(random: &mut Random, world: &World) -> Request {
+    let workout = world.workout(random);
+    let id = mostly(random, "clip1", &["clip2", ""]).to_string();
+    match random.below(5) {
+        0 => Request::SetClips { workout },
+        1 => Request::DeleteSetClip { id },
+        2 => Request::LooseClips,
+        _ => {
+            let sets = world.workouts.get(&workout).map(|known| known.sets.clone());
+            Request::SaveSetClip {
+                clip: SetClip {
+                    id,
+                    workout,
+                    set: sets
+                        .filter(|sets| !sets.is_empty())
+                        .map_or(String::new(), |sets| random.pick(&sets)),
+                    at: lately(random),
+                    file: mostly(random, "clip1.mp4", &["", "../clip.mp4", ".mp4"]).into(),
+                    bytes: mostly(random, 4e6, &[0.0, f64::NAN]),
+                    seconds: mostly(random, 21.5, &[0.0, f64::NAN, 1e9]),
+                    from: mostly(random, None, &[Some(1.0), Some(f64::NAN)]),
+                    to: mostly(random, None, &[Some(9.0), Some(0.5)]),
+                },
+            }
+        }
+    }
+}
+
 /// A request of the pages "Body" and "Cardio".
 fn of_body_and_cardio(random: &mut Random, world: &World) -> Request {
     let offset_minutes = mostly(random, 0, &[540, -300, i32::MIN]);
@@ -528,6 +557,9 @@ fn request(random: &mut Random, world: &mut World) -> Request {
     }
     if random.one_in(7) {
         return of_body_and_cardio(random, world);
+    }
+    if random.one_in(40) {
+        return of_clips(random, world);
     }
     if random.one_in(40) {
         return of_the_account(random);
@@ -1286,6 +1318,10 @@ fn name(request: &Request) -> &'static str {
         Request::SyncAnswer { .. } => "SyncAnswer",
         Request::Conflicts => "Conflicts",
         Request::Settle { .. } => "Settle",
+        Request::SetClips { .. } => "SetClips",
+        Request::SaveSetClip { .. } => "SaveSetClip",
+        Request::DeleteSetClip { .. } => "DeleteSetClip",
+        Request::LooseClips => "LooseClips",
         other => unreachable!("this test does not send {other:?}"),
     }
 }
@@ -1526,6 +1562,8 @@ fn random_requests_never_break_the_core() {
                 | Request::SaveRecording { .. }
                 | Request::DeleteRoute { .. }
                 | Request::ImportRecords { .. }
+                | Request::SaveSetClip { .. }
+                | Request::DeleteSetClip { .. }
         );
         let before =
             (changes_by && random.one_in(4)).then(|| snapshot(&mut core, touched.as_deref()));
@@ -1591,7 +1629,7 @@ fn random_requests_never_break_the_core() {
         let wanted = if NEVER.contains(name) { *answered == 0 } else { *answered > 0 };
         assert!(wanted && answered + refused > 0, "{name}: {answered} answered, {refused} refused");
     }
-    assert_eq!(requests.len(), 143, "{requests:?}");
+    assert_eq!(requests.len(), 147, "{requests:?}");
     // Every change was done at least once, and most kinds were also ignored.
     assert_eq!(changes.len(), 25, "{changes:?}");
     for (name, (done, _)) in &changes {

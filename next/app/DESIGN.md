@@ -727,6 +727,22 @@ records, then import and the routes on this device as rows.
   point, the middle) and is loaded only after a yes.
 - **Import** shows what is in the file before anything is saved; what is already here is
   marked and not ticked.
+### 4.9 The video of a set (`lib/features/video/`)
+
+- One video for a set. The row "Video" stands with the drops and "How it went": in the sheet of
+  the set just done, and in the correction of a finished workout. Without a video it says that
+  one stays on this device; with one it shows a still (44 px) and its length.
+- The record of a workout shows the still (64 × 48) under the set; nothing without one.
+- The player: the picture as large as it goes, a tap plays or stops. Below it the bar (the part to
+  play thick, its marks in the accent, the rest faint), one picture back, play (64 px), one
+  picture on, the speeds 1×, ½× and ¼×, and "Start here" / "End here" / "Whole video". Marks
+  only: the file is never changed.
+- Share and delete are behind ⋯ and ask once more; share says that the copy is the whole
+  original.
+- The camera is asked for only after "Record a video". Refused: a message that says where to
+  change it. A file that cannot be played is not kept. A file that is gone says so, and can be
+  deleted.
+
 ### 4.10 The assistant (AI tab, `lib/features/agent/`)
 Four states of one tab, with one primary action each:
 - **No model**: eyebrow "Assistant", title "Ask your training log". A glowing card shows a

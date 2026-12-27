@@ -47,7 +47,11 @@ class SetDetailRows extends StatelessWidget {
     required this.observed,
     required this.onDrops,
     required this.onObserved,
+    this.more,
   });
+
+  /// A row after the two: the video of the set.
+  final Widget? more;
 
   final List<DropSet> drops;
   final Observed observed;
@@ -74,6 +78,7 @@ class SetDetailRows extends StatelessWidget {
           sub: seen.isEmpty ? s.ss('sawSub') : seen,
           onTap: onObserved,
         ),
+        ?more,
       ],
     );
   }

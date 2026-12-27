@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'clips.dart';
 import 'phone.dart';
 import 'phone_native.dart' if (dart.library.js_interop) 'phone_web.dart' as impl;
 
@@ -24,6 +25,24 @@ mixin PluginPhotos {
         requestFullMetadata: false,
       );
       return await file?.readAsBytes();
+    } on PlatformException catch (error) {
+      if (error.code.endsWith('_access_denied') || error.code.endsWith('_access_restricted')) {
+        throw PhotoDenied(camera: camera);
+      }
+      rethrow;
+    }
+  }
+}
+
+mixin PluginClips {
+  Future<PickedClip?> pick({required bool camera}) async {
+    try {
+      final file = await ImagePicker().pickVideo(
+        source: camera ? ImageSource.camera : ImageSource.gallery,
+        maxDuration: camera ? const Duration(minutes: 5) : null,
+      );
+      if (file == null) return null;
+      return PickedClip(name: file.name, bytes: await file.length(), path: file.path);
     } on PlatformException catch (error) {
       if (error.code.endsWith('_access_denied') || error.code.endsWith('_access_restricted')) {
         throw PhotoDenied(camera: camera);

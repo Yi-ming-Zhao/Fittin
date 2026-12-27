@@ -23,10 +23,11 @@ pub(crate) fn tables(conn: &Connection) -> Result<Vec<String>> {
 /// Whether a table is about this device, not about the lifter's training. Such a table is in
 /// no file, and no file changes it:
 /// * its account (`sync_`);
-/// * the photos, whose pictures are files of the app and could not be in a file of text;
+/// * the photos and the videos of sets, which are files of the app and could not be in a file of text;
 /// * the service the assistant uses, whose key is in the safe of this device, and its log.
 pub(crate) fn of_this_device(table: &str) -> bool {
-    table.starts_with("sync_") || ["photos", "agent_settings", "agent_events"].contains(&table)
+    table.starts_with("sync_")
+        || ["photos", "set_clips", "agent_settings", "agent_events"].contains(&table)
 }
 
 /// Whether a table has what the lifter chose, by a name: `settings`, and what is like it.

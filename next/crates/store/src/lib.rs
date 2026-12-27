@@ -23,6 +23,7 @@ mod aside;
 pub mod backup;
 pub mod body;
 pub mod cardio;
+pub mod clips;
 mod documents;
 pub mod exercises;
 pub mod gyms;
