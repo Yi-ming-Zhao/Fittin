@@ -169,6 +169,7 @@ Not in this file:
 | SS-51 | Converter: plate loading for the weight; "Use for this set" applies the value and the unit | widgets/weight_tools_sheet.dart | me/converter_sheet | `Request::Convert`, `Change::Aim` | T | `app/test/session_card_test.dart::"a weight in pounds from the converter goes to the set"` | ✓ |
 | SS-52 | (core) Plate breakdown with the 1.6 plates (kg 25 … 1.25, lb 45 … 2.5) and bars (20 kg, 45 lb), exact for every standard load, with the rest reported otherwise; kg ↔ lb conversion round-trips | lib/src/domain/weight_tools.dart | — | `core::plates`, `core::rack`, `core::units` | D | `crates/core/src/plates.rs::greedy_breakdown`; `crates/core/src/plates.rs::light_and_unreachable_loads`; `crates/core/tests/properties.rs::unit_conversion_round_trips` | |
 | SS-53 | 2.0+: Share a finished workout as a picture (1080 × 1440) or as text | 2.0+ | summary/share_sheet | — | D | `app/test/summary_share_test.dart::"a workout as a picture of 1080 × 1440, and as text"` | ✓ |
+| SS-54 | 2.0+: Warm-ups the program does not have come by themselves; switched off for an exercise from the set sheet or its page, or left out today | 2.0+ | session/set_sheet, me/exercise_screen, widgets/warm_up_switch | `Request::SetWarmUps`, `Change::RemoveSet` | T | `app/test/session_card_test.dart::"warm-ups the program does not have are switched off, or left out today"`; `crates/api/tests/warm_ups.rs` | ✓ |
 
 ## 4. Free training
 
@@ -494,7 +495,7 @@ whose feature belongs to another step names that step.
 | XT-10 | The plate change per side from the previous set ("add 20 kg × 1, remove 15 kg × 1"; "no plate change per side") | screens/active_session_screen.dart @1.7.1 | design/plate_bar | `core::plates::per_side_plate_changes` | X | `crates/core/src/plates.rs::changes_between_sets` | |
 | XT-11 | Top-set back-off by the reported RPE: a first-set RPE of 9 or more gives 88 %, otherwise 90 %; without a rating the planned loads stay | lib/src/domain/top_set_backoff.dart @1.7.1 | session | `engine::backoff::top_set_backoff` | X | `crates/engine/tests/engine_parity.rs::top_set_backoff_reads_the_session_snapshot` | |
 | XT-12 | A swap to another exercise or implement never takes over an unsuitable weight; it asks for a weight | lib/src/application/active_session_provider.dart @1.7.1 | session/exercise_sheet | `Change::Swap` | T | | |
-| XT-13 | Set observations: reps in reserve, failed, assisted, partial ROM, missed reps, standard met or not met, machine or setup, training note | widgets/set_observations.dart @1.7.1 | session/set_menu | `RequestCommand` with `ChangeObserve`; `SetView.observed` | X | `crates/api/tests/set_details.rs::what_the_lifter_saw_is_kept_and_decides_what_a_set_is_worth` | |
+| XT-13 | "How it went" for a set that is done: reps left, too few reps, failed, helped or partial, to standard or not, machine or setup; also in a finished workout | widgets/set_observations.dart @1.7.1 | session/set_sheet, widgets/set_details, summary/correct_sheet | `RequestCommand` with `ChangeObserve`; `SetView.observed` | X | `crates/api/tests/set_details.rs::what_the_lifter_saw_is_kept_and_decides_what_a_set_is_worth`; `app/test/session_card_test.dart::"what the lifter saw in a set is kept, all of it, and can be taken back"` | ✓ |
 
 ### Gyms and equipment
 
@@ -510,8 +511,8 @@ whose feature belongs to another step names that step.
 | ID | Feature (1.6) | 1.6 source | 2.0 screen | Core support | Step | Test | ✓ |
 |---|---|---|---|---|---|---|---|
 | XT-18 | (core) A plan set holds up to 20 prescribed drop segments; broken segments are refused as in 1.7.1 | lib/src/domain/models/training_plan.dart @1.7.1 | — | `SetGroup.drops`; `GroupForm.drops`; text `3x8 w > 8 -25%` | X | `crates/plan/tests/accessors.rs::up_to_twenty_drop_segments`; `crates/plan/tests/builtin_round_trip.rs::invalid_drop_segments_fail_to_decode_like_1x` | |
-| XT-19 | Prescribed drop segments are edited in the plan editor; performed ones are recorded under one work set, with "Use prescribed continuations" | widgets/drop_segment_editor.dart @1.7.1 | plans/editor, session/set_menu | `GroupForm.drops`, `PlannedSet.drops`; `ChangeDrops` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set` | |
-| XT-20 | History shows each performed segment and counts one work set; the volume adds only the performed segments (30 × 6, 22.5 × 8, 15 × 12 = 540 kg) | screens/workout_record_detail_screen.dart @1.7.1 | history/record | `SetView.drops`; `Totals.volume` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set` | |
+| XT-19 | Prescribed drop segments are edited in the plan editor; performed ones are recorded under one work set, with "Use prescribed continuations" | widgets/drop_segment_editor.dart @1.7.1 | plans/editor, session/set_sheet, widgets/set_details | `GroupForm.drops`, `PlannedSet.drops`; `ChangeDrops` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set`; `app/test/session_card_test.dart::"what followed a set without a rest: added, corrected, and taken away"`; `app/test/session_card_test.dart::"drops of the plan are taken with one tap"` | |
+| XT-20 | History shows each performed segment and counts one work set; the volume adds only the performed segments (30 × 6, 22.5 × 8, 15 × 12 = 540 kg) | screens/workout_record_detail_screen.dart @1.7.1 | summary/summary_screen | `SetView.drops`; `Totals.volume` | X | `crates/api/tests/set_details.rs::drops_are_part_of_their_set`; `app/test/summary_share_test.dart::"each set of an exercise: done with its estimate, or left out"` | ✓ |
 
 ### Set videos
 
@@ -570,7 +571,7 @@ Rows per section and per step, and how many rows already name a test. Nothing is
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Shell and startup | 12 |  |  |  |  | 3 |  | 1 |  | 16 | 2 |
 | Today | 13 | 3 | 5 |  |  |  |  |  |  | 21 | 1 |
-| Session | 47 | 6 |  |  |  |  |  |  |  | 53 | 49 |
+| Session | 47 | 7 |  |  |  |  |  |  |  | 54 | 50 |
 | Free training |  | 5 |  |  |  |  |  |  |  | 5 | 1 |
 | Plans | 14 | 20 |  |  |  |  |  |  |  | 34 | 7 |
 | History and records | 9 | 7 |  |  |  |  |  |  |  | 16 | 8 |
