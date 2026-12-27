@@ -1608,7 +1608,11 @@ fn random_requests_never_break_the_core() {
         let response = ask(&mut core, &request);
         let count = requests.entry(name(&request)).or_default();
         match &response {
-            Response::Failed(_) => count.1 += 1,
+            // Nothing was saved, and what needs it would never be answered.
+            Response::Failed(_)
+            | Response::MeasurementProblems(_)
+            | Response::CardioActivityProblems(_)
+            | Response::CardioProblems(_) => count.1 += 1,
             _ => count.0 += 1,
         }
         if let (Some(before), Response::Failed(_)) = (before, &response) {
