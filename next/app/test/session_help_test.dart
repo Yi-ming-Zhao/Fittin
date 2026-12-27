@@ -126,7 +126,7 @@ void main() {
     final rest = app.state.rest!;
     expect(notice.since, rest.since.round());
     expect(notice.end, rest.end!.round());
-    expect(notice.text, 'Next: 85 kg × ${sets[1].aimReps ?? '5+'}');
+    expect(notice.text.replaceAll('\u00a0', ' '), 'Next: 85 kg × ${sets[1].aimReps ?? '5+'}');
     expect(notice.color, isNot(notice.overColor));
     // Paused there is nothing to count.
     await app.key('rest-pause');
@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('the target RPE waits until the set is rated', (tester) async {
     final app = await Harness.start(tester);
-    await app.startFromPlans('powerbuilding-4day-12week', max: '100');
+    await app.startProgram(id: 'tsa');
     await app.key('start-day');
     SetView? rated;
     for (final entry in app.session.view!.entries) {
@@ -199,7 +199,11 @@ void main() {
     final second = sets[1].id;
     await app.key('weight-row');
     await app.pad('875');
-    expect(find.text('875 kg is 10.3 times your last 85 kg.'), findsOneWidget, reason: screenText());
+    expect(
+      find.textContaining(RegExp(r'^875\s*kg is 10\.3 times your last 85\s*kg\.$')),
+      findsOneWidget,
+      reason: screenText(),
+    );
     expect(app.set(second).aimWeight!.value, 85);
     // Typing on takes the question away.
     await app.tap(
@@ -262,9 +266,11 @@ void main() {
     await app.toWork();
     await app.more('replace');
     await app.searchExercise('dumbbell row');
-    await app.key('exercise-dumbbell_row');
+    await app.tapText('One-Arm Dumbbell Row');
     final entry = app.session.view!.entries.first;
-    expect(entry.exercise.id, 'dumbbell_row');
+    expect(entry.exercise.name, 'One-Arm Dumbbell Row');
+    // An unknown weight is not bodyweight.
+    expect(find.textContaining('BW'), findsNothing);
     expect(entry.sets.map((set) => set.aimWeight).nonNulls, isEmpty);
     await app.key('done');
     // Asked for, not made up.
@@ -294,9 +300,7 @@ void main() {
     expect(app.set(sets.first.id).done!.weight, pounds);
   });
 
-  testWidgets('a double tap starts one workout; another one can be open beside it', (
-    tester,
-  ) async {
+  testWidgets('a double tap starts one workout; another one can be open beside it', (tester) async {
     final app = await Harness.start(tester);
     await app.startProgram(max: 100);
     final start = find.byKey(const Key('start-day'));

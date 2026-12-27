@@ -393,10 +393,10 @@ class Harness {
   String t(String key, [Map<String, Object?> values = const {}]) => state.s.t(key, values);
 
   /// Starts GZCLP with every max at [max] kg, through the core, and shows Today.
-  Future<Home> startProgram({double max = 100}) async {
+  Future<Home> startProgram({double max = 100, String id = 'gzclp'}) async {
     final home = await tester.runAsync(() async {
       final programs = await core.programs();
-      final gzclp = programs.firstWhere((program) => program.id.contains('gzclp'));
+      final gzclp = programs.firstWhere((program) => program.id.contains(id));
       final setup = await core.setup(gzclp.id);
       return core.startRun(
         id: newId(),
