@@ -32,7 +32,11 @@ import 'me_widgets.dart';
 import 'milestones_screen.dart';
 
 class MeScreen extends StatefulWidget {
-  const MeScreen({super.key});
+  const MeScreen({super.key, this.developer = kDebugMode});
+
+  /// Shows what only those who build the app need: the gallery of its parts. Never in a
+  /// release.
+  final bool developer;
 
   @override
   State<MeScreen> createState() => _MeScreenState();
@@ -101,115 +105,124 @@ class _MeScreenState extends State<MeScreen> {
     final failure = _failure;
     final wide = MediaQuery.sizeOf(context).width >= 360;
     return PageScaffold(
+      wide: true,
       children: [
         ScreenHeader(eyebrow: s.ms('hubEyebrow'), title: s.ms('hubTitle')),
-        _YouCard(data: _data),
-        SectionLabel(s.ms('training')),
-        if (failure != null)
-          PageFailure(title: s.ms('errMe'), failure: failure, onRetry: _load)
-        else ...[
-          _GymCard(form: _gym, sample: _sample, onTap: () => _open(const GymsScreen())),
-          const SizedBox(height: Space.cardGap),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        TwoColumns(
+          left: [
+            _YouCard(data: _data),
+            SectionLabel(s.ms('training')),
+            if (failure != null)
+              PageFailure(title: s.ms('errMe'), failure: failure, onRetry: _load)
+            else ...[
+              _GymCard(form: _gym, sample: _sample, onTap: () => _open(const GymsScreen())),
+              const SizedBox(height: Space.cardGap),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _exerciseCard(s)),
+                    SizedBox(width: wide ? Space.cardGap : Space.x2),
+                    Expanded(child: _milestoneCard(s)),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: Space.cardGap),
+            RowGroup(
               children: [
-                Expanded(child: _exerciseCard(s)),
-                SizedBox(width: wide ? Space.cardGap : Space.x2),
-                Expanded(child: _milestoneCard(s)),
+                SettingsRow(
+                  key: const Key('me-logging'),
+                  icon: app.logsInList ? Icons.view_list_rounded : Icons.style_outlined,
+                  label: s.ms('logging'),
+                  value: s.ms(app.logsInList ? 'list' : 'cards'),
+                  onTap: () => showLoggingSheet(context),
+                ),
+                SettingsRow(
+                  key: const Key('me-rest'),
+                  icon: Icons.notifications_none_rounded,
+                  label: s.ms('restSignal'),
+                  value: restSignalText(s, app.settings),
+                  onTap: () => showRestSignalSheet(context),
+                ),
+                SettingsRow(
+                  key: const Key('me-cardio'),
+                  icon: Icons.directions_run_rounded,
+                  label: s.ms('cardioActivities'),
+                  onTap: () => _open(const ActivitiesScreen.library()),
+                ),
+                SettingsRow(
+                  key: const Key('me-converter'),
+                  icon: Icons.swap_horiz_rounded,
+                  label: s.ms('converter'),
+                  onTap: () => showConverter(context),
+                ),
+                SettingsRow(
+                  key: const Key('me-guide'),
+                  icon: Icons.menu_book_rounded,
+                  label: s.ms('guide'),
+                  onTap: () => _open(const GuideScreen()),
+                ),
               ],
             ),
-          ),
-        ],
-        const SizedBox(height: Space.cardGap),
-        RowGroup(
-          children: [
-            SettingsRow(
-              key: const Key('me-logging'),
-              icon: app.logsInList ? Icons.view_list_rounded : Icons.style_outlined,
-              label: s.ms('logging'),
-              value: s.ms(app.logsInList ? 'list' : 'cards'),
-              onTap: () => showLoggingSheet(context),
-            ),
-            SettingsRow(
-              key: const Key('me-rest'),
-              icon: Icons.notifications_none_rounded,
-              label: s.ms('restSignal'),
-              value: restSignalText(s, app.settings),
-              onTap: () => showRestSignalSheet(context),
-            ),
-            SettingsRow(
-              key: const Key('me-cardio'),
-              icon: Icons.directions_run_rounded,
-              label: s.ms('cardioActivities'),
-              onTap: () => _open(const ActivitiesScreen.library()),
-            ),
-            SettingsRow(
-              key: const Key('me-converter'),
-              icon: Icons.swap_horiz_rounded,
-              label: s.ms('converter'),
-              onTap: () => showConverter(context),
-            ),
-            SettingsRow(
-              key: const Key('me-guide'),
-              icon: Icons.menu_book_rounded,
-              label: s.ms('guide'),
-              onTap: () => _open(const GuideScreen()),
-            ),
           ],
-        ),
-        const SizedBox(height: Space.cardGap),
-        const RowGroup(children: [AgentStatusRow()]),
-        SectionLabel(s.ms('look')),
-        _LookCard(onOpen: () => _open(const AppearanceScreen())),
-        SectionLabel(s.ms('yourData')),
-        RowGroup(
-          children: [
-            SettingsRow(
-              key: const Key('me-backups'),
-              icon: Icons.history_rounded,
-              label: s.ms('backups'),
-              value: app.device.isWeb
-                  ? s.ms('backupsWeb')
-                  : _backup == null
-                  ? null
-                  : recentText(s, _backup!.at),
-              onTap: () => _open(const BackupsScreen()),
+          right: [
+            SizedBox(height: TwoColumns.above(context, Space.cardGap)),
+            const RowGroup(children: [AgentStatusRow()]),
+            SectionLabel(s.ms('look')),
+            _LookCard(onOpen: () => _open(const AppearanceScreen())),
+            SectionLabel(s.ms('yourData')),
+            RowGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('me-backups'),
+                  icon: Icons.history_rounded,
+                  label: s.ms('backups'),
+                  value: app.device.isWeb
+                      ? s.ms('backupsWeb')
+                      : _backup == null
+                      ? null
+                      : recentText(s, _backup!.at),
+                  onTap: () => _open(const BackupsScreen()),
+                ),
+                SettingsRow(
+                  key: const Key('me-data'),
+                  icon: Icons.shield_outlined,
+                  label: s.ms('dataPrivacy'),
+                  onTap: () => _open(const DataScreen()),
+                ),
+                ListenableBuilder(
+                  listenable: app.account,
+                  builder: (context, _) => SettingsRow(
+                    key: const Key('me-account'),
+                    icon: app.account.server == null
+                        ? Icons.cloud_off_rounded
+                        : Icons.cloud_outlined,
+                    label: s.ac('account'),
+                    sub: accountRowText(s, app.account),
+                    onTap: () => _open(const AccountScreen()),
+                  ),
+                ),
+              ],
             ),
-            SettingsRow(
-              key: const Key('me-data'),
-              icon: Icons.shield_outlined,
-              label: s.ms('dataPrivacy'),
-              onTap: () => _open(const DataScreen()),
+            const SizedBox(height: Space.cardGap),
+            RowGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('me-about'),
+                  icon: Icons.info_outline_rounded,
+                  label: s.ms('about'),
+                  value: appVersion,
+                  onTap: () => _open(const AboutScreen()),
+                ),
+                if (widget.developer)
+                  SettingsRow(
+                    icon: Icons.palette_outlined,
+                    label: s.t('designGallery'),
+                    onTap: () => openPage<void>(context, const GalleryScreen()),
+                  ),
+              ],
             ),
-            ListenableBuilder(
-              listenable: app.account,
-              builder: (context, _) => SettingsRow(
-                key: const Key('me-account'),
-                icon: app.account.server == null ? Icons.cloud_off_rounded : Icons.cloud_outlined,
-                label: s.ac('account'),
-                sub: accountRowText(s, app.account),
-                onTap: () => _open(const AccountScreen()),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.cardGap),
-        RowGroup(
-          children: [
-            SettingsRow(
-              key: const Key('me-about'),
-              icon: Icons.info_outline_rounded,
-              label: s.ms('about'),
-              value: appVersion,
-              onTap: () => _open(const AboutScreen()),
-            ),
-            if (kDebugMode)
-              SettingsRow(
-                icon: Icons.palette_outlined,
-                label: s.t('designGallery'),
-                onTap: () => openPage<void>(context, const GalleryScreen()),
-              ),
           ],
         ),
       ],

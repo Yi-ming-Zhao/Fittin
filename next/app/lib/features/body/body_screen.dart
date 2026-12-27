@@ -19,13 +19,16 @@ class BodyScreen extends StatelessWidget {
     final w = BodyStrings(app.s);
     final cardio = app.bodyPage == BodyTabPage.cardio;
     return PageScaffold(
+      wide: true,
       key: ValueKey(cardio ? 'cardio-page' : 'body-page'),
       children: [
         ScreenHeader(eyebrow: w.eyebrow, title: cardio ? w.cardio : w.body, bottom: Space.x4),
-        FittinSegmented<BodyTabPage>(
-          value: app.bodyPage,
-          options: [(BodyTabPage.body, w.body), (BodyTabPage.cardio, w.cardio)],
-          onChanged: app.openBodyPage,
+        OneColumn(
+          child: FittinSegmented<BodyTabPage>(
+            value: app.bodyPage,
+            options: [(BodyTabPage.body, w.body), (BodyTabPage.cardio, w.cardio)],
+            onChanged: app.openBodyPage,
+          ),
         ),
         const SizedBox(height: Space.x4),
         if (cardio) const CardioPage() else const BodyPage(),

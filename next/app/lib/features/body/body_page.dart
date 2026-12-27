@@ -96,15 +96,16 @@ class _BodyPageState extends State<BodyPage> {
     final w = BodyStrings(context.s);
     if (body == null) {
       return _failed
-          ? FittinCard(
-              child: ErrorState(title: w.errorTitle, body: w.errorBody, onRetry: _load),
+          ? OneColumn(
+              child: FittinCard(
+                child: ErrorState(title: w.errorTitle, body: w.errorBody, onRetry: _load),
+              ),
             )
-          : const _BodySkeleton();
+          : const OneColumn(child: _BodySkeleton());
     }
     final log = body.log;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return TwoColumns(
+      left: [
         if (body.weight.latest == null)
           FittinCard(
             highlight: true,
@@ -167,6 +168,8 @@ class _BodyPageState extends State<BodyPage> {
             ),
           ],
         ),
+      ],
+      right: [
         PhotosSection(unit: unitText(body.unit)),
         if (log.isNotEmpty) ...[
           SectionLabel(

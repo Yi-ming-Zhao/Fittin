@@ -5,12 +5,13 @@ library;
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:fittin/app/format.dart';
 import 'package:fittin/app/state.dart';
 import 'package:fittin/bridge/core.dart';
 import 'package:fittin/design/design.dart';
+import 'package:fittin/features/me/me_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -149,6 +150,22 @@ void main() {
       ];
       expect(silent, isEmpty);
     });
+  });
+
+  testWidgets('what only developers need is not in a release', (tester) async {
+    expect(const MeScreen().developer, kDebugMode);
+    final app = await Harness.start(tester, size: const Size(390, 3000));
+    for (final developer in [true, false]) {
+      app.state.navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => MeScreen(developer: developer)),
+      );
+      await app.settle(frames: const Duration(milliseconds: 800));
+      expect(find.byKey(const Key('me-about')).hitTestable(), findsOneWidget);
+      expect(
+        find.text(app.t('designGallery')).hitTestable(),
+        developer ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   testWidgets('a wide screen keeps the column of a phone', (tester) async {

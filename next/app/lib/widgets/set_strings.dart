@@ -26,6 +26,7 @@ const sessionEn = <String, String>{
   // Top bar and header
   'exerciseOf': 'Exercise {i} of {n}',
   'exercises': 'Exercises',
+  'notes': 'Notes',
   // The card
   'pillSet': 'SET {i} / {n}',
   'pillWarm': 'WARM-UP {i} / {n}',
@@ -196,6 +197,7 @@ const sessionEn = <String, String>{
 const sessionZh = <String, String>{
   'exerciseOf': '第 {i} / {n} 个动作',
   'exercises': '动作',
+  'notes': '备注',
   'pillSet': '第 {i} / {n} 组',
   'pillWarm': '热身 {i} / {n}',
   'roleBack': '降重 −{pct}%',

@@ -78,14 +78,15 @@ class _CardioPageState extends State<CardioPage> {
     final hub = _hub;
     if (hub == null) {
       return _failed
-          ? FittinCard(
-              child: ErrorState(title: w.errorTitle, body: w.errorBody, onRetry: _load),
+          ? OneColumn(
+              child: FittinCard(
+                child: ErrorState(title: w.errorTitle, body: w.errorBody, onRetry: _load),
+              ),
             )
-          : const _HubSkeleton();
+          : const OneColumn(child: _HubSkeleton());
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return TwoColumns(
+      left: [
         for (final card in hub.open)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.cardGap),
@@ -115,8 +116,11 @@ class _CardioPageState extends State<CardioPage> {
             ),
           ),
         ],
+      ],
+      right: [
         SectionLabel(
           w.recent,
+          top: TwoColumns.of(context) ? Space.x2 : Space.section,
           linkKey: const Key('records-all'),
           link: hub.records > hub.recent.length ? w.all : null,
           onLink: hub.records > hub.recent.length ? () => _go(const CardioRecordsScreen()) : null,
