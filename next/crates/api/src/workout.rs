@@ -459,9 +459,8 @@ impl Core {
     ) -> Result<WorkoutView, Failure> {
         let record = self.record(workout)?;
         let command = self.whole_command(&record, id, &[Change::Discard])?;
-        let done_already = record.commands.iter().any(|known| known.id == id);
         match self.source_of(&record.workout())? {
-            Some(running) if !done_already => {
+            Some(running) => {
                 let changes = release_changes(&running, workout);
                 self.push_with(&command, &record, &running, changes)?;
                 self.workout_view(workout, Some(id))
@@ -490,13 +489,9 @@ impl Core {
         }
         let today = entry.sets.iter().filter(|its| its.role != Role::Warmup && its.id != set);
         let done = entry.last_time.iter().chain(today.filter_map(|its| its.done.as_ref()));
-        let mut last: Option<Weight> = None;
-        for done in done.filter_map(|done| done.weight) {
-            let done = core_weight(done)?;
-            if last.is_none_or(|last| done.mass() > last.mass()) {
-                last = Some(done);
-            }
-        }
+        let done = done.filter_map(|done| done.weight).map(core_weight);
+        let done = done.collect::<Result<Vec<_>, _>>()?;
+        let last = done.into_iter().max_by_key(|done| done.mass());
         Ok(last.and_then(|last| {
             let Unusual { times, instead } = unusual(typed, last)?;
             Some(UnusualWeight { last: weight(last), times, instead: instead.map(weight) })

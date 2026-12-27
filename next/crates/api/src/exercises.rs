@@ -413,3 +413,54 @@ impl Core {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(en: &str, zh: &str) -> Names {
+        Names { en: en.into(), zh: zh.into() }
+    }
+
+    #[test]
+    fn a_name_in_one_language_has_no_translation() {
+        assert_eq!(text(&names("Sled", "")), Text::plain("Sled"));
+        assert_eq!(text(&names("", "雪橇")), Text::plain("雪橇"));
+        assert_eq!(text(&names("Sled", "雪橇")).in_language("zh"), "雪橇");
+    }
+
+    #[test]
+    fn an_exercise_without_a_name_goes_by_its_id() {
+        let core = Core::in_memory(|| 0.0).unwrap();
+        assert_eq!(
+            core.shown().unwrap().title(&Exercise::named("custom:sled", " ")),
+            "custom:sled"
+        );
+    }
+
+    #[test]
+    fn an_exercise_keeps_the_names_it_had_once_each() {
+        let mut before = library::built_in()[0].clone();
+        before.names = names("Sled", "雪橇");
+        before.aliases = vec!["Push".into(), "Sled".into(), "Prowler".into()];
+        assert_eq!(former_names(&before, &names("Prowler", "")), ["Push", "Sled", "雪橇"]);
+    }
+
+    /// The form has no field for how the work is shared between the muscles.
+    #[test]
+    fn the_shares_of_the_muscles_stay_until_the_muscles_change() {
+        let core = Core::in_memory(|| 0.0).unwrap();
+        let shown = core.shown().unwrap();
+        let mut base = library::built_in()[0].clone();
+        base.muscles = library::Muscles {
+            primary: vec![library::Muscle::Chest],
+            secondary: vec![library::Muscle::Triceps],
+            weights: [(library::Muscle::Chest, 0.7), (library::Muscle::Triceps, 0.3)].into(),
+        };
+        let mut form = form(&shown, &base);
+        let kept = filled("own", form.clone(), Some(&base)).unwrap();
+        assert_eq!(kept.muscles, base.muscles);
+        form.secondary.clear();
+        assert!(filled("own", form, Some(&base)).unwrap().muscles.weights.is_empty());
+    }
+}

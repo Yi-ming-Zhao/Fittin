@@ -155,6 +155,8 @@ fn a_file_that_cannot_be_read_says_why() {
     assert_eq!(problem("a.pdf", b"%PDF"), ImportProblem::Unknown);
     assert_eq!(problem("a.gpx", b"<gpx><trk>"), ImportProblem::Damaged);
     assert_eq!(problem("a.gpx", b"<gpx/>"), ImportProblem::Nothing);
+    // Only the lines of a table are shown to be sorted out by hand.
+    assert_eq!(problem("a.gpx", b"<gpx>\n<name>A</name>\n</gpx>"), ImportProblem::Nothing);
     assert_eq!(problem("a.csv", b"Date,Duration"), ImportProblem::Nothing);
     refused(core.answer(Request::ImportRecords { file: "file".into(), records: vec![] }));
     // Parts that add up to more than 20 MB.
