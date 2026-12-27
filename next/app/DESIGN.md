@@ -707,6 +707,11 @@ that open their chart, then progress photos, then the last five entries of the l
   one: a normal morning is two taps. Body fat, waist, note and date are one tap further, in a
   sheet of rows over one number pad (`FormNumberRow`).
 - **Deleting** an entry shows Undo. A photo has no undo (its file goes), so it asks first.
+- **The private check-in** is one row with a lock under body fat and waist; it says nothing of
+  what is inside. Its page is one day: scales that save as they are tapped (a second tap takes
+  one back), three numbers with where they are from, and four private entries that show only
+  "Recorded". A new private entry asks for an adult's yes each time. "Clear this day" deletes
+  at once, after a question, without Undo: a way back would mean it is still there.
 - **Photos** are files of the app on this device and nowhere else, which the empty state
   says. Two photos make a comparison with a handle to drag; any two days can be picked.
 

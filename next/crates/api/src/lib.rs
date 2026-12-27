@@ -9,6 +9,7 @@ mod all_data;
 mod backups;
 mod body;
 mod cardio;
+mod check_ins;
 mod choices;
 mod convert;
 #[cfg(any(test, feature = "demo"))]
@@ -571,6 +572,21 @@ impl Core {
             Request::Settle { conflict, keep, both, new_id } => {
                 self.settle(&conflict, &keep, both, &new_id)?;
                 Response::Conflicts(self.conflicts()?)
+            }
+
+            // The private check-in.
+            Request::CheckIn { day, offset_minutes } => {
+                Response::CheckIn(self.check_in(day, offset_minutes)?)
+            }
+            Request::SaveCheckIn { day, form, offset_minutes } => {
+                self.save_check_in(day, &form, offset_minutes)?
+            }
+            Request::PrivateEntry { day, kind } => Response::Text(self.private_entry(day, kind)?),
+            Request::SavePrivateEntry { day, kind, text, adult, offset_minutes } => {
+                self.save_private_entry(day, kind, &text, adult, offset_minutes)?
+            }
+            Request::ClearCheckIn { day, offset_minutes } => {
+                Response::CheckIn(self.clear_check_in(day, offset_minutes)?)
             }
         })
     }

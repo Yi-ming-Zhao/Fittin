@@ -958,6 +958,41 @@ pub enum Request {
         both: bool,
         new_id: String,
     },
+
+    // The private check-in.
+    /// How the lifter slept and feels on a day; without a day, today. Answered with
+    /// [`Response::CheckIn`], like everything here but [`Request::PrivateEntry`].
+    CheckIn {
+        day: Option<Date>,
+        offset_minutes: i32,
+    },
+    /// Saves the check-in of a day that has come. An empty one is deleted. Answered with
+    /// [`Response::CheckInProblems`] when something is wrong, and nothing is saved.
+    SaveCheckIn {
+        day: Date,
+        form: CheckInForm,
+        offset_minutes: i32,
+    },
+    /// The words of a private entry, for the lifter who opens it. Answered with
+    /// [`Response::Text`], which is empty when there is none.
+    PrivateEntry {
+        day: Date,
+        kind: PrivateKind,
+    },
+    /// Saves a private entry, or deletes it when `text` is empty. `adult`: the lifter just
+    /// said that they are an adult and want this kept. A new entry is refused without it.
+    SavePrivateEntry {
+        day: Date,
+        kind: PrivateKind,
+        text: String,
+        adult: bool,
+        offset_minutes: i32,
+    },
+    /// Deletes the check-in of a day with its private entries. It cannot be taken back.
+    ClearCheckIn {
+        day: Date,
+        offset_minutes: i32,
+    },
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1096,6 +1131,10 @@ pub enum Response {
     ServerCall(ServerCall),
     Synced(Synced),
     Conflicts(Vec<Conflict>),
+
+    // The private check-in.
+    CheckIn(CheckInView),
+    CheckInProblems(Vec<CheckInProblem>),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

@@ -12,6 +12,8 @@ import '../../widgets/workout_row.dart';
 import 'body_api.dart';
 import 'body_format.dart';
 import 'body_strings.dart';
+import 'check_in_screen.dart';
+import 'check_in_strings.dart';
 import 'measurement_sheet.dart';
 import 'photos_section.dart';
 import 'value_chart.dart';
@@ -150,6 +152,20 @@ class _BodyPageState extends State<BodyPage> {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: Space.cardGap),
+        RowGroup(
+          children: [
+            SettingsRow(
+              key: const Key('check-in'),
+              icon: Icons.lock_outline_rounded,
+              label: CheckInStrings(context.s).title,
+              sub: CheckInStrings(context.s).rowSub,
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const CheckInScreen())),
+            ),
+          ],
         ),
         PhotosSection(unit: unitText(body.unit)),
         if (log.isNotEmpty) ...[

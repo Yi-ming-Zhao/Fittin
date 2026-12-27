@@ -108,6 +108,8 @@ abstract class Response {
       case 96: return ResponseServerCall.load(deserializer);
       case 97: return ResponseSynced.load(deserializer);
       case 98: return ResponseConflicts.load(deserializer);
+      case 99: return ResponseCheckIn.load(deserializer);
+      case 100: return ResponseCheckInProblems.load(deserializer);
       default: throw Exception('Unknown variant index for Response: ' + index.toString());
     }
   }
@@ -5967,5 +5969,123 @@ class ResponseConflicts extends Response {
     }());
 
     return fullString ?? 'ResponseConflicts';
+  }
+}
+
+@immutable
+class ResponseCheckIn extends Response {
+  const ResponseCheckIn({
+    required this.value,
+  }) : super();
+
+  static ResponseCheckIn load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCheckIn(
+      value: CheckInView.deserialize(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final CheckInView value;
+
+  ResponseCheckIn copyWith({
+    CheckInView? value,
+  }) {
+    return ResponseCheckIn(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(99);
+    value.serialize(serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCheckIn
+      && value == other.value;
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCheckIn';
+  }
+}
+
+@immutable
+class ResponseCheckInProblems extends Response {
+  const ResponseCheckInProblems({
+    required this.value,
+  }) : super();
+
+  static ResponseCheckInProblems load(BinaryDeserializer deserializer) {
+    deserializer.increaseContainerDepth();
+    final instance = ResponseCheckInProblems(
+      value: TraitHelpers.deserializeVectorCheckInProblem(deserializer),
+    );
+    deserializer.decreaseContainerDepth();
+    return instance;
+  }
+
+  final List<CheckInProblem> value;
+
+  ResponseCheckInProblems copyWith({
+    List<CheckInProblem>? value,
+  }) {
+    return ResponseCheckInProblems(
+      value: value ?? this.value,
+    );
+  }
+
+  void serialize(BinarySerializer serializer) {
+    serializer.increaseContainerDepth();
+    serializer.serializeVariantIndex(100);
+    TraitHelpers.serializeVectorCheckInProblem(value, serializer);
+    serializer.decreaseContainerDepth();
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    return other is ResponseCheckInProblems
+      && listEquals(value, other.value);
+  }
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() {
+    String? fullString;
+
+    assert(() {
+      fullString = '$runtimeType('
+        'value: $value'
+        ')';
+      return true;
+    }());
+
+    return fullString ?? 'ResponseCheckInProblems';
   }
 }

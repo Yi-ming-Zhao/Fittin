@@ -301,6 +301,7 @@ fn inspect_reads_the_schema_and_counts_the_rows_of_every_table() {
                 ("cardio_recordings", 0),
                 ("cardio_records", 0),
                 ("cardio_routes", 0),
+                ("check_ins", 0),
                 ("agent_conversations", 0),
                 ("agent_events", 0),
                 ("agent_messages", 0),
