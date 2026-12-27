@@ -843,6 +843,27 @@ fn program_form(random: &mut Random, world: &World) -> ProgramForm {
 
 fn form(random: &mut Random) -> ExerciseForm {
     let any = weight(random);
+    let good = ExerciseForm {
+        name_en: "Pit Squat".into(),
+        name_zh: String::new(),
+        movement: Movement::Squat,
+        equipment: EquipmentKind::Machine,
+        load: LoadMeaning::TotalExternal,
+        step: kg(2.5),
+        primary: vec![Muscle::Quadriceps],
+        secondary: vec![Muscle::Glutes],
+        laterality: Laterality::Bilateral,
+        grip: Grip::Standard,
+        position: Position::Standing,
+        measurement: Measurement::Repetitions,
+        techniques: vec![],
+        variation: None,
+        tags: vec![],
+    };
+    // Without one that can be saved there is never one to delete.
+    if random.one_in(2) {
+        return good;
+    }
     ExerciseForm {
         name_en: random.pick(&["Pit Squat", "Hip Pit Squat", ""]).into(),
         name_zh: random.pick(&["", "腰带深蹲"]).into(),
@@ -852,13 +873,7 @@ fn form(random: &mut Random) -> ExerciseForm {
         step: random.pick(&[Weight { value: 2.5, unit: WeightUnit::Kg }, any]),
         primary: if random.one_in(5) { vec![] } else { vec![Muscle::Quadriceps] },
         secondary: random.pick(&[vec![Muscle::Glutes], vec![], vec![Muscle::Quadriceps]]),
-        laterality: Laterality::Bilateral,
-        grip: Grip::Standard,
-        position: Position::Standing,
-        measurement: Measurement::Repetitions,
-        techniques: vec![],
-        variation: None,
-        tags: vec![],
+        ..good
     }
 }
 
